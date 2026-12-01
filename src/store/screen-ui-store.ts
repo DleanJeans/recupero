@@ -1,6 +1,8 @@
 import { create } from 'zustand';
 
 export type TaskSort = 'oldest' | 'heat';
+/** Routines screen tabs: the behaviour list or today's log timeline. */
+export type HomeTab = 'behaviors' | 'timeline';
 export type DayTab = 'logs' | 'metadata';
 export type TaskTab = 'today' | 'shopping' | 'later';
 /** Metadata tab scope: totals for the selected day, or the last 7 days against each daily goal. */
@@ -10,6 +12,8 @@ interface ScreenUiStore {
   /** Routines checklist strip: true shows full cards, false shows slim pills. Resets to pills on app start. */
   checklistStripExpanded: boolean;
   setChecklistStripExpanded: (expanded: boolean) => void;
+  homeTab: HomeTab;
+  setHomeTab: (tab: HomeTab) => void;
   homeSelectedCategoryId: string | null;
   setHomeSelectedCategoryId: (id: string | null) => void;
   dayScreenSelectedDate: string | null;
@@ -32,6 +36,8 @@ interface ScreenUiStore {
 export const useScreenUiStore = create<ScreenUiStore>()(set => ({
   checklistStripExpanded: false,
   setChecklistStripExpanded: expanded => set({ checklistStripExpanded: expanded }),
+  homeTab: 'behaviors',
+  setHomeTab: tab => set({ homeTab: tab }),
   homeSelectedCategoryId: null,
   dayScreenSelectedDate: null,
   dayScreenSelectedTab: 'metadata',

@@ -35,6 +35,10 @@ export interface PatchNotesDay {
  */
 export const PATCH_NOTES: PatchNotesDay[] = [
   {
+    date: '2026-12-01',
+    items: ["Routines has a Timeline tab: today's logs by time, tap one to edit it."],
+  },
+  {
     date: '2026-11-27',
     items: [
       "A cooked meal's details page now lists the ingredients and amounts used, even after it is archived.",

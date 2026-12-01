@@ -29,6 +29,8 @@ import { ChecklistStrip } from './components/checklist-strip';
 import { DockingPills } from './components/docking-pills';
 import { HomeHeader } from './components/home-header';
 import { HomeSearchBar } from './components/home-search-bar';
+import { HomeTabs } from './components/home-tabs';
+import { HomeTimeline } from './components/home-timeline';
 import { SavedLogFabs } from './components/saved-log-fabs';
 import { SearchFab } from './components/search-fab';
 
@@ -45,6 +47,8 @@ export function HomeScreen() {
   const setShowXp = useSettingsStore(s => s.setShowXp);
   const homeSelectedCategoryId = useScreenUiStore(s => s.homeSelectedCategoryId);
   const setHomeSelectedCategoryId = useScreenUiStore(s => s.setHomeSelectedCategoryId);
+  const homeTab = useScreenUiStore(s => s.homeTab);
+  const setHomeTab = useScreenUiStore(s => s.setHomeTab);
   const selecting = useChecklistSelectionStore(s => s.active);
   const [bottomBarHeight, setBottomBarHeight] = useState(0);
   const { collapsed: fabCollapsed, onScroll: onListScroll } = useFabCollapse();
@@ -133,6 +137,25 @@ export function HomeScreen() {
   const showCookBatch = shouldShowCookBatchButton(selectedCategoryId, categories, cookBatchCategoryIds);
   const motionEnabled = useAfterInteractionsFlag([behaviors, isSearching, searchQuery, showXp]);
 
+  if (homeTab === 'timeline' && !selecting) {
+    return (
+      <SafeAreaView
+        style={styles.container}
+        edges={['top', 'left', 'right']}
+      >
+        <HomeHeader
+          showXp={showXp}
+          onToggleXp={() => setShowXp(!showXp)}
+        />
+        <HomeTabs
+          active={homeTab}
+          onChange={setHomeTab}
+        />
+        <HomeTimeline />
+      </SafeAreaView>
+    );
+  }
+
   return (
     <SafeAreaView
       style={styles.container}
@@ -144,6 +167,13 @@ export function HomeScreen() {
         <HomeHeader
           showXp={showXp}
           onToggleXp={() => setShowXp(!showXp)}
+        />
+      )}
+
+      {!selecting && !isSearching && (
+        <HomeTabs
+          active={homeTab}
+          onChange={setHomeTab}
         />
       )}
 
