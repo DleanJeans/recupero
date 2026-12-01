@@ -47,7 +47,7 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 16,
     paddingTop: 4,
-    paddingBottom: 6,
+    paddingBottom: 12,
   },
   tab: {
     backgroundColor: Colors.bg.card,
