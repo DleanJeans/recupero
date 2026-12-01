@@ -4,7 +4,8 @@ import { BehaviorIcon } from '../../../components/behavior-icon';
 import { Text } from '../../../components/text';
 import type { DayLogEntry } from '../../../utils/behavior-utils';
 import { Colors } from '../../../utils/colors';
-import { formatTime } from '../../../utils/time-utils';
+import { getLogDurationMs, hasTimedLogRange } from '../../../utils/log-utils';
+import { formatDuration, formatTime } from '../../../utils/time-utils';
 
 interface HomeTimelineRowProps {
   entry: DayLogEntry;
@@ -45,6 +46,14 @@ export function HomeTimelineRow({ entry, first, last, onEdit }: HomeTimelineRowP
         >
           {behavior.name}
         </Text>
+        {hasTimedLogRange(log) && (
+          <Text
+            style={styles.duration}
+            numberOfLines={1}
+          >
+            {formatDuration(getLogDurationMs(log))}
+          </Text>
+        )}
       </View>
     </Pressable>
   );
@@ -100,6 +109,14 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderRadius: 12,
     backgroundColor: Colors.bg.card,
+  },
+  duration: {
+    flexShrink: 0,
+    minWidth: 28,
+    textAlign: 'right',
+    color: Colors.text.muted,
+    fontSize: 13,
+    fontWeight: '600',
   },
   name: {
     flex: 1,
