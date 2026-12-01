@@ -39,6 +39,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     items: [
       "Routines has a Timeline tab: today's logs by time, tap one to edit it.",
       'Timeline logs show how long they lasted.',
+      'Timeline ends with a Now node and opens scrolled to it.',
     ],
   },
   {
