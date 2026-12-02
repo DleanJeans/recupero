@@ -10,6 +10,7 @@ import { getStarLogCountSummary } from '../utils/star-utils';
 import { getEffectiveXp } from '../utils/xp-utils';
 import { AutoFitHeaderTitle } from './auto-fit-header-title';
 import { BehaviorElapsed } from './behavior-elapsed';
+import { BehaviorGroupPill } from './behavior-group-pill';
 import { BehaviorIcon } from './behavior-icon';
 import { CategoryEmoji } from './category-emoji';
 import { CooldownBar } from './cooldown-bar';
@@ -239,12 +240,19 @@ function BehaviorTitle({
       </AutoFitHeaderTitle>
     );
   }
-  return (
+  const nameRow = (
     <View style={[styles.nameRow, presentation === 'home-card' && styles.cardNameRow]}>
       <Text style={[styles.name, presentation === 'home-card' && styles.cardName]}>{name}</Text>
       {showCategory && <CategoryEmoji behavior={behavior} />}
       {!behavior.xpEnabled && <Text style={styles.logCount}>×{behavior.logs.length}</Text>}
       {inlineElapsed}
+    </View>
+  );
+  if (presentation !== 'home-card') return nameRow;
+  return (
+    <View>
+      <BehaviorGroupPill behavior={behavior} />
+      {nameRow}
     </View>
   );
 }
