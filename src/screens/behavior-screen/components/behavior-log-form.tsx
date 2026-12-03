@@ -9,6 +9,7 @@ import { Colors } from '../../../utils/colors';
 import { formatMetadataFieldLabel, getMetadataFieldCalculation } from '../../../utils/metadata-calculation-utils';
 import { formatDuration } from '../../../utils/time-utils';
 import { BehaviorMetadataFields } from './behavior-metadata-fields';
+import { SavedAgeBanner } from './saved-age-banner';
 import { StackedBehaviorsSection } from './stacked-behaviors-section';
 import type { BehaviorLogFormModel } from './use-behavior-log-form';
 
@@ -41,6 +42,8 @@ export function BehaviorLogForm({ form }: Props) {
     notesRef,
     progressByField,
     renderTimePicker,
+    savedAt,
+    savedMomentUsed,
     selectedCues,
     selectedDate,
     setFormulaTyped,
@@ -54,6 +57,7 @@ export function BehaviorLogForm({ form }: Props) {
     startSecond,
     todayStr,
     toggleCue,
+    toggleSavedMoment,
     typedFormulaKeys,
     metadataFields,
   } = form;
@@ -73,6 +77,14 @@ export function BehaviorLogForm({ form }: Props) {
               onSelect={setSelectedDate}
             />
           </View>
+
+          {savedAt != null && !editLogId && (
+            <SavedAgeBanner
+              savedAt={savedAt}
+              used={savedMomentUsed}
+              onToggleUse={showTimeRange ? undefined : toggleSavedMoment}
+            />
+          )}
 
           {showTimeRange ? (
             <View style={[styles.timePickerRow, endsNextDay && styles.timePickerRowNextDay]}>

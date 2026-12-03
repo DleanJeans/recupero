@@ -411,6 +411,21 @@ export function useBehaviorLogForm({
     [maxTimeSeconds],
   );
 
+  /** "Use time" on a saved log: jump Date and Time to when it was saved; call again to go back to what was set. */
+  const [savedMomentBackup, setSavedMomentBackup] = useState<{ date: string; seconds: number } | null>(null);
+  const toggleSavedMoment = useCallback(() => {
+    if (!pendingLog) return;
+    if (savedMomentBackup) {
+      setSelectedDate(savedMomentBackup.date);
+      setEndSeconds(savedMomentBackup.seconds);
+      setSavedMomentBackup(null);
+      return;
+    }
+    setSavedMomentBackup({ date: selectedDate, seconds: endSeconds });
+    setSelectedDate(toDateString(new Date(pendingLog.savedAt), dayCutoffHour));
+    setEndSeconds(Math.floor(getTimeOfDaySeconds(pendingLog.savedAt) / 60) * 60);
+  }, [dayCutoffHour, endSeconds, pendingLog, savedMomentBackup, selectedDate]);
+
   const applyEndSeconds = useCallback(
     (nextSeconds: number) => {
       const clampedSeconds = Math.min(nextSeconds, maxTimeSeconds);
@@ -746,6 +761,8 @@ export function useBehaviorLogForm({
     progressByField,
     removeStackedBehavior,
     renderTimePicker,
+    savedAt: pendingLog?.savedAt,
+    savedMomentUsed: savedMomentBackup != null,
     selectedCues,
     selectedDate,
     setFormulaTyped,
@@ -762,6 +779,7 @@ export function useBehaviorLogForm({
     startSecond,
     todayStr,
     toggleCue,
+    toggleSavedMoment,
     typedFormulaKeys,
   };
 }
