@@ -6,6 +6,8 @@ import { BackButton } from '../../components/back-button';
 import { CooldownBar } from '../../components/cooldown-bar';
 import { DecayBar } from '../../components/decay-bar';
 import { EditableIconTile } from '../../components/editable-icon-tile';
+import { RankFill } from '../../components/rank-fill';
+import { RankPill } from '../../components/rank-pill';
 import { RenameBehaviorModal } from '../../components/rename-behavior-modal';
 import { StarRow } from '../../components/star-row';
 import { Text } from '../../components/text';
@@ -18,6 +20,7 @@ import { Colors } from '../../utils/colors';
 import { isCooldownActive } from '../../utils/cooldown-utils';
 import { toDateString } from '../../utils/date-utils';
 import { iconText } from '../../utils/icon-utils';
+import { getRankAccessibilityLabel } from '../../utils/rank-utils';
 import { getStarLogCountSummary, getThresholds } from '../../utils/star-utils';
 import { formatElapsedNumeric } from '../../utils/time-utils';
 import { getEffectiveXp, getLevel, getLevelProgress, getLevelXp, getXpToNextLevel } from '../../utils/xp-utils';
@@ -166,7 +169,6 @@ export function BehaviorHeader({
                 {behavior.xpEnabled && (
                   <XPBar
                     xp={effectiveXp}
-                    color={color}
                     label={showCurrentHabitXpLabel && behavior.xpDecay ? 'Current Habit XP' : 'Habit XP'}
                     animateNumbers={xpMotionEnabled}
                     motionEnabled={xpMotionEnabled}
@@ -210,12 +212,7 @@ export function BehaviorHeader({
                 entering={FadeIn.duration(180)}
                 style={styles.chips}
               >
-                {behavior.xpEnabled && (
-                  <XpChip
-                    xp={effectiveXp}
-                    color={color}
-                  />
-                )}
+                {behavior.xpEnabled && <XpChip xp={effectiveXp} />}
                 {hasStars && (
                   <View style={styles.chip}>
                     <StarRow
@@ -266,19 +263,25 @@ export function BehaviorHeader({
   );
 }
 
-/** Pure: "Lv0 ▬▬── 10/25" chip. */
-function XpChip({ xp, color }: { xp: number; color: string }) {
+/** Pure: "F ▬▬── 10/25" chip. */
+function XpChip({ xp }: { xp: number }) {
   const level = getLevel(xp);
   const currentXp = getLevelXp(xp);
   const levelXp = currentXp + getXpToNextLevel(xp);
   return (
     <View
       style={styles.chip}
-      accessibilityLabel={`Level ${level}, ${currentXp} of ${levelXp} XP`}
+      accessibilityLabel={`${getRankAccessibilityLabel(level)}, ${currentXp} of ${levelXp} XP`}
     >
-      <Text style={styles.chipStrong}>Lv{level}</Text>
+      <RankPill
+        level={level}
+        size="md"
+      />
       <View style={styles.miniTrack}>
-        <View style={[styles.miniFill, { backgroundColor: color, width: `${getLevelProgress(xp) * 100}%` }]} />
+        <RankFill
+          level={level}
+          style={{ width: `${getLevelProgress(xp) * 100}%` }}
+        />
       </View>
       <Text style={styles.chipText}>
         {currentXp}/{levelXp}

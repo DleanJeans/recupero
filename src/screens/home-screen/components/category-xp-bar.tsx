@@ -44,7 +44,6 @@ export function CategoryXPBar({ selectedCategoryId, motionEnabled = true }: Prop
         <View style={styles.barContainer}>
           <XPBar
             xp={xp}
-            color={Colors.type.category}
             motionEnabled={motionEnabled}
           />
         </View>

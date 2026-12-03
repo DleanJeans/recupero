@@ -13,6 +13,7 @@ import { applyBodySensationsToNeeds, applyMoodsToNeeds } from '../../../utils/bo
 import { formatCheckInAgo, getCheckInDays, getNextCheckInXp, isCheckInStale } from '../../../utils/checkin-utils';
 import { Colors } from '../../../utils/colors';
 import { getBodySensationOption, getMoodOption } from '../../../utils/cue-utils';
+import { getRank, getRankColor } from '../../../utils/rank-utils';
 import { Text } from '../../text';
 import { CheckInSheet, type CheckInSheetKind } from './check-in-sheet';
 import { CheckInSquare } from './check-in-square';
@@ -126,7 +127,9 @@ export function CheckInCard() {
           </View>
           <Text style={styles.streakLabel}>day streak</Text>
           <Text style={styles.level}>
-            Check-in <Text style={styles.levelValue}>Lv {level.level}</Text> · {Math.floor(checkIn.xp)} XP ›
+            Check-in{' '}
+            <Text style={[styles.levelValue, { color: getRankColor(level.level) }]}>{getRank(level.level)}</Text> ·{' '}
+            {Math.floor(checkIn.xp)} XP ›
           </Text>
         </Pressable>
         <View style={styles.track}>

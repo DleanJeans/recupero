@@ -1,7 +1,9 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
+import { RankPill } from '../../../components/rank-pill';
 import { Text } from '../../../components/text';
 import { Colors } from '../../../utils/colors';
+import { getRank, getRankAccessibilityLabel, getRankColor, isTopRank } from '../../../utils/rank-utils';
 import { formatStopwatchDuration } from '../../../utils/stopwatch-utils';
 import { formatLevelEta, type TimerLevelProgress } from '../../../utils/timer-utils';
 import { TimerStartTime } from './timer-start-time';
@@ -9,7 +11,6 @@ import { TimerStartTime } from './timer-start-time';
 const RING_SIZE = 250;
 const TICK_COUNT = 60;
 const TICKS = Array.from({ length: TICK_COUNT }, (_, index) => index);
-const EARLIER_COLOR = '#2f6f45';
 
 interface TimerLevelRingProps {
   progress: TimerLevelProgress;
@@ -22,19 +23,18 @@ interface TimerLevelRingProps {
 
 /** Ring of ticks for the behaviour's level: dim = XP from before this segment, bright = this segment, grey = to go. */
 export function TimerLevelRing({ progress, elapsedMs, startTimestamp, paused, onChangeStart }: TimerLevelRingProps) {
+  const rankColor = getRankColor(progress.level);
+  // Earlier XP is the rank color dimmed (about 45% opacity).
+  const earlierColor = `${rankColor}73`;
   return (
     <View
       style={styles.ring}
-      accessibilityLabel={`Level ${progress.level}, ${Math.floor(progress.xpInLevel)} of ${progress.xpForLevel} XP`}
+      accessibilityLabel={`${getRankAccessibilityLabel(progress.level)}, ${Math.floor(progress.xpInLevel)} of ${progress.xpForLevel} XP`}
     >
       {TICKS.map(index => {
         const position = (index + 0.5) / TICK_COUNT;
         const color =
-          position <= progress.before
-            ? EARLIER_COLOR
-            : position <= progress.now
-              ? Colors.type.desirable
-              : Colors.bg.input;
+          position <= progress.before ? earlierColor : position <= progress.now ? rankColor : Colors.bg.input;
         return (
           <View
             key={index}
@@ -46,12 +46,16 @@ export function TimerLevelRing({ progress, elapsedMs, startTimestamp, paused, on
         );
       })}
       <View style={styles.center}>
-        <Text style={styles.level}>Lv{progress.level}</Text>
+        <RankPill
+          level={progress.level}
+          size="lg"
+        />
         <Text style={[styles.time, paused && styles.timePaused]}>
           {paused ? 'Paused' : formatStopwatchDuration(elapsedMs)}
         </Text>
-        <Text style={styles.eta}>
-          Lv{progress.level + 1} in {formatLevelEta(progress.minutesToNext)}
+        <Text style={[styles.eta, { color: getRankColor(progress.level + 1) }]}>
+          {isTopRank(progress.level) ? 'Next level' : getRank(progress.level + 1)} in{' '}
+          {formatLevelEta(progress.minutesToNext)}
         </Text>
         {startTimestamp != null && (
           <View style={styles.startedRow}>
@@ -89,11 +93,6 @@ const styles = StyleSheet.create({
   center: {
     alignItems: 'center',
     gap: 4,
-  },
-  level: {
-    color: Colors.text.muted,
-    fontSize: 14,
-    fontWeight: '700',
   },
   time: {
     color: Colors.text.primary,

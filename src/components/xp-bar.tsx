@@ -9,16 +9,18 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useAnimatedXPNumbers } from '../hooks/use-animated-xp-numbers';
 import { Colors } from '../utils/colors';
+import { getRankColor } from '../utils/rank-utils';
 import { getLevel, getLevelProgress, getLevelXp, getXpToNextLevel } from '../utils/xp-utils';
+import { RankFill } from './rank-fill';
+import { RankPill } from './rank-pill';
 import { Text } from './text';
 
 interface XPBarProps {
   xp: number;
-  color?: string;
   label?: string;
   animateNumbers?: boolean;
   motionEnabled?: boolean;
-  /** Fixed width for the "Lv" label column, to line up with a row below. */
+  /** Fixed width for the rank label column, to line up with a row below. */
   levelWidth?: number;
 }
 
@@ -29,14 +31,7 @@ interface XPBarValues {
   levelXp: number;
 }
 
-export function XPBar({
-  xp,
-  color = Colors.type.neutral,
-  label,
-  animateNumbers = false,
-  motionEnabled = true,
-  levelWidth,
-}: XPBarProps) {
+export function XPBar({ xp, label, animateNumbers = false, motionEnabled = true, levelWidth }: XPBarProps) {
   const level = getLevel(xp);
   const progress = getLevelProgress(xp);
   const currentXp = getLevelXp(xp);
@@ -48,7 +43,6 @@ export function XPBar({
     return (
       <StaticXPBar
         values={values}
-        color={color}
         label={label}
         levelWidth={levelWidth}
       />
@@ -59,7 +53,6 @@ export function XPBar({
     <AnimatedXPBar
       xp={xp}
       values={values}
-      color={color}
       label={label}
       animateNumbers={animateNumbers}
       levelWidth={levelWidth}
@@ -69,19 +62,27 @@ export function XPBar({
 
 interface StaticXPBarProps {
   values: XPBarValues;
-  color: string;
   label?: string;
   levelWidth?: number;
 }
 
-function StaticXPBar({ values, color, label, levelWidth }: StaticXPBarProps) {
+function StaticXPBar({ values, label, levelWidth }: StaticXPBarProps) {
   return (
     <View style={styles.container}>
       {label && <Text style={styles.title}>{label}</Text>}
       <View style={styles.row}>
-        <Text style={[styles.level, levelWidth != null && { width: levelWidth }]}>Lv{values.level}</Text>
+        <View style={[styles.level, levelWidth != null && { width: levelWidth }]}>
+          <RankPill
+            level={values.level}
+            motionEnabled={false}
+          />
+        </View>
         <View style={styles.track}>
-          <View style={[styles.fill, { backgroundColor: color, width: `${values.progress * 100}%` }]} />
+          <RankFill
+            level={values.level}
+            style={{ width: `${values.progress * 100}%` }}
+            motionEnabled={false}
+          />
         </View>
         <Text style={styles.value}>
           {values.currentXp}/{values.levelXp}
@@ -94,13 +95,12 @@ function StaticXPBar({ values, color, label, levelWidth }: StaticXPBarProps) {
 interface AnimatedXPBarProps {
   xp: number;
   values: XPBarValues;
-  color: string;
   label?: string;
   animateNumbers: boolean;
   levelWidth?: number;
 }
 
-function AnimatedXPBar({ xp, values, color, label, animateNumbers, levelWidth }: AnimatedXPBarProps) {
+function AnimatedXPBar({ xp, values, label, animateNumbers, levelWidth }: AnimatedXPBarProps) {
   const animatedProgress = useSharedValue(values.progress);
   const prevLevel = useRef(values.level);
   const hasMounted = useRef(false);
@@ -146,10 +146,15 @@ function AnimatedXPBar({ xp, values, color, label, animateNumbers, levelWidth }:
     <View style={styles.container}>
       {label && <Text style={styles.title}>{label}</Text>}
       <View style={styles.row}>
-        <Text style={[styles.level, levelWidth != null && { width: levelWidth }]}>Lv{values.level}</Text>
+        <View style={[styles.level, levelWidth != null && { width: levelWidth }]}>
+          <RankPill level={values.level} />
+        </View>
         <View style={styles.track}>
-          <Animated.View style={[styles.fill, { backgroundColor: color }, fillStyle]} />
-          <Animated.View style={[styles.glow, { backgroundColor: color }, glowStyle]} />
+          <RankFill
+            level={values.level}
+            style={fillStyle}
+          />
+          <Animated.View style={[styles.glow, { backgroundColor: getRankColor(values.level) }, glowStyle]} />
         </View>
         <Text style={styles.value}>
           {displayedCurrentXp}/{displayedLevelXp}
@@ -175,10 +180,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   level: {
-    color: Colors.text.muted,
-    fontSize: 11,
-    fontWeight: '600',
     minWidth: 30,
+    alignItems: 'flex-start',
   },
   track: {
     flex: 1,
@@ -187,10 +190,6 @@ const styles = StyleSheet.create({
     borderRadius: 2,
     overflow: 'hidden',
     position: 'relative',
-  },
-  fill: {
-    height: '100%',
-    borderRadius: 2,
   },
   glow: {
     position: 'absolute',

@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import { RankFill } from '../../../components/rank-fill';
+import { RankPill } from '../../../components/rank-pill';
 import { Text } from '../../../components/text';
 import { useBehaviorStore } from '../../../store/behavior-store';
 import { useSettingsStore } from '../../../store/settings-store';
@@ -84,9 +86,17 @@ function TypeXPCell({ type, xp, motionEnabled }: TypeXPCellProps) {
   return (
     <View style={styles.cell}>
       <Text style={[styles.label, { color }]}>{TYPE_LABELS[type]}</Text>
-      <Text style={styles.level}>Lv{level}</Text>
+      <RankPill
+        level={level}
+        size="md"
+        motionEnabled={motionEnabled}
+      />
       <View style={styles.track}>
-        <Animated.View style={[styles.fill, { backgroundColor: color }, fillStyle]} />
+        <RankFill
+          level={level}
+          style={fillStyle}
+          motionEnabled={motionEnabled}
+        />
       </View>
       <Text style={styles.value}>
         {currentXp}/{levelXp}

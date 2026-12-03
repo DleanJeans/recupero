@@ -33,14 +33,12 @@ export function HabitXPBars({ behavior }: HabitXPBarsProps) {
     <View style={styles.container}>
       <XPBar
         xp={highestHabitXp}
-        color={color}
         label="Highest Habit XP"
         motionEnabled={false}
       />
       {!behavior.hideTotalXp && (
         <XPBar
           xp={totalXp}
-          color={color}
           label="Total XP"
           motionEnabled={false}
         />

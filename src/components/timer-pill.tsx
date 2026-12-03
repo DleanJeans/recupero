@@ -7,6 +7,7 @@ import { useBehaviorStore } from '../store/behavior-store';
 import { useSettingsStore } from '../store/settings-store';
 import type { TimerSession } from '../store/timer-store';
 import { Colors } from '../utils/colors';
+import { getRank } from '../utils/rank-utils';
 import { formatStopwatchDuration } from '../utils/stopwatch-utils';
 import { getTimerLevelProgress } from '../utils/timer-utils';
 import { getEffectiveXp, getTimerXp } from '../utils/xp-utils';
@@ -155,7 +156,7 @@ export function TimerPill({ session, onPress, style, compact = false }: TimerPil
                   style={[styles.sub, { color: textColor }]}
                   numberOfLines={1}
                 >
-                  Lv{level.level}
+                  {getRank(level.level)}
                 </Text>
                 <View style={styles.track}>
                   <View style={[styles.fill, { width: `${Math.round(level.now * 100)}%` }]} />

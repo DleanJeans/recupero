@@ -37,6 +37,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-03',
     items: [
+      'Levels are now ranks from F to SSS+, each with its own color on the badge and XP bar.',
       {
         text: 'Sunlight: short trips tracked by Outside Mode now stay counted.',
         screen: 'Sunlight',

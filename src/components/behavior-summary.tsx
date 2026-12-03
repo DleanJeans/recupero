@@ -144,7 +144,6 @@ export const BehaviorSummary = React.memo(function BehaviorSummary({
         {behavior.xpEnabled && (
           <XPBar
             xp={effectiveXp}
-            color={behaviorColor}
             label={showCurrentHabitXpLabel && behavior.xpDecay ? 'Current Habit XP' : undefined}
             animateNumbers={xpMotionEnabled}
             motionEnabled={xpMotionEnabled}

@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/text';
 import type { CheckInState } from '../../../hooks/use-check-in';
 import { Colors } from '../../../utils/colors';
+import { getNextRankLabel, getRank, getRankColor } from '../../../utils/rank-utils';
 
 interface CheckInStatsProps {
   checkIn: CheckInState;
@@ -30,12 +31,12 @@ export function CheckInStats({ checkIn }: CheckInStatsProps) {
       <View style={styles.hero}>
         <View style={styles.badge}>
           <Text style={styles.badgeEmoji}>✨</Text>
-          <Text style={styles.badgeLevel}>Lv {level.level}</Text>
+          <Text style={[styles.badgeLevel, { color: getRankColor(level.level) }]}>{getRank(level.level)}</Text>
         </View>
         <View style={styles.heroCopy}>
           <Text style={styles.title}>Check in</Text>
           <Text style={styles.sub}>
-            {Math.floor(xp)} XP · {Math.ceil(level.xpToNext)} XP to Lv {level.level + 1}
+            {Math.floor(xp)} XP · {Math.ceil(level.xpToNext)} XP to {getNextRankLabel(level.level)}
           </Text>
           <View style={styles.track}>
             <View style={[styles.fill, { width: `${Math.round(level.progress * 100)}%` }]} />
