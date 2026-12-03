@@ -3,8 +3,10 @@ import * as Location from 'expo-location';
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { resyncReminders } from '../../hooks/use-reminder-engine';
+import { useCuesStore } from '../../store/cues-store';
 import { useSunlightStore } from '../../store/sunlight-store';
 import { Colors } from '../../utils/colors';
+import { checkSunlightPlaceNow } from '../../utils/sunlight-sync';
 import {
   getPauseUntil,
   SUNLIGHT_PAUSE_OPTIONS,
@@ -22,12 +24,21 @@ export function SunlightPauseCard() {
   const pauseUntil = useSunlightStore(state => state.pauseUntil);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [atPlace, setAtPlace] = useState<string>();
+  const places = useCuesStore(state => state.places);
 
   const pinHere = async () => {
     setBusy(true);
+    setAtPlace(undefined);
     try {
       const { status } = await Location.requestForegroundPermissionsAsync();
       if (status !== 'granted') throw new Error('no location permission');
+      // Fresh check first: if this is really a saved place, no pause is needed (counting stops there by itself).
+      const placeId = await checkSunlightPlaceNow();
+      if (placeId) {
+        setAtPlace(places.find(place => place.id === placeId)?.name ?? 'a saved place');
+        return;
+      }
       const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
       const now = Date.now();
       pauseUntil(now + SUNLIGHT_PIN_MAX_MS, { lat: position.coords.latitude, lng: position.coords.longitude });
@@ -59,6 +70,9 @@ export function SunlightPauseCard() {
         />
         <Text style={styles.chipText}>{busy ? 'Getting location…' : 'Pause here'}</Text>
       </Pressable>
+      {atPlace != null && (
+        <Text style={styles.detail}>{`You're at ${atPlace}, so counting is already stopped. No pause needed.`}</Text>
+      )}
       {failed && (
         <>
           <Text style={styles.detail}>Couldn't read your location. Pause for a set time instead:</Text>

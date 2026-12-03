@@ -24,7 +24,7 @@ const MIN_SAMPLE_GAP_MS = 5 * 60_000;
 const SAMPLE_COORD_DECIMALS = 3;
 
 /** Checks where the phone is now (only if location is already allowed) and records whether it's at a tracked place. */
-async function samplePresence(now: number, force: boolean): Promise<void> {
+async function samplePresence(now: number, force: boolean): Promise<string | null | undefined> {
   const { samples, outdoorPlaceIds, addSample, pause, resumeSunlight } = useSunlightStore.getState();
   const last = samples[samples.length - 1];
   if (!force && last && now - last.ts < MIN_SAMPLE_GAP_MS) return;
@@ -39,13 +39,29 @@ async function samplePresence(now: number, force: boolean): Promise<void> {
   // Judge by the fix's centre (the blue dot), not its accuracy circle, so being down the street counts as out.
   const indoor = getIndoorPlaces(useCuesStore.getState().places, outdoorPlaceIds);
   const fix = describeSunlightFix(indoor, { lat: latitude, lng: longitude }, accuracy);
-  if (!isUsableSunlightFix(fix, accuracy)) return;
+  if (!isUsableSunlightFix(fix, accuracy)) return undefined;
   addSample({
     ts: position.timestamp || now,
     ...fix,
     lat: roundCoordinate(latitude, SAMPLE_COORD_DECIMALS),
     lng: roundCoordinate(longitude, SAMPLE_COORD_DECIMALS),
   });
+  return fix.placeId;
+}
+
+/**
+ * Forces a fresh GPS check against the saved indoor places and records it. Returns the id of the place you're
+ * inside, null if you're away from all of them, or undefined if the position couldn't be checked.
+ */
+export async function checkSunlightPlaceNow(): Promise<string | null | undefined> {
+  try {
+    const placeId = await samplePresence(Date.now(), true);
+    await syncSunlightNotification();
+    return placeId;
+  } catch (error) {
+    console.warn('Sunlight position check failed', error);
+    return undefined;
+  }
 }
 
 const EXIT_CHECK_TIMEOUT_MS = 15_000;

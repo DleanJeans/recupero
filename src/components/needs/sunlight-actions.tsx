@@ -5,6 +5,7 @@ import type { SunlightSnapshot } from '../../hooks/use-sunlight';
 import { useSunlightStore } from '../../store/sunlight-store';
 import { Colors } from '../../utils/colors';
 import { hasBackgroundLocationPermission, requestBackgroundLocationPermission } from '../../utils/reminder-geofencing';
+import { checkSunlightPlaceNow } from '../../utils/sunlight-sync';
 import { formatLux, formatPauseUntil, formatSunlightMinutes } from '../../utils/sunlight-utils';
 import { formatTime } from '../../utils/time-utils';
 import { Text } from '../text';
@@ -89,6 +90,7 @@ export function SunlightActions({ sunlight }: SunlightActionsProps) {
   const pressPause = () => {
     if (pause) {
       resume();
+      void checkSunlightPlaceNow();
       setPanel(null);
     } else setPanel(value => (value === 'pause' ? null : 'pause'));
   };
