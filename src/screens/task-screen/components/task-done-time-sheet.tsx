@@ -10,7 +10,7 @@ import type { TaskEntry } from '../../../types/task';
 import { Colors } from '../../../utils/colors';
 import { formatDateDisplay, toDateString } from '../../../utils/date-utils';
 import { getLogEndTimestamp } from '../../../utils/log-utils';
-import { pickTaskTime } from '../../../utils/task-date-pick';
+import { pickTaskDate, pickTaskTime } from '../../../utils/task-date-pick';
 import { formatStartTime, getTaskActualTime, toStartTime, withTimeOfDay } from '../../../utils/task-schedule-utils';
 import { formatTimeRange } from '../../../utils/time-utils';
 import { AttachRow } from './task-attach-row';
@@ -33,6 +33,28 @@ function RowIcon({ name }: { name: React.ComponentProps<typeof Ionicons>['name']
       color={Colors.text.muted}
     />
   );
+}
+
+/** Moves a timestamp to another yyyy-MM-dd, keeping its time of day. */
+function withDate(ts: number, dateStr: string): number {
+  const [y, mo, d] = dateStr.split('-').map(Number);
+  const date = new Date(ts);
+  date.setFullYear(y, mo - 1, d);
+  return date.getTime();
+}
+
+/** "Dec 3 · 2:15 PM" (no year). */
+function formatWhen(ts: number): string {
+  const day = formatDateDisplay(toDateString(new Date(ts))).replace(/, \d{4}$/, '');
+  return `${day} · ${formatStartTime(toStartTime(new Date(ts)))}`;
+}
+
+/** Picks the date, then the time of day, and returns the new timestamp. */
+function pickWhen(ts: number, onPick: (next: number) => void) {
+  pickTaskDate(toDateString(new Date(ts)), date => {
+    const moved = withDate(ts, date);
+    pickTaskTime(toStartTime(new Date(moved)), time => onPick(withTimeOfDay(moved, time)));
+  });
 }
 
 /** Edit when a finished task was done (start and end), or assign one of the behavior's logs to it. */
@@ -84,17 +106,15 @@ export function TaskDoneTimeSheet({ task, behavior, dateStr, onClose }: TaskDone
             <AttachRow
               icon={<RowIcon name="play-outline" />}
               label="Start"
-              value={start != null ? formatStartTime(toStartTime(new Date(start))) : undefined}
-              onPress={() =>
-                pickTaskTime(toStartTime(new Date(start ?? end)), time => setStart(withTimeOfDay(start ?? end, time)))
-              }
+              value={start != null ? formatWhen(start) : undefined}
+              onPress={() => pickWhen(start ?? end, setStart)}
               onClear={start != null ? () => setStart(undefined) : undefined}
             />
             <AttachRow
               icon={<RowIcon name="stop-outline" />}
               label="Done"
-              value={formatStartTime(toStartTime(new Date(end)))}
-              onPress={() => pickTaskTime(toStartTime(new Date(end)), time => setEnd(withTimeOfDay(end, time)))}
+              value={formatWhen(end)}
+              onPress={() => pickWhen(end, setEnd)}
               last
             />
           </View>
@@ -104,7 +124,7 @@ export function TaskDoneTimeSheet({ task, behavior, dateStr, onClose }: TaskDone
             onPress={save}
             disabled={invalid}
           >
-            Save time
+            Save
           </Button>
 
           {behavior && recentLogs.length > 0 && (
