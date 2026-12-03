@@ -98,6 +98,7 @@ export function useSunlight(): SunlightSnapshot {
   const goalMinutes = useSunlightStore(state => state.goalMinutes);
   const outdoorPlaceIds = useSunlightStore(state => state.outdoorPlaceIds);
   const events = useSunlightStore(state => state.events);
+  const trail = useSunlightStore(state => state.trail);
   const samples = useSunlightStore(state => state.samples);
   const manualSessions = useSunlightStore(state => state.manualSessions);
   const deletedRanges = useSunlightStore(state => state.deletedRanges);
@@ -123,12 +124,12 @@ export function useSunlight(): SunlightSnapshot {
     const indoor = getIndoorPlaces(places, outdoorPlaceIds);
     const stays = getPlaceStays(events, samples, indoor, trackingSince, now);
     const presence = backdateOngoingOutside(
-      getSunlightPresence(events, samples, indoor, trackingSince, now),
+      getSunlightPresence(events, samples, indoor, trackingSince, now, trail),
       stays,
       now,
     );
     const point = getSunReferencePoint(samples, places);
-    const ranges = subtractSunlightRanges(addStayGapRanges(presence.ranges, stays), [
+    const ranges = subtractSunlightRanges(addStayGapRanges(presence.ranges, stays, trail), [
       ...deletedRanges,
       ...getPausedRanges(pauses, pause),
     ]);
@@ -187,6 +188,7 @@ export function useSunlight(): SunlightSnapshot {
   }, [
     enabled,
     events,
+    trail,
     deletedRanges,
     pause,
     pauses,

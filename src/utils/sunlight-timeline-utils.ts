@@ -3,6 +3,7 @@ import type { SunlightPresenceSample, SunlightRange, SunlightStretch, SunlightTr
 import { distanceMeters, type GeoPoint } from './geofence-utils';
 import {
   getPresenceEvents,
+  hasTrailPointIn,
   MAX_OUTDOOR_STRETCH_MS,
   MIN_OUTDOOR_MS,
   type PlaceEvent,
@@ -241,7 +242,11 @@ export function getPathCoordinates(segments: SunlightPathSegment[]): GeoPoint[] 
  * when the position checks and geofence events missed it; anything already counted is left alone, and pauses,
  * deleted ranges, manual sessions and daylight are applied afterwards like for any other range.
  */
-export function addStayGapRanges(ranges: SunlightRange[], stays: SunlightPlaceStay[]): SunlightRange[] {
+export function addStayGapRanges(
+  ranges: SunlightRange[],
+  stays: SunlightPlaceStay[],
+  trail?: Array<{ ts: number }>,
+): SunlightRange[] {
   const sorted = [...stays].sort((a, b) => a.start - b.start);
   const added: SunlightRange[] = [];
   for (let index = 0; index + 1 < sorted.length; index++) {
@@ -250,9 +255,12 @@ export function addStayGapRanges(ranges: SunlightRange[], stays: SunlightPlaceSt
     // Leaving and coming back to the same place is a GPS blip, not a trip.
     if (from.ongoing || from.placeId === to.placeId) continue;
     const gap = { start: from.end, end: to.start };
-    if (gap.end - gap.start < MIN_OUTDOOR_MS || gap.end - gap.start > MAX_OUTDOOR_STRETCH_MS) continue;
+    // A short gap still counts when Outside Mode followed you through it.
+    const followed = hasTrailPointIn(trail, gap);
+    if (gap.end <= gap.start || gap.end - gap.start > MAX_OUTDOOR_STRETCH_MS) continue;
+    if (gap.end - gap.start < MIN_OUTDOOR_MS && !followed) continue;
     for (const piece of subtractSunlightRanges([gap], ranges)) {
-      if (piece.end - piece.start >= MIN_OUTDOOR_MS) added.push(piece);
+      if (piece.end - piece.start >= MIN_OUTDOOR_MS || followed) added.push(piece);
     }
   }
   return added.length === 0 ? ranges : [...ranges, ...added].sort((a, b) => a.start - b.start);
@@ -282,4 +290,13 @@ export function backdateOngoingOutside<T extends { outSince?: number; ranges: Su
       ? [...presence.ranges.slice(0, -1), { ...last, start }]
       : presence.ranges;
   return { ...presence, outSince: start, ranges };
+}
+
+/** Time between two stays at different places with nothing counted in it (newest first, as the timeline lists them). */
+export function getTimelineGapAfter(items: SunlightTimelineItem[], index: number): SunlightRange | undefined {
+  const newer = items[index];
+  const older = items[index + 1];
+  if (newer?.kind !== 'place' || older?.kind !== 'place' || older.ongoing) return undefined;
+  if (newer.placeId === older.placeId) return undefined;
+  return newer.start - older.end >= MS_PER_MINUTE / 2 ? { start: older.end, end: newer.start } : undefined;
 }

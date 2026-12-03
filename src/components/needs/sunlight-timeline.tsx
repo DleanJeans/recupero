@@ -1,9 +1,9 @@
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useCuesStore } from '../../store/cues-store';
-import type { SunlightStretch } from '../../types/sunlight';
+import type { SunlightRange, SunlightStretch } from '../../types/sunlight';
 import { Colors } from '../../utils/colors';
-import type { SunlightTimelineItem } from '../../utils/sunlight-timeline-utils';
+import { getTimelineGapAfter, type SunlightTimelineItem } from '../../utils/sunlight-timeline-utils';
 import {
   formatLux,
   formatLuxMinutes,
@@ -29,12 +29,14 @@ interface SunlightTimelineProps {
   /** A stretch out that started but is too short to count yet. */
   pendingSince?: number;
   onEdit: (stretch: SunlightStretch) => void;
+  /** Add a session in the uncounted gap between two places. */
+  onAddGap: (gap: SunlightRange) => void;
 }
 
 const minutesBetween = (start: number, end: number) => formatSunlightMinutes(Math.floor((end - start) / 60_000));
 
 /** Today newest first: stays at your places, the sessions outside that counted (with their light dose) and pauses. */
-export function SunlightTimeline({ items, pendingSince, onEdit }: SunlightTimelineProps) {
+export function SunlightTimeline({ items, pendingSince, onEdit, onAddGap }: SunlightTimelineProps) {
   const places = useCuesStore(state => state.places);
 
   if (items.length === 0 && pendingSince == null) {
@@ -55,30 +57,49 @@ export function SunlightTimeline({ items, pendingSince, onEdit }: SunlightTimeli
           </View>
         </View>
       )}
-      {items.map(item => {
+      {items.map((item, index) => {
         if (item.kind === 'place') {
           const place = places.find(candidate => candidate.id === item.placeId);
+          const gap = getTimelineGapAfter(items, index);
           return (
-            <View
-              key={`p${item.placeId}${item.start}`}
-              style={styles.item}
-            >
-              <View style={[styles.dot, { backgroundColor: PLACE_COLOR }]} />
-              <View style={styles.line}>
-                <AppIcon
-                  value={place?.emoji}
-                  fallback={place?.isHome ? '🏠' : '📍'}
-                  size={14}
-                />
-                <Text
-                  style={styles.lineText}
-                  numberOfLines={1}
-                >
-                  <Text style={styles.placeName}>{place?.name ?? 'A removed place'}</Text>
-                  {` · ${formatTime(item.start)} – ${item.ongoing ? 'now' : formatTime(item.end)}`}
-                </Text>
+            <React.Fragment key={`p${item.placeId}${item.start}`}>
+              <View style={styles.item}>
+                <View style={[styles.dot, { backgroundColor: PLACE_COLOR }]} />
+                <View style={styles.line}>
+                  <AppIcon
+                    value={place?.emoji}
+                    fallback={place?.isHome ? '🏠' : '📍'}
+                    size={14}
+                  />
+                  <Text
+                    style={styles.lineText}
+                    numberOfLines={1}
+                  >
+                    <Text style={styles.placeName}>{place?.name ?? 'A removed place'}</Text>
+                    {` · ${formatTime(item.start)} – ${item.ongoing ? 'now' : formatTime(item.end)}`}
+                  </Text>
+                </View>
               </View>
-            </View>
+              {gap && (
+                <View style={styles.item}>
+                  <View style={[styles.dot, styles.gapDot]} />
+                  <Pressable
+                    style={({ pressed }) => [styles.addGap, pressed && styles.pressed]}
+                    onPress={() => onAddGap(gap)}
+                    accessibilityRole="button"
+                    accessibilityLabel="Add a session between these places"
+                  >
+                    <Text style={styles.addGapPlus}>＋</Text>
+                    <Text
+                      style={styles.addGapText}
+                      numberOfLines={1}
+                    >
+                      {`Add session ${formatTime(gap.start)} – ${formatTime(gap.end)}`}
+                    </Text>
+                  </Pressable>
+                </View>
+              )}
+            </React.Fragment>
           );
         }
         if (item.kind === 'pause') {
@@ -180,6 +201,33 @@ const styles = StyleSheet.create({
     borderColor: Colors.bg.input,
     paddingHorizontal: 12,
     paddingVertical: 9,
+  },
+  gapDot: {
+    borderWidth: 1.5,
+    borderColor: SUNLIGHT_COLOR,
+    backgroundColor: Colors.bg.input,
+  },
+  addGap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: SUNLIGHT_COLOR,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  addGapPlus: {
+    color: SUNLIGHT_COLOR,
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  addGapText: {
+    flex: 1,
+    color: SUNLIGHT_COLOR,
+    fontSize: 13,
+    fontWeight: '600',
   },
   live: {
     borderColor: SUNLIGHT_COLOR,

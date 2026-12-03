@@ -74,6 +74,19 @@ describe('getOutdoorRanges', () => {
   const office = place('office');
   const t0 = Date.UTC(2024, 5, 21, 8);
 
+  it('keeps a trip under 2 minutes when Outside Mode trail points fall inside it', () => {
+    const activity = [
+      event('enter', 'home', t0),
+      event('exit', 'home', t0 + HOUR),
+      event('enter', 'office', t0 + HOUR + 90_000),
+    ];
+    const trail = [{ ts: t0 + HOUR + 30_000 }];
+    expect(getSunlightPresence(activity, [], [home, office], 0, t0 + 2 * HOUR).ranges).toEqual([]);
+    expect(getSunlightPresence(activity, [], [home, office], 0, t0 + 2 * HOUR, trail).ranges).toEqual([
+      { start: t0 + HOUR, end: t0 + HOUR + 90_000 },
+    ]);
+  });
+
   it('counts time between leaving one place and arriving at another', () => {
     const activity = [
       event('enter', 'home', t0),

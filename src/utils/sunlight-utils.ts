@@ -291,6 +291,11 @@ export interface SunlightPresence {
   outSince?: number;
 }
 
+/** Whether Outside Mode's trail followed you during this range, so even a very short trip really happened. */
+export function hasTrailPointIn(trail: Array<{ ts: number }> | undefined, range: SunlightRange): boolean {
+  return trail != null && trail.some(point => point.ts >= range.start && point.ts <= range.end);
+}
+
 export function getOutdoorRanges(
   activity: PlaceEvent[],
   samples: SunlightPresenceSample[],
@@ -308,6 +313,7 @@ export function getSunlightPresence(
   indoorPlaces: SavedPlace[],
   since: number,
   now: number,
+  trail?: Array<{ ts: number }>,
 ): SunlightPresence {
   const indoorIds = new Set(indoorPlaces.map(place => place.id));
   const placeById = new Map(indoorPlaces.map(place => [place.id, place]));
@@ -320,12 +326,17 @@ export function getSunlightPresence(
   let leftFrom: Set<string> | null = null;
   let sawAway = false;
 
-  /** A stretch still running counts from its first second; only one that ended is dropped when under 2 min. */
+  /** A stretch still running counts from its first second; one that ended is dropped when under 2 min, unless Outside Mode followed it. */
   const close = (end: number, ongoing = false) => {
     if (outSince == null) return;
     const capped = Math.min(end, outSince + MAX_OUTDOOR_STRETCH_MS);
     const start = Math.max(outSince, since);
-    if (capped > start && (ongoing || capped - start >= MIN_OUTDOOR_MS)) ranges.push({ start, end: capped });
+    if (
+      capped > start &&
+      (ongoing || capped - start >= MIN_OUTDOOR_MS || hasTrailPointIn(trail, { start: outSince, end: capped }))
+    ) {
+      ranges.push({ start, end: capped });
+    }
     outSince = null;
   };
   /** Whether getting from every one of `from` to `to` means going outside (they're not the same building). */

@@ -19,7 +19,7 @@ import { resyncReminders } from '../../hooks/use-reminder-engine';
 import { useSunlight } from '../../hooks/use-sunlight';
 import { useSunlightTimeline } from '../../hooks/use-sunlight-timeline';
 import { useSunlightStore } from '../../store/sunlight-store';
-import type { SunlightStretch } from '../../types/sunlight';
+import type { SunlightRange, SunlightStretch } from '../../types/sunlight';
 import { Colors } from '../../utils/colors';
 import { requestBackgroundLocationPermission } from '../../utils/reminder-geofencing';
 import { syncSunlight } from '../../utils/sunlight-sync';
@@ -41,6 +41,7 @@ export function SunlightScreen() {
   const deleteManualSession = useSunlightStore(state => state.deleteManualSession);
   const [justAllowed, setJustAllowed] = useState(false);
   const [editing, setEditing] = useState<SunlightStretch | null>(null);
+  const [adding, setAdding] = useState<SunlightRange | null>(null);
   const locationAllowed = sunlight.locationAllowed || justAllowed;
 
   useEffect(() => {
@@ -182,6 +183,7 @@ export function SunlightScreen() {
             items={timeline.items}
             pendingSince={pendingSince}
             onEdit={setEditing}
+            onAddGap={setAdding}
           />
 
           <CueSectionLabel>Past week</CueSectionLabel>
@@ -196,6 +198,14 @@ export function SunlightScreen() {
           <SunlightSettings sunlight={sunlight} />
         </ScrollView>
       </View>
+      {adding && (
+        <SunlightSessionEditor
+          isNew
+          stretch={{ ...adding, ongoing: false }}
+          onClose={() => setAdding(null)}
+          onDelete={() => setAdding(null)}
+        />
+      )}
       {editing && (
         <SunlightSessionEditor
           stretch={editing}

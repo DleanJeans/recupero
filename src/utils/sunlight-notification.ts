@@ -31,6 +31,7 @@ export function syncSunlightNotification(): void {
     enabled,
     liveNotification,
     outdoorPlaceIds,
+    trail,
     events,
     deletedRanges,
     pause,
@@ -51,14 +52,14 @@ export function syncSunlightNotification(): void {
     const indoor = getIndoorPlaces(places, outdoorPlaceIds);
     const stays = getPlaceStays(events, samples, indoor, trackingSince, now);
     const presence = backdateOngoingOutside(
-      getSunlightPresence(events, samples, indoor, trackingSince, now),
+      getSunlightPresence(events, samples, indoor, trackingSince, now, trail),
       stays,
       now,
     );
     const point = getSunReferencePoint(samples, places);
     const today = getSunlightDay(
       startOfOperationalDay(now, useSettingsStore.getState().dayCutoffHour),
-      subtractSunlightRanges(addStayGapRanges(presence.ranges, stays), [
+      subtractSunlightRanges(addStayGapRanges(presence.ranges, stays, trail), [
         ...deletedRanges,
         ...getPausedRanges(pauses, pause),
       ]),

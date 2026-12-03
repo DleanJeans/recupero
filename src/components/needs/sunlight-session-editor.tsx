@@ -15,11 +15,14 @@ interface SunlightSessionEditorProps {
   stretch: SunlightStretch;
   onClose: () => void;
   onDelete: () => void;
+  /** Adds a new session prefilled with these times instead of changing one. */
+  isNew?: boolean;
 }
 
 /** Change a Today session's start, end and light level. */
-export function SunlightSessionEditor({ stretch, onClose, onDelete }: SunlightSessionEditorProps) {
+export function SunlightSessionEditor({ stretch, onClose, onDelete, isNew }: SunlightSessionEditorProps) {
   const editSession = useSunlightStore(state => state.editSession);
+  const addSession = useSunlightStore(state => state.addSession);
   const insets = useSafeAreaInsets();
   const [start, setStart] = useState(stretch.start);
   const [end, setEnd] = useState(stretch.end);
@@ -35,13 +38,14 @@ export function SunlightSessionEditor({ stretch, onClose, onDelete }: SunlightSe
     if (error || luxInvalid) return;
     // Untouched light on a detected session keeps following the weather; a typed one is fixed.
     const lux = luxChanged ? typedLux : fixedLux ? stretch.eyeLux : undefined;
-    editSession(stretch, { start, end, lux });
+    if (isNew) addSession({ start, end, lux: luxChanged ? typedLux : undefined });
+    else editSession(stretch, { start, end, lux });
     onClose();
   };
 
   return (
     <FullScreenModal
-      title="Edit session"
+      title={isNew ? 'Add session' : 'Edit session'}
       onClose={onClose}
     >
       <ScrollView
@@ -86,13 +90,15 @@ export function SunlightSessionEditor({ stretch, onClose, onDelete }: SunlightSe
         >
           <Text style={styles.saveText}>Save</Text>
         </Pressable>
-        <Pressable
-          style={({ pressed }) => [styles.delete, pressed && styles.pressed]}
-          onPress={onDelete}
-          accessibilityRole="button"
-        >
-          <Text style={styles.deleteText}>Delete session</Text>
-        </Pressable>
+        {!isNew && (
+          <Pressable
+            style={({ pressed }) => [styles.delete, pressed && styles.pressed]}
+            onPress={onDelete}
+            accessibilityRole="button"
+          >
+            <Text style={styles.deleteText}>Delete session</Text>
+          </Pressable>
+        )}
       </ScrollView>
     </FullScreenModal>
   );

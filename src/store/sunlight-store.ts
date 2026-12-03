@@ -65,6 +65,8 @@ export interface SunlightStore {
   /** Starts a session at this lux (ending one that's still running). */
   startManualSession: (lux: number) => void;
   stopManualSession: () => void;
+  /** Adds a finished session by hand (e.g. the gap between two places); `lux` unset follows the weather. */
+  addSession: (session: { start: number; end: number; lux?: number }) => void;
   deleteManualSession: (start: number) => void;
   deletedManualStarts: number[];
   /** Detection paused by hand (e.g. visiting somewhere that isn't a saved place); it resumes by itself at `until`. */
@@ -164,6 +166,15 @@ export const useSunlightStore = create<SunlightStore>()(
               : [...state.deletedRanges, { start: original.start, end: original.end }],
           };
         }),
+      addSession: ({ start, end, lux }) =>
+        set(state => ({
+          manualSessions: [
+            ...state.manualSessions,
+            { start: getFreeSessionStart(start, state.deletedManualStarts), end, lux, edited: true },
+          ]
+            .sort((a, b) => a.start - b.start)
+            .slice(-MAX_MANUAL_SESSIONS),
+        })),
       deleteManualSession: start =>
         set(state => ({
           manualSessions: state.manualSessions.filter(session => session.start !== start),
