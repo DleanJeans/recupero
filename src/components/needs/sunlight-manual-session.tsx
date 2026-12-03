@@ -43,7 +43,7 @@ export function SunlightManualSession() {
             accessibilityState={{ selected: lux === preset && custom === '' }}
           >
             <Text style={[styles.chipText, lux === preset && custom === '' && styles.chipTextOn]}>
-              {formatLux(preset).replace('~', '')}
+              {preset}
             </Text>
           </Pressable>
         ))}

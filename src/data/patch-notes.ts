@@ -37,6 +37,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-03',
     items: [
+      'Sunlight: Manual session pills show full lux numbers, plus a new 500 pill.',
       'Sunlight: Pause here now checks your location first and skips the pause if you are at a saved place.',
       {
         text: 'New Projects: skill trees whose nodes unlock as you hit ranks, log counts, macro totals or finish tasks.',

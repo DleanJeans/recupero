@@ -605,7 +605,7 @@ export function getRunningManualSession(
   );
 }
 
-export const MANUAL_LUX_PRESETS = [1_000, 3_000, 5_000, 10_000, 20_000, 40_000];
+export const MANUAL_LUX_PRESETS = [500, 1_000, 3_000, 5_000, 10_000, 20_000, 40_000];
 export const DEFAULT_MANUAL_LUX = 5_000;
 export const MAX_MANUAL_LUX = 150_000;
 
