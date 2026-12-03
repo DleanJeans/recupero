@@ -4,7 +4,8 @@ import { AppUsage } from '../../modules/app-usage';
 import { useBehaviorStore } from '../store/behavior-store';
 import { useSettingsStore } from '../store/settings-store';
 import { useTimerStore } from '../store/timer-store';
-import { iconText } from '../utils/icon-utils';
+import { getCachedIconUri } from '../utils/icon-image-cache';
+import { getIconImageUrl, iconText, parseIcon } from '../utils/icon-utils';
 import { NEED_INFO } from '../utils/need-utils';
 import { getRunningOverlayTimers } from '../utils/timer-overlay-utils';
 import { getEffectiveXp, getLevel, getLevelXp, xpRequiredForLevel } from '../utils/xp-utils';
@@ -18,16 +19,20 @@ export function useTimerOverlay(enabled: boolean) {
   const lockedBehaviorId = useTimerStore(s => s.lockedBehaviorId);
   const initialNotes = useTimerStore(s => s.initialNotes);
   const appPackage = useTimerStore(s => s.appPackage);
+  const taskId = useTimerStore(s => s.taskId);
   const startTimestamp = useTimerStore(s => s.startTimestamp);
   const stopTimestamp = useTimerStore(s => s.stopTimestamp);
   const parked = useTimerStore(s => s.parked);
   const behaviors = useBehaviorStore(s => s.behaviors);
+  const tasks = useBehaviorStore(s => s.tasks);
   const dayCutoffHour = useSettingsStore(s => s.dayCutoffHour);
   const { needs, now } = useNeedLevels();
 
   const timersJson = useMemo(() => {
     const sessions = [
-      ...(lockedBehaviorId ? [{ lockedBehaviorId, initialNotes, appPackage, startTimestamp, stopTimestamp }] : []),
+      ...(lockedBehaviorId
+        ? [{ lockedBehaviorId, initialNotes, appPackage, startTimestamp, stopTimestamp, taskId }]
+        : []),
       ...parked,
     ];
     const byId = new Map(behaviors.map(b => [b.id, b]));
@@ -77,6 +82,8 @@ export function useTimerOverlay(enabled: boolean) {
     stopTimestamp,
     parked,
     behaviors,
+    tasks,
+    taskId,
     needs,
     now,
     dayCutoffHour,
