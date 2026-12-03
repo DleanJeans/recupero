@@ -42,9 +42,7 @@ export function SunlightManualSession() {
             accessibilityRole="button"
             accessibilityState={{ selected: lux === preset && custom === '' }}
           >
-            <Text style={[styles.chipText, lux === preset && custom === '' && styles.chipTextOn]}>
-              {preset}
-            </Text>
+            <Text style={[styles.chipText, lux === preset && custom === '' && styles.chipTextOn]}>{preset}</Text>
           </Pressable>
         ))}
       </View>
