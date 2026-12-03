@@ -12,6 +12,7 @@ import { ImageClearHost } from './src/components/image-clear-host';
 import { NavFloatingPills } from './src/components/nav-floating-pills';
 import { NeedFillOverlayHost } from './src/components/need-fill-overlay-host';
 import { EffectPromptHost } from './src/components/needs/effect-prompt-host';
+import { ProjectUnlockHost } from './src/components/project-unlock-host';
 import { ReminderToastHost } from './src/components/reminder-toast-host';
 import { Text } from './src/components/text';
 import { useAppFonts } from './src/hooks/use-app-fonts';
@@ -24,6 +25,7 @@ import { useDevHandoffImport } from './src/hooks/use-dev-handoff-import';
 import { useGoogleHealthSync } from './src/hooks/use-google-health-sync';
 import { useNeedAppOverlayWatches } from './src/hooks/use-need-app-overlay-watches';
 import { useNeedNudges } from './src/hooks/use-need-nudges';
+import { useProjectUnlocks } from './src/hooks/use-project-unlocks';
 import { useReminderEngine } from './src/hooks/use-reminder-engine';
 import { useSunlightTracking } from './src/hooks/use-sunlight-tracking';
 import { useTimerOverlay } from './src/hooks/use-timer-overlay';
@@ -49,6 +51,10 @@ import { NeedScreen } from './src/screens/need-screen';
 import { NeedsHistoryScreen } from './src/screens/needs-history-screen';
 import { NeedsSettingsScreen } from './src/screens/needs-settings-screen';
 import { PatchNotesScreen } from './src/screens/patch-notes-screen';
+import { ProjectFormScreen } from './src/screens/project-form-screen';
+import { ProjectNodeFormScreen } from './src/screens/project-node-form-screen';
+import { ProjectTreeScreen } from './src/screens/project-tree-screen';
+import { ProjectsScreen } from './src/screens/projects-screen';
 import { RideItOutScreen } from './src/screens/ride-it-out-screen';
 import { SavedPlacesScreen } from './src/screens/saved-places-screen';
 import { SettingsScreen } from './src/screens/settings-screen';
@@ -64,6 +70,7 @@ import { useCravingsStore } from './src/store/cravings-store';
 import { useCuesStore } from './src/store/cues-store';
 import { useHealthStore } from './src/store/health-store';
 import { useNeedsStore } from './src/store/needs-store';
+import { useProjectsStore } from './src/store/projects-store';
 import { useSettingsStore } from './src/store/settings-store';
 import { useShopStore } from './src/store/shop-store';
 import { useSunlightStore } from './src/store/sunlight-store';
@@ -83,6 +90,7 @@ const PERSISTED_STORES = [
   useCuesStore,
   useHealthStore,
   useNeedsStore,
+  useProjectsStore,
   useSettingsStore,
   useShopStore,
   useSunlightStore,
@@ -139,6 +147,7 @@ export default function App() {
   useCheckInNudges(storesReady, navigationRef);
   useSunlightTracking(storesReady);
   useDevHandoffImport(storesReady);
+  useProjectUnlocks(storesReady);
 
   useEffect(() => {
     const checkStoresReady = () => setStoresReady(PERSISTED_STORES.every(store => store.persist.hasHydrated()));
@@ -321,6 +330,22 @@ export default function App() {
                     name="MealBatchForm"
                     component={MealBatchFormScreen}
                   />
+                  <Stack.Screen
+                    name="Projects"
+                    component={ProjectsScreen}
+                  />
+                  <Stack.Screen
+                    name="ProjectTree"
+                    component={ProjectTreeScreen}
+                  />
+                  <Stack.Screen
+                    name="ProjectForm"
+                    component={ProjectFormScreen}
+                  />
+                  <Stack.Screen
+                    name="ProjectNodeForm"
+                    component={ProjectNodeFormScreen}
+                  />
                 </Stack.Navigator>
                 {pendingRouteName != null && (
                   <View style={styles.screenLoading}>
@@ -350,6 +375,9 @@ export default function App() {
             </View>
           </NavigationContainer>
           <ConfettiOverlay />
+          <ProjectUnlockHost
+            onOpen={projectId => navigationRef.isReady() && navigationRef.navigate('ProjectTree', { projectId })}
+          />
           <NeedFillOverlayHost active={activeRouteName === 'Home'} />
           <EffectPromptHost />
         </SafeAreaProvider>

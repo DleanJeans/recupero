@@ -37,6 +37,12 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-03',
     items: [
+      {
+        text: 'New Projects: skill trees whose nodes unlock as you hit ranks, log counts, macro totals or finish tasks.',
+        screen: 'Projects',
+        linkPhrase: 'Projects',
+      },
+      'A project tree can grow down, up, left or right, flip, or switch to a free canvas you drag and zoom.',
       'Levels are now ranks from F to SSS+, each with its own color on the badge and XP bar.',
       {
         text: 'Sunlight: short trips tracked by Outside Mode now stay counted.',

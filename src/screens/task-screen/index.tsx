@@ -61,6 +61,7 @@ import { BugHistorySheet } from './components/bug-history-sheet';
 import { BugLogSheet } from './components/bug-log-sheet';
 import { BugNudgeCard } from './components/bug-nudge-card';
 import { FocusStreakStrip } from './components/focus-streak-strip';
+import { ProjectsHeaderButton } from './components/projects-header-button';
 import { TaskActionSheet } from './components/task-action-sheet';
 import { TaskBatchEditDialog } from './components/task-batch-edit-dialog';
 import { TaskCard } from './components/task-card';
@@ -844,7 +845,10 @@ export function TaskScreen() {
       style={styles.container}
       edges={['top', 'left', 'right']}
     >
-      <TabHeader title="Tasks" />
+      <TabHeader
+        title="Tasks"
+        actions={<ProjectsHeaderButton />}
+      />
 
       <View style={styles.tabs}>
         <TaskTabs

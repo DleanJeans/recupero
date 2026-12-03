@@ -12,6 +12,8 @@ export interface Checklist {
   createdAt: number;
   /** When the checklist was last finished (all items ticked or skipped, or Finish pressed). */
   lastCompletedAt?: number;
+  /** Operational days (YYYY-MM-DD) the checklist was finished, oldest first. Missing on data saved before it was kept. */
+  completedDates?: string[];
 }
 
 export interface ChecklistTick {

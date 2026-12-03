@@ -40,6 +40,12 @@ function withItemIds(previous: Checklist | undefined, items: ChecklistItemInput[
   });
 }
 
+/** Adds the run's day once, so finishing again on the same day doesn't count twice. */
+function addCompletedDate(dates: string[] | undefined, date: string | undefined): string[] | undefined {
+  if (!date || dates?.includes(date)) return dates;
+  return [...(dates ?? []), date];
+}
+
 export const useChecklistsStore = create<ChecklistsStore>()(
   persist(
     (set, get) => ({
@@ -104,7 +110,13 @@ export const useChecklistsStore = create<ChecklistsStore>()(
           return {
             runs: run ? { ...state.runs, [checklistId]: { ...run, finishedAt: at } } : state.runs,
             checklists: state.checklists.map(checklist =>
-              checklist.id === checklistId ? { ...checklist, lastCompletedAt: at } : checklist,
+              checklist.id === checklistId
+                ? {
+                    ...checklist,
+                    lastCompletedAt: at,
+                    completedDates: addCompletedDate(checklist.completedDates, run?.date),
+                  }
+                : checklist,
             ),
           };
         }),

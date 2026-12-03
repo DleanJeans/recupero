@@ -6,6 +6,7 @@ import { useBehaviorStore } from '../store/behavior-store';
 import { CHECKLISTS_STORAGE_KEY, useChecklistsStore } from '../store/checklists-store';
 import { useCuesStore } from '../store/cues-store';
 import { usePeopleStore } from '../store/people-store';
+import { PROJECTS_STORAGE_KEY, useProjectsStore } from '../store/projects-store';
 import { useSettingsStore } from '../store/settings-store';
 import { useShopStore } from '../store/shop-store';
 
@@ -16,6 +17,7 @@ const STORAGE_KEYS = {
   cues: 'recupero-cues',
   checklists: CHECKLISTS_STORAGE_KEY,
   people: 'recupero-people',
+  projects: PROJECTS_STORAGE_KEY,
 } as const;
 
 interface ExportData {
@@ -28,6 +30,8 @@ interface ExportData {
   checklists?: string | null;
   /** People from the Social need; person metadata on logs points at them. Absent in older backups. */
   people?: string | null;
+  /** Skill-tree projects. Absent in older backups. */
+  projects?: string | null;
 }
 
 function isPersistedStore(value: string | null | undefined): value is string {
@@ -41,13 +45,14 @@ function isPersistedStore(value: string | null | undefined): value is string {
 }
 
 async function writeBackupFile(): Promise<{ file: File; summary: string }> {
-  const [behaviors, settings, shop, cues, checklists, people] = await Promise.all([
+  const [behaviors, settings, shop, cues, checklists, people, projects] = await Promise.all([
     AsyncStorage.getItem(STORAGE_KEYS.behaviors),
     AsyncStorage.getItem(STORAGE_KEYS.settings),
     AsyncStorage.getItem(STORAGE_KEYS.shop),
     AsyncStorage.getItem(STORAGE_KEYS.cues),
     AsyncStorage.getItem(STORAGE_KEYS.checklists),
     AsyncStorage.getItem(STORAGE_KEYS.people),
+    AsyncStorage.getItem(STORAGE_KEYS.projects),
   ]);
 
   const data: ExportData = {
@@ -59,6 +64,7 @@ async function writeBackupFile(): Promise<{ file: File; summary: string }> {
     cues,
     checklists,
     people,
+    projects,
   };
 
   const json = JSON.stringify(data, null, 2);
@@ -115,6 +121,7 @@ export async function importFromFile(fileUri: string): Promise<{ success: boolea
       ...(data.cues == null ? [] : [[STORAGE_KEYS.cues, data.cues]]),
       ...(data.checklists == null ? [] : [[STORAGE_KEYS.checklists, data.checklists]]),
       ...(data.people == null ? [] : [[STORAGE_KEYS.people, data.people]]),
+      ...(data.projects == null ? [] : [[STORAGE_KEYS.projects, data.projects]]),
     ] as Array<[string, string]>;
     if (entries.some(([, value]) => !isPersistedStore(value))) {
       return { success: false, message: 'Invalid format — export from Recupero first' };
@@ -130,6 +137,7 @@ export async function importFromFile(fileUri: string): Promise<{ success: boolea
         useCuesStore.persist.rehydrate(),
         useChecklistsStore.persist.rehydrate(),
         usePeopleStore.persist.rehydrate(),
+        useProjectsStore.persist.rehydrate(),
       ]);
     } catch (error) {
       try {
@@ -144,6 +152,7 @@ export async function importFromFile(fileUri: string): Promise<{ success: boolea
           useCuesStore.persist.rehydrate(),
           useChecklistsStore.persist.rehydrate(),
           usePeopleStore.persist.rehydrate(),
+          useProjectsStore.persist.rehydrate(),
         ]);
       } catch {
         // Preserve the original import error; the caller still receives failure.

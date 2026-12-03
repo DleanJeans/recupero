@@ -69,4 +69,11 @@ export type RootStackParamList = {
   ChecklistRun: { checklistId: string };
   /** Cook a batch (no behaviorId) or edit one. */
   MealBatchForm: { behaviorId?: string } | undefined;
+  /** Skill-tree projects list. */
+  Projects: undefined;
+  ProjectTree: { projectId: string };
+  /** Create (no projectId) or edit a project. */
+  ProjectForm: { projectId?: string } | undefined;
+  /** Create (no nodeId) or edit a node. parentId prefills "Needed first" for a new node. */
+  ProjectNodeForm: { projectId: string; nodeId?: string; parentId?: string };
 };

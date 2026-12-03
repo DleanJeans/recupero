@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 import ConfettiCannon from 'react-native-confetti-cannon';
 import { useBehaviorStore } from '../store/behavior-store';
+import { useProjectUnlockStore } from '../store/project-unlock-store';
 import { useSettingsStore } from '../store/settings-store';
 import { getEffectiveXp, getLevel } from '../utils/xp-utils';
 
@@ -42,6 +43,12 @@ export function ConfettiOverlay() {
     setVisible(true);
     setTimeout(() => setVisible(false), 5000);
   }, []);
+
+  // Skill-tree node unlocks.
+  const burstKey = useProjectUnlockStore(s => s.burstKey);
+  useEffect(() => {
+    if (burstKey > 0) trigger();
+  }, [burstKey, trigger]);
 
   // Detect level-ups for desirable behaviors
   useEffect(() => {

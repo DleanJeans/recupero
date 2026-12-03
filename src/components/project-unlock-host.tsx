@@ -1,0 +1,98 @@
+import React, { useEffect, useRef } from 'react';
+import { Animated, Pressable, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useProjectUnlockStore } from '../store/project-unlock-store';
+import { Colors } from '../utils/colors';
+import { Text } from './text';
+
+const SHOW_MS = 4500;
+
+interface ProjectUnlockHostProps {
+  onOpen: (projectId: string) => void;
+}
+
+/** Banner at the top for each unlocked skill-tree node, one at a time. Tapping it opens the project. */
+export function ProjectUnlockHost({ onOpen }: ProjectUnlockHostProps) {
+  const insets = useSafeAreaInsets();
+  const notice = useProjectUnlockStore(s => s.notices[0]);
+  const dismiss = useProjectUnlockStore(s => s.dismiss);
+  const slide = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    if (!notice) return;
+    slide.setValue(0);
+    Animated.spring(slide, { toValue: 1, useNativeDriver: true, friction: 8 }).start();
+    const timer = setTimeout(() => dismiss(notice.id), SHOW_MS);
+    return () => clearTimeout(timer);
+  }, [notice, dismiss, slide]);
+
+  if (!notice) return null;
+
+  return (
+    <Animated.View
+      style={[
+        styles.wrap,
+        {
+          top: insets.top + 8,
+          opacity: slide,
+          transform: [{ translateY: slide.interpolate({ inputRange: [0, 1], outputRange: [-40, 0] }) }],
+        },
+      ]}
+    >
+      <Pressable
+        style={styles.card}
+        onPress={() => {
+          dismiss(notice.id);
+          onOpen(notice.projectId);
+        }}
+        accessibilityRole="button"
+        accessibilityLabel={`${notice.nodeTitle} unlocked in ${notice.projectName}`}
+      >
+        <View style={styles.icon}>
+          <Text style={styles.emoji}>{notice.nodeEmoji || '🔓'}</Text>
+        </View>
+        <View style={styles.text}>
+          <Text
+            style={styles.title}
+            numberOfLines={1}
+          >
+            {notice.projectComplete ? 'Project complete!' : `${notice.nodeTitle} unlocked`}
+          </Text>
+          <Text
+            style={styles.subtitle}
+            numberOfLines={1}
+          >
+            {notice.projectComplete ? `${notice.projectName} · every node done` : notice.projectName}
+          </Text>
+        </View>
+      </Pressable>
+    </Animated.View>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrap: { position: 'absolute', left: 12, right: 12 },
+  card: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: '#14532d',
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#4ade80',
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  icon: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: Colors.bg.card,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  emoji: { fontSize: 22 },
+  text: { flex: 1, minWidth: 0 },
+  title: { color: '#dcfce7', fontSize: 15, fontWeight: '700' },
+  subtitle: { color: '#86efac', fontSize: 12 },
+});
