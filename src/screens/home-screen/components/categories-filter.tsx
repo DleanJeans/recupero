@@ -18,9 +18,12 @@ import {
   isArchivedCategoryFilterId,
 } from '../../../utils/archive-utils';
 import { computeBehaviorCounts } from '../../../utils/behavior-counts';
+import { CATEGORY_CHIP_GAP, fitCategoryRow } from '../../../utils/category-row-utils';
 import { Colors } from '../../../utils/colors';
 
 const CATEGORY_GRID_ANIMATION_DURATION = 240;
+const CATEGORY_CHIP_HEIGHT = 32;
+const MORE_CHIP_WIDTH = 62;
 const SWIPE_ACTIVATE_DISTANCE = 8;
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
@@ -57,33 +60,24 @@ export const CategoriesFilter = React.memo(function CategoriesFilter({ selectedC
   const archivedCount = behaviors.length - activeBehaviors.length;
   const archivedSelected = isArchivedCategoryFilterId(selectedCategoryId);
   const { behaviorCounts, allCount } = useMemo(() => computeBehaviorCounts(activeBehaviors), [activeBehaviors]);
+  const hasArchivedChip = archivedCount > 0 || archivedSelected;
+  const collapsedFit = useMemo(
+    () =>
+      fitCategoryRow({
+        ids: categories.map(category => category.id),
+        widths: { ...chipWidths, more: MORE_CHIP_WIDTH },
+        rowWidth: gridWidth,
+        selectedId: selectedCategoryId,
+        alwaysShowMore: hasArchivedChip && !archivedSelected,
+      }),
+    [categories, chipWidths, gridWidth, hasArchivedChip, archivedSelected, selectedCategoryId],
+  );
   const collapsedCategories = useMemo(() => {
-    if (gridWidth <= 0 || chipWidths.all == null || categories.some(category => chipWidths[category.id] == null)) {
-      return categories;
-    }
-
-    const gap = 9;
-    const visible: Category[] = [];
-    let usedWidth = chipWidths.all;
-    for (const category of categories) {
-      const width = chipWidths[category.id];
-      if (width == null || usedWidth + gap + width > gridWidth) break;
-      visible.push(category);
-      usedWidth += gap + width;
-    }
-
-    const selected = categories.find(category => category.id === selectedCategoryId);
-    if (selected && !visible.some(category => category.id === selected.id) && visible.length > 0) {
-      const lastVisible = visible[visible.length - 1];
-      const lastWidth = chipWidths[lastVisible.id];
-      const selectedWidth = chipWidths[selected.id];
-      if (lastWidth != null && selectedWidth != null && usedWidth - lastWidth + selectedWidth <= gridWidth) {
-        visible.splice(visible.length - 1, 1, selected);
-      }
-    }
-
-    return visible;
-  }, [categories, chipWidths, gridWidth, selectedCategoryId]);
+    if (!collapsedFit) return categories;
+    return collapsedFit.visibleIds
+      .map(id => categories.find(category => category.id === id))
+      .filter((category): category is Category => category != null);
+  }, [categories, collapsedFit]);
 
   const visibleCategories = renderExpanded ? categories : collapsedCategories;
 
@@ -91,14 +85,10 @@ export const CategoriesFilter = React.memo(function CategoriesFilter({ selectedC
     navigation.navigate('CategoryForm', { categoryId: category.id });
   };
 
-  const collapsedLayoutMeasured =
-    gridWidth > 0 && chipWidths.all != null && categories.every(category => chipWidths[category.id] != null);
   // The Archived chip only shows once expanded (or while it is the selected filter), so it also needs the toggle.
-  const hasArchivedChip = archivedCount > 0 || archivedSelected;
   const showArchivedChip = hasArchivedChip && (renderExpanded || archivedSelected);
-  const canExpand =
-    hasArchivedChip ||
-    (collapsedLayoutMeasured ? categories.length > collapsedCategories.length : categories.length > 0);
+  const canExpand = collapsedFit ? collapsedFit.showMore : hasArchivedChip || categories.length > 0;
+  const hiddenCount = categories.length - collapsedCategories.length + (hasArchivedChip && !archivedSelected ? 1 : 0);
 
   const finishCollapse = (transitionId: number) => {
     if (transitionIdRef.current === transitionId && !expandedRef.current) {
@@ -153,19 +143,6 @@ export const CategoriesFilter = React.memo(function CategoriesFilter({ selectedC
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
-        <View style={styles.headerTitle}>
-          <ToggleNamesButton />
-          <Text style={styles.label}>Categories</Text>
-        </View>
-        {canExpand && (
-          <CategoryExpandButton
-            expanded={expanded}
-            onPress={handleToggleExpanded}
-          />
-        )}
-      </View>
-
       <Animated.View
         {...swipeResponder.panHandlers}
         style={[styles.gridViewport, animatedGridStyle]}
@@ -219,6 +196,14 @@ export const CategoriesFilter = React.memo(function CategoriesFilter({ selectedC
               onPress={() => onSelectCategory(archivedSelected ? null : ARCHIVED_CATEGORY_FILTER_ID)}
             />
           )}
+          {renderExpanded && <ToggleNamesButton />}
+          {(renderExpanded || canExpand) && (
+            <CategoryExpandButton
+              expanded={expanded}
+              hiddenCount={hiddenCount}
+              onPress={handleToggleExpanded}
+            />
+          )}
         </View>
       </Animated.View>
     </View>
@@ -227,18 +212,27 @@ export const CategoriesFilter = React.memo(function CategoriesFilter({ selectedC
 
 interface CategoryExpandButtonProps {
   expanded: boolean;
+  hiddenCount: number;
   onPress: () => void;
 }
 
-function CategoryExpandButton({ expanded, onPress }: CategoryExpandButtonProps) {
+/** Last chip of the row: "+N ▾" opens every category in place, "▴" folds them back to one row. */
+function CategoryExpandButton({ expanded, hiddenCount, onPress }: CategoryExpandButtonProps) {
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={expanded ? 'Show fewer categories' : `Show ${hiddenCount} more categories`}
       accessibilityState={{ expanded }}
       onPress={onPress}
-      style={styles.toggleButton}
+      hitSlop={6}
+      style={({ pressed }) => [styles.chip, styles.toggleChip, pressed && styles.chipPressed]}
     >
-      <Text style={styles.toggleLabel}>{expanded ? 'Show less ▲' : 'Show more ▼'}</Text>
+      <Text
+        style={styles.toggleLabel}
+        numberOfLines={1}
+      >
+        {expanded ? 'Less ▴' : hiddenCount > 0 ? `+${hiddenCount} ▾` : 'More ▾'}
+      </Text>
     </Pressable>
   );
 }
@@ -303,35 +297,17 @@ function CategoryChip({
 const styles = StyleSheet.create({
   container: {
     marginHorizontal: 16,
-    marginBottom: 8,
+    marginBottom: 10,
   },
   gridViewport: {
     overflow: 'hidden',
     width: '100%',
   },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 2,
-    paddingBottom: 2,
-  },
-  headerTitle: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  label: {
-    color: Colors.text.faint,
-    fontSize: 12,
-    fontWeight: '700',
-    letterSpacing: 1.7,
-    textTransform: 'uppercase',
-  },
-  toggleButton: {
+  toggleChip: {
+    width: MORE_CHIP_WIDTH,
     justifyContent: 'center',
-    minHeight: 40,
-    paddingLeft: 12,
+    paddingHorizontal: 0,
+    borderColor: 'rgba(74, 222, 128, 0.3)',
   },
   toggleLabel: {
     color: Colors.type.desirable,
@@ -342,19 +318,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     flexShrink: 0,
-    gap: 9,
+    gap: CATEGORY_CHIP_GAP,
     width: '100%',
+    alignItems: 'center',
   },
   chip: {
-    minHeight: 40,
+    height: CATEGORY_CHIP_HEIGHT,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 7,
-    paddingHorizontal: 14,
-    paddingVertical: 9,
+    gap: 5,
+    paddingHorizontal: 11,
     backgroundColor: Colors.bg.card,
     borderColor: Colors.border.default,
-    borderRadius: 20,
+    borderRadius: CATEGORY_CHIP_HEIGHT / 2,
     borderWidth: 1,
   },
   chipDashed: {
@@ -375,7 +351,7 @@ const styles = StyleSheet.create({
     opacity: 0.85,
   },
   chipLabel: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '700',
   },
   chipLabelActive: {

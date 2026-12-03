@@ -12,13 +12,13 @@ import { Colors } from '../../../utils/colors';
 import { CHECKLIST_CARD_HEIGHT, ChecklistStripCard } from './checklist-strip-card';
 import { CHECKLIST_PILL_HEIGHT, ChecklistStripPill } from './checklist-strip-pill';
 
-const EMPTY_STRIP_HEIGHT = 44;
+const EMPTY_STRIP_HEIGHT = 32;
 const RANGE = CHECKLIST_CARD_HEIGHT - CHECKLIST_PILL_HEIGHT;
 
 /**
  * Checklists above the category chips on Routines. Collapsed (default): one row of slim pills.
  * Drag the strip down to expand to full cards and up to collapse; it follows your finger and springs to the
- * nearest state on release. Tapping the handle animates the same way.
+ * nearest state on release.
  */
 export function ChecklistStrip() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -84,7 +84,6 @@ export function ChecklistStrip() {
   const pillOpacity = progress.interpolate({ inputRange: [0, 0.5], outputRange: [1, 0], extrapolate: 'clamp' });
   const cardOpacity = progress.interpolate({ inputRange: [0.4, 1], outputRange: [0, 1], extrapolate: 'clamp' });
   const cardShift = progress.interpolate({ inputRange: [0, 1], outputRange: [-14, 0] });
-  const chevronTurn = progress.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '180deg'] });
 
   const addButton = (label: string | null) => (
     <Pressable
@@ -163,29 +162,13 @@ export function ChecklistStrip() {
           </ScrollView>
         </Animated.View>
       </Animated.View>
-      <Pressable
-        style={styles.handle}
-        onPress={() => animateTo(!expanded)}
-        hitSlop={8}
-        accessibilityRole="button"
-        accessibilityLabel={expanded ? 'Collapse checklists' : 'Expand checklists'}
-        accessibilityHint="You can also swipe the checklists down or up."
-      >
-        <Animated.View style={{ transform: [{ rotate: chevronTurn }] }}>
-          <Ionicons
-            name="chevron-down"
-            size={14}
-            color={Colors.text.dim}
-          />
-        </Animated.View>
-      </Pressable>
     </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
   wrapper: {
-    marginBottom: 0,
+    marginBottom: 8,
   },
   clip: {
     overflow: 'hidden',
@@ -206,9 +189,9 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   add: {
-    minWidth: 38,
+    minWidth: 32,
     paddingHorizontal: 12,
-    borderRadius: 19,
+    borderRadius: 16,
     borderWidth: 1,
     borderStyle: 'dashed',
     borderColor: Colors.border.light,
@@ -219,7 +202,6 @@ const styles = StyleSheet.create({
   addEmpty: {
     flexDirection: 'row',
     gap: 6,
-    paddingVertical: 10,
   },
   pressed: {
     opacity: 0.6,
@@ -228,12 +210,5 @@ const styles = StyleSheet.create({
     color: Colors.text.muted,
     fontSize: 12,
     fontWeight: '600',
-  },
-  handle: {
-    alignSelf: 'center',
-    height: 14,
-    width: 64,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
 });

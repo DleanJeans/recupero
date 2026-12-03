@@ -10,7 +10,7 @@ import type { RootStackParamList } from '../../../types/navigation';
 import { CHECKLIST_DEFAULT_EMOJI } from '../../../utils/checklist-utils';
 import { Colors } from '../../../utils/colors';
 
-export const CHECKLIST_PILL_HEIGHT = 38;
+export const CHECKLIST_PILL_HEIGHT = 32;
 
 interface ChecklistStripPillProps {
   checklist: Checklist;
@@ -95,7 +95,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#1d3a26',
   },
   emoji: {
-    fontSize: 16,
+    fontSize: 14,
   },
   name: {
     color: Colors.text.primary,

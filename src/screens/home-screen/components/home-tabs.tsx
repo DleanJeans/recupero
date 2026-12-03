@@ -14,7 +14,7 @@ interface HomeTabsProps {
   onChange: (tab: HomeTab) => void;
 }
 
-/** Behaviors · Timeline pills under the Routines header. */
+/** Behaviors · Timeline as big title-style tabs in the Routines header; the active one is white and underlined. */
 export function HomeTabs({ active, onChange }: HomeTabsProps) {
   return (
     <View style={styles.row}>
@@ -24,6 +24,7 @@ export function HomeTabs({ active, onChange }: HomeTabsProps) {
           <Pressable
             key={tab}
             onPress={() => onChange(tab)}
+            hitSlop={8}
             style={[styles.tab, on && styles.tabOn]}
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
@@ -31,6 +32,7 @@ export function HomeTabs({ active, onChange }: HomeTabsProps) {
             <Text
               style={[styles.label, on && styles.labelOn]}
               numberOfLines={1}
+              adjustsFontSizeToFit
             >
               {label}
             </Text>
@@ -44,26 +46,25 @@ export function HomeTabs({ active, onChange }: HomeTabsProps) {
 const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
-    gap: 6,
-    paddingHorizontal: 16,
-    paddingTop: 4,
-    paddingBottom: 12,
+    alignItems: 'center',
+    gap: 16,
   },
   tab: {
-    backgroundColor: Colors.bg.card,
-    borderRadius: 18,
-    paddingHorizontal: 16,
-    paddingVertical: 7,
+    flexShrink: 1,
+    paddingVertical: 4,
+    borderBottomWidth: 3,
+    borderBottomColor: 'transparent',
   },
   tabOn: {
-    backgroundColor: Colors.text.primary,
+    borderBottomColor: Colors.text.primary,
   },
   label: {
-    color: Colors.text.light,
-    fontSize: 14,
-    fontWeight: '600',
+    color: Colors.text.dim,
+    fontSize: 22,
+    fontWeight: 'bold',
+    letterSpacing: -0.4,
   },
   labelOn: {
-    color: Colors.bg.black,
+    color: Colors.text.primary,
   },
 });

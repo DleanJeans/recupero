@@ -37,6 +37,8 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-03',
     items: [
+      'Routines: slimmer header with Behaviors / Timeline as the title and one row of smaller category chips.',
+      'Routines: the checklist row hides while you scroll down and comes back when you scroll up.',
       'Sunlight: Manual session pills show full lux numbers, plus a new 500 pill.',
       'Sunlight: Pause here now checks your location first and skips the pause if you are at a saved place.',
       {

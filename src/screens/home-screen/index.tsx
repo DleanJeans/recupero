@@ -3,6 +3,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { BehaviorActionSheet } from '../../components/behavior-action-sheet';
+import { FoldAway } from '../../components/fold-away';
 import { SafeAreaView } from '../../components/safe-area-view';
 import { Text } from '../../components/text';
 import { useAfterInteractionsFlag } from '../../hooks/use-after-interactions-flag';
@@ -29,7 +30,6 @@ import { ChecklistStrip } from './components/checklist-strip';
 import { DockingPills } from './components/docking-pills';
 import { HomeHeader } from './components/home-header';
 import { HomeSearchBar } from './components/home-search-bar';
-import { HomeTabs } from './components/home-tabs';
 import { HomeTimeline } from './components/home-timeline';
 import { SavedLogFabs } from './components/saved-log-fabs';
 import { SearchFab } from './components/search-fab';
@@ -48,7 +48,6 @@ export function HomeScreen() {
   const homeSelectedCategoryId = useScreenUiStore(s => s.homeSelectedCategoryId);
   const setHomeSelectedCategoryId = useScreenUiStore(s => s.setHomeSelectedCategoryId);
   const homeTab = useScreenUiStore(s => s.homeTab);
-  const setHomeTab = useScreenUiStore(s => s.setHomeTab);
   const selecting = useChecklistSelectionStore(s => s.active);
   const [bottomBarHeight, setBottomBarHeight] = useState(0);
   const { collapsed: fabCollapsed, onScroll: onListScroll } = useFabCollapse();
@@ -147,10 +146,6 @@ export function HomeScreen() {
           showXp={showXp}
           onToggleXp={() => setShowXp(!showXp)}
         />
-        <HomeTabs
-          active={homeTab}
-          onChange={setHomeTab}
-        />
         <HomeTimeline />
       </SafeAreaView>
     );
@@ -170,14 +165,11 @@ export function HomeScreen() {
         />
       )}
 
-      {!selecting && !isSearching && (
-        <HomeTabs
-          active={homeTab}
-          onChange={setHomeTab}
-        />
+      {!selecting && !isSearching && !archivedSelected && (
+        <FoldAway folded={fabCollapsed}>
+          <ChecklistStrip />
+        </FoldAway>
       )}
-
-      {!selecting && !isSearching && !archivedSelected && <ChecklistStrip />}
 
       {selecting ? null : isSearching ? (
         <HomeSearchBar
