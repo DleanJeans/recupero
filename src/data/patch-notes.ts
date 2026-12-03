@@ -36,7 +36,10 @@ export interface PatchNotesDay {
 export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-03',
-    items: ['Tasks: Edit done time now lets you change the date too.'],
+    items: [
+      'Tasks: Edit done time now lets you change the date too.',
+      'Saved-for-later pills show how long ago you saved them (like 3d), turning orange then red.',
+    ],
   },
   {
     date: '2026-12-02',

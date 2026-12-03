@@ -18,3 +18,28 @@ export function splitSavedFabs<T extends { savedAt: number }>(pending: T[]): Sav
     overflow: byNewest.length - SHOWN_WHEN_OVERFLOWING,
   };
 }
+
+export type SavedAgeTier = 'fresh' | 'old' | 'stale';
+
+const MS_HOUR = 3600000;
+const MS_DAY = 24 * MS_HOUR;
+
+/** Short age for a saved pill: "now", "5m", "2h", "3d", "2w", "3mo". Never wraps: one token. */
+export function formatSavedAge(savedAt: number, now: number = Date.now()): string {
+  const ms = Math.max(0, now - savedAt);
+  if (ms < 60000) return 'now';
+  if (ms < MS_HOUR) return `${Math.floor(ms / 60000)}m`;
+  if (ms < MS_DAY) return `${Math.floor(ms / MS_HOUR)}h`;
+  const days = Math.floor(ms / MS_DAY);
+  if (days < 14) return `${days}d`;
+  if (days < 60) return `${Math.floor(days / 7)}w`;
+  return `${Math.floor(days / 30)}mo`;
+}
+
+/** Colour tier: amber under 3 days, orange from 3 days, red from 7 days. */
+export function savedAgeTier(savedAt: number, now: number = Date.now()): SavedAgeTier {
+  const days = (now - savedAt) / MS_DAY;
+  if (days >= 7) return 'stale';
+  if (days >= 3) return 'old';
+  return 'fresh';
+}

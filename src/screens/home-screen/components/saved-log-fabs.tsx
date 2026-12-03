@@ -61,6 +61,7 @@ export function SavedLogFabs({ collapsed }: SavedLogFabsProps) {
           <SavedLogFab
             key={pending.id}
             behavior={behavior}
+            savedAt={pending.savedAt}
             collapsed={collapsed}
             onPress={() => openLog(pending)}
             onLongPress={() => openMenu(pending, behavior.name)}
