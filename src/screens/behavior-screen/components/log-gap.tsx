@@ -23,6 +23,9 @@ export function LogGap({ earlierMs, laterMs, xpDecay, dayCutoffHour = 0, style }
     return lost > 0 ? `- ${lost * XP_PER_LOG} XP` : undefined;
   }, [dayCutoffHour, earlierMs, laterMs, xpDecay]);
 
+  // Back-to-back logs (no real gap): show the cards directly next to each other.
+  if (durationMs < 60_000 && !decayLabel) return null;
+
   return (
     <View style={[styles.connector, style]}>
       <View style={styles.line} />

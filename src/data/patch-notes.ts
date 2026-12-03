@@ -37,6 +37,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-03',
     items: [
+      'Behavior log list: logs with no gap between them now sit directly together, without the "Just now" label and lines.',
       "Floating timer: the ring now shows the running task's icon instead of the ⭐.",
       'Fixed image icons showing as a web link on group pills, project nodes and unlock pop-ups.',
       'Routines: slimmer header with Behaviors / Timeline as the title and one row of smaller category chips.',
