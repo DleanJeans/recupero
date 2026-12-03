@@ -1,6 +1,4 @@
-// biome-ignore lint/style/noCommonJs: node modules in a test without node typings
-declare const require: (name: string) => any;
-declare const __dirname: string;
+// @ts-nocheck - uses node fs/path, whose typings are present in CI but not in every setup
 const fs = require('fs');
 const path = require('path');
 
