@@ -4,6 +4,7 @@ import { useBehaviorStore } from '../store/behavior-store';
 import type { BehaviorEntry } from '../types/behavior';
 import { getGroupKey, normalizeGroupName } from '../utils/behavior-group-utils';
 import { Colors } from '../utils/colors';
+import { AppIcon } from './app-icon';
 import { Text } from './text';
 
 const DEFAULT_GROUP_EMOJI = '📁';
@@ -18,12 +19,12 @@ export function BehaviorGroupPill({ behavior }: { behavior: BehaviorEntry }) {
   return (
     <View style={styles.row}>
       <View style={styles.pill}>
-        <Text
+        <AppIcon
+          value={emoji}
+          fallback={DEFAULT_GROUP_EMOJI}
+          size={11}
           style={styles.emoji}
-          numberOfLines={1}
-        >
-          {emoji ?? DEFAULT_GROUP_EMOJI}
-        </Text>
+        />
         <Text
           style={styles.label}
           numberOfLines={1}

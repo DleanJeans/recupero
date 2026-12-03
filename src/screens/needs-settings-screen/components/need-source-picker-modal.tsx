@@ -1,6 +1,7 @@
 import React from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AppIcon } from '../../../components/app-icon';
 import { FullScreenModal } from '../../../components/full-screen-modal';
 import { Text } from '../../../components/text';
 import { useBehaviorStore } from '../../../store/behavior-store';
@@ -76,12 +77,18 @@ export function NeedSourcePickerModal({ needId, onClose }: NeedSourcePickerModal
                   accessibilityRole="checkbox"
                   accessibilityState={{ checked: on }}
                 >
-                  <Text
-                    style={[styles.chipText, on && styles.chipTextOn]}
-                    numberOfLines={1}
-                  >
-                    {category.emoji} {category.name}
-                  </Text>
+                  <View style={styles.chipRow}>
+                    <AppIcon
+                      value={category.emoji}
+                      size={14}
+                    />
+                    <Text
+                      style={[styles.chipText, on && styles.chipTextOn]}
+                      numberOfLines={1}
+                    >
+                      {category.name}
+                    </Text>
+                  </View>
                 </Pressable>
               );
             })}
@@ -139,6 +146,7 @@ const styles = StyleSheet.create({
     maxWidth: '100%',
   },
   chipOn: { backgroundColor: Colors.type.desirable },
+  chipRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   chipText: { color: Colors.text.secondary, fontSize: 13 },
   chipTextOn: { color: Colors.text.primary, fontWeight: '700' },
   choice: {

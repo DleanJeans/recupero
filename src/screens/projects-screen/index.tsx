@@ -3,6 +3,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AppIcon } from '../../components/app-icon';
 import { Button } from '../../components/button';
 import { CueScreenHeader } from '../../components/cues/cue-screen-header';
 import { SafeAreaView } from '../../components/safe-area-view';
@@ -52,7 +53,10 @@ export function ProjectsScreen() {
             >
               <View style={styles.top}>
                 <View style={[styles.emojiTile, { backgroundColor: `${project.color}33` }]}>
-                  <Text style={styles.emoji}>{project.emoji}</Text>
+                  <AppIcon
+                    value={project.emoji}
+                    style={styles.emoji}
+                  />
                 </View>
                 <Text
                   style={styles.name}

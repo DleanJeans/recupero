@@ -4,6 +4,7 @@ import type { NativeStackNavigationProp, NativeStackScreenProps } from '@react-n
 import React, { useCallback, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AppIcon } from '../../components/app-icon';
 import { BackButton } from '../../components/back-button';
 import { Button } from '../../components/button';
 import { SafeAreaView } from '../../components/safe-area-view';
@@ -57,11 +58,15 @@ export function ProjectTreeScreen() {
     >
       <View style={styles.header}>
         <BackButton />
+        <AppIcon
+          value={project.emoji}
+          size={18}
+        />
         <Text
           style={styles.title}
           numberOfLines={1}
         >
-          {project.emoji} {project.name}
+          {project.name}
         </Text>
         {canvas && (
           <Button

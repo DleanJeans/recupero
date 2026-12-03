@@ -3,6 +3,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AppIcon } from '../../../components/app-icon';
 import { Button } from '../../../components/button';
 import { ProgressRing } from '../../../components/progress-ring';
 import { Text } from '../../../components/text';
@@ -116,7 +117,11 @@ export function NodeSheet({ project, node, context, onClose }: NodeSheetProps) {
               thickness={4}
               color={project.color}
             >
-              <Text style={styles.headEmoji}>{node.emoji || '⭐'}</Text>
+              <AppIcon
+                value={node.emoji}
+                fallback="⭐"
+                style={styles.headEmoji}
+              />
             </ProgressRing>
           ) : (
             <View
@@ -127,7 +132,11 @@ export function NodeSheet({ project, node, context, onClose }: NodeSheetProps) {
                   : styles.headLocked,
               ]}
             >
-              <Text style={[styles.headEmoji, state === 'locked' && styles.dim]}>{node.emoji || '⭐'}</Text>
+              <AppIcon
+                value={node.emoji}
+                fallback="⭐"
+                style={[styles.headEmoji, state === 'locked' && styles.dim]}
+              />
             </View>
           )}
           <View style={styles.headText}>

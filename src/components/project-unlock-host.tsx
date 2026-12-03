@@ -3,6 +3,7 @@ import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useProjectUnlockStore } from '../store/project-unlock-store';
 import { Colors } from '../utils/colors';
+import { AppIcon } from './app-icon';
 import { Text } from './text';
 
 const SHOW_MS = 4500;
@@ -49,7 +50,11 @@ export function ProjectUnlockHost({ onOpen }: ProjectUnlockHostProps) {
         accessibilityLabel={`${notice.nodeTitle} unlocked in ${notice.projectName}`}
       >
         <View style={styles.icon}>
-          <Text style={styles.emoji}>{notice.nodeEmoji || '🔓'}</Text>
+          <AppIcon
+            value={notice.nodeEmoji}
+            fallback="🔓"
+            size={styles.emoji.fontSize}
+          />
         </View>
         <View style={styles.text}>
           <Text

@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import { AppIcon } from '../../../components/app-icon';
 import { ProgressRing } from '../../../components/progress-ring';
 import { Text } from '../../../components/text';
 import type { ProjectNode } from '../../../types/project';
@@ -44,7 +45,6 @@ export function TreeNodeView({
   onPress,
   onLongPress,
 }: TreeNodeViewProps) {
-  const emoji = node.emoji || '⭐';
   const emojiSize = Math.round(size * 0.42);
   return (
     <Pressable
@@ -65,7 +65,11 @@ export function TreeNodeView({
             trackColor={Colors.border.default}
           >
             <View style={[styles.inner, { width: size - 8, height: size - 8, borderRadius: size / 2 }]}>
-              <Text style={{ fontSize: emojiSize }}>{emoji}</Text>
+              <AppIcon
+                value={node.emoji}
+                fallback="⭐"
+                size={emojiSize}
+              />
             </View>
           </ProgressRing>
         ) : (
@@ -78,7 +82,12 @@ export function TreeNodeView({
                 : styles.locked,
             ]}
           >
-            <Text style={[{ fontSize: emojiSize }, state === 'locked' && styles.lockedEmoji]}>{emoji}</Text>
+            <AppIcon
+              value={node.emoji}
+              fallback="⭐"
+              size={emojiSize}
+              style={state === 'locked' ? styles.lockedEmoji : undefined}
+            />
           </View>
         )}
         {state !== 'open' && (
