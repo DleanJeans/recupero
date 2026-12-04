@@ -53,10 +53,13 @@ import {
   isTaskCompleteOnDate,
   isTaskFocusedOn,
   isTaskVisibleOnDate,
+  matchesTaskSearch,
   TODAY_FOCUS_LIMIT,
 } from '../../utils/task-utils';
 import { DateNavigationRow } from '../components/date-navigation-row';
 import { AddBehaviorFab } from '../home-screen/components/add-behavior-fab';
+import { HomeSearchBar } from '../home-screen/components/home-search-bar';
+import { SearchFab } from '../home-screen/components/search-fab';
 import { BugHistorySheet } from './components/bug-history-sheet';
 import { BugLogSheet } from './components/bug-log-sheet';
 import { BugNudgeCard } from './components/bug-nudge-card';
@@ -118,6 +121,8 @@ export function TaskScreen() {
   const [now, setNow] = useState(() => new Date());
   const { needs: needLevels } = useNeedLevels();
   const [schedule, setSchedule] = useState<TaskSchedule>({ scheduledDate: todayStr });
+  const [isSearching, setIsSearching] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
   const [composerOpen, setComposerOpen] = useState(false);
   const [editingTaskId, setEditingTaskId] = useState<string | undefined>();
   const [menuTaskId, setMenuTaskId] = useState<string | undefined>();
@@ -202,6 +207,7 @@ export function TaskScreen() {
     [tasks, selectedDate, dayCutoffHour],
   );
   const isToday = selectedDate === todayStr;
+  const query = isSearching ? searchQuery : '';
   useEffect(() => {
     if (!isToday || tab !== 'today') return;
     setNow(new Date());
@@ -230,6 +236,10 @@ export function TaskScreen() {
           )
         : undefined,
     [isToday, tasks, todayStr, listOf],
+  );
+  const visibleFixFirst = useMemo(
+    () => fixFirstTasks.filter(task => matchesTaskSearch(task, query)),
+    [fixFirstTasks, query],
   );
   /** Oldest first (the default) or hottest first. Done tasks stay at the bottom. */
   const sortOpenFirst = useCallback(
@@ -270,14 +280,16 @@ export function TaskScreen() {
   /** Today timeline: done tasks (in the order ticked) above "Now", open ones below by start time. */
   const timelineTasks = useMemo(() => {
     const seen = new Set<string>();
-    const all = [...focusTasks, ...nextUpTasks].filter(task => !seen.has(task.id) && seen.add(task.id));
+    const all = [...focusTasks, ...nextUpTasks].filter(
+      task => !seen.has(task.id) && seen.add(task.id) && matchesTaskSearch(task, query),
+    );
     const done = all.filter(task => isTaskCompleteOnDate(task, selectedDate));
     const open = all.filter(task => !isTaskCompleteOnDate(task, selectedDate));
     return { done: sortByCompletion(done, selectedDate), open: sortByStartTime(open) };
-  }, [focusTasks, nextUpTasks, selectedDate]);
+  }, [focusTasks, nextUpTasks, selectedDate, query]);
   const shoppingTasks = useMemo(
-    () => (tasks ?? []).filter(task => !task.archived && listOf(task) === 'shopping'),
-    [tasks, listOf],
+    () => (tasks ?? []).filter(task => !task.archived && listOf(task) === 'shopping' && matchesTaskSearch(task, query)),
+    [tasks, listOf, query],
   );
   const toBuyTasks = useMemo(
     () =>
@@ -299,11 +311,17 @@ export function TaskScreen() {
     () =>
       sortOpenFirst(
         (tasks ?? [])
-          .filter(task => !task.archived && task.completedDates.length === 0 && listOf(task) === 'someday')
+          .filter(
+            task =>
+              !task.archived &&
+              task.completedDates.length === 0 &&
+              listOf(task) === 'someday' &&
+              matchesTaskSearch(task, query),
+          )
           .sort((a, b) => a.createdAt - b.createdAt),
         () => false,
       ),
-    [tasks, listOf, sortOpenFirst],
+    [tasks, listOf, sortOpenFirst, query],
   );
 
   const focusDoneCount = focusTasks.filter(task => isTaskCompleteOnDate(task, selectedDate)).length;
@@ -591,7 +609,7 @@ export function TaskScreen() {
   const renderFixFirst = () => (
     <>
       <SectionHeader title="🔥 Fix first" />
-      {fixFirstTasks.map(task =>
+      {visibleFixFirst.map(task =>
         task.list === 'shopping' || listOf(task) === 'shopping'
           ? renderCard(task, false, handleListToggle, { openAppPackage: shoppingTimerApp?.packageName })
           : renderCard(task, false, handleTodayToggle),
@@ -777,14 +795,14 @@ export function TaskScreen() {
 
   const renderToday = () => (
     <>
-      {bugNudgeTask && focusTasks.length < TODAY_FOCUS_LIMIT && (
+      {bugNudgeTask && !isSearching && focusTasks.length < TODAY_FOCUS_LIMIT && (
         <BugNudgeCard
           task={bugNudgeTask}
           onAdd={() => toggleTaskFocus(bugNudgeTask.id, todayStr)}
           onDismiss={() => dismissTaskBugNudge(bugNudgeTask.id)}
         />
       )}
-      {fixFirstTasks.length > 0 && renderFixFirst()}
+      {visibleFixFirst.length > 0 && renderFixFirst()}
       <SectionHeader
         title="Timeline"
         action={
@@ -879,6 +897,15 @@ export function TaskScreen() {
         </>
       )}
 
+      {isSearching && (
+        <HomeSearchBar
+          value={searchQuery}
+          onChangeText={setSearchQuery}
+          onClose={() => setSearchQuery('')}
+          placeholder="Search tasks..."
+        />
+      )}
+
       <ScrollView
         style={styles.list}
         contentContainerStyle={[styles.listContent, selecting && styles.listContentSelecting]}
@@ -890,6 +917,21 @@ export function TaskScreen() {
         {tab === 'shopping' && renderShopping()}
         {tab === 'later' && renderLater()}
       </ScrollView>
+
+      {!composerOpen && !selecting && (
+        <View
+          style={styles.searchFab}
+          pointerEvents="box-none"
+        >
+          <SearchFab
+            active={isSearching}
+            onPress={() => {
+              setSearchQuery('');
+              setIsSearching(!isSearching);
+            }}
+          />
+        </View>
+      )}
 
       {!composerOpen && !selecting && (
         <View
@@ -1201,6 +1243,11 @@ const styles = StyleSheet.create({
     fontSize: 14,
     paddingHorizontal: 4,
     paddingVertical: 10,
+  },
+  searchFab: {
+    position: 'absolute',
+    left: 16,
+    bottom: 12,
   },
   fab: {
     position: 'absolute',

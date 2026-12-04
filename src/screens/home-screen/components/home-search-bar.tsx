@@ -9,8 +9,14 @@ interface HomeSearchBarProps {
   value: string;
   onChangeText: (text: string) => void;
   onClose: () => void;
+  placeholder?: string;
 }
-export function HomeSearchBar({ value, onChangeText, onClose }: HomeSearchBarProps) {
+export function HomeSearchBar({
+  value,
+  onChangeText,
+  onClose,
+  placeholder = 'Search behaviors...',
+}: HomeSearchBarProps) {
   return (
     <View style={styles.searchBar}>
       <Ionicons
@@ -23,7 +29,7 @@ export function HomeSearchBar({ value, onChangeText, onClose }: HomeSearchBarPro
         style={styles.searchInput}
         value={value}
         onChangeText={onChangeText}
-        placeholder="Search behaviors..."
+        placeholder={placeholder}
         placeholderTextColor={Colors.text.faint}
         autoFocus
         returnKeyType="search"

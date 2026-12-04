@@ -37,6 +37,11 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-04',
     items: [
+      {
+        text: 'Tasks screen: a Search button at the bottom left filters tasks on every tab.',
+        screen: 'Tasks',
+        linkPhrase: 'Tasks screen',
+      },
       'Settings: a download link appears when a newer app build (APK) is on GitHub.',
       'Eat This Much import now keeps decimals, e.g. 2.9g protein instead of 3g.',
       'Social: start a timer for a chat, call or meeting with a person, then stop it to log the time.',

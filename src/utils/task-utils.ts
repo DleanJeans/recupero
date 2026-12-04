@@ -129,3 +129,9 @@ function getTaskCreatedDate(task: TaskEntry, dayCutoffHour = 0): string {
   if (Number.isFinite(task.createdAt)) return toDateString(new Date(task.createdAt), dayCutoffHour);
   return task.scheduledDate;
 }
+
+/** True when the task title contains the search text (case-insensitive). An empty query matches everything. */
+export function matchesTaskSearch(task: { title: string }, query: string): boolean {
+  const q = query.trim().toLowerCase();
+  return !q || task.title.toLowerCase().includes(q);
+}
