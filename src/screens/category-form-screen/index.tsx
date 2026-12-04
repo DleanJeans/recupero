@@ -15,6 +15,8 @@ import { useBehaviorStore } from '../../store/behavior-store';
 import type { MetadataField } from '../../types/behavior';
 import type { RootStackParamList } from '../../types/navigation';
 import { Colors } from '../../utils/colors';
+import type { SharedFieldTargets } from '../../utils/metadata-share-utils';
+import { getSharedFieldTargets } from '../../utils/metadata-share-utils';
 import { FabButtonRow } from '../components/fab-button-row';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
@@ -29,14 +31,20 @@ export function CategoryFormScreen() {
   const [emoji, setEmoji] = useState(() => category?.emoji ?? '');
   const [name, setName] = useState(() => category?.name ?? '');
   const [metadataFields, setMetadataFields] = useState<MetadataField[]>(() => category?.metadataFields ?? []);
+  const [initialTargets] = useState<SharedFieldTargets>(() =>
+    getSharedFieldTargets(useBehaviorStore.getState().categories, categoryId, category?.metadataFields ?? []),
+  );
+  const [sharedTargets, setSharedTargets] = useState<SharedFieldTargets>(initialTargets);
   const [metadataResetNonce, setMetadataResetNonce] = useState(0);
   const trimmedEmoji = emoji.trim();
   const trimmedName = name.trim();
   const metadataFieldsValid = metadataFields.every(field => field.label.trim().length > 0);
   const metadataFieldsChanged = JSON.stringify(metadataFields) !== JSON.stringify(category?.metadataFields ?? []);
+  const sharedChanged = JSON.stringify(sharedTargets) !== JSON.stringify(initialTargets);
   const hasChanges =
     !isEditing ||
-    (category != null && (trimmedEmoji !== category.emoji || trimmedName !== category.name || metadataFieldsChanged));
+    (category != null &&
+      (trimmedEmoji !== category.emoji || trimmedName !== category.name || metadataFieldsChanged || sharedChanged));
   const canSave = trimmedEmoji.length > 0 && trimmedName.length > 0 && metadataFieldsValid && hasChanges;
 
   const handleSave = () => {
@@ -47,6 +55,7 @@ export function CategoryFormScreen() {
 
     if (categoryId) {
       updateCategory(categoryId, { name: trimmedName, emoji: trimmedEmoji, metadataFields: metadata });
+      useBehaviorStore.getState().syncSharedMetadataFields(categoryId, metadataFields, sharedTargets, initialTargets);
       navigation.goBack();
       return;
     }
@@ -54,6 +63,9 @@ export function CategoryFormScreen() {
     const beforeCount = useBehaviorStore.getState().categories.length;
     addCategory(trimmedName, trimmedEmoji, metadata);
     const newCategory = useBehaviorStore.getState().categories[beforeCount];
+    if (newCategory) {
+      useBehaviorStore.getState().syncSharedMetadataFields(newCategory.id, metadataFields, sharedTargets, {});
+    }
 
     if (selectOnSave && newCategory) {
       navigation.navigate({
@@ -87,6 +99,7 @@ export function CategoryFormScreen() {
     setEmoji(category.emoji);
     setName(category.name);
     setMetadataFields(category.metadataFields ?? []);
+    setSharedTargets(initialTargets);
     setMetadataResetNonce(nonce => nonce + 1);
   };
 
@@ -129,6 +142,8 @@ export function CategoryFormScreen() {
               metadataFields={metadataFields}
               metadataResetNonce={metadataResetNonce}
               onMetadataFieldsChange={setMetadataFields}
+              sharedTargets={sharedTargets}
+              onSharedTargetsChange={setSharedTargets}
               onSave={handleSave}
             />
           </ScrollView>

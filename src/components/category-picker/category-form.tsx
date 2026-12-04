@@ -2,6 +2,7 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { MetadataField } from '../../types/behavior';
 import { Colors } from '../../utils/colors';
+import type { SharedFieldTargets } from '../../utils/metadata-share-utils';
 import { EmojiPicker } from '../emoji-picker';
 import { TextInput } from '../text';
 import CategoryMetadataEditor from './category-metadata-editor';
@@ -20,6 +21,9 @@ export interface CategoryFormProps {
   metadataResetNonce?: number;
   /** Called when the metadata fields array changes */
   onMetadataFieldsChange?: (fields: MetadataField[]) => void;
+  /** Other categories each metadata field is also kept in. */
+  sharedTargets?: SharedFieldTargets;
+  onSharedTargetsChange?: (targets: SharedFieldTargets) => void;
 }
 
 export function CategoryForm({
@@ -33,6 +37,8 @@ export function CategoryForm({
   metadataFields = [],
   metadataResetNonce = 0,
   onMetadataFieldsChange,
+  sharedTargets = {},
+  onSharedTargetsChange = () => {},
 }: CategoryFormProps) {
   const metadataFieldsKey = `${metadataResetNonce}:${metadataFields
     .map(field => field.key)
@@ -65,6 +71,8 @@ export function CategoryForm({
           categoryId={categoryId}
           fields={metadataFields}
           onChange={onMetadataFieldsChange}
+          sharedTargets={sharedTargets}
+          onSharedTargetsChange={onSharedTargetsChange}
         />
       )}
     </View>

@@ -3,6 +3,7 @@ import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import { useBehaviorStore } from '../../../store/behavior-store';
 import type {
+  Category,
   MetadataField,
   MetadataFieldCalculation,
   MetadataFieldListDisplay,
@@ -16,6 +17,7 @@ import {
   getMetadataBarColors,
   setMetadataFieldListDisplay,
 } from '../../../utils/metadata-list-display-utils';
+import type { SharedFieldTargets } from '../../../utils/metadata-share-utils';
 import { Text } from '../../text';
 import { MetadataFieldRow } from './metadata-field-row';
 import { MetadataLogPreview } from './metadata-log-preview';
@@ -24,9 +26,12 @@ interface Props {
   categoryId?: string;
   fields: MetadataField[];
   onChange: (fields: MetadataField[]) => void;
+  /** Other categories each field (by key) is also kept in. */
+  sharedTargets: SharedFieldTargets;
+  onSharedTargetsChange: (targets: SharedFieldTargets) => void;
 }
 
-function CategoryMetadataEditor({ categoryId, fields, onChange }: Props) {
+function CategoryMetadataEditor({ categoryId, fields, onChange, sharedTargets, onSharedTargetsChange }: Props) {
   // Local copy so keystrokes don't trigger parent re-render → no focus loss
   const [localFields, setLocalFields] = useState<MetadataField[]>(() => fields);
   const latestRef = useRef(localFields);
@@ -34,6 +39,19 @@ function CategoryMetadataEditor({ categoryId, fields, onChange }: Props) {
   const [isSorting, setIsSorting] = useState(false);
   const [expandedKey, setExpandedKey] = useState<string | undefined>();
   const behaviors = useBehaviorStore(state => state.behaviors);
+  const categories = useBehaviorStore(state => state.categories);
+  const otherCategories = useMemo<Category[]>(
+    () => categories.filter(category => category.id !== categoryId),
+    [categories, categoryId],
+  );
+  const handleToggleShared = useCallback(
+    (fieldKey: string, targetId: string) => {
+      const current = sharedTargets[fieldKey] ?? [];
+      const nextIds = current.includes(targetId) ? current.filter(id => id !== targetId) : [...current, targetId];
+      onSharedTargetsChange({ ...sharedTargets, [fieldKey]: nextIds });
+    },
+    [sharedTargets, onSharedTargetsChange],
+  );
   const categoryBehaviors = useMemo(
     () => (categoryId ? behaviors.filter(behavior => behavior.categoryId === categoryId) : []),
     [behaviors, categoryId],
@@ -277,6 +295,9 @@ function CategoryMetadataEditor({ categoryId, fields, onChange }: Props) {
           onMove={handleMoveField}
           onRemove={handleRemoveField}
           isSorting={isSorting}
+          otherCategories={otherCategories}
+          sharedIds={sharedTargets[field.key] ?? []}
+          onToggleShared={handleToggleShared}
         />
       ))}
 

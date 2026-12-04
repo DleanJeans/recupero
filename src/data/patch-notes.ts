@@ -37,6 +37,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-04',
     items: [
+      'Edit Category: a metadata field can now also live in other categories, e.g. one Spending field.',
       {
         text: 'The Daily screen is now Stats, and its Metadata tab has a new Month view of your daily goals.',
         screen: 'Day',

@@ -29,6 +29,8 @@ import {
   syncBehaviorLogMetadata,
 } from '../utils/metadata-calculation-utils';
 import { buildTaskLogMetadata } from '../utils/metadata-link-utils';
+import type { SharedFieldTargets } from '../utils/metadata-share-utils';
+import { applySharedMetadataFields } from '../utils/metadata-share-utils';
 import { DEFAULT_MONEY_REWARD } from '../utils/money-utils';
 import { resolveChains } from '../utils/task-chain-utils';
 import { isTaskCompleteOnDate, timestampForTaskDate } from '../utils/task-utils';
@@ -170,6 +172,13 @@ interface BehaviorStore {
   removeCategory: (id: string) => void;
   updateCategory: (id: string, updates: { name?: string; emoji?: string; metadataFields?: MetadataField[] }) => void;
   updateCategoryMetadataFields: (id: string, metadataFields: MetadataField[]) => void;
+  /** Copies a category's fields into the categories ticked in `targets` and keeps those copies named the same. */
+  syncSharedMetadataFields: (
+    id: string,
+    fields: MetadataField[],
+    targets: SharedFieldTargets,
+    previousTargets: SharedFieldTargets,
+  ) => void;
   /** Leaves a date out of (or back in) the category's 7-day goal averages. */
   toggleCategoryGoalSkippedDate: (id: string, date: string) => void;
   /** Adds the task and returns its id. */
@@ -572,6 +581,10 @@ export const useBehaviorStore = create<BehaviorStore>()(
       updateCategoryMetadataFields: (id, metadataFields) =>
         set(state => ({
           categories: state.categories.map(c => (c.id === id ? { ...c, metadataFields } : c)),
+        })),
+      syncSharedMetadataFields: (id, fields, targets, previousTargets) =>
+        set(state => ({
+          categories: applySharedMetadataFields(state.categories, id, fields, targets, previousTargets),
         })),
       addTask: input => {
         const id = uuidv4();

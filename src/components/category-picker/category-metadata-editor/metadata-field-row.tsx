@@ -3,6 +3,7 @@ import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { LinearTransition } from 'react-native-reanimated';
 import type {
+  Category,
   MetadataField,
   MetadataFieldCalculation,
   MetadataFieldListDisplay,
@@ -20,6 +21,7 @@ import {
 import { Text, TextInput } from '../../text';
 import { CalculationPill } from './calculation-pill';
 import { FormulaEditor } from './formula-editor';
+import { SharedCategoriesRow } from './shared-categories-row';
 
 const METADATA_FIELD_ROW_LAYOUT = LinearTransition.duration(220);
 
@@ -48,6 +50,10 @@ interface MetadataFieldRowProps {
   onMove: (index: number, offset: number) => void;
   onRemove: (index: number) => void;
   isSorting: boolean;
+  /** Other categories this field can also live in. */
+  otherCategories: Category[];
+  sharedIds: string[];
+  onToggleShared: (fieldKey: string, categoryId: string) => void;
 }
 
 export function MetadataFieldRow({
@@ -69,6 +75,9 @@ export function MetadataFieldRow({
   onMove,
   onRemove,
   isSorting,
+  otherCategories,
+  sharedIds,
+  onToggleShared,
 }: MetadataFieldRowProps) {
   const type = field.type ?? 'number';
   const isLink = type !== 'number';
@@ -255,6 +264,11 @@ export function MetadataFieldRow({
               ))}
             </View>
           </View>
+          <SharedCategoriesRow
+            categories={otherCategories}
+            selectedIds={sharedIds}
+            onToggle={categoryId => onToggleShared(field.key, categoryId)}
+          />
           <Pressable
             onPress={() => onRemove(index)}
             style={({ pressed }) => [styles.deleteButton, pressed && styles.deleteButtonPressed]}
