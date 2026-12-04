@@ -271,11 +271,60 @@ export function mapNutritionToMetadata(
   return { values, matchedFields, unmatchedFields, servingGrams };
 }
 
+// eatthismuch's food API lists full-precision per-100 g values, while its pages round them (2.9 g shows as 3 g).
+const API_NUTRIENTS: Record<string, [label: string, unit: string]> = {
+  calories: ['Calories', 'kcal'],
+  proteins: ['Protein', 'g'],
+  fats: ['Fat', 'g'],
+  saturated_fats: ['Saturated fat', 'g'],
+  trans_fats: ['Trans fat', 'g'],
+  carbs: ['Carbs', 'g'],
+  fiber: ['Fiber', 'g'],
+  sugar: ['Sugar', 'g'],
+  cholesterol: ['Cholesterol', 'mg'],
+  sodium: ['Sodium', 'mg'],
+  potassium: ['Potassium', 'mg'],
+  calcium: ['Calcium', 'mg'],
+  iron: ['Iron', 'mg'],
+  magnesium: ['Magnesium', 'mg'],
+  phosphorus: ['Phosphorus', 'mg'],
+  zinc: ['Zinc', 'mg'],
+  caffeine: ['Caffeine', 'mg'],
+  vit_c: ['Vitamin C', 'mg'],
+};
+
+export function parseEatThisMuchApi(json: unknown): ParsedNutrition | undefined {
+  const nutrition = (json as { nutrition?: Record<string, number | null> } | null)?.nutrition;
+  if (!nutrition) return undefined;
+  const nutrients: ParsedNutrient[] = [];
+  for (const [key, [label, unit]] of Object.entries(API_NUTRIENTS)) {
+    const value = nutrition[key];
+    if (typeof value === 'number' && Number.isFinite(value)) nutrients.push({ label, value, unit });
+  }
+  if (nutrients.length === 0) return undefined;
+  return { servingGrams: 100, nutrients };
+}
+
+async function fetchEatThisMuchApi(url: string): Promise<ParsedNutrition | undefined> {
+  const id = url.match(/eatthismuch\.com\/calories\/[a-z0-9-]*?-(\d+)(?:[/?#]|$)/i)?.[1];
+  if (!id) return undefined;
+  try {
+    const response = await fetch(`${EATTHISMUCH_ORIGIN}/api/v1/food/${id}/`, {
+      headers: { Accept: 'application/json' },
+    });
+    return response.ok ? parseEatThisMuchApi(await response.json()) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export async function fetchNutritionFromUrl(
   url: string,
   fields: MetadataField[],
   rateBasis?: number,
 ): Promise<NutritionImportResult> {
+  const apiParsed = await fetchEatThisMuchApi(url);
+  if (apiParsed) return mapNutritionToMetadata(apiParsed, fields, rateBasis);
   const response = await fetch(url, {
     headers: {
       Accept: 'text/html,application/xhtml+xml',

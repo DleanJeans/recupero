@@ -3,6 +3,7 @@ import {
   canonicalNutrientKey,
   isGramAmountField,
   mapNutritionToMetadata,
+  parseEatThisMuchApi,
   parseFoodSearchHtml,
   parseNutritionHtml,
 } from '../src/utils/nutrition-import-utils';
@@ -176,5 +177,17 @@ describe('nutrition URL import', () => {
         url: 'https://www.eatthismuch.com/calories/baked-chicken-breasts-3200328',
       },
     ]);
+  });
+});
+
+describe('parseEatThisMuchApi', () => {
+  it('keeps one-decimal precision per 100 g', () => {
+    const parsed = parseEatThisMuchApi({
+      nutrition: { calories: 18, proteins: 0.88, sodium: 5, carbs: 3.89, fats: null },
+    });
+    const result = mapNutritionToMetadata(parsed!, fields);
+    expect(result.values.field_3).toBe('0.88');
+    expect(result.values.field_5).toBe('3.89');
+    expect(result.values.field_2).toBe('18');
   });
 });
