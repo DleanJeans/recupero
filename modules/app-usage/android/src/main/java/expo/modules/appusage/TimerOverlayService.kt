@@ -49,7 +49,7 @@ class TimerOverlayService : Service() {
   /** The behavior's level before this timer started: XP into the level and the level's size (1 XP per timer minute). */
   private class Level(val inLevel: Double, val forLevel: Double)
 
-  private class Timer(val name: String, val start: Long, val fill: Fill?, val icon: String?, val level: Level?, val note: String?, val tracksApp: Boolean, val appPackage: String? = null, val moreFills: List<Fill> = emptyList(), val levelIcon: String? = null, val levelImage: String? = null) {
+  private class Timer(val name: String, val start: Long, val fill: Fill?, val icon: String?, val level: Level?, val note: String?, val tracksApp: Boolean, val appPackage: String? = null, val moreFills: List<Fill> = emptyList(), val levelIcon: String? = null, val levelImage: String? = null, val levelColor: Int? = null, val levelLabel: String? = null) {
     /** Every need this timer fills (a behavior can fill several). */
     val fills: List<Fill> get() = listOfNotNull(fill) + moreFills
   }
@@ -64,7 +64,7 @@ class TimerOverlayService : Service() {
   )
 
   /** What a need row shows right now. */
-  private class RowData(val emoji: String, val label: String, val share: Float, val color: Int, val full: Boolean, val image: String? = null)
+  private class RowData(val emoji: String, val label: String, val share: Float, val color: Int, val full: Boolean, val image: String? = null, val textColor: Int? = null)
 
   /**
    * One timer's card. Row 1: the behavior's icon (the tracked app's launcher icon, else its emoji), name and time.
@@ -304,6 +304,7 @@ class TimerOverlayService : Service() {
           ring.color = item.color
           ring.emoji = item.emoji
           ring.setImage(item.image)
+          ring.textColor = item.textColor ?: Color.WHITE
           ring.invalidate()
         }
       }
@@ -346,7 +347,9 @@ class TimerOverlayService : Service() {
       }.sortedWith(compareBy<RowData>({ it.full }, { it.share }))
     }
     if (timer.level == null) return emptyList()
-    return listOf(RowData(timer.levelIcon ?: "⭐", "Level", ringShare(timer, now, elapsedMs), YELLOW, false, timer.levelImage))
+    val color = timer.levelColor ?: YELLOW
+    // A rank-style letter takes the ring colour; an emoji is drawn as it is.
+    return listOf(RowData(timer.levelIcon ?: "⭐", timer.levelLabel ?: "Level", ringShare(timer, now, elapsedMs), color, false, timer.levelImage, if (timer.levelColor != null) color else null))
   }
 
   /** Makes the card hold exactly one row per entry and fills them in. */
@@ -364,6 +367,8 @@ class TimerOverlayService : Service() {
       val item = data[i]
       val row = bubble.rows[i]
       row.emoji.text = item.emoji
+      row.emoji.setTextSize(TypedValue.COMPLEX_UNIT_SP, fitSp(item.emoji, 15f))
+      row.emoji.setTextColor(item.textColor ?: Color.WHITE)
       row.label.text = item.label
       row.bar.share = item.share
       row.bar.color = item.color
@@ -638,6 +643,7 @@ class TimerOverlayService : Service() {
     var share = 0f
     var color = GREEN
     var emoji = ""
+    var textColor = Color.WHITE
     private var imagePath: String? = null
     private var image: Bitmap? = null
 
@@ -690,6 +696,8 @@ class TimerOverlayService : Service() {
         canvas.restoreToCount(save)
         return
       }
+      text.color = textColor
+      text.textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, fitSp(emoji, 13f), resources.displayMetrics)
       val baseline = height / 2f - (text.descent() + text.ascent()) / 2f
       canvas.drawText(emoji, width / 2f, baseline, text)
     }
@@ -1013,13 +1021,23 @@ class TimerOverlayService : Service() {
       val level = item.optJSONObject("level")?.let { Level(it.optDouble("inLevel", 0.0), it.optDouble("forLevel", 0.0)) }
       val icon = item.optString("icon", "").ifEmpty { null }
       val note = item.optString("note", "").ifEmpty { null }
-      val levelIcon = item.optString("levelIcon", "").ifEmpty { null }
-      val levelImage = item.optString("levelImage", "").ifEmpty { null }
-      Timer(item.getString("name"), item.getLong("start"), fill, icon, level, note, item.optBoolean("tracksApp", false), item.optString("appPackage", "").ifEmpty { null }, fills.drop(1), levelIcon, levelImage)
+      // "ring" says what the level ring/row shows: text (emoji or rank letter), image file, colour, row label.
+      val ring = item.optJSONObject("ring")
+      val levelIcon = ring?.optString("text", "")?.ifEmpty { null }
+      val levelImage = ring?.optString("image", "")?.ifEmpty { null }
+      val levelLabel = ring?.optString("label", "")?.ifEmpty { null }
+      val levelColor = ring?.optString("color", "")?.ifEmpty { null }?.let { c -> try { Color.parseColor(c) } catch (error: Exception) { null } }
+      Timer(item.getString("name"), item.getLong("start"), fill, icon, level, note, item.optBoolean("tracksApp", false), item.optString("appPackage", "").ifEmpty { null }, fills.drop(1), levelIcon, levelImage, levelColor, levelLabel)
     }
   }
 
   companion object {
+    /** Text size that keeps a short label (a rank like "SSS+") inside its circle or slot; one emoji keeps `base`. */
+    fun fitSp(text: String, base: Float): Float = when {
+      !text.all { it.code < 128 } || text.length <= 2 -> base
+      text.length == 3 -> base * 0.8f
+      else -> base * 0.65f
+    }
     private val GREEN = Color.parseColor("#4ADE80")
     private val YELLOW = Color.parseColor("#FACC15")
     const val EXTRA_TIMERS = "timers"

@@ -7,6 +7,7 @@ import { useTimerStore } from '../store/timer-store';
 import { getCachedIconUri } from '../utils/icon-image-cache';
 import { getIconImageUrl, iconText, parseIcon } from '../utils/icon-utils';
 import { NEED_INFO } from '../utils/need-utils';
+import { getRank, getRankColor } from '../utils/rank-utils';
 import { getRunningOverlayTimers } from '../utils/timer-overlay-utils';
 import { getEffectiveXp, getLevel, getLevelXp, xpRequiredForLevel } from '../utils/xp-utils';
 import { useNeedLevels } from './use-need-levels';
@@ -72,15 +73,21 @@ export function useTimerOverlay(enabled: boolean) {
                 ]
               : [];
           }),
-        // The running task's own icon replaces the ⭐ in the level ring. Images go over as a local file path.
-        id => {
-          const icon = tasks?.find(t => t.id === id)?.icon;
-          if (!icon) return undefined;
-          const text = iconText(icon);
-          if (text) return { levelIcon: text };
-          const url = getIconImageUrl(parseIcon(icon));
-          const uri = url ? getCachedIconUri(url) : null;
-          return uri ? { levelImage: uri.replace(/^file:\/\//, '') } : undefined;
+        // The level ring: the task's own icon, else the behavior's rank letter in the rank's color.
+        (id, taskId) => {
+          const behavior = byId.get(id);
+          const xp = behavior?.xpEnabled ? getEffectiveXp(behavior, now, dayCutoffHour) : undefined;
+          const level = xp == null ? undefined : getLevel(xp);
+          const color = level == null ? undefined : getRankColor(level);
+          const icon = taskId ? tasks?.find(t => t.id === taskId)?.icon : undefined;
+          if (icon) {
+            const text = iconText(icon);
+            if (text) return { text, color };
+            const url = getIconImageUrl(parseIcon(icon));
+            const uri = url ? getCachedIconUri(url) : null;
+            if (uri) return { image: uri.replace(/^file:\/\//, ''), color };
+          }
+          return level == null ? undefined : { text: getRank(level), color, label: 'Rank' };
         },
       ),
     );

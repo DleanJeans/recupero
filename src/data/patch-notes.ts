@@ -37,6 +37,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-04',
     items: [
+      "Floating timer: the ring shows the task's icon, or the behavior's rank (F to SSS+) instead of the ⭐.",
       "Tasks: logging a timer no longer ticks the task done; the task shows 'n mins logged' instead.",
       {
         text: 'Tasks screen: a new Done tab lists finished tasks, newest first.',

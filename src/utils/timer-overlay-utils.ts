@@ -25,13 +25,19 @@ export interface OverlayExtras {
   appPackage?: string;
 }
 
-/** The running task's icon for the level ring: an emoji, or a local image file. */
-export interface OverlayTaskIcon {
-  levelIcon?: string;
-  levelImage?: string;
+/**
+ * What the level ring (and the card's level row) shows, decided in JS so it can change without a new APK:
+ * text is an emoji or a rank letter, image a local file path, color a hex string, label the row's name.
+ */
+export interface OverlayRing {
+  text?: string;
+  image?: string;
+  color?: string;
+  label?: string;
 }
 
-export interface OverlayTimer extends OverlayExtras, OverlayTaskIcon {
+export interface OverlayTimer extends OverlayExtras {
+  ring?: OverlayRing;
   name: string;
   start: number;
   /** The item being worked on (e.g. the Shopping task "Buy MacBook case"). The pill shows it instead of the name. */
@@ -52,7 +58,7 @@ export function getRunningOverlayTimers(
   getNeed?: (behaviorName: string) => OverlayNeed | undefined,
   getExtras?: (behaviorId: string) => OverlayExtras | undefined,
   getNeeds?: (behaviorName: string) => OverlayNeed[],
-  getTaskIcon?: (taskId: string) => OverlayTaskIcon | undefined,
+  getRing?: (behaviorId: string, taskId?: string) => OverlayRing | undefined,
 ): OverlayTimer[] {
   const timers: OverlayTimer[] = [];
   for (const session of sessions) {
@@ -70,7 +76,9 @@ export function getRunningOverlayTimers(
         need: needs[0] ?? getNeed?.(name),
         ...(needs.length > 0 ? { needs } : {}),
         ...extras,
-        ...(session.taskId ? getTaskIcon?.(session.taskId) : undefined),
+        ...(getRing?.(session.lockedBehaviorId, session.taskId)
+          ? { ring: getRing(session.lockedBehaviorId, session.taskId) }
+          : {}),
         ...(appPackage ? { appPackage } : {}),
       });
     }
