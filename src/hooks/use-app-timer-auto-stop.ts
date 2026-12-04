@@ -54,12 +54,13 @@ export async function stopTimersForClosedApps(now = Date.now()): Promise<void> {
       const { behaviors, categories, logBehavior } = useBehaviorStore.getState();
       const behavior = behaviors.find(candidate => candidate.id === session.lockedBehaviorId);
       if (!behavior) continue;
-      logBehavior(
+      const logId = logBehavior(
         behavior.id,
         range.start,
         buildTimerLogMetadata(behavior, categories, session.initialNotes, session.taskId),
         range.end,
       );
+      if (session.taskId) useBehaviorStore.getState().addTaskTimeLog(session.taskId, logId);
     }
   } catch (error) {
     console.warn('Timer auto-stop check failed', error);

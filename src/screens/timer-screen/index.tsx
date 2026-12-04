@@ -107,9 +107,10 @@ export function TimerScreen() {
         if (!pending) return;
       }
       // Only a task the user ticked during the timer is finished; a plain timer log just adds time to the task.
+      const log = logs ? (logs.find(item => item.timestamp === start) ?? logs[logs.length - 1]) : undefined;
+      if (taskId && log && log.endTimestamp != null) useBehaviorStore.getState().addTaskTimeLog(taskId, log.id);
       const date = pending?.date;
       if (!taskId || !date) return;
-      const log = logs ? (logs.find(item => item.timestamp === start) ?? logs[logs.length - 1]) : undefined;
       useBehaviorStore.getState().completeTaskWithLog(taskId, date, log?.id, Date.now());
       if (pending) setPendingTaskFinish(null);
     },
@@ -149,12 +150,13 @@ export function TimerScreen() {
     const { behaviors: latestBehaviors, categories, logBehavior } = useBehaviorStore.getState();
     const behavior = latestBehaviors.find(candidate => candidate.id === lockedBehaviorId);
     if (!behavior) return;
-    logBehavior(
+    const logId = logBehavior(
       behavior.id,
       segmentStart,
       buildTimerLogMetadata(behavior, categories, initialNotes, taskId),
       segmentEnd,
     );
+    if (taskId) useBehaviorStore.getState().addTaskTimeLog(taskId, logId);
   };
 
   // Pause logs the segment so far; Resume starts a new segment, so paused time is never counted.

@@ -204,6 +204,8 @@ interface BehaviorStore {
   /** `timed` (a running task timer) makes the completion log span that time instead of being a single tick. */
   toggleTaskCompletion: (taskId: string, dateStr: string, timed?: { start: number; end: number }) => void;
   /** Changes when a done task was done: its completion time and, if it has a log, that log's start and end. */
+  /** Remembers a timer log as time spent on the task. */
+  addTaskTimeLog: (taskId: string, logId: string) => void;
   setTaskDoneTime: (taskId: string, dateStr: string, start: number | undefined, end: number) => void;
   /** Makes an existing log the completion log of a done task (and its done time the log's end). */
   assignTaskLog: (taskId: string, dateStr: string, logId: string) => void;
@@ -715,6 +717,14 @@ export const useBehaviorStore = create<BehaviorStore>()(
             ),
           };
         }),
+      addTaskTimeLog: (taskId, logId) =>
+        set(state => ({
+          tasks: (state.tasks ?? []).map(task =>
+            task.id === taskId && !(task.timeLogIds ?? []).includes(logId)
+              ? { ...task, timeLogIds: [...(task.timeLogIds ?? []), logId] }
+              : task,
+          ),
+        })),
       setTaskTimer: (taskId, startedAt) =>
         set(state => ({
           tasks: (state.tasks ?? []).map(task => (task.id === taskId ? { ...task, timerStartedAt: startedAt } : task)),

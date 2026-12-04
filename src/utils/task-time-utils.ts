@@ -29,6 +29,7 @@ export function getTaskTimeSpentMs(
   const completionLogs = new Map<string, string>();
   for (const task of tasks ?? []) {
     for (const logId of Object.values(task.completionLogIds ?? {})) completionLogs.set(logId, task.id);
+    for (const logId of task.timeLogIds ?? []) completionLogs.set(logId, task.id);
   }
   const categoryById = new Map(categories.map(category => [category.id, category]));
 

@@ -71,6 +71,8 @@ export interface TaskEntry {
   /** Set while the task's own ▶ timer runs (a timed task with no behavior or app). */
   timerStartedAt?: number;
   completionLogIds?: Record<string, string>;
+  /** Timer logs made for this task without ticking it; they count toward its time spent. */
+  timeLogIds?: string[];
   createdAt: number;
   archived?: boolean;
 }
