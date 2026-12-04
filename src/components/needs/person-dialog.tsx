@@ -31,6 +31,7 @@ import { EmojiPicker } from '../emoji-picker';
 import { Text, TextInput } from '../text';
 import { ChatPicsGallery } from './chat-pics-gallery';
 import { ContactLogDialog } from './contact-log-dialog';
+import { ContactTimerBar } from './contact-timer-bar';
 
 interface PersonDialogProps {
   /** Undefined to add a new person. */
@@ -49,6 +50,10 @@ export function PersonDialog({ person, now, onClose }: PersonDialogProps) {
   const updatePerson = usePeopleStore(state => state.updatePerson);
   const removePerson = usePeopleStore(state => state.removePerson);
   const logContact = usePeopleStore(state => state.logContact);
+  const contactTimer = usePeopleStore(state => state.contactTimer);
+  const startContactTimer = usePeopleStore(state => state.startContactTimer);
+  const clearContactTimer = usePeopleStore(state => state.clearContactTimer);
+  const [timerEndTs, setTimerEndTs] = useState<number>();
   const contacts = usePeopleStore(state => state.contacts);
   const [draft, setDraft] = useState<PersonDraft>(person ? { ...person } : EMPTY_PERSON);
   const [nudgeText, setNudgeText] = useState(String(draft.nudgeDays));
@@ -166,26 +171,57 @@ export function PersonDialog({ person, now, onClose }: PersonDialogProps) {
                 </Text>
                 <View style={styles.kinds}>
                   {KINDS.map(kind => (
-                    <Pressable
+                    <View
                       key={kind}
-                      style={({ pressed }) => [styles.kind, pressed && styles.pressed]}
-                      onPress={() => setPendingKind(kind)}
-                      accessibilityRole="button"
-                      accessibilityLabel={`${CONTACT_LABELS[kind]}, adds ${CONTACT_AMOUNTS[kind]} percent`}
+                      style={styles.kindColumn}
                     >
-                      <Text style={styles.kindEmoji}>{CONTACT_EMOJIS[kind]}</Text>
-                      <Text
-                        style={styles.kindLabel}
-                        numberOfLines={1}
-                        adjustsFontSizeToFit
-                        minimumFontScale={0.7}
+                      <Pressable
+                        style={({ pressed }) => [styles.kind, pressed && styles.pressed]}
+                        onPress={() => setPendingKind(kind)}
+                        accessibilityRole="button"
+                        accessibilityLabel={`${CONTACT_LABELS[kind]}, adds ${CONTACT_AMOUNTS[kind]} percent`}
                       >
-                        {CONTACT_LABELS[kind]}
-                      </Text>
-                      <Text style={styles.kindAmount}>{`+${CONTACT_AMOUNTS[kind]}%`}</Text>
-                    </Pressable>
+                        <Text style={styles.kindEmoji}>{CONTACT_EMOJIS[kind]}</Text>
+                        <Text
+                          style={styles.kindLabel}
+                          numberOfLines={1}
+                          adjustsFontSizeToFit
+                          minimumFontScale={0.7}
+                        >
+                          {CONTACT_LABELS[kind]}
+                        </Text>
+                        <Text style={styles.kindAmount}>{`+${CONTACT_AMOUNTS[kind]}%`}</Text>
+                      </Pressable>
+                      {contactTimer == null ? (
+                        <Pressable
+                          style={({ pressed }) => [styles.timerStart, pressed && styles.pressed]}
+                          onPress={() => startContactTimer(person.id, kind)}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Start ${CONTACT_LABELS[kind]} timer`}
+                        >
+                          <Ionicons
+                            name="timer-outline"
+                            size={14}
+                            color={Colors.type.desirable}
+                          />
+                          <Text
+                            style={styles.timerStartText}
+                            numberOfLines={1}
+                          >
+                            Timer
+                          </Text>
+                        </Pressable>
+                      ) : null}
+                    </View>
                   ))}
                 </View>
+                {contactTimer?.personId === person.id ? (
+                  <ContactTimerBar
+                    timer={contactTimer}
+                    onStop={setTimerEndTs}
+                    onDiscard={clearContactTimer}
+                  />
+                ) : null}
               </>
             ) : null}
 
@@ -330,6 +366,20 @@ export function PersonDialog({ person, now, onClose }: PersonDialogProps) {
           </View>
         </View>
       </View>
+      {person && contactTimer?.personId === person.id && timerEndTs != null ? (
+        <ContactLogDialog
+          personName={person.name}
+          kind={contactTimer.kind}
+          initialStartTs={contactTimer.startTs}
+          initialEndTs={timerEndTs}
+          onClose={() => setTimerEndTs(undefined)}
+          onConfirm={(startTs, endTs) => {
+            logContact(person.id, contactTimer.kind, endTs, 'manual', startTs);
+            clearContactTimer();
+            onClose();
+          }}
+        />
+      ) : null}
       {person && pendingKind ? (
         <ContactLogDialog
           personName={person.name}
@@ -410,8 +460,19 @@ const styles = StyleSheet.create({
   emojiInput: { height: 46, borderRadius: 10 },
   addressRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   kinds: { flexDirection: 'row', gap: 8 },
+  kindColumn: { flex: 1, gap: 4 },
+  timerStart: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    paddingVertical: 4,
+    borderRadius: 8,
+    backgroundColor: Colors.bg.input,
+  },
+  timerStartText: { color: Colors.type.desirable, fontSize: 12, fontWeight: '600' },
   kind: {
-    flex: 1,
+    alignSelf: 'stretch',
     alignItems: 'center',
     gap: 2,
     paddingVertical: 8,

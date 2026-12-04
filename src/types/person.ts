@@ -30,3 +30,10 @@ export interface PersonContact {
   kind: ContactKind;
   source: 'manual' | 'notification';
 }
+
+/** A running "we are talking" timer, started from a person's dialog. Logged as a contact when stopped. */
+export interface ContactTimer {
+  personId: string;
+  kind: ContactKind;
+  startTs: number;
+}

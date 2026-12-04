@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { v4 as uuidv4 } from 'uuid';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import type { ContactKind, Person, PersonContact } from '../types/person';
+import type { ContactKind, ContactTimer, Person, PersonContact } from '../types/person';
 import { CONTACT_AMOUNTS, DEFAULT_NUDGE_DAYS } from '../utils/people-utils';
 import { useNeedsStore } from './needs-store';
 
@@ -24,6 +24,10 @@ export const EMPTY_PERSON: PersonDraft = {
 interface PeopleStore {
   people: Person[];
   contacts: PersonContact[];
+  /** The contact timer that is running, if any. Only one at a time. */
+  contactTimer?: ContactTimer;
+  startContactTimer: (personId: string, kind: ContactKind, startTs?: number) => void;
+  clearContactTimer: () => void;
   /** Chat notifications up to this time were already turned into contacts. */
   chatSyncedTs: number;
   setChatSyncedTs: (ts: number) => void;
@@ -46,6 +50,9 @@ export const usePeopleStore = create<PeopleStore>()(
     set => ({
       people: [],
       contacts: [],
+      contactTimer: undefined,
+      startContactTimer: (personId, kind, startTs = Date.now()) => set({ contactTimer: { personId, kind, startTs } }),
+      clearContactTimer: () => set({ contactTimer: undefined }),
       chatSyncedTs: Date.now(),
       setChatSyncedTs: chatSyncedTs => set({ chatSyncedTs }),
       addPerson: draft => {

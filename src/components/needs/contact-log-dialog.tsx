@@ -15,6 +15,9 @@ import { Text } from '../text';
 interface ContactLogDialogProps {
   personName: string;
   kind: ContactKind;
+  /** Prefill from a stopped timer: when it started and ended (ms). */
+  initialStartTs?: number;
+  initialEndTs?: number;
   /** Called with the chosen start and end of the contact (ms) after the user confirms. */
   onConfirm: (startTs: number, endTs: number) => void;
   onClose: () => void;
@@ -23,14 +26,24 @@ interface ContactLogDialogProps {
 const DAY_END_SECONDS = 23 * 3600 + 59 * 60;
 
 /** Asks when a contact happened (date, start, end) before it is logged. Defaults to today, now. */
-export function ContactLogDialog({ personName, kind, onConfirm, onClose }: ContactLogDialogProps) {
+export function ContactLogDialog({
+  personName,
+  kind,
+  initialStartTs,
+  initialEndTs,
+  onConfirm,
+  onClose,
+}: ContactLogDialogProps) {
   const insets = useSafeAreaInsets();
   const [now] = useState(() => new Date());
   const todayStr = toDateString(now, 0);
   const nowSeconds = Math.floor(getTimeOfDaySeconds(now.getTime()) / 60) * 60;
-  const [date, setDate] = useState(todayStr);
-  const [startSeconds, setStartSeconds] = useState(nowSeconds);
-  const [endSeconds, setEndSeconds] = useState(nowSeconds);
+  const minuteOfDay = (ts: number) => Math.floor(getTimeOfDaySeconds(ts) / 60) * 60;
+  const [date, setDate] = useState(() =>
+    initialStartTs != null ? toDateString(new Date(initialStartTs), 0) : todayStr,
+  );
+  const [startSeconds, setStartSeconds] = useState(initialStartTs != null ? minuteOfDay(initialStartTs) : nowSeconds);
+  const [endSeconds, setEndSeconds] = useState(initialEndTs != null ? minuteOfDay(initialEndTs) : nowSeconds);
 
   const isToday = date === todayStr;
   const maxSeconds = isToday ? nowSeconds : DAY_END_SECONDS;

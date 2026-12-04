@@ -35,6 +35,10 @@ export interface PatchNotesDay {
  */
 export const PATCH_NOTES: PatchNotesDay[] = [
   {
+    date: '2026-12-04',
+    items: ['Social: start a timer for a chat, call or meeting with a person, then stop it to log the time.'],
+  },
+  {
     date: '2026-12-03',
     items: [
       'Behavior log list: logs with no gap between them now sit directly together, without the "Just now" label and lines.',

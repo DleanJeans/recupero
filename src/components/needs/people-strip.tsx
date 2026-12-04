@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { AppUsage } from '../../../modules/app-usage';
 import { useAppUsagePermission } from '../../hooks/use-app-usage-permission';
 import { useChatPics } from '../../hooks/use-chat-pics';
+import { useTick } from '../../hooks/use-tick';
 import { usePeopleStore } from '../../store/people-store';
 import type { Person } from '../../types/person';
 import { Colors } from '../../utils/colors';
@@ -14,6 +15,7 @@ import {
   getLastContactTs,
   sortPeopleByContact,
 } from '../../utils/people-utils';
+import { formatClockDuration } from '../../utils/time-utils';
 import { AppIcon } from '../app-icon';
 import { Text } from '../text';
 import { ChatPicsGallery } from './chat-pics-gallery';
@@ -35,6 +37,8 @@ interface PeopleStripProps {
 export function PeopleStrip({ now }: PeopleStripProps) {
   const people = usePeopleStore(state => state.people);
   const contacts = usePeopleStore(state => state.contacts);
+  const contactTimer = usePeopleStore(state => state.contactTimer);
+  const tickNow = useTick(contactTimer != null);
   const [editing, setEditing] = useState<Person | 'new'>();
   const { mediaWatch } = useAppUsagePermission();
   const [galleryOpen, setGalleryOpen] = useState(false);
@@ -78,7 +82,9 @@ export function PeopleStrip({ now }: PeopleStripProps) {
                 style={[styles.days, { color }]}
                 numberOfLines={1}
               >
-                {formatDaysSince(days)}
+                {contactTimer?.personId === person.id
+                  ? `⏱ ${formatClockDuration(tickNow - contactTimer.startTs)}`
+                  : formatDaysSince(days)}
               </Text>
             </Pressable>
           );
