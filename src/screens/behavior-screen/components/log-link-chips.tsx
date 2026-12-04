@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { AppIcon } from '../../../components/app-icon';
 import { Text } from '../../../components/text';
 import { useLinkTargets } from '../../../hooks/use-link-targets';
+import { useBehaviorStore } from '../../../store/behavior-store';
 import type { LogEntry, MetadataField } from '../../../types/behavior';
 import { Colors } from '../../../utils/colors';
 import { buildLogLinkChips, LINK_TYPE_EMOJIS } from '../../../utils/metadata-link-utils';
@@ -10,12 +11,31 @@ import { buildLogLinkChips, LINK_TYPE_EMOJIS } from '../../../utils/metadata-lin
 interface LogLinkChipsProps {
   fields: MetadataField[];
   metadata: LogEntry['metadata'];
+  /** Finds the task this log's timer was run for, even when the category has no Task field. */
+  logId?: string;
 }
 
 /** The task, behavior and person a log is linked to, as small chips on the log card. */
-export function LogLinkChips({ fields, metadata }: LogLinkChipsProps) {
+export function LogLinkChips({ fields, metadata, logId }: LogLinkChipsProps) {
   const targets = useLinkTargets();
-  const chips = useMemo(() => buildLogLinkChips(fields, metadata, targets), [fields, metadata, targets]);
+  const timedTask = useBehaviorStore(state =>
+    logId ? state.tasks?.find(task => task.timeLogIds?.includes(logId)) : undefined,
+  );
+  const chips = useMemo(() => {
+    const list = buildLogLinkChips(fields, metadata, targets);
+    const hasTaskChip = list.some(chip => chip.type === 'task');
+    if (timedTask && !hasTaskChip) {
+      list.push({
+        key: `task:${timedTask.id}`,
+        type: 'task',
+        fieldLabel: 'Task',
+        label: timedTask.title,
+        icon: timedTask.icon,
+        missing: false,
+      });
+    }
+    return list;
+  }, [fields, metadata, targets, timedTask]);
   if (chips.length === 0) return null;
   return (
     <View style={styles.row}>

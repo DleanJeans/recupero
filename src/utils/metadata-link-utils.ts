@@ -140,8 +140,9 @@ export function buildTimerLogMetadata(
   const base = buildQuickLogMetadata(behavior, categories as Category[]);
   const taskField = taskId ? getFirstLinkField(getCategoryFields(behavior, categories), 'task') : undefined;
   const trimmed = notes?.trim();
+  // A task is never written into the notes: it is linked (Task field, or the task's own time-log list).
   const extra: Record<string, string> =
-    taskField && taskId ? { [taskField.key]: taskId } : trimmed ? { notes: trimmed } : {};
+    taskField && taskId ? { [taskField.key]: taskId } : !taskId && trimmed ? { notes: trimmed } : {};
   const merged = { ...base, ...extra };
   return Object.keys(merged).length > 0 ? merged : undefined;
 }

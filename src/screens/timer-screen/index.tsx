@@ -108,7 +108,7 @@ export function TimerScreen() {
       }
       // Only a task the user ticked during the timer is finished; a plain timer log just adds time to the task.
       const log = logs ? (logs.find(item => item.timestamp === start) ?? logs[logs.length - 1]) : undefined;
-      if (taskId && log && log.endTimestamp != null) useBehaviorStore.getState().addTaskTimeLog(taskId, log.id);
+      if (taskId && log) useBehaviorStore.getState().addTaskTimeLog(taskId, log.id);
       const date = pending?.date;
       if (!taskId || !date) return;
       useBehaviorStore.getState().completeTaskWithLog(taskId, date, log?.id, Date.now());

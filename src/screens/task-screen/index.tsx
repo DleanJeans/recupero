@@ -75,6 +75,7 @@ import { TaskDriveMenu } from './components/task-drive-menu';
 import { TaskDriveNode } from './components/task-drive-node';
 import { TaskDriveSheet } from './components/task-drive-sheet';
 import { TaskEditorDialog } from './components/task-editor-dialog';
+import { TaskLogsSheet } from './components/task-logs-sheet';
 import { TaskNeedLowNode } from './components/task-need-low-node';
 import type { TaskSchedule } from './components/task-schedule-rows';
 import { TaskSelectionBar } from './components/task-selection-bar';
@@ -142,6 +143,7 @@ export function TaskScreen() {
   /** Task whose "Bugged me" log sheet / bug history is open. */
   const [bugTaskId, setBugTaskId] = useState<string | undefined>();
   const [historyTaskId, setHistoryTaskId] = useState<string | undefined>();
+  const [logsTaskId, setLogsTaskId] = useState<string | undefined>();
   const [doneTimeTaskId, setDoneTimeTaskId] = useState<string | undefined>();
   const [driveTaskId, setDriveTaskId] = useState<string | undefined>();
   const [driveMenuTaskId, setDriveMenuTaskId] = useState<string | undefined>();
@@ -370,6 +372,7 @@ export function TaskScreen() {
   const selectedBehavior = selectedBehaviorId ? behaviorById.get(selectedBehaviorId) : undefined;
   const editingTask = editingTaskId ? (tasks ?? []).find(task => task.id === editingTaskId) : undefined;
   const bugTask = bugTaskId ? (tasks ?? []).find(task => task.id === bugTaskId) : undefined;
+  const logsTask = logsTaskId ? (tasks ?? []).find(task => task.id === logsTaskId) : undefined;
   const historyTask = historyTaskId ? (tasks ?? []).find(task => task.id === historyTaskId) : undefined;
   const driveTask = driveTaskId ? (tasks ?? []).find(task => task.id === driveTaskId) : undefined;
   const driveMenuTask = driveMenuTaskId ? (tasks ?? []).find(task => task.id === driveMenuTaskId) : undefined;
@@ -1125,6 +1128,10 @@ export function TaskScreen() {
             setMenuTaskId(undefined);
             setHistoryTaskId(menuTask.id);
           }}
+          onLogs={() => {
+            setMenuTaskId(undefined);
+            setLogsTaskId(menuTask.id);
+          }}
           onOpenMap={(() => {
             const spot = menuTask.placeId ? placeById.get(menuTask.placeId) : menuTask.oneOffPlace;
             if (!spot) return undefined;
@@ -1164,6 +1171,13 @@ export function TaskScreen() {
             addTaskBug(bugTask.id, bug);
             setBugTaskId(undefined);
           }}
+        />
+      )}
+
+      {logsTask && (
+        <TaskLogsSheet
+          task={logsTask}
+          onClose={() => setLogsTaskId(undefined)}
         />
       )}
 

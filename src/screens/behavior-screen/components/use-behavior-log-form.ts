@@ -148,7 +148,7 @@ export function useBehaviorLogForm({
   const notesRef = useRef<import('react-native').TextInput>(null);
   const taskField = getFirstLinkField(category?.metadataFields, 'task');
   // With a Task field the task is linked there, so its name does not also go into the notes.
-  const linkedInitialTaskId = taskField && initialTaskId ? initialTaskId : undefined;
+  const linkedInitialTaskId = initialTaskId;
   const [notes, setNotes] = useState(
     String(existingLog?.metadata?.notes ?? pendingLog?.notes ?? (linkedInitialTaskId ? '' : (initialNotes ?? ''))),
   );

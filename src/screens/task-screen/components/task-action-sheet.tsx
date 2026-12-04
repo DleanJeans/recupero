@@ -30,6 +30,8 @@ interface TaskActionSheetProps {
   /** Opens the "Bugged me" log sheet for this task. */
   onBug: () => void;
   onBugHistory: () => void;
+  /** Opens the list of behavior logs made for this task. */
+  onLogs: () => void;
   /** Opens the task's place in the Google Maps app. Omit when the task has no place. */
   onOpenMap?: () => void;
   /** Log a drive to the task's place that already happened. Omit when the task has no place. */
@@ -52,6 +54,7 @@ export function TaskActionSheet({
   onToggleFocus,
   onBug,
   onBugHistory,
+  onLogs,
   onEditDoneTime,
   onOpenMap,
   onLogDrive,
@@ -125,6 +128,12 @@ export function TaskActionSheet({
               onPress={onBugHistory}
             />
           )}
+          <SheetOption
+            icon="list-outline"
+            label="Logs"
+            hint="Every behavior log made for this task."
+            onPress={onLogs}
+          />
           <SheetOption
             icon="checkbox-outline"
             label="Select"

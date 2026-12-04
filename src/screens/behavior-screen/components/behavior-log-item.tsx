@@ -86,10 +86,6 @@ export const BehaviorLogItem = React.memo(function BehaviorLogItem({
   );
   const { big, bars, texts } = metadataDisplay;
   const notes = log.metadata?.notes ? String(log.metadata.notes) : undefined;
-  const hasLinks = useMemo(
-    () => (metadataFields ?? []).some(field => getFieldLinkType(field) && log.metadata?.[field.key]),
-    [log.metadata, metadataFields],
-  );
   const hasReward = xp != null || money != null;
   const energyScore = useMemo(() => getSleepEnergyScore(log, energyRefill), [energyRefill, log]);
   const hasSide = hasReward || big != null || energyScore != null;
@@ -133,12 +129,11 @@ export const BehaviorLogItem = React.memo(function BehaviorLogItem({
           </View>
         ) : null}
       </View>
-      {hasLinks && metadataFields ? (
-        <LogLinkChips
-          fields={metadataFields}
-          metadata={log.metadata}
-        />
-      ) : null}
+      <LogLinkChips
+        fields={metadataFields ?? []}
+        metadata={log.metadata}
+        logId={log.id}
+      />
       {pendingLabels.length > 0 ? (
         <Text style={styles.pendingText}>⏳ {pendingLabels.join(', ')} pending · tap to add</Text>
       ) : null}
