@@ -134,7 +134,7 @@ export function useBehaviorLogForm({
     getDefaultTimedLogStartTimestamp(new Date(initialEndTimestamp), dayCutoffHour);
   const showTimeRange =
     hasTimerRange || existingLog?.endTimestamp != null || (!existingLog && behavior.durationXpEnabled === true);
-  const showSeconds = showTimeRange;
+  const showSeconds = false;
   const initialStartSeconds = showSeconds
     ? getTimeOfDaySeconds(initialStartTimestamp)
     : Math.floor(getTimeOfDaySeconds(initialStartTimestamp) / 60) * 60;
