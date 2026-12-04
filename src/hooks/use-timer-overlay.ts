@@ -72,6 +72,16 @@ export function useTimerOverlay(enabled: boolean) {
                 ]
               : [];
           }),
+        // The running task's own icon replaces the ⭐ in the level ring. Images go over as a local file path.
+        id => {
+          const icon = tasks?.find(t => t.id === id)?.icon;
+          if (!icon) return undefined;
+          const text = iconText(icon);
+          if (text) return { levelIcon: text };
+          const url = getIconImageUrl(parseIcon(icon));
+          const uri = url ? getCachedIconUri(url) : null;
+          return uri ? { levelImage: uri.replace(/^file:\/\//, '') } : undefined;
+        },
       ),
     );
   }, [
