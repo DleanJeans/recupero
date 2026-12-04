@@ -38,6 +38,11 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2026-12-04',
     items: [
       {
+        text: 'The Daily screen is now Stats, and its Metadata tab has a new Month view of your daily goals.',
+        screen: 'Day',
+        linkPhrase: 'Stats',
+      },
+      {
         text: 'Cook a meal: add recipe steps, or copy a past meal as the recipe.',
         screen: 'MealBatchForm',
         linkPhrase: 'Cook a meal',

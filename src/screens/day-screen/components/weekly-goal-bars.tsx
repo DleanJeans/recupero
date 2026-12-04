@@ -27,12 +27,13 @@ function GoalLine({ bottom }: { bottom: number }) {
 }
 
 export function WeeklyGoalBars({ summary, selectedDate, onSelectDay }: WeeklyGoalBarsProps) {
+  const dense = summary.days.length > 10;
   const max = Math.max(summary.goal, summary.average, ...summary.days.map(day => day.value), 1);
   const toHeight = (value: number) => (value / max) * PLOT_HEIGHT;
 
   return (
     <View>
-      <View style={styles.plot}>
+      <View style={[styles.plot, dense && styles.denseGap]}>
         {summary.days.map(day => {
           const height = toHeight(day.value);
           const over = day.value > summary.goal;
@@ -46,7 +47,7 @@ export function WeeklyGoalBars({ summary, selectedDate, onSelectDay }: WeeklyGoa
               }${day.skipped ? ', skipped' : ''}`}
               onPress={() => onSelectDay(day.date)}
             >
-              {day.value > 0 && (
+              {!dense && day.value > 0 && (
                 <Text
                   style={[styles.valueLabel, { bottom: height + 2 }]}
                   numberOfLines={1}
@@ -72,18 +73,22 @@ export function WeeklyGoalBars({ summary, selectedDate, onSelectDay }: WeeklyGoa
           style={[styles.averageLine, { bottom: toHeight(summary.average) }]}
         />
       </View>
-      <View style={styles.labels}>
-        {summary.days.map(day => (
+      <View style={[styles.labels, dense && styles.denseGap]}>
+        {summary.days.map((day, index) => (
           <Text
             key={day.date}
+            numberOfLines={1}
             style={[
               styles.dayLabel,
               day.date === selectedDate && styles.selectedDayLabel,
               day.skipped && styles.skippedDayLabel,
             ]}
           >
-            {formatWeekdayInitial(day.date)}
-            {day.date.slice(8).replace(/^0/, '')}
+            {dense
+              ? (summary.days.length - 1 - index) % 5 === 0
+                ? day.date.slice(8).replace(/^0/, '')
+                : ''
+              : `${formatWeekdayInitial(day.date)}${day.date.slice(8).replace(/^0/, '')}`}
           </Text>
         ))}
       </View>
@@ -98,6 +103,9 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
     gap: 6,
   },
+  denseGap: {
+    gap: 1,
+  },
   column: {
     flex: 1,
     height: '100%',
@@ -105,7 +113,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   bar: {
-    width: '78%',
+    width: '80%',
     borderRadius: 4,
     minHeight: 2,
   },

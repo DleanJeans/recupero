@@ -4,7 +4,7 @@ import { Text } from '../../../components/text';
 import { useScreenUiStore } from '../../../store/screen-ui-store';
 import { Colors } from '../../../utils/colors';
 import { formatGoalNumber, formatSignedNumber } from '../../../utils/weekly-goal-format';
-import { WEEKLY_GOAL_DAYS, type WeeklyGoalSummary } from '../../../utils/weekly-goal-utils';
+import type { WeeklyGoalSummary } from '../../../utils/weekly-goal-utils';
 import { WeeklyGoalBars } from './weekly-goal-bars';
 
 interface WeeklyGoalCardProps {
@@ -60,7 +60,7 @@ export function WeeklyGoalCard({ summary, selectedDate }: WeeklyGoalCardProps) {
               <Text style={[styles.footerStrong, { color: hit ? Colors.type.desirable : Colors.star.filled }]}>
                 {summary.percent}%
               </Text>{' '}
-              of goal{summary.countedDays < WEEKLY_GOAL_DAYS ? ` \u00b7 ${summary.countedDays} days` : ''}
+              of goal{summary.countedDays < summary.days.length ? ` \u00b7 ${summary.countedDays} days` : ''}
             </Text>
             <Text style={styles.footerText}>
               Net <Text style={styles.footerStrong}>{formatSignedNumber(summary.net)}</Text> vs{' '}

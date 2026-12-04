@@ -23,6 +23,7 @@ import { getLogEndTimestamp } from '../../utils/log-utils';
 import { getThresholds, getTotalStarsForDate } from '../../utils/star-utils';
 import { getTaskStarsForDate } from '../../utils/task-utils';
 import { formatDuration } from '../../utils/time-utils';
+import { MONTHLY_GOAL_DAYS, WEEKLY_GOAL_DAYS } from '../../utils/weekly-goal-utils';
 import { DateNavigationRow } from '../components/date-navigation-row';
 import { DayStatsStrip } from './components/day-stats-strip';
 import { DayTabSelector } from './components/day-tab-selector';
@@ -150,7 +151,7 @@ export function DayScreen() {
       style={styles.container}
       edges={['top', 'left', 'right']}
     >
-      <TabHeader title="Daily" />
+      <TabHeader title="Stats" />
 
       <DateNavigationRow
         selectedDate={selectedDate}
@@ -172,8 +173,11 @@ export function DayScreen() {
       {selectedTab === 'metadata' ? (
         <>
           <MetadataRangeSelector />
-          {metadataRange === 'week' ? (
-            <WeeklyGoalList selectedDate={selectedDate} />
+          {metadataRange !== 'day' ? (
+            <WeeklyGoalList
+              selectedDate={selectedDate}
+              dayCount={metadataRange === 'month' ? MONTHLY_GOAL_DAYS : WEEKLY_GOAL_DAYS}
+            />
           ) : (
             <MetadataSummaryRow
               totals={metadataTotals}

@@ -3,6 +3,7 @@ import { addDaysToDateString, toDateString } from './date-utils';
 import { roundTo2 } from './number-utils';
 
 export const WEEKLY_GOAL_DAYS = 7;
+export const MONTHLY_GOAL_DAYS = 30;
 
 export interface WeeklyGoalDay {
   date: string;
@@ -42,7 +43,7 @@ export function getWeekDates(endDate: string, count = WEEKLY_GOAL_DAYS): string[
   return dates;
 }
 
-/** Per-day totals of every metadata field that has a daily goal, for the 7 days ending on `endDate`.
+/** Per-day totals of every metadata field that has a daily goal, for the `dayCount` (default 7) days ending on `endDate`.
  *  Days without logs count as 0. When `endDate` is `todayStr`, today is shown but left out of the average
  *  and net because the day is not over yet. Dates in `category.goalSkippedDates` are shown but also left out.
  *  Order follows category then field order. */
@@ -52,8 +53,9 @@ export function getWeeklyGoalSummaries(
   endDate: string,
   todayStr: string,
   dayCutoffHour = 0,
+  dayCount = WEEKLY_GOAL_DAYS,
 ): WeeklyGoalSummary[] {
-  const dates = getWeekDates(endDate);
+  const dates = getWeekDates(endDate, dayCount);
   const dateIndex = new Map(dates.map((date, index) => [date, index]));
   const hasPartialDay = endDate === todayStr;
 
@@ -88,7 +90,7 @@ export function getWeeklyGoalSummaries(
         if (typeof value !== 'number') continue;
         let perDay = fieldTotals.get(key);
         if (!perDay) {
-          perDay = new Array<number>(WEEKLY_GOAL_DAYS).fill(0);
+          perDay = new Array<number>(dayCount).fill(0);
           fieldTotals.set(key, perDay);
         }
         perDay[index] += value;
@@ -103,12 +105,12 @@ export function getWeeklyGoalSummaries(
       const goal = field.dailyGoal;
       if (goal == null || !goalFieldsByCategory.get(category.id)?.has(field.key)) continue;
 
-      const perDay = fieldTotals?.get(field.key) ?? new Array<number>(WEEKLY_GOAL_DAYS).fill(0);
+      const perDay = fieldTotals?.get(field.key) ?? new Array<number>(dayCount).fill(0);
       const skippedDates = new Set(category.goalSkippedDates ?? []);
       const days = dates.map((date, index) => ({
         date,
         value: roundTo2(Math.max(perDay[index], 0)),
-        partial: hasPartialDay && index === WEEKLY_GOAL_DAYS - 1,
+        partial: hasPartialDay && index === dayCount - 1,
         skipped: skippedDates.has(date),
       }));
       const counted = days.filter(day => !day.partial && !day.skipped);

@@ -19,11 +19,11 @@ export function SkipDaysRow({ categoryId, days }: SkipDaysRowProps) {
       <Text style={styles.hint}>
         Tap days to leave out of the average, e.g. dinner out when you could not weigh or look up macros.
       </Text>
-      <View style={styles.row}>
+      <View style={[styles.row, days.length > 10 && styles.wrapRow]}>
         {days.map(day => (
           <Pressable
             key={day.date}
-            style={[styles.chip, day.skipped && styles.chipSkipped]}
+            style={[styles.chip, days.length > 10 && styles.denseChip, day.skipped && styles.chipSkipped]}
             accessibilityRole="checkbox"
             accessibilityState={{ checked: day.skipped }}
             accessibilityLabel={`Skip ${day.date}`}
@@ -54,6 +54,13 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     gap: 6,
+  },
+  wrapRow: {
+    flexWrap: 'wrap',
+  },
+  denseChip: {
+    flex: 0,
+    width: 44,
   },
   chip: {
     flex: 1,

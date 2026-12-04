@@ -5,8 +5,8 @@ export type TaskSort = 'oldest' | 'heat';
 export type HomeTab = 'behaviors' | 'timeline';
 export type DayTab = 'logs' | 'metadata';
 export type TaskTab = 'today' | 'shopping' | 'later' | 'done';
-/** Metadata tab scope: totals for the selected day, or the last 7 days against each daily goal. */
-export type DayMetadataRange = 'day' | 'week';
+/** Metadata tab scope: totals for the selected day, or the last 7 or 30 days against each daily goal. */
+export type DayMetadataRange = 'day' | 'week' | 'month';
 
 interface ScreenUiStore {
   /** Routines checklist strip: true shows full cards, false shows slim pills. Resets to pills on app start. */

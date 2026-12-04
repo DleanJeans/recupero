@@ -7,6 +7,7 @@ import { Colors } from '../../../utils/colors';
 const RANGES: { key: DayMetadataRange; label: string }[] = [
   { key: 'day', label: 'Day' },
   { key: 'week', label: '7 days' },
+  { key: 'month', label: 'Month' },
 ];
 
 export function MetadataRangeSelector() {

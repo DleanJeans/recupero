@@ -11,9 +11,10 @@ import { WeeklyGoalCard } from './weekly-goal-card';
 
 interface WeeklyGoalListProps {
   selectedDate: string;
+  dayCount: number;
 }
 
-export function WeeklyGoalList({ selectedDate }: WeeklyGoalListProps) {
+export function WeeklyGoalList({ selectedDate, dayCount }: WeeklyGoalListProps) {
   const behaviors = useBehaviorStore(s => s.behaviors);
   const categories = useBehaviorStore(s => s.categories);
   const dayCutoffHour = useSettingsStore(s => s.dayCutoffHour);
@@ -21,7 +22,7 @@ export function WeeklyGoalList({ selectedDate }: WeeklyGoalListProps) {
   const [skipEditingId, setSkipEditingId] = useState<string | undefined>();
 
   const groups = useMemo(() => {
-    const summaries = getWeeklyGoalSummaries(behaviors, categories, selectedDate, todayStr, dayCutoffHour);
+    const summaries = getWeeklyGoalSummaries(behaviors, categories, selectedDate, todayStr, dayCutoffHour, dayCount);
     return summaries.reduce<{ categoryId: string; categoryName: string; items: typeof summaries }[]>((acc, item) => {
       const group = acc.find(existing => existing.categoryId === item.categoryId);
       if (group) {
@@ -31,7 +32,7 @@ export function WeeklyGoalList({ selectedDate }: WeeklyGoalListProps) {
       }
       return acc;
     }, []);
-  }, [behaviors, categories, dayCutoffHour, selectedDate, todayStr]);
+  }, [behaviors, categories, dayCutoffHour, dayCount, selectedDate, todayStr]);
 
   const includesToday = selectedDate === todayStr;
 
@@ -53,7 +54,7 @@ export function WeeklyGoalList({ selectedDate }: WeeklyGoalListProps) {
             </View>
             <View style={styles.legendItem}>
               <View style={[styles.lineSwatch, { backgroundColor: Colors.metadataBar[0] }]} />
-              <Text style={styles.legendText}>7-day average</Text>
+              <Text style={styles.legendText}>{dayCount}-day average</Text>
             </View>
             <View style={styles.legendItem}>
               <View style={[styles.boxSwatch, { backgroundColor: Colors.star.filled }]} />
