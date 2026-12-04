@@ -13,7 +13,6 @@ import { useTimerStore } from '../../store/timer-store';
 import type { RootStackParamList } from '../../types/navigation';
 import { isArchived } from '../../utils/archive-utils';
 import { Colors } from '../../utils/colors';
-import { toDateString } from '../../utils/date-utils';
 import { isDrivingBehavior } from '../../utils/drive-estimate-utils';
 import { buildTimerLogMetadata } from '../../utils/metadata-link-utils';
 import { shouldLogTimerSegment } from '../../utils/timer-utils';
@@ -91,7 +90,7 @@ export function TimerScreen() {
     pruneParked(new Set(behaviors.map(behavior => behavior.id)));
   }, [behaviors, pruneParked]);
 
-  /** A task ticked while this timer ran is marked done once its time is logged (or the timer is closed). */
+  /** A task ticked while this timer ran is marked done once its time is logged (or the timer is closed). Logging alone never completes it. */
   const finishPendingTask = useCallback(
     (
       logs: ReadonlyArray<{ id: string; timestamp: number; endTimestamp?: number }> | undefined,
@@ -107,14 +106,14 @@ export function TimerScreen() {
           .updateTask(taskId, { drive: { start: driveLog.timestamp, end: driveLog.endTimestamp } });
         if (!pending) return;
       }
-      // Logging the timer of a task also finishes that task, even when it wasn't ticked first.
-      const date = pending?.date ?? (logs && taskId ? toDateString(new Date(), dayCutoffHour) : undefined);
+      // Only a task the user ticked during the timer is finished; a plain timer log just adds time to the task.
+      const date = pending?.date;
       if (!taskId || !date) return;
       const log = logs ? (logs.find(item => item.timestamp === start) ?? logs[logs.length - 1]) : undefined;
       useBehaviorStore.getState().completeTaskWithLog(taskId, date, log?.id, Date.now());
       if (pending) setPendingTaskFinish(null);
     },
-    [taskId, dayCutoffHour, lockedBehavior],
+    [taskId, lockedBehavior],
   );
 
   // When the screen regains focus after the user was on the log form, check

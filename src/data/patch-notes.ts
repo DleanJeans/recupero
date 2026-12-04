@@ -37,6 +37,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-04',
     items: [
+      "Tasks: logging a timer no longer ticks the task done; the task shows 'n mins logged' instead.",
       {
         text: 'Tasks screen: a new Done tab lists finished tasks, newest first.',
         screen: 'Tasks',

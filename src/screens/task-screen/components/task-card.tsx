@@ -29,7 +29,7 @@ import {
   getTaskActualTime,
   getTaskEstimateMin,
 } from '../../../utils/task-schedule-utils';
-import { formatTaskTime } from '../../../utils/task-time-utils';
+import { formatTaskLogged } from '../../../utils/task-time-utils';
 import { formatTimeRange } from '../../../utils/time-utils';
 import { BugHeatBar } from './bug-heat-bar';
 import { TaskCheckbox } from './task-checkbox';
@@ -113,7 +113,7 @@ function TaskCardComponent({
   const now = Date.now();
   const bugSummary = complete ? undefined : formatBugSummary(task, now);
   const bugHeat = getBugHeat(task.bugs, now);
-  const timeLabel = timeSpentMs != null ? formatTaskTime(timeSpentMs) : undefined;
+  const timeLabel = timeSpentMs != null ? formatTaskLogged(timeSpentMs) : undefined;
   const canTrack =
     selected === undefined &&
     !complete &&

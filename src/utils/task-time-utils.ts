@@ -62,3 +62,10 @@ export function formatTaskTime(ms: number): string | undefined {
   if (hours === 0) return `${minutes}m`;
   return rest > 0 ? `${hours}h ${rest}m` : `${hours}h`;
 }
+
+/** "25 mins logged" for the task row; under a minute shows nothing. */
+export function formatTaskLogged(ms: number): string | undefined {
+  const minutes = Math.floor(ms / 60000);
+  if (minutes < 1) return undefined;
+  return `${minutes} ${minutes === 1 ? 'min' : 'mins'} logged`;
+}
