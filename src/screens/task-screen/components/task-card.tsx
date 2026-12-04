@@ -96,6 +96,7 @@ function TaskCardComponent({
   // The place's own icon (emoji, mix, stack or image) leads the second line instead of a pin character.
   const placeName = place?.name ?? task.oneOffPlace?.name;
   const placeIcon = place ? getPlaceEmoji(place) : task.oneOffPlace ? task.oneOffPlace.emoji || '📍' : undefined;
+  const timeLabel = timeSpentMs != null ? formatTaskLogged(timeSpentMs) : undefined;
   const metaParts = [
     showBehaviorName ? behavior.name : undefined,
     task.appLabel && task.appLabel !== behavior?.name && task.appLabel !== task.title ? task.appLabel : undefined,
@@ -107,13 +108,13 @@ function TaskCardComponent({
     task.deadline && !complete
       ? `Due ${formatDateDisplay(task.deadline).replace(/, \d{4}$/, '')}${task.deadlineTime ? ` ${formatStartTime(task.deadlineTime)}` : ''}`
       : undefined,
+    timeLabel,
     note,
   ].filter((part): part is string => Boolean(part));
   const deadlineState = complete ? 'none' : getDeadlineState(task, todayStr);
   const now = Date.now();
   const bugSummary = complete ? undefined : formatBugSummary(task, now);
   const bugHeat = getBugHeat(task.bugs, now);
-  const timeLabel = timeSpentMs != null ? formatTaskLogged(timeSpentMs) : undefined;
   const canTrack =
     selected === undefined &&
     !complete &&
@@ -226,21 +227,6 @@ function TaskCardComponent({
             </View>
           )}
         </View>
-        {timeLabel && (
-          <View style={styles.timeChip}>
-            <Ionicons
-              name="time-outline"
-              size={12}
-              color={Colors.text.muted}
-            />
-            <Text
-              style={styles.timeText}
-              numberOfLines={1}
-            >
-              {timeLabel}
-            </Text>
-          </View>
-        )}
       </Pressable>
       {canDrive && (
         <Button
@@ -400,23 +386,6 @@ const styles = StyleSheet.create({
     color: Colors.text.faint,
     fontSize: 11,
     fontWeight: '600',
-  },
-  timeChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
-    flexShrink: 0,
-    minWidth: 40,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 8,
-    backgroundColor: Colors.bg.darker,
-  },
-  timeText: {
-    color: Colors.text.muted,
-    fontSize: 11,
-    fontWeight: '700',
-    flexShrink: 0,
   },
   playButton: {
     alignSelf: 'stretch',
