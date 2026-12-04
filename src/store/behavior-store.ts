@@ -172,7 +172,8 @@ interface BehaviorStore {
   updateCategoryMetadataFields: (id: string, metadataFields: MetadataField[]) => void;
   /** Leaves a date out of (or back in) the category's 7-day goal averages. */
   toggleCategoryGoalSkippedDate: (id: string, date: string) => void;
-  addTask: (input: AddTaskInput) => void;
+  /** Adds the task and returns its id. */
+  addTask: (input: AddTaskInput) => string;
   updateTask: (
     taskId: string,
     updates: Partial<
@@ -572,12 +573,13 @@ export const useBehaviorStore = create<BehaviorStore>()(
         set(state => ({
           categories: state.categories.map(c => (c.id === id ? { ...c, metadataFields } : c)),
         })),
-      addTask: input =>
+      addTask: input => {
+        const id = uuidv4();
         set(state => ({
           tasks: resolveChains([
             ...(state.tasks ?? []),
             {
-              id: uuidv4(),
+              id,
               title: input.title,
               scheduledDate: input.scheduledDate,
               stars: input.stars,
@@ -601,7 +603,9 @@ export const useBehaviorStore = create<BehaviorStore>()(
               createdAt: Date.now(),
             },
           ]),
-        })),
+        }));
+        return id;
+      },
       updateTask: (taskId, updates) =>
         set(state => {
           const task = (state.tasks ?? []).find(candidate => candidate.id === taskId);

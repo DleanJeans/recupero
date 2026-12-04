@@ -4,6 +4,7 @@ import type { NativeStackNavigationProp, NativeStackScreenProps } from '@react-n
 import React, { useCallback, useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AppIcon } from '../../components/app-icon';
 import { BehaviorIcon } from '../../components/behavior-icon';
 import { Button } from '../../components/button';
 import { CheckboxRow } from '../../components/checkbox-row';
@@ -15,9 +16,11 @@ import { Text, TextInput } from '../../components/text';
 import { useBehaviorStore } from '../../store/behavior-store';
 import { useChecklistsStore } from '../../store/checklists-store';
 import { useProjectsStore } from '../../store/projects-store';
+import { useSettingsStore } from '../../store/settings-store';
 import type { RootStackParamList } from '../../types/navigation';
 import type { NodeWindow } from '../../types/project';
 import { Colors } from '../../utils/colors';
+import { toDateString } from '../../utils/date-utils';
 import {
   buildCondition,
   DEFAULT_CONDITION_DRAFT,
@@ -51,6 +54,8 @@ export function ProjectNodeFormScreen() {
   const addNode = useProjectsStore(s => s.addNode);
   const updateNode = useProjectsStore(s => s.updateNode);
   const removeNode = useProjectsStore(s => s.removeNode);
+  const addTask = useBehaviorStore(s => s.addTask);
+  const dayCutoffHour = useSettingsStore(s => s.dayCutoffHour);
   const behaviors = useBehaviorStore(s => s.behaviors);
   const categories = useBehaviorStore(s => s.categories);
   const tasks = useBehaviorStore(s => s.tasks);
@@ -69,6 +74,7 @@ export function ProjectNodeFormScreen() {
   const patch = (update: Partial<NodeConditionDraft>) => setDraft(current => ({ ...current, ...update }));
   const color = project?.color ?? Colors.type.desirable;
   const behavior = behaviors.find(item => item.id === draft.behaviorId);
+  const behaviorById = useMemo(() => new Map(behaviors.map(item => [item.id, item])), [behaviors]);
   const fieldInfo = useMemo(() => {
     for (const category of categories) {
       if (draft.categoryId && category.id !== draft.categoryId) continue;
@@ -94,7 +100,23 @@ export function ProjectNodeFormScreen() {
           .map(item => ({
             id: item.id,
             label: item.title,
-            emoji: item.completedDates.length > 0 ? '✅' : '⬜',
+            leading: item.icon ? (
+              <AppIcon
+                value={item.icon}
+                size={22}
+              />
+            ) : behaviorById.get(item.behaviorId ?? '') ? (
+              <BehaviorIcon
+                behavior={behaviorById.get(item.behaviorId ?? '')!}
+                size={22}
+              />
+            ) : (
+              <AppIcon
+                value=""
+                fallback="📝"
+                size={22}
+              />
+            ),
             subtitle: item.completedDates.length > 0 ? 'Done' : item.scheduledDate,
           }));
       case 'checklist':
@@ -120,7 +142,7 @@ export function ProjectNodeFormScreen() {
       default:
         return [];
     }
-  }, [picker, project, tasks, checklists, categories, draft.kind, existing, parentIds]);
+  }, [picker, project, tasks, behaviorById, checklists, categories, draft.kind, existing, parentIds]);
 
   if (!project) {
     return (
@@ -138,13 +160,28 @@ export function ProjectNodeFormScreen() {
   }
 
   const handlePick = (id: string) => {
-    if (picker === 'task') patch({ taskId: id });
-    else if (picker === 'checklist') patch({ checklistId: id });
+    if (picker === 'task') {
+      patch({ taskId: id });
+      const picked = tasks.find(item => item.id === id);
+      if (picked && !title.trim()) setTitle(picked.title.slice(0, 24));
+    } else if (picker === 'checklist') patch({ checklistId: id });
     else if (picker === 'field') {
       const [categoryId, fieldKey] = id.split('\u0000');
       patch({ categoryId, fieldKey });
     } else if (picker === 'parent') setParentIds(current => [...current, id]);
     setPicker(null);
+  };
+
+  /** Makes a one-off task for today from the Pick a task screen and returns its id. */
+  const createTask = (name: string) => {
+    const id = addTask({
+      title: name,
+      scheduledDate: toDateString(new Date(), dayCutoffHour),
+      stars: 1,
+      source: 'oneOff',
+    });
+    if (!title.trim()) setTitle(name.slice(0, 24));
+    return id;
   };
 
   const handleSave = () => {
@@ -486,6 +523,8 @@ export function ProjectNodeFormScreen() {
                 : 'Nothing to pick yet.'
           }
           onPick={handlePick}
+          onCreate={picker === 'task' ? createTask : undefined}
+          createNoun="task"
           onClose={() => setPicker(null)}
         />
       )}

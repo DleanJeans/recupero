@@ -3,12 +3,15 @@ import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FullScreenModal } from '../../../components/full-screen-modal';
 import { Text, TextInput } from '../../../components/text';
+import { capitalizeFirst } from '../../../utils/behavior-group-utils';
 import { Colors } from '../../../utils/colors';
 
 export interface PickerOption {
   id: string;
   label: string;
   emoji?: string;
+  /** Drawn in place of `emoji`, e.g. a task's own icon. */
+  leading?: React.ReactNode;
   subtitle?: string;
 }
 
@@ -17,11 +20,23 @@ interface OptionPickerModalProps {
   options: PickerOption[];
   emptyText: string;
   onPick: (id: string) => void;
+  /** When set, typing text that matches no option shows a "Create" row that makes one and returns its id. */
+  onCreate?: (name: string) => string | undefined;
+  /** Noun for the Create row, e.g. "task". */
+  createNoun?: string;
   onClose: () => void;
 }
 
 /** Full-screen searchable list for picking one task, checklist, field or node. */
-export function OptionPickerModal({ title, options, emptyText, onPick, onClose }: OptionPickerModalProps) {
+export function OptionPickerModal({
+  title,
+  options,
+  emptyText,
+  onPick,
+  onCreate,
+  createNoun = 'item',
+  onClose,
+}: OptionPickerModalProps) {
   const insets = useSafeAreaInsets();
   const [query, setQuery] = useState('');
   const filtered = useMemo(() => {
@@ -32,17 +47,28 @@ export function OptionPickerModal({ title, options, emptyText, onPick, onClose }
     );
   }, [options, query]);
 
+  const trimmedQuery = query.trim();
+  const canCreate =
+    onCreate != null &&
+    trimmedQuery.length > 0 &&
+    !options.some(option => option.label.trim().toLowerCase() === trimmedQuery.toLowerCase());
+
+  const handleCreate = () => {
+    const id = onCreate?.(capitalizeFirst(trimmedQuery));
+    if (id) onPick(id);
+  };
+
   return (
     <FullScreenModal
       title={title}
       onClose={onClose}
     >
-      {options.length > 8 && (
+      {(options.length > 8 || onCreate != null) && (
         <TextInput
           style={styles.search}
           value={query}
           onChangeText={setQuery}
-          placeholder="Search"
+          placeholder={onCreate ? `Search or type a new ${createNoun}` : 'Search'}
           placeholderTextColor={Colors.text.faint}
         />
       )}
@@ -51,14 +77,38 @@ export function OptionPickerModal({ title, options, emptyText, onPick, onClose }
         keyExtractor={item => item.id}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24 + insets.bottom }}
-        ListEmptyComponent={<Text style={styles.empty}>{emptyText}</Text>}
+        ListHeaderComponent={
+          canCreate ? (
+            <Pressable
+              style={styles.row}
+              onPress={handleCreate}
+              accessibilityRole="button"
+              accessibilityLabel={`Create ${createNoun} ${trimmedQuery}`}
+            >
+              <Text style={styles.emoji}>＋</Text>
+              <View style={styles.text}>
+                <Text
+                  style={styles.create}
+                  numberOfLines={1}
+                >
+                  Create "{capitalizeFirst(trimmedQuery)}"
+                </Text>
+              </View>
+            </Pressable>
+          ) : null
+        }
+        ListEmptyComponent={canCreate ? null : <Text style={styles.empty}>{emptyText}</Text>}
         renderItem={({ item }) => (
           <Pressable
             style={styles.row}
             onPress={() => onPick(item.id)}
             accessibilityRole="button"
           >
-            {item.emoji ? <Text style={styles.emoji}>{item.emoji}</Text> : null}
+            {item.leading ? (
+              <View style={styles.leading}>{item.leading}</View>
+            ) : item.emoji ? (
+              <Text style={styles.emoji}>{item.emoji}</Text>
+            ) : null}
             <View style={styles.text}>
               <Text
                 style={styles.label}
@@ -104,6 +154,8 @@ const styles = StyleSheet.create({
   emoji: { fontSize: 22, width: 30, textAlign: 'center' },
   text: { flex: 1, minWidth: 0 },
   label: { color: Colors.text.primary, fontSize: 15 },
+  leading: { width: 30, alignItems: 'center', justifyContent: 'center' },
+  create: { color: Colors.type.desirable, fontSize: 15, fontWeight: '600' },
   subtitle: { color: Colors.text.muted, fontSize: 12, marginTop: 2 },
   empty: { color: Colors.text.muted, fontSize: 14, textAlign: 'center', marginTop: 40 },
 });
