@@ -16,6 +16,7 @@ import {
   resolveMetadataRateBasis,
   sanitizeDecimalInput,
 } from '../../../utils/metadata-calculation-utils';
+import { getActiveFormulaFields, getFormulaInputKeys } from '../../../utils/metadata-formula-utils';
 import { MetadataDefaultInput } from './metadata-default-input';
 import { NutritionUrlImport } from './nutrition-url-import';
 
@@ -52,7 +53,11 @@ export function BehaviorMetadataEditor({
   const fields = selectedCategory?.metadataFields ?? [];
   const amountFields = getAmountMetadataFields(fields);
   const selectedAmountField = getSelectedAmountMetadataField(fields, amountFieldKey);
-  const manualFields = getManualMetadataFields(fields);
+  // Fields that only feed another field's formula (Before/After for Weight) aren't defaults on their own.
+  const formulaInputKeys = getFormulaInputKeys(
+    getActiveFormulaFields(fields, selectedAmountField, !selectedAmountField),
+  );
+  const manualFields = getManualMetadataFields(fields).filter(field => !formulaInputKeys.has(field.key));
   const calculatedFields = getCalculatedMetadataFields(fields);
 
   if (fields.length === 0) return null;
