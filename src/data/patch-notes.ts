@@ -36,7 +36,10 @@ export interface PatchNotesDay {
 export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-04',
-    items: ['Social: start a timer for a chat, call or meeting with a person, then stop it to log the time.'],
+    items: [
+      'Eat This Much import now keeps decimals, e.g. 2.9g protein instead of 3g.',
+      'Social: start a timer for a chat, call or meeting with a person, then stop it to log the time.',
+    ],
   },
   {
     date: '2026-12-03',
