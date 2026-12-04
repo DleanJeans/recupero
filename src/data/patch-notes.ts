@@ -38,6 +38,11 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2026-12-04',
     items: [
       {
+        text: 'Tasks screen: a new Done tab lists finished tasks, newest first.',
+        screen: 'Tasks',
+        linkPhrase: 'Tasks screen',
+      },
+      {
         text: 'Tasks screen: a Search button at the bottom left filters tasks on every tab.',
         screen: 'Tasks',
         linkPhrase: 'Tasks screen',

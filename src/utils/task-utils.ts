@@ -135,3 +135,14 @@ export function matchesTaskSearch(task: { title: string }, query: string): boole
   const q = query.trim().toLowerCase();
   return !q || task.title.toLowerCase().includes(q);
 }
+
+/** Finished tasks, most recently completed first. */
+export function getDoneTasks(tasks: ReadonlyArray<TaskEntry>): TaskEntry[] {
+  const lastDone = (task: TaskEntry) => {
+    const date = [...task.completedDates].sort().at(-1) ?? '';
+    return `${date}|${String(task.completedAtByDate?.[date] ?? 0).padStart(16, '0')}`;
+  };
+  return tasks
+    .filter(task => !task.archived && task.completedDates.length > 0)
+    .sort((a, b) => lastDone(b).localeCompare(lastDone(a)));
+}

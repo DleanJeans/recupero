@@ -45,6 +45,7 @@ import {
   sortByStartTime,
 } from '../../utils/task-schedule-utils';
 import {
+  getDoneTasks,
   getFocusStreak,
   getFocusTasksForDate,
   getTaskList,
@@ -84,8 +85,19 @@ import { type TodayPickCandidate, TodayPickSheet } from './components/today-pick
 
 const LIST_ORDER: Record<TaskList, number> = { next: 0, shopping: 1, someday: 2 };
 const GOT_IT_LIMIT = 20;
-const FAB_LABELS: Record<TaskTab, string> = { today: 'Add task', shopping: 'Add to buy', later: 'Add idea' };
-const TAB_LIST: Record<TaskTab, TaskList | undefined> = { today: undefined, shopping: 'shopping', later: 'someday' };
+const DONE_PAGE_SIZE = 50;
+const FAB_LABELS: Record<TaskTab, string> = {
+  today: 'Add task',
+  shopping: 'Add to buy',
+  later: 'Add idea',
+  done: 'Add task',
+};
+const TAB_LIST: Record<TaskTab, TaskList | undefined> = {
+  today: undefined,
+  shopping: 'shopping',
+  later: 'someday',
+  done: undefined,
+};
 
 function lastCompletedDate(task: TaskEntry): string | undefined {
   return [...task.completedDates].sort().at(-1);
@@ -307,6 +319,11 @@ export function TaskScreen() {
         .slice(0, GOT_IT_LIMIT),
     [shoppingTasks],
   );
+  const doneTasks = useMemo(
+    () => getDoneTasks(tasks ?? []).filter(task => matchesTaskSearch(task, query)),
+    [tasks, query],
+  );
+  const [doneShown, setDoneShown] = useState(DONE_PAGE_SIZE);
   const laterTasks = useMemo(
     () =>
       sortOpenFirst(
@@ -333,6 +350,7 @@ export function TaskScreen() {
     today: focusTasks.length > 0 ? focusTasks.length - focusDoneCount : openNextUpCount,
     shopping: toBuyTasks.length,
     later: laterTasks.length,
+    done: 0,
   };
 
   const pickCandidates = useMemo<TodayPickCandidate[]>(() => {
@@ -858,6 +876,35 @@ export function TaskScreen() {
     </>
   );
 
+  const renderDone = () => (
+    <>
+      <SectionHeader title="Done" />
+      {doneTasks.length === 0 ? (
+        <Text style={styles.empty}>{query ? 'No finished tasks match.' : 'Nothing finished yet.'}</Text>
+      ) : (
+        doneTasks.slice(0, doneShown).map(task => {
+          const date = lastCompletedDate(task);
+          return renderCard(task, true, handleListToggle, {
+            note: date ? `Done ${formatDateDisplay(date)}` : undefined,
+          });
+        })
+      )}
+      {doneTasks.length > doneShown && (
+        <Pressable
+          onPress={() => setDoneShown(n => n + DONE_PAGE_SIZE)}
+          style={styles.showMore}
+        >
+          <Text
+            style={styles.showMoreText}
+            numberOfLines={1}
+          >
+            Show more
+          </Text>
+        </Pressable>
+      )}
+    </>
+  );
+
   return (
     <SafeAreaView
       style={styles.container}
@@ -916,6 +963,7 @@ export function TaskScreen() {
         {tab === 'today' && renderToday()}
         {tab === 'shopping' && renderShopping()}
         {tab === 'later' && renderLater()}
+        {tab === 'done' && renderDone()}
       </ScrollView>
 
       {!composerOpen && !selecting && (
@@ -933,7 +981,7 @@ export function TaskScreen() {
         </View>
       )}
 
-      {!composerOpen && !selecting && (
+      {!composerOpen && !selecting && tab !== 'done' && (
         <View
           style={styles.fab}
           pointerEvents="box-none"
@@ -1237,6 +1285,16 @@ const styles = StyleSheet.create({
     fontSize: 13,
     paddingHorizontal: 4,
     paddingBottom: 4,
+  },
+  showMore: {
+    alignSelf: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+  },
+  showMoreText: {
+    color: Colors.text.light,
+    fontSize: 14,
+    fontWeight: '600',
   },
   empty: {
     color: Colors.text.faint,

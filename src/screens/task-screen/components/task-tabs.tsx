@@ -8,6 +8,7 @@ const TABS: Array<{ tab: TaskTab; label: string }> = [
   { tab: 'today', label: 'Today' },
   { tab: 'shopping', label: 'Shopping' },
   { tab: 'later', label: 'Later' },
+  { tab: 'done', label: 'Done' },
 ];
 
 interface TaskTabsProps {
@@ -16,7 +17,7 @@ interface TaskTabsProps {
   onChange: (tab: TaskTab) => void;
 }
 
-/** Today · Shopping · Later pills with open-task counts. */
+/** Today · Shopping · Later · Done pills with open-task counts (Done shows no count). */
 export function TaskTabs({ active, counts, onChange }: TaskTabsProps) {
   return (
     <View style={styles.row}>
@@ -36,7 +37,7 @@ export function TaskTabs({ active, counts, onChange }: TaskTabsProps) {
             >
               {label}
             </Text>
-            {counts[tab] > 0 && (
+            {tab !== 'done' && counts[tab] > 0 && (
               <View style={[styles.count, on && styles.countOn]}>
                 <Text
                   style={[styles.countText, on && styles.countTextOn]}
