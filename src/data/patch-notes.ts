@@ -37,6 +37,11 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-04',
     items: [
+      {
+        text: 'Cook a meal: add recipe steps, or copy a past meal as the recipe.',
+        screen: 'MealBatchForm',
+        linkPhrase: 'Cook a meal',
+      },
       'Time pickers now use the Android clock dial, without seconds.',
       "Projects: the Pick a task screen can create a new task, and shows each task's own icon.",
       'Edit Behavior: fields used by a formula (like Before and After) no longer show in Default Values.',

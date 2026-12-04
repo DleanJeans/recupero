@@ -47,6 +47,7 @@ import { AddBehaviorFab } from '../home-screen/components/add-behavior-fab';
 import { BatchIngredientRow } from './components/batch-ingredient-row';
 import { BatchTotalsCard } from './components/batch-totals-card';
 import { MacroPickerModal } from './components/macro-picker-modal';
+import { PastMealPickerModal } from './components/past-meal-picker-modal';
 
 type MealBatchFormRoute = NativeStackScreenProps<RootStackParamList, 'MealBatchForm'>['route'];
 
@@ -97,6 +98,8 @@ export function MealBatchFormScreen() {
   );
   /** Which calculated macro each ingredient row shows under its name (first one until chosen). */
   const [shownKey, setShownKey] = useState<string | undefined>();
+  const [stepsText, setStepsText] = useState(existing ? (existing.batch?.steps ?? '') : (initial?.stepsText ?? ''));
+  const [pastOpen, setPastOpen] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [basePickerOpen, setBasePickerOpen] = useState(false);
   const baseBehavior = baseBehaviorId ? behaviors.find(behavior => behavior.id === baseBehaviorId) : undefined;
@@ -125,8 +128,29 @@ export function MealBatchFormScreen() {
     if (existing) return;
     useMealBatchDraftStore
       .getState()
-      .setDraft({ name, emoji, rows, cookedText, cookedEdited, portionsText, baseBehaviorId });
-  }, [existing, name, emoji, rows, cookedText, cookedEdited, portionsText, baseBehaviorId]);
+      .setDraft({ name, emoji, rows, cookedText, cookedEdited, portionsText, baseBehaviorId, stepsText });
+  }, [existing, name, emoji, rows, cookedText, cookedEdited, portionsText, baseBehaviorId, stepsText]);
+
+  /** Copies a past meal's ingredients, weights and steps into this form so it can be cooked again. */
+  const usePastMeal = (meal: BehaviorEntry) => {
+    const past = meal.batch;
+    setPastOpen(false);
+    if (!past) return;
+    setName(stripBatchNameDate(meal.name));
+    if (typeof meal.icon === 'string') setEmoji(meal.icon);
+    setRows(
+      past.ingredients.map(ingredient => ({
+        key: uuidv4(),
+        behaviorId: ingredient.behaviorId,
+        amountText: String(ingredient.amount),
+      })),
+    );
+    setCookedText(String(past.cookedAmount));
+    setCookedEdited(true);
+    setPortionsText(past.plannedPortions ? String(past.plannedPortions) : '');
+    setBaseBehaviorId(past.baseBehaviorId);
+    setStepsText(past.steps ?? '');
+  };
 
   const discardDraft = () =>
     Alert.alert('Discard this meal?', 'The name, ingredients and weights you entered are cleared.', [
@@ -143,6 +167,7 @@ export function MealBatchFormScreen() {
           setCookedEdited(false);
           setPortionsText('');
           setBaseBehaviorId(undefined);
+          setStepsText('');
           useMealBatchDraftStore.getState().clearDraft();
         },
       },
@@ -255,6 +280,7 @@ export function MealBatchFormScreen() {
       plannedPortions: portions != null && portions > 0 ? portions : undefined,
       cookedAt: existing?.batch?.cookedAt ?? Date.now(),
       baseBehaviorId,
+      steps: stepsText.trim() || undefined,
       finishedAt: existing?.batch?.finishedAt,
     };
     const fullName = buildBatchName(trimmedName, batch.cookedAt);
@@ -296,6 +322,14 @@ export function MealBatchFormScreen() {
         onScroll={onScroll}
         scrollEventThrottle={16}
       >
+        {!existing && (
+          <Button
+            onPress={() => setPastOpen(true)}
+            accessibilityLabel="Use a past meal as recipe"
+          >
+            Use a past meal as recipe
+          </Button>
+        )}
         <View style={styles.nameRow}>
           <EmojiPicker
             value={emoji}
@@ -443,6 +477,19 @@ export function MealBatchFormScreen() {
         </View>
 
         <View style={styles.section}>
+          <CueSectionLabel>Recipe steps</CueSectionLabel>
+          <TextInput
+            style={[styles.input, styles.stepsInput]}
+            value={stepsText}
+            onChangeText={setStepsText}
+            multiline
+            textAlignVertical="top"
+            placeholder={'1. Chop the onion\n2. Fry for 5 min'}
+            placeholderTextColor={Colors.text.faint}
+          />
+        </View>
+
+        <View style={styles.section}>
           <CueSectionLabel>Cooked</CueSectionLabel>
           <View style={styles.cookedRow}>
             <View style={styles.cookedField}>
@@ -532,6 +579,11 @@ export function MealBatchFormScreen() {
           onPress={handleSave}
         />
       </View>
+      <PastMealPickerModal
+        visible={pastOpen}
+        onSelect={usePastMeal}
+        onClose={() => setPastOpen(false)}
+      />
       <MacroPickerModal
         visible={macroPickerOpen}
         fields={calculatedFields}
@@ -573,6 +625,7 @@ const styles = StyleSheet.create({
     paddingVertical: 0,
     fontSize: 15,
   },
+  stepsInput: { height: undefined, minHeight: 110, paddingVertical: 10, lineHeight: 21 },
   emojiInput: { width: 56, height: 46, borderRadius: 10 },
   nameInput: { flex: 1, fontSize: 17, fontWeight: '600' },
   link: { color: '#4ade80', fontSize: 12, fontWeight: '600' },

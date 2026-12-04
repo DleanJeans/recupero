@@ -13,6 +13,7 @@ export interface MealBatchDraft {
   cookedEdited: boolean;
   portionsText: string;
   baseBehaviorId?: string;
+  stepsText?: string;
 }
 
 export const EMPTY_MEAL_BATCH_DRAFT: MealBatchDraft = {

@@ -78,6 +78,8 @@ export interface MealBatch {
   cookedAt: number;
   /** Behaviour the meal was cooked as (its timer time is logged there, linked to this batch). */
   baseBehaviorId?: string;
+  /** Free-text recipe steps, one per line. */
+  steps?: string;
   /** Set when the batch was finished (the behaviour is archived at the same time). */
   finishedAt?: number;
 }
