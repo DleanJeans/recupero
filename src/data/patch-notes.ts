@@ -35,6 +35,10 @@ export interface PatchNotesDay {
  */
 export const PATCH_NOTES: PatchNotesDay[] = [
   {
+    date: '2026-12-05',
+    items: ['New "App tracking is off" notification reminds you to turn Accessibility back on (needs new APK).'],
+  },
+  {
     date: '2026-12-04',
     items: [
       'Edit Category: a metadata field can now also live in other categories, e.g. one Spending field.',

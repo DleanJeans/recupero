@@ -2,8 +2,13 @@ package expo.modules.appusage
 
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.AccessibilityServiceInfo
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.ComponentName
 import android.content.Context
+import android.os.Build
 import android.provider.Settings
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
@@ -28,12 +33,46 @@ class SiteTrackingService : AccessibilityService() {
   override fun onServiceConnected() {
     super.onServiceConnected()
     instance = this
+    clearOffReminder()
     applyPackageFilter()
   }
 
   override fun onDestroy() {
     if (instance === this) instance = null
+    showOffReminder()
     super.onDestroy()
+  }
+
+  /** Switched off in Accessibility settings: remind the user to turn it back on. Swipe to dismiss. */
+  private fun showOffReminder() {
+    try {
+      val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        manager.createNotificationChannel(
+          NotificationChannel(OFF_CHANNEL_ID, "Tracking is off", NotificationManager.IMPORTANCE_LOW),
+        )
+      }
+      val launch = packageManager.getLaunchIntentForPackage(packageName)
+      val pending = launch?.let { PendingIntent.getActivity(this, 0, it, PendingIntent.FLAG_IMMUTABLE) }
+      val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        Notification.Builder(this, OFF_CHANNEL_ID)
+      } else {
+        @Suppress("DEPRECATION") Notification.Builder(this)
+      }
+      builder
+        .setSmallIcon(applicationInfo.icon)
+        .setContentTitle("App tracking is off")
+        .setContentText("Turn Accessibility back on when you're done with your bank app.")
+        .setAutoCancel(true)
+      if (pending != null) builder.setContentIntent(pending)
+      manager.notify(OFF_NOTIFICATION_ID, builder.build())
+    } catch (_: Exception) {
+      // Missing notification permission must never break the service.
+    }
+  }
+
+  private fun clearOffReminder() {
+    (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(OFF_NOTIFICATION_ID)
   }
 
   /** All apps while an app-open reminder exists (to see app switches), else just Firefox. */
@@ -161,6 +200,8 @@ class SiteTrackingService : AccessibilityService() {
     )
 
     private const val MAX_NODES = 600
+    private const val OFF_CHANNEL_ID = "recupero_tracking_off"
+    private const val OFF_NOTIFICATION_ID = 7421
 
     // Display (not edit) views of the toolbar; Firefox has used several names over the years.
     private val URL_VIEW_IDS = listOf(
