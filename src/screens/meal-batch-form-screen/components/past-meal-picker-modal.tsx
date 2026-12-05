@@ -62,7 +62,7 @@ export function PastMealPickerModal({ visible, onSelect, onClose }: PastMealPick
                     style={styles.sub}
                     numberOfLines={1}
                   >
-                    {`${new Date(meal.batch!.cookedAt).toLocaleDateString()} · ${meal.batch!.ingredients.length} ingredients${meal.batch!.steps ? ' · steps' : ''}`}
+                    {`${new Date(meal.batch!.cookedAt).toLocaleDateString()} · ${meal.batch!.ingredients.length} ingredients${meal.batch!.recipe?.length || meal.batch!.steps ? ' · steps' : ''}`}
                   </Text>
                 </View>
               </Pressable>

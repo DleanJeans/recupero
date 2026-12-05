@@ -1,0 +1,65 @@
+import type { MealBatch, RecipeStep } from '../types/behavior';
+
+/** A step while cooking: also remembers whether it was ticked off. */
+export type DraftStep = RecipeStep & { done?: boolean };
+
+/** Turns "1. Chop onion" lines into steps, dropping the leading number. Empty lines are skipped. */
+export function parseStepsText(text: string, makeId: () => string): RecipeStep[] {
+  return text
+    .split('\n')
+    .map(line => line.replace(/^\s*(?:step\s*)?\d+\s*[.):-]\s*/i, '').trim())
+    .filter(line => line.length > 0)
+    .map(line => ({ id: makeId(), text: line }));
+}
+
+/** The steps of a batch, including ones saved before steps existed as text. */
+export function getRecipeSteps(batch: MealBatch | undefined, makeId: () => string): RecipeStep[] {
+  if (!batch) return [];
+  if (batch.recipe) return batch.recipe;
+  return batch.steps ? parseStepsText(batch.steps, makeId) : [];
+}
+
+/** Rows of steps shown side by side: a "meanwhile" step joins the step above it. The first step never joins. */
+export function groupRecipeSteps<T extends RecipeStep>(steps: T[]): T[][] {
+  const groups: T[][] = [];
+  for (const step of steps) {
+    const last = groups[groups.length - 1];
+    if (step.meanwhile && last) last.push(step);
+    else groups.push([step]);
+  }
+  return groups;
+}
+
+/** A copy of the list with the item at `index` moved one place up (-1) or down (1). */
+export function moveItem<T>(list: T[], index: number, direction: -1 | 1): T[] {
+  const target = index + direction;
+  if (index < 0 || index >= list.length || target < 0 || target >= list.length) return list;
+  const copy = [...list];
+  [copy[index], copy[target]] = [copy[target], copy[index]];
+  return copy;
+}
+
+/** Which behaviour a step's timer runs on: its only ingredient, else the meal's base behaviour (if any). */
+export function getStepTimerBehaviorId(
+  step: RecipeStep,
+  availableIngredientIds: string[],
+  baseBehaviorId: string | undefined,
+): string | undefined {
+  const used = (step.ingredientIds ?? []).filter(id => availableIngredientIds.includes(id));
+  return used.length === 1 ? used[0] : baseBehaviorId;
+}
+
+/** Steps as they are saved: no empty steps, no ticks, no ingredients that are gone, and no "meanwhile" on the first. */
+export function toSavedRecipe(steps: DraftStep[], availableIngredientIds: string[]): RecipeStep[] {
+  return steps
+    .filter(step => step.text.trim().length > 0)
+    .map((step, index) => {
+      const ingredientIds = (step.ingredientIds ?? []).filter(id => availableIngredientIds.includes(id));
+      return {
+        id: step.id,
+        text: step.text.trim(),
+        ...(ingredientIds.length > 0 ? { ingredientIds } : {}),
+        ...(step.meanwhile && index > 0 ? { meanwhile: true } : {}),
+      };
+    });
+}

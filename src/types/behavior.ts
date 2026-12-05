@@ -67,6 +67,16 @@ export interface MealBatchIngredient {
   amount: number;
 }
 
+/** One step of a meal's recipe. */
+export interface RecipeStep {
+  id: string;
+  text: string;
+  /** Ingredient behaviour ids used in this step. With exactly one, the step's timer runs on that behaviour. */
+  ingredientIds?: string[];
+  /** Done at the same time as the step above it, so the two show side by side. */
+  meanwhile?: boolean;
+}
+
 /** Marks a behaviour as one cooked batch (a pot of food eaten as portions). Its calculated rates come from the
  *  ingredients: total of (ingredient amount x its rate) spread over `cookedAmount`. */
 export interface MealBatch {
@@ -78,8 +88,10 @@ export interface MealBatch {
   cookedAt: number;
   /** Behaviour the meal was cooked as (its timer time is logged there, linked to this batch). */
   baseBehaviorId?: string;
-  /** Free-text recipe steps, one per line. */
+  /** Older free-text recipe steps, one per line. Read through `getRecipeSteps`, which turns them into steps. */
   steps?: string;
+  /** Recipe steps in order. */
+  recipe?: RecipeStep[];
   /** Set when the batch was finished (the behaviour is archived at the same time). */
   finishedAt?: number;
 }

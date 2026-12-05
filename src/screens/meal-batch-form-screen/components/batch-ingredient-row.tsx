@@ -16,6 +16,9 @@ interface BatchIngredientRowProps {
   unit: string;
   onChangeAmount: (text: string) => void;
   onRemove: () => void;
+  canMoveUp?: boolean;
+  canMoveDown?: boolean;
+  onMove?: (direction: -1 | 1) => void;
   /** Starts a timer on the ingredient (e.g. chopping or marinating time). */
   onStartTimer?: () => void;
   /** Press and hold on the icon or name: opens the ingredient's Behavior Details. */
@@ -31,6 +34,9 @@ export function BatchIngredientRow({
   unit,
   onChangeAmount,
   onRemove,
+  canMoveUp = false,
+  canMoveDown = false,
+  onMove,
   onStartTimer,
   onOpenDetails,
 }: BatchIngredientRowProps) {
@@ -74,6 +80,36 @@ export function BatchIngredientRow({
         />
         {unit ? <Text style={styles.unit}>{unit}</Text> : null}
       </View>
+      {onMove && (
+        <View style={styles.mover}>
+          <Pressable
+            onPress={() => onMove(-1)}
+            disabled={!canMoveUp}
+            hitSlop={4}
+            accessibilityRole="button"
+            accessibilityLabel={`Move ${name} up`}
+          >
+            <Ionicons
+              name="chevron-up"
+              size={20}
+              color={canMoveUp ? Colors.text.muted : Colors.text.faint}
+            />
+          </Pressable>
+          <Pressable
+            onPress={() => onMove(1)}
+            disabled={!canMoveDown}
+            hitSlop={4}
+            accessibilityRole="button"
+            accessibilityLabel={`Move ${name} down`}
+          >
+            <Ionicons
+              name="chevron-down"
+              size={20}
+              color={canMoveDown ? Colors.text.muted : Colors.text.faint}
+            />
+          </Pressable>
+        </View>
+      )}
       {onStartTimer && (
         <Button
           variant="icon"
@@ -122,6 +158,7 @@ const styles = StyleSheet.create({
   text: { flex: 1, minWidth: 0 },
   name: { color: Colors.text.primary, fontSize: 14, fontWeight: '600' },
   subtitle: { color: Colors.text.muted, fontSize: 11, marginTop: 1 },
+  mover: { alignItems: 'center' },
   tightButton: { minWidth: 32, paddingHorizontal: 2 },
   warn: { color: Colors.cooldown.yellow },
   amountBox: {

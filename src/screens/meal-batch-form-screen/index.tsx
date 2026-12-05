@@ -10,6 +10,7 @@ import { Button } from '../../components/button';
 import { CueScreenHeader } from '../../components/cues/cue-screen-header';
 import { CueSectionLabel } from '../../components/cues/cue-section-label';
 import { EmojiPicker } from '../../components/emoji-picker';
+import { RunningTimerPill } from '../../components/running-timer-pill';
 import { SafeAreaView } from '../../components/safe-area-view';
 import { Text, TextInput } from '../../components/text';
 import { useFabCollapse } from '../../hooks/use-fab-collapse';
@@ -41,6 +42,7 @@ import {
   getCalculatedMetadataFields,
   parseDecimalInput,
 } from '../../utils/metadata-calculation-utils';
+import { type DraftStep, getRecipeSteps, moveItem, parseStepsText, toSavedRecipe } from '../../utils/recipe-step-utils';
 import { formatClockDuration } from '../../utils/time-utils';
 import { StackBehaviorPickerModal } from '../behavior-screen/components/stack-behavior-picker-modal';
 import { AddBehaviorFab } from '../home-screen/components/add-behavior-fab';
@@ -48,6 +50,7 @@ import { BatchIngredientRow } from './components/batch-ingredient-row';
 import { BatchTotalsCard } from './components/batch-totals-card';
 import { MacroPickerModal } from './components/macro-picker-modal';
 import { PastMealPickerModal } from './components/past-meal-picker-modal';
+import { RecipeStepsSection } from './components/recipe-steps-section';
 
 type MealBatchFormRoute = NativeStackScreenProps<RootStackParamList, 'MealBatchForm'>['route'];
 
@@ -98,7 +101,11 @@ export function MealBatchFormScreen() {
   );
   /** Which calculated macro each ingredient row shows under its name (first one until chosen). */
   const [shownKey, setShownKey] = useState<string | undefined>();
-  const [stepsText, setStepsText] = useState(existing ? (existing.batch?.steps ?? '') : (initial?.stepsText ?? ''));
+  const [steps, setSteps] = useState<DraftStep[]>(() =>
+    existing
+      ? getRecipeSteps(existing.batch, uuidv4)
+      : (initial?.steps ?? (initial?.stepsText ? parseStepsText(initial.stepsText, uuidv4) : [])),
+  );
   const [pastOpen, setPastOpen] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [basePickerOpen, setBasePickerOpen] = useState(false);
@@ -128,8 +135,8 @@ export function MealBatchFormScreen() {
     if (existing) return;
     useMealBatchDraftStore
       .getState()
-      .setDraft({ name, emoji, rows, cookedText, cookedEdited, portionsText, baseBehaviorId, stepsText });
-  }, [existing, name, emoji, rows, cookedText, cookedEdited, portionsText, baseBehaviorId, stepsText]);
+      .setDraft({ name, emoji, rows, cookedText, cookedEdited, portionsText, baseBehaviorId, steps });
+  }, [existing, name, emoji, rows, cookedText, cookedEdited, portionsText, baseBehaviorId, steps]);
 
   /** Copies a past meal's ingredients, weights and steps into this form so it can be cooked again. */
   const usePastMeal = (meal: BehaviorEntry) => {
@@ -149,7 +156,7 @@ export function MealBatchFormScreen() {
     setCookedEdited(true);
     setPortionsText(past.plannedPortions ? String(past.plannedPortions) : '');
     setBaseBehaviorId(past.baseBehaviorId);
-    setStepsText(past.steps ?? '');
+    setSteps(getRecipeSteps(past, uuidv4).map(step => ({ ...step, id: uuidv4() })));
   };
 
   const discardDraft = () =>
@@ -167,15 +174,15 @@ export function MealBatchFormScreen() {
           setCookedEdited(false);
           setPortionsText('');
           setBaseBehaviorId(undefined);
-          setStepsText('');
+          setSteps([]);
           useMealBatchDraftStore.getState().clearDraft();
         },
       },
     ]);
 
   const startIngredientTimer = (ingredientId: string, ingredientName: string) => {
-    useTimerStore.getState().start(ingredientId, Date.now(), ingredientName);
-    navigation.navigate('Timer');
+    // Starts in the background: the running timer shows as a pill on this screen (and over other apps).
+    useTimerStore.getState().start(ingredientId, Date.now(), ingredientName || undefined);
   };
 
   const ingredientBehaviors = useMemo(
@@ -280,7 +287,11 @@ export function MealBatchFormScreen() {
       plannedPortions: portions != null && portions > 0 ? portions : undefined,
       cookedAt: existing?.batch?.cookedAt ?? Date.now(),
       baseBehaviorId,
-      steps: stepsText.trim() || undefined,
+      recipe: toSavedRecipe(
+        steps,
+        rows.map(row => row.behaviorId),
+      ),
+      steps: undefined,
       finishedAt: existing?.batch?.finishedAt,
     };
     const fullName = buildBatchName(trimmedName, batch.cookedAt);
@@ -440,7 +451,7 @@ export function MealBatchFormScreen() {
               >{`Showing ${shownField.label}`}</Text>
             </Pressable>
           )}
-          {rows.map(row => {
+          {rows.map((row, rowIndex) => {
             const behavior = behaviors.find(candidate => candidate.id === row.behaviorId);
             const info = behavior
               ? describeIngredient(behavior, row.amountText)
@@ -458,6 +469,9 @@ export function MealBatchFormScreen() {
                   setRows(current => current.map(item => (item.key === row.key ? { ...item, amountText: text } : item)))
                 }
                 onRemove={() => setRows(current => current.filter(item => item.key !== row.key))}
+                canMoveUp={rowIndex > 0}
+                canMoveDown={rowIndex < rows.length - 1}
+                onMove={direction => setRows(current => moveItem(current, rowIndex, direction))}
                 onOpenDetails={
                   behavior ? () => navigation.navigate('BehaviorForm', { behaviorId: behavior.id }) : undefined
                 }
@@ -476,18 +490,13 @@ export function MealBatchFormScreen() {
           </Button>
         </View>
 
-        <View style={styles.section}>
-          <CueSectionLabel>Recipe steps</CueSectionLabel>
-          <TextInput
-            style={[styles.input, styles.stepsInput]}
-            value={stepsText}
-            onChangeText={setStepsText}
-            multiline
-            textAlignVertical="top"
-            placeholder={'1. Chop the onion\n2. Fry for 5 min'}
-            placeholderTextColor={Colors.text.faint}
-          />
-        </View>
+        <RecipeStepsSection
+          steps={steps}
+          onChangeSteps={setSteps}
+          ingredients={ingredientBehaviors.map(behavior => ({ id: behavior.id, name: behavior.name }))}
+          baseBehaviorId={baseBehaviorId}
+          onStartTimer={startIngredientTimer}
+        />
 
         <View style={styles.section}>
           <CueSectionLabel>Cooked</CueSectionLabel>
@@ -579,6 +588,12 @@ export function MealBatchFormScreen() {
           onPress={handleSave}
         />
       </View>
+      <View
+        style={[styles.timerPills, { bottom: 76 + insets.bottom }]}
+        pointerEvents="box-none"
+      >
+        <RunningTimerPill onPress={() => navigation.navigate('Timer')} />
+      </View>
       <PastMealPickerModal
         visible={pastOpen}
         onSelect={usePastMeal}
@@ -614,6 +629,7 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.bg.primary },
   content: { gap: 18, paddingHorizontal: 16 },
   fab: { position: 'absolute', right: 16 },
+  timerPills: { position: 'absolute', left: 0, right: 0 },
   section: { gap: 9 },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   input: {
@@ -625,7 +641,6 @@ const styles = StyleSheet.create({
     paddingVertical: 0,
     fontSize: 15,
   },
-  stepsInput: { height: undefined, minHeight: 110, paddingVertical: 10, lineHeight: 21 },
   emojiInput: { width: 56, height: 46, borderRadius: 10 },
   nameInput: { flex: 1, fontSize: 17, fontWeight: '600' },
   link: { color: '#4ade80', fontSize: 12, fontWeight: '600' },

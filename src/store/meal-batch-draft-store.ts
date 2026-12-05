@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
+import type { DraftStep } from '../utils/recipe-step-utils';
 
 export type DraftIngredient = { key: string; behaviorId: string; amountText: string };
 
@@ -13,6 +14,8 @@ export interface MealBatchDraft {
   cookedEdited: boolean;
   portionsText: string;
   baseBehaviorId?: string;
+  /** Recipe steps. `stepsText` is how older drafts stored them (one line per step). */
+  steps?: DraftStep[];
   stepsText?: string;
 }
 

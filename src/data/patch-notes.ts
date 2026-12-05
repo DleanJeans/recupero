@@ -41,6 +41,16 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-04',
     items: [
+      {
+        text: 'Cook a meal: recipe steps are a checklist, with ingredients, a timer and a "meanwhile" mode per step.',
+        screen: 'MealBatchForm',
+        linkPhrase: 'Cook a meal',
+      },
+      {
+        text: 'Cook a meal: move ingredients up or down, and timers start without leaving the screen.',
+        screen: 'MealBatchForm',
+        linkPhrase: 'Cook a meal',
+      },
       'Edit Category: a metadata field can now also live in other categories, e.g. one Spending field.',
       {
         text: 'The Daily screen is now Stats, and its Metadata tab has a new Month view of your daily goals.',
