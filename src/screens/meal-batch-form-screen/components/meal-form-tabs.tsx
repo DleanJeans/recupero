@@ -5,15 +5,19 @@ import { type MealFormSection, useMealFormUiStore } from '../../../store/meal-fo
 import { Colors } from '../../../utils/colors';
 
 type TabKey = Exclude<MealFormSection, 'macros'>;
-const TABS: TabKey[] = ['ingredients', 'recipe', 'portions'];
+const TABS: { key: TabKey; title: string }[] = [
+  { key: 'ingredients', title: 'Ingredients' },
+  { key: 'recipe', title: 'Recipe' },
+  { key: 'portions', title: 'Portions' },
+];
 
 /** Tab bar of the "Tabs" layout: Ingredients (with Macros), Recipe and Portions. Sticks to the top while scrolling. */
-export function MealFormTabs({ labels }: { labels: Record<TabKey, string> }) {
+export function MealFormTabs({ counts }: { counts: Record<TabKey, string> }) {
   const tab = useMealFormUiStore(state => state.tab);
   return (
     <View style={styles.wrap}>
       <View style={styles.bar}>
-        {TABS.map(key => {
+        {TABS.map(({ key, title }) => {
           const on = tab === key || (key === 'ingredients' && tab === 'macros');
           return (
             <Pressable
@@ -27,7 +31,8 @@ export function MealFormTabs({ labels }: { labels: Record<TabKey, string> }) {
                 style={[styles.text, on && styles.textOn]}
                 numberOfLines={1}
               >
-                {labels[key]}
+                {title}
+                <Text style={[styles.count, on && styles.countOn]}>{`  ${counts[key]}`}</Text>
               </Text>
             </Pressable>
           );
@@ -51,4 +56,6 @@ const styles = StyleSheet.create({
   itemOn: { backgroundColor: Colors.bg.input },
   text: { color: Colors.text.muted, fontSize: 13, fontWeight: '600' },
   textOn: { color: Colors.text.primary },
+  count: { color: Colors.text.faint, fontSize: 11, fontWeight: '400' },
+  countOn: { color: Colors.text.muted },
 });

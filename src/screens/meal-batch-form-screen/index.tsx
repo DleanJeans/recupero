@@ -609,10 +609,10 @@ export function MealBatchFormScreen() {
 
         {layout === 'tabs' ? (
           <MealFormTabs
-            labels={{
-              ingredients: `Ingredients ${rows.length}`,
-              recipe: `Recipe ${doneSteps}/${steps.length}`,
-              portions: `Portions ${eatenPortions}/${portionRows.length}`,
+            counts={{
+              ingredients: String(rows.length),
+              recipe: `${doneSteps}/${steps.length}`,
+              portions: `${eatenPortions}/${portionRows.length}`,
             }}
           />
         ) : (
