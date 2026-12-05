@@ -12,6 +12,8 @@ interface BatchTotalsCardProps {
   portion: Record<string, number>;
   rateBasisLabel: string;
   portionLabel?: string;
+  /** Drawn without its own card, e.g. inside the Macros section. */
+  bare?: boolean;
 }
 
 /** Totals of the whole batch, per rate basis (e.g. per 100 g) and for one planned portion. */
@@ -22,12 +24,13 @@ export function BatchTotalsCard({
   portion,
   rateBasisLabel,
   portionLabel,
+  bare = false,
 }: BatchTotalsCardProps) {
   const shown = fields.filter(field => totals[field.key] != null);
   if (shown.length === 0) return null;
   const withPortion = portionLabel != null;
   return (
-    <View style={styles.card}>
+    <View style={bare ? styles.bare : styles.card}>
       <View style={styles.row}>
         <Text style={[styles.cell, styles.label]} />
         <Text style={[styles.cell, styles.head]}>Whole batch</Text>
@@ -64,6 +67,7 @@ const styles = StyleSheet.create({
     padding: 10,
     gap: 4,
   },
+  bare: { paddingHorizontal: 12, paddingBottom: 10, gap: 4 },
   row: { flexDirection: 'row', alignItems: 'center' },
   cell: { flex: 1, color: Colors.text.secondary, fontSize: 12, textAlign: 'right' },
   label: { flex: 1.3, textAlign: 'left', color: Colors.text.light },

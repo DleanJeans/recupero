@@ -8,16 +8,18 @@ import { ScreenTitle } from '../screen-title';
 interface CueScreenHeaderProps {
   title: string;
   showBalance?: boolean;
+  /** Shown at the right instead of the balance, e.g. a layout switch. */
+  right?: React.ReactNode;
 }
 
-export function CueScreenHeader({ title, showBalance = true }: CueScreenHeaderProps) {
+export function CueScreenHeader({ title, showBalance = true, right }: CueScreenHeaderProps) {
   const moneyRewardsEnabled = useSettingsStore(state => state.moneyRewardsEnabled);
 
   return (
     <View style={styles.header}>
       <BackButton />
       <ScreenTitle style={styles.title}>{title}</ScreenTitle>
-      {showBalance && moneyRewardsEnabled ? <MoneyBalance /> : <View style={styles.trailingSpacer} />}
+      {right ?? (showBalance && moneyRewardsEnabled ? <MoneyBalance /> : <View style={styles.trailingSpacer} />)}
     </View>
   );
 }

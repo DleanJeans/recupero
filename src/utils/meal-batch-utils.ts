@@ -212,3 +212,24 @@ export function getWaterChangeText(rawTotal: number, cooked: number, unit: strin
   const change = cooked < rawTotal ? `${percent}% water lost` : `${percent}% water soaked up`;
   return `${rawTotal}${suffix} raw → ${cooked}${suffix} cooked (${change})`;
 }
+
+/** "405 kcal · 35.6 P · 22.9 C · 18.2 F": a portion's first four macros on one short line. */
+export function formatMacroLine(
+  fields: Pick<MetadataField, 'key' | 'label' | 'unit'>[],
+  values: Record<string, number>,
+): string {
+  return fields
+    .filter(field => values[field.key] != null)
+    .slice(0, 4)
+    .map(field => {
+      const value = values[field.key];
+      if (field.unit === 'kcal') return `${Math.round(value)} kcal`;
+      return `${Math.round(value * 10) / 10} ${field.label.charAt(0).toUpperCase()}`;
+    })
+    .join(' · ');
+}
+
+/** For a list of portion sizes, whether each one ends a run of equal sizes (the macro line shows only there). */
+export function getPortionRunEnds(amounts: (number | undefined)[]): boolean[] {
+  return amounts.map((amount, index) => amount != null && amounts[index + 1] !== amount);
+}

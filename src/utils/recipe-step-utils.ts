@@ -19,17 +19,6 @@ export function getRecipeSteps(batch: MealBatch | undefined, makeId: () => strin
   return batch.steps ? parseStepsText(batch.steps, makeId) : [];
 }
 
-/** Rows of steps shown side by side: a "meanwhile" step joins the step above it. The first step never joins. */
-export function groupRecipeSteps<T extends RecipeStep>(steps: T[]): T[][] {
-  const groups: T[][] = [];
-  for (const step of steps) {
-    const last = groups[groups.length - 1];
-    if (step.meanwhile && last) last.push(step);
-    else groups.push([step]);
-  }
-  return groups;
-}
-
 /** A copy of the list with the item at `index` moved one place up (-1) or down (1). */
 export function moveItem<T>(list: T[], index: number, direction: -1 | 1): T[] {
   const target = index + direction;
@@ -37,16 +26,6 @@ export function moveItem<T>(list: T[], index: number, direction: -1 | 1): T[] {
   const copy = [...list];
   [copy[index], copy[target]] = [copy[target], copy[index]];
   return copy;
-}
-
-/** Which behaviour a step's timer runs on: its only ingredient, else the meal's base behaviour (if any). */
-export function getStepTimerBehaviorId(
-  step: RecipeStep,
-  availableIngredientIds: string[],
-  baseBehaviorId: string | undefined,
-): string | undefined {
-  const used = (step.ingredientIds ?? []).filter(id => availableIngredientIds.includes(id));
-  return used.length === 1 ? used[0] : baseBehaviorId;
 }
 
 /** Steps as they are saved: no empty steps, no ticks, no ingredients that are gone, and no "meanwhile" on the first. */
@@ -119,4 +98,64 @@ export function autoAssignIngredients<T extends RecipeStep>(
     const found = matchStepIngredients(step.text, ingredients).filter(id => !step.ingredientIds?.includes(id));
     return found.length > 0 ? { ...step, ingredientIds: [...(step.ingredientIds ?? []), ...found] } : step;
   });
+}
+
+const DURATION_UNITS: Record<string, number> = { h: 3600, m: 60, s: 1 };
+
+/**
+ * The first time in a step's text, in ms, for its stopwatch target: "simmer 5-6 minutes" is 6:00 (the longer end of a
+ * range), "1.5 h" is 1:30:00, "30 sec" is 0:30. Undefined when the text names no time.
+ */
+export function parseStepDurationMs(text: string): number | undefined {
+  const match = text.match(
+    /(\d+(?:[.,]\d+)?)(?:\s*(?:-|–|to)\s*(\d+(?:[.,]\d+)?))?\s*(hours?|hrs?|h|minutes?|mins?|m|seconds?|secs?|s)\b/i,
+  );
+  if (!match) return undefined;
+  const value = Number((match[2] ?? match[1]).replace(',', '.'));
+  const seconds = DURATION_UNITS[match[3][0].toLowerCase()];
+  return Number.isFinite(value) && value > 0 && seconds ? Math.round(value * seconds * 1000) : undefined;
+}
+
+/** A run of a step's text, marked with the ingredient it names (shown as a pill). */
+export interface StepTextSegment {
+  text: string;
+  ingredientId?: string;
+}
+
+/**
+ * Splits a step's text where it names its ingredients, so "Simmer shiitake for 5 min" with Raw Shiitake gives
+ * ["Simmer ", "shiitake"(Raw Shiitake), " for 5 min"]. The longest run of words from the ingredient's name counts.
+ */
+export function splitStepText(text: string, ingredients: { id: string; name: string }[]): StepTextSegment[] {
+  const marks: { start: number; end: number; id: string }[] = [];
+  for (const ingredient of ingredients) {
+    const words = getWords(ingredient.name).filter(word => word.length > 1 && !IGNORED_NAME_WORDS.has(word));
+    if (words.length === 0) continue;
+    const wordRe = /[\p{L}\p{N}]+/gu;
+    const found: { start: number; end: number }[] = [];
+    for (let m = wordRe.exec(text); m; m = wordRe.exec(text)) {
+      const word = getWords(m[0])[0] ?? '';
+      if (words.some(name => hasWord([word], name))) found.push({ start: m.index, end: m.index + m[0].length });
+    }
+    // Join words next to each other ("chicken breast") into one run; keep the longest run.
+    let best: { start: number; end: number } | undefined;
+    let run: { start: number; end: number } | undefined;
+    for (const item of found) {
+      run = run && /^\s+$/.test(text.slice(run.end, item.start)) ? { start: run.start, end: item.end } : { ...item };
+      if (!best || run.end - run.start > best.end - best.start) best = run;
+    }
+    if (best && !marks.some(mark => best.start < mark.end && best.end > mark.start)) {
+      marks.push({ ...best, id: ingredient.id });
+    }
+  }
+  marks.sort((a, b) => a.start - b.start);
+  const segments: StepTextSegment[] = [];
+  let at = 0;
+  for (const mark of marks) {
+    if (mark.start > at) segments.push({ text: text.slice(at, mark.start) });
+    segments.push({ text: text.slice(mark.start, mark.end), ingredientId: mark.id });
+    at = mark.end;
+  }
+  if (at < text.length) segments.push({ text: text.slice(at) });
+  return segments;
 }

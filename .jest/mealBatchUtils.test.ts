@@ -1,9 +1,11 @@
 import type { BehaviorEntry, Category } from '../src/types/behavior';
 import {
   buildBatchName,
+  formatMacroLine,
   getBatchRates,
   getBatchStatus,
   getLeftoverAdjustment,
+  getPortionRunEnds,
   getPortionValues,
   getSuggestedPortionAmount,
   getWaterChangeText,
@@ -126,5 +128,20 @@ describe('getWaterChangeText', () => {
   it('describes water lost and soaked up', () => {
     expect(getWaterChangeText(2600, 2294, 'g')).toBe('2600 g raw → 2294 g cooked (12% water lost)');
     expect(getWaterChangeText(100, 250, 'g')).toBe('100 g raw → 250 g cooked (150% water soaked up)');
+  });
+});
+
+describe('portion macro helpers', () => {
+  it('marks the end of each run of equal portions', () => {
+    expect(getPortionRunEnds([600, 600, 600, 494])).toEqual([false, false, true, true]);
+    expect(getPortionRunEnds([600, undefined])).toEqual([true, false]);
+  });
+
+  it('formats a short macro line', () => {
+    const fields = [
+      { key: 'k', label: 'Calorie', unit: 'kcal' },
+      { key: 'p', label: 'Protein', unit: 'g' },
+    ];
+    expect(formatMacroLine(fields, { k: 404.6, p: 35.64 })).toBe('405 kcal · 35.6 P');
   });
 });
