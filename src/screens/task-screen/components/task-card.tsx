@@ -4,7 +4,6 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useRef } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import ReanimatedSwipeable, { type SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
-import Animated, { LinearTransition } from 'react-native-reanimated';
 import { AppIcon } from '../../../components/app-icon';
 import { BehaviorIcon } from '../../../components/behavior-icon';
 import { Button } from '../../../components/button';
@@ -35,8 +34,6 @@ import { BugHeatBar } from './bug-heat-bar';
 import { TaskCheckbox } from './task-checkbox';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
-
-const TASK_CARD_LAYOUT = LinearTransition.duration(240);
 
 interface TaskCardProps {
   task: TaskEntry;
@@ -137,8 +134,7 @@ function TaskCardComponent({
   };
 
   const card = (
-    <Animated.View
-      layout={TASK_CARD_LAYOUT}
+    <View
       style={[
         styles.taskCard,
         focused && styles.focusCard,
@@ -256,7 +252,7 @@ function TaskCardComponent({
           />
         </Button>
       )}
-    </Animated.View>
+    </View>
   );
 
   if (!onBug || complete || selected !== undefined) return card;
