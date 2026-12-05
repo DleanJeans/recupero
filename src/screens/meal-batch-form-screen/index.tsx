@@ -1,8 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp, NativeStackScreenProps } from '@react-navigation/native-stack';
-import React, { useEffect, useMemo, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Alert, Pressable, type TextInput as RNTextInput, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { v4 as uuidv4 } from 'uuid';
 import { BehaviorIcon } from '../../components/behavior-icon';
@@ -21,6 +21,7 @@ import {
   EMPTY_MEAL_BATCH_DRAFT,
   useMealBatchDraftStore,
 } from '../../store/meal-batch-draft-store';
+import { type MealFormSection as MealSectionKey, useMealFormUiStore } from '../../store/meal-form-ui-store';
 import { useSettingsStore } from '../../store/settings-store';
 import { useTimerStore } from '../../store/timer-store';
 import type { BehaviorEntry } from '../../types/behavior';
@@ -30,8 +31,10 @@ import { getCookBatchCategoryIds } from '../../utils/cook-batch-utils';
 import { getCookRaceStats } from '../../utils/cook-race-utils';
 import {
   buildBatchName,
+  formatMacroLine,
   getBatchRates,
   getIngredientTotals,
+  getPortionRunEnds,
   getPortionValues,
   getSuggestedPortionAmount,
   getWaterChangeText,
@@ -45,6 +48,7 @@ import {
   getCalculatedMetadataFields,
   parseDecimalInput,
 } from '../../utils/metadata-calculation-utils';
+import { roundTo2 } from '../../utils/number-utils';
 import {
   autoAssignIngredients,
   type DraftStep,
@@ -57,12 +61,16 @@ import { formatClockDuration } from '../../utils/time-utils';
 import { StackBehaviorPickerModal } from '../behavior-screen/components/stack-behavior-picker-modal';
 import { AddBehaviorFab } from '../home-screen/components/add-behavior-fab';
 import { BatchIngredientRow } from './components/batch-ingredient-row';
-import { BatchTotalsCard } from './components/batch-totals-card';
 import { CookRaceBar } from './components/cook-race-bar';
 import { MacroPickerModal } from './components/macro-picker-modal';
+import { MacroSummary } from './components/macro-summary';
+import { MealFormSection } from './components/meal-form-section';
+import { MealFormTabs } from './components/meal-form-tabs';
+import { MealLayoutToggle } from './components/meal-layout-toggle';
 import { PastMealPickerModal } from './components/past-meal-picker-modal';
 import { PortionRow } from './components/portion-row';
 import { RecipeStepsSection } from './components/recipe-steps-section';
+import { SectionAction } from './components/section-action';
 
 type MealBatchFormRoute = NativeStackScreenProps<RootStackParamList, 'MealBatchForm'>['route'];
 
@@ -129,6 +137,12 @@ export function MealBatchFormScreen() {
       : (initial?.steps ?? (initial?.stepsText ? parseStepsText(initial.stepsText, uuidv4) : [])),
   );
   const [pastOpen, setPastOpen] = useState(false);
+  const layout = useMealFormUiStore(state => state.layout);
+  const tab = useMealFormUiStore(state => state.tab);
+  const openSections = useMealFormUiStore(state => state.open);
+  const [ingEditing, setIngEditing] = useState(false);
+  const [stepsEditing, setStepsEditing] = useState(false);
+  const nameInputRef = useRef<RNTextInput>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [basePickerOpen, setBasePickerOpen] = useState(false);
   const baseBehavior = baseBehaviorId ? behaviors.find(behavior => behavior.id === baseBehaviorId) : undefined;
@@ -263,9 +277,9 @@ export function MealBatchFormScreen() {
       },
     ]);
 
-  const startIngredientTimer = (ingredientId: string, ingredientName: string) => {
-    // Starts in the background: the running timer shows as a pill on this screen (and over other apps).
-    useTimerStore.getState().start(ingredientId, Date.now(), ingredientName || undefined);
+  /** The base behaviour's timer starts in the background: it shows as a pill here (and over other apps). */
+  const startBaseTimer = (id: string, timerName: string) => {
+    useTimerStore.getState().start(id, Date.now(), timerName || undefined);
   };
 
   const ingredientBehaviors = useMemo(
@@ -410,6 +424,43 @@ export function MealBatchFormScreen() {
   };
 
   const basisLabel = `per ${RATE_BASIS}${unit ? ` ${unit}` : ''}`;
+  const dateSuffix = buildBatchName('', existing?.batch?.cookedAt ?? Date.now()).trim();
+  const doneSteps = steps.filter(step => step.done).length;
+  const eatenPortions = portionRows.filter(
+    row => row.done || existing?.logs.some(log => log.batchPortionId === row.id),
+  ).length;
+  const portionAmounts = portionRows.map(row => parseDecimalInput(row.amountText) ?? undefined);
+  const portionRunEnds = getPortionRunEnds(portionAmounts);
+  const stepIngredients = ingredientBehaviors.map(behavior => ({
+    id: behavior.id,
+    name: behavior.name,
+    icon: behavior.icon,
+  }));
+  const isOpen = (section: MealSectionKey) => layout === 'tabs' || openSections.includes(section);
+  const showSection = (section: MealSectionKey) =>
+    layout === 'fold' || tab === section || (section === 'macros' && tab === 'ingredients');
+  const toggle = (section: MealSectionKey) => () => useMealFormUiStore.getState().toggleOpen(section);
+  const firstRate = calculatedFields.find(field => rates[field.key] != null);
+
+  const macroChip =
+    calculatedFields.length > 1 && shownField ? (
+      <Pressable
+        style={styles.macroChip}
+        onPress={() => setMacroPickerOpen(true)}
+        accessibilityRole="button"
+        accessibilityLabel={`Showing ${shownField.label} per ingredient. Tap to choose`}
+      >
+        <Text
+          style={styles.macroChipText}
+          numberOfLines={1}
+        >{`Showing ${shownField.label}`}</Text>
+        <Ionicons
+          name="chevron-down"
+          size={13}
+          color={Colors.text.muted}
+        />
+      </Pressable>
+    ) : null;
 
   return (
     <SafeAreaView
@@ -419,48 +470,61 @@ export function MealBatchFormScreen() {
       <CueScreenHeader
         title={existing ? 'Edit batch' : 'Cook a meal'}
         showBalance={false}
+        right={<MealLayoutToggle />}
       />
       <ScrollView
         contentContainerStyle={[styles.content, { paddingBottom: 96 + insets.bottom }]}
         keyboardShouldPersistTaps="handled"
         onScroll={onScroll}
         scrollEventThrottle={16}
+        stickyHeaderIndices={layout === 'tabs' ? [2] : undefined}
       >
-        {!existing && (
-          <Button
-            onPress={() => setPastOpen(true)}
-            accessibilityLabel="Use a past meal as recipe"
-          >
-            Use a past meal as recipe
-          </Button>
-        )}
-        <View style={styles.nameRow}>
-          <EmojiPicker
-            value={emoji}
-            onChangeText={setEmoji}
-            nameHint={name}
-            style={styles.emojiInput}
-          />
-          <TextInput
-            style={[styles.input, styles.nameInput]}
-            value={name}
-            onChangeText={setName}
-            placeholder="e.g. Chicken rice bowl"
-            placeholderTextColor={Colors.text.faint}
-          />
+        <View style={styles.nameBlock}>
+          <View style={styles.nameRow}>
+            <EmojiPicker
+              value={emoji}
+              onChangeText={setEmoji}
+              nameHint={name}
+              style={styles.emojiInput}
+            />
+            <Pressable
+              style={[styles.input, styles.nameBox]}
+              onPress={() => nameInputRef.current?.focus()}
+              accessibilityLabel="Meal name"
+            >
+              <TextInput
+                ref={nameInputRef}
+                style={styles.nameInput}
+                value={name}
+                onChangeText={setName}
+                placeholder="e.g. Chicken rice bowl"
+                placeholderTextColor={Colors.text.faint}
+              />
+              <Text
+                style={styles.nameDate}
+                numberOfLines={1}
+              >{` ${dateSuffix}`}</Text>
+            </Pressable>
+          </View>
+          {!existing && (
+            <Pressable
+              onPress={() => setPastOpen(true)}
+              hitSlop={6}
+              accessibilityRole="button"
+            >
+              <Text style={styles.link}>Copy a past meal as the recipe</Text>
+            </Pressable>
+          )}
         </View>
-        <Text style={styles.hint}>
-          Today's date is added to the name, so each batch is its own food you log portions of.
-        </Text>
 
         <View style={styles.section}>
           <CueSectionLabel>Cooked as</CueSectionLabel>
           {baseBehavior ? (
-            <>
+            <View style={styles.baseCard}>
               <View style={styles.baseRow}>
                 <BehaviorIcon
                   behavior={baseBehavior}
-                  size={28}
+                  size={26}
                 />
                 <View style={styles.baseText}>
                   <Text
@@ -469,18 +533,14 @@ export function MealBatchFormScreen() {
                   >
                     {baseBehavior.name}
                   </Text>
-                  <Text
-                    style={styles.baseSub}
-                    numberOfLines={1}
-                  >
-                    {baseRunning
-                      ? 'Timer running, logged when you create'
-                      : baseSession?.fromLog
-                        ? 'Last cooking session'
-                        : baseStop != null
-                          ? 'Timer stopped'
-                          : 'Not timing'}
-                  </Text>
+                  {(baseRunning || baseStop != null) && (
+                    <Text
+                      style={styles.baseSub}
+                      numberOfLines={1}
+                    >
+                      {baseRunning ? 'Logged when you create' : 'Timer stopped'}
+                    </Text>
+                  )}
                 </View>
                 {baseSession != null && (
                   <Text
@@ -494,16 +554,21 @@ export function MealBatchFormScreen() {
                   <Button
                     variant="icon"
                     style={styles.tightButton}
-                    onPress={() => startIngredientTimer(baseBehavior.id, baseBehavior.name)}
+                    onPress={() => startBaseTimer(baseBehavior.id, baseBehavior.name)}
                     accessibilityLabel={`Start timer for ${baseBehavior.name}`}
                   >
                     <Ionicons
-                      name="play-circle-outline"
-                      size={26}
+                      name="stopwatch-outline"
+                      size={22}
                       color="#4ade80"
                     />
                   </Button>
                 )}
+                <SectionAction
+                  label="Change"
+                  onPress={() => setBasePickerOpen(true)}
+                  accessibilityLabel="Change base behavior"
+                />
                 <Button
                   variant="icon"
                   style={styles.tightButton}
@@ -512,7 +577,7 @@ export function MealBatchFormScreen() {
                 >
                   <Ionicons
                     name="close"
-                    size={20}
+                    size={18}
                     color={Colors.text.muted}
                   />
                 </Button>
@@ -524,84 +589,108 @@ export function MealBatchFormScreen() {
                   running={baseRunning}
                 />
               )}
-            </>
+            </View>
           ) : (
-            <Text style={styles.hint}>
-              Optional. Pick the behavior you are cooking this as (like Chicken Soup). Its running timer is logged and
-              linked to this meal.
-            </Text>
-          )}
-          <Button
-            onPress={() => setBasePickerOpen(true)}
-            accessibilityLabel="Choose base behavior"
-          >
-            {baseBehavior ? 'Change base behavior' : 'Choose base behavior'}
-          </Button>
-        </View>
-
-        <View style={styles.section}>
-          <CueSectionLabel>Ingredients · raw amount</CueSectionLabel>
-          {calculatedFields.length > 1 && shownField && (
             <Pressable
-              style={styles.macroChip}
-              onPress={() => setMacroPickerOpen(true)}
+              style={[styles.baseCard, styles.baseEmpty]}
+              onPress={() => setBasePickerOpen(true)}
               accessibilityRole="button"
-              accessibilityLabel={`Showing ${shownField.label} per ingredient. Tap to choose`}
+              accessibilityLabel="Choose base behavior"
             >
               <Ionicons
-                name="chevron-down"
-                size={14}
-                color={Colors.text.muted}
+                name="add-circle-outline"
+                size={20}
+                color="#4ade80"
               />
-              <Text
-                style={styles.macroChipText}
-                numberOfLines={1}
-              >{`Showing ${shownField.label}`}</Text>
+              <Text style={styles.baseEmptyText}>Choose what you're cooking (optional, times it)</Text>
             </Pressable>
           )}
-          {rows.map((row, rowIndex) => {
-            const behavior = behaviors.find(candidate => candidate.id === row.behaviorId);
-            const info = behavior
-              ? describeIngredient(behavior, row.amountText)
-              : { text: 'Deleted behaviour', warn: true };
-            return (
-              <BatchIngredientRow
-                key={row.key}
-                name={behavior?.name ?? 'Deleted behaviour'}
-                icon={behavior?.icon}
-                subtitle={info.text}
-                warn={info.warn}
-                amountText={row.amountText}
-                unit={behavior ? getIngredientUnit(behavior) : unit}
-                onChangeAmount={text =>
-                  setRows(current => current.map(item => (item.key === row.key ? { ...item, amountText: text } : item)))
-                }
-                onRemove={() => setRows(current => current.filter(item => item.key !== row.key))}
-                canMoveUp={rowIndex > 0}
-                canMoveDown={rowIndex < rows.length - 1}
-                onMove={direction => setRows(current => moveItem(current, rowIndex, direction))}
-                onOpenDetails={
-                  behavior ? () => navigation.navigate('BehaviorForm', { behaviorId: behavior.id }) : undefined
-                }
-                onStartTimer={behavior ? () => startIngredientTimer(behavior.id, behavior.name) : undefined}
-              />
-            );
-          })}
-          {rows.length === 0 && (
-            <Text style={styles.hint}>Add the foods that went into the pot, then weigh each one raw.</Text>
-          )}
-          <Button
-            onPress={() => setPickerOpen(true)}
-            accessibilityLabel="Add ingredients"
-          >
-            + Ingredients
-          </Button>
         </View>
 
-        {cooked != null && cooked > 0 && (
-          <View style={styles.section}>
-            <CueSectionLabel>Macros</CueSectionLabel>
-            <BatchTotalsCard
+        {layout === 'tabs' ? (
+          <MealFormTabs
+            labels={{
+              ingredients: `Ingredients ${rows.length}`,
+              recipe: `Recipe ${doneSteps}/${steps.length}`,
+              portions: `Portions ${eatenPortions}/${portionRows.length}`,
+            }}
+          />
+        ) : (
+          <View />
+        )}
+
+        {showSection('ingredients') && (
+          <MealFormSection
+            layout={layout}
+            title={layout === 'tabs' ? 'Ingredients · raw' : 'Ingredients'}
+            summary={`${rows.length} · ${rawTotal}${unit ? ` ${unit}` : ''} raw`}
+            open={isOpen('ingredients')}
+            onToggle={toggle('ingredients')}
+            above={macroChip}
+            actions={
+              <>
+                <SectionAction
+                  label="Reorder"
+                  active={ingEditing}
+                  onPress={() => setIngEditing(current => !current)}
+                />
+                <SectionAction
+                  label="+ Add"
+                  onPress={() => setPickerOpen(true)}
+                  accessibilityLabel="Add ingredients"
+                />
+              </>
+            }
+          >
+            {rows.map((row, rowIndex) => {
+              const behavior = behaviors.find(candidate => candidate.id === row.behaviorId);
+              const info = behavior
+                ? describeIngredient(behavior, row.amountText)
+                : { text: 'Deleted behaviour', warn: true };
+              return (
+                <BatchIngredientRow
+                  key={row.key}
+                  name={behavior?.name ?? 'Deleted behaviour'}
+                  icon={behavior?.icon}
+                  subtitle={info.text}
+                  warn={info.warn}
+                  amountText={row.amountText}
+                  unit={behavior ? getIngredientUnit(behavior) : unit}
+                  onChangeAmount={text =>
+                    setRows(current =>
+                      current.map(item => (item.key === row.key ? { ...item, amountText: text } : item)),
+                    )
+                  }
+                  editing={ingEditing}
+                  isFirst={rowIndex === 0}
+                  isLast={rowIndex === rows.length - 1}
+                  onMove={direction => setRows(current => moveItem(current, rowIndex, direction))}
+                  onRemove={() => setRows(current => current.filter(item => item.key !== row.key))}
+                  onOpenDetails={
+                    behavior ? () => navigation.navigate('BehaviorForm', { behaviorId: behavior.id }) : undefined
+                  }
+                />
+              );
+            })}
+            {rows.length === 0 && (
+              <Text style={styles.empty}>Add the foods that went into the pot, then weigh each one raw.</Text>
+            )}
+          </MealFormSection>
+        )}
+
+        {showSection('macros') && (
+          <MealFormSection
+            layout={layout}
+            title="Macros"
+            summary={
+              firstRate
+                ? `${roundTo2(rates[firstRate.key])}${firstRate.unit ? ` ${firstRate.unit}` : ''} ${basisLabel}`
+                : undefined
+            }
+            open={isOpen('macros')}
+            onToggle={toggle('macros')}
+          >
+            <MacroSummary
               fields={calculatedFields}
               totals={totals}
               rates={rates}
@@ -609,116 +698,159 @@ export function MealBatchFormScreen() {
               rateBasisLabel={basisLabel}
               portionLabel={suggestedPortion != null ? `${suggestedPortion}${unit ? ` ${unit}` : ''}` : undefined}
             />
-          </View>
+          </MealFormSection>
         )}
 
-        <RecipeStepsSection
-          steps={steps}
-          onChangeSteps={setSteps}
-          ingredients={ingredientBehaviors.map(behavior => ({
-            id: behavior.id,
-            name: behavior.name,
-            icon: behavior.icon,
-          }))}
-          baseBehaviorId={baseBehaviorId}
-          onStartTimer={startIngredientTimer}
-        />
-
-        <View style={styles.section}>
-          <CueSectionLabel>Cooked</CueSectionLabel>
-          {portionRows.map((portion, index) => (
-            <PortionRow
-              key={portion.id}
-              label={`Portion ${index + 1}`}
-              amountText={portion.amountText}
-              unit={unit}
-              logged={existing?.logs.some(log => log.batchPortionId === portion.id) ?? false}
-              done={portion.done === true}
-              onToggleDone={() => togglePortionDone(portion.id)}
-              onLog={
-                existing
-                  ? () => {
-                      const amount = parseDecimalInput(portion.amountText);
-                      navigation.navigate('BehaviorLog', {
-                        behaviorId: existing.id,
-                        initialMode: 'log',
-                        batchPortion: amount != null && amount > 0 ? { portionId: portion.id, amount } : undefined,
-                      });
-                    }
-                  : undefined
-              }
-              onChangeAmount={text => {
-                setCookedEdited(false);
-                setPortionRows(current =>
-                  current.map(item => (item.id === portion.id ? { ...item, amountText: text } : item)),
-                );
-              }}
-              onRemove={() => setPortionRows(current => current.filter(item => item.id !== portion.id))}
-            />
-          ))}
-          <Button
-            onPress={() => {
-              setCookedEdited(false);
-              setPortionRows(current => [...current, { id: uuidv4(), amountText: '' }]);
-            }}
-            accessibilityLabel="Add a weighed portion"
-          >
-            + Portion
-          </Button>
-          <View style={styles.cookedRow}>
-            <View style={styles.cookedField}>
-              <Text style={styles.fieldLabel}>{`Cooked weight${unit ? ` (${unit})` : ''}`}</Text>
-              <TextInput
-                style={styles.input}
-                value={shownCookedText}
-                onChangeText={text => {
-                  setCookedEdited(true);
-                  setCookedText(text);
-                }}
-                keyboardType="decimal-pad"
-                placeholder="0"
-                placeholderTextColor={Colors.text.faint}
-              />
-            </View>
-            {portionRows.length === 0 && (
-              <View style={styles.cookedField}>
-                <Text style={styles.fieldLabel}>Planned portions</Text>
-                <TextInput
-                  style={styles.input}
-                  value={portionsText}
-                  onChangeText={setPortionsText}
-                  keyboardType="decimal-pad"
-                  placeholder="optional"
-                  placeholderTextColor={Colors.text.faint}
+        {showSection('recipe') && (
+          <MealFormSection
+            layout={layout}
+            title="Recipe"
+            summary={`${doneSteps} of ${steps.length} done`}
+            open={isOpen('recipe')}
+            onToggle={toggle('recipe')}
+            actions={
+              <>
+                <SectionAction
+                  label="Edit"
+                  active={stepsEditing}
+                  onPress={() => setStepsEditing(current => !current)}
+                  accessibilityLabel="Edit steps"
                 />
+                <SectionAction
+                  label="+ Step"
+                  onPress={() => {
+                    setSteps(current => [...current, { id: uuidv4(), text: '' }]);
+                    setStepsEditing(true);
+                  }}
+                  accessibilityLabel="Add step"
+                />
+              </>
+            }
+          >
+            <RecipeStepsSection
+              steps={steps}
+              onChangeSteps={setSteps}
+              ingredients={stepIngredients}
+              editing={stepsEditing}
+            />
+          </MealFormSection>
+        )}
+
+        {showSection('portions') && (
+          <MealFormSection
+            layout={layout}
+            title="Portions"
+            summary={
+              portionRows.length > 0
+                ? `${eatenPortions} of ${portionRows.length} eaten · ${cooked ?? 0}${unit ? ` ${unit}` : ''}`
+                : `Cooked ${cooked ?? 0}${unit ? ` ${unit}` : ''}`
+            }
+            open={isOpen('portions')}
+            onToggle={toggle('portions')}
+            actions={
+              <SectionAction
+                label="+ Portion"
+                onPress={() => {
+                  setCookedEdited(false);
+                  setPortionRows(current => [...current, { id: uuidv4(), amountText: '' }]);
+                }}
+                accessibilityLabel="Add a weighed portion"
+              />
+            }
+          >
+            {portionRows.map((portion, index) => {
+              const amount = portionAmounts[index];
+              return (
+                <PortionRow
+                  key={portion.id}
+                  label={`Portion ${index + 1}`}
+                  amountText={portion.amountText}
+                  unit={unit}
+                  logged={existing?.logs.some(log => log.batchPortionId === portion.id) ?? false}
+                  done={portion.done === true}
+                  onToggleDone={() => togglePortionDone(portion.id)}
+                  footer={
+                    portionRunEnds[index] && amount != null && cooked != null && cooked > 0
+                      ? formatMacroLine(calculatedFields, getPortionValues(totals, cooked, amount))
+                      : undefined
+                  }
+                  onLog={
+                    existing
+                      ? () =>
+                          navigation.navigate('BehaviorLog', {
+                            behaviorId: existing.id,
+                            initialMode: 'log',
+                            batchPortion: amount != null && amount > 0 ? { portionId: portion.id, amount } : undefined,
+                          })
+                      : undefined
+                  }
+                  onChangeAmount={text => {
+                    setCookedEdited(false);
+                    setPortionRows(current =>
+                      current.map(item => (item.id === portion.id ? { ...item, amountText: text } : item)),
+                    );
+                  }}
+                  onRemove={() => setPortionRows(current => current.filter(item => item.id !== portion.id))}
+                />
+              );
+            })}
+            <View style={styles.totalBlock}>
+              <View style={styles.totalRow}>
+                <Text style={styles.totalLabel}>Cooked weight</Text>
+                <View style={styles.amountBox}>
+                  <TextInput
+                    style={styles.amountInput}
+                    value={shownCookedText}
+                    onChangeText={text => {
+                      setCookedEdited(true);
+                      setCookedText(text);
+                    }}
+                    keyboardType="decimal-pad"
+                    placeholder="0"
+                    placeholderTextColor={Colors.text.faint}
+                    selectTextOnFocus
+                  />
+                  {unit ? <Text style={styles.amountUnit}>{unit}</Text> : null}
+                </View>
               </View>
-            )}
-          </View>
-          {cookedEdited && autoCooked > 0 && cooked !== autoCooked && (
-            <Pressable
-              onPress={() => setCookedEdited(false)}
-              accessibilityRole="button"
-              accessibilityLabel={
-                portionsTotal > 0 ? 'Use the total of the portions' : 'Use the total of the ingredients'
-              }
-            >
-              <Text style={styles.link}>
-                {`Use total of ${portionsTotal > 0 ? 'portions' : 'ingredients'} (${autoCooked}${unit ? ` ${unit}` : ''})`}
+              {portionRows.length === 0 && (
+                <View style={styles.totalRow}>
+                  <Text style={styles.totalLabel}>Planned portions</Text>
+                  <View style={styles.amountBox}>
+                    <TextInput
+                      style={styles.amountInput}
+                      value={portionsText}
+                      onChangeText={setPortionsText}
+                      keyboardType="decimal-pad"
+                      placeholder="–"
+                      placeholderTextColor={Colors.text.faint}
+                    />
+                  </View>
+                </View>
+              )}
+              {rawTotal > 0 && cooked != null && cooked > 0 && cooked !== rawTotal && (
+                <Text style={styles.waterLine}>{getWaterChangeText(rawTotal, cooked, unit)}</Text>
+              )}
+              {cookedEdited && autoCooked > 0 && cooked !== autoCooked && (
+                <Pressable
+                  onPress={() => setCookedEdited(false)}
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.link}>
+                    {`Use total of ${portionsTotal > 0 ? 'portions' : 'ingredients'} (${autoCooked}${unit ? ` ${unit}` : ''})`}
+                  </Text>
+                </Pressable>
+              )}
+              <Text style={styles.hint}>
+                {portionRows.length > 0
+                  ? existing
+                    ? 'Portions add up to the cooked weight. Tap Log on a portion when you eat it.'
+                    : 'Portions add up to the cooked weight. Create the batch, then log each portion here.'
+                  : 'Weigh the cooked food without the pot, or add each weighed portion.'}
               </Text>
-            </Pressable>
-          )}
-          {rawTotal > 0 && cooked != null && cooked > 0 && cooked !== rawTotal && (
-            <Text style={styles.waterLine}>{getWaterChangeText(rawTotal, cooked, unit)}</Text>
-          )}
-          <Text style={styles.hint}>
-            {portionRows.length > 0
-              ? `Portions add up to the cooked weight.${existing ? ' Tap Log on a portion to log eating it.' : ' Create the batch, then log each portion from here.'} `
-              : !cookedEdited && rawTotal > 0
-                ? 'Filled from the ingredients. Type the weighed cooked weight, or add weighed portions. '
-                : ''}
-            Weigh the cooked food without the pot, so water lost or soaked up while cooking is already counted.
-          </Text>
-        </View>
+            </View>
+          </MealFormSection>
+        )}
 
         {!existing && (
           <Button
@@ -789,10 +921,11 @@ export function MealBatchFormScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.bg.primary },
-  content: { gap: 18, paddingHorizontal: 16 },
+  content: { gap: 14, paddingHorizontal: 16 },
   fab: { position: 'absolute', right: 16 },
   timerPills: { position: 'absolute', left: 0, right: 0 },
-  section: { gap: 9 },
+  section: { gap: 8 },
+  nameBlock: { gap: 8 },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   input: {
     height: 46,
@@ -803,40 +936,71 @@ const styles = StyleSheet.create({
     paddingVertical: 0,
     fontSize: 15,
   },
-  emojiInput: { width: 56, height: 46, borderRadius: 10 },
-  nameInput: { flex: 1, fontSize: 17, fontWeight: '600' },
+  emojiInput: { width: 52, height: 46, borderRadius: 10 },
+  nameBox: { flex: 1, flexDirection: 'row', alignItems: 'center', overflow: 'hidden' },
+  nameInput: {
+    flexShrink: 1,
+    minWidth: 40,
+    color: Colors.text.primary,
+    fontSize: 17,
+    fontWeight: '600',
+    padding: 0,
+    height: 46,
+  },
+  nameDate: { flexShrink: 0, color: Colors.text.faint, fontSize: 17, fontWeight: '500' },
   waterLine: { color: Colors.text.muted, fontSize: 12 },
   link: { color: '#4ade80', fontSize: 12, fontWeight: '600' },
   hint: { color: Colors.text.faint, fontSize: 12, lineHeight: 17 },
+  empty: { color: Colors.text.faint, fontSize: 13, padding: 12 },
   macroChip: {
     flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'flex-start',
-    gap: 6,
+    gap: 4,
     backgroundColor: Colors.bg.input,
     borderRadius: 14,
     paddingHorizontal: 10,
-    paddingVertical: 6,
+    minHeight: 28,
   },
   macroChipText: { color: Colors.text.muted, fontSize: 12, fontWeight: '600', flexShrink: 0 },
-  tightButton: { minWidth: 36, paddingHorizontal: 2 },
-  baseRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
+  tightButton: { minWidth: 32, paddingHorizontal: 2 },
+  baseCard: {
     backgroundColor: Colors.bg.card,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: Colors.border.default,
     paddingVertical: 8,
     paddingLeft: 10,
-    paddingRight: 4,
+    paddingRight: 6,
+    gap: 6,
   },
+  baseRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  baseEmpty: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 50 },
+  baseEmptyText: { flex: 1, color: Colors.text.muted, fontSize: 13 },
   baseText: { flex: 1, minWidth: 0 },
   baseName: { color: Colors.text.primary, fontSize: 14, fontWeight: '600' },
   baseClock: { color: '#4ade80', fontSize: 16, fontWeight: '700', flexShrink: 0, minWidth: 56, textAlign: 'right' },
   baseSub: { color: Colors.text.muted, fontSize: 11, marginTop: 1 },
-  cookedRow: { flexDirection: 'row', gap: 10 },
-  cookedField: { flex: 1, gap: 4 },
-  fieldLabel: { color: Colors.text.muted, fontSize: 11, fontWeight: '600' },
+  totalBlock: { padding: 12, gap: 8, borderTopWidth: 1, borderTopColor: Colors.border.default },
+  totalRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  totalLabel: { color: Colors.text.primary, fontSize: 15, fontWeight: '700', flexShrink: 0 },
+  amountBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    backgroundColor: Colors.bg.input,
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    flexShrink: 0,
+  },
+  amountInput: {
+    minWidth: 60,
+    height: 36,
+    color: Colors.text.primary,
+    fontSize: 15,
+    fontWeight: '700',
+    textAlign: 'right',
+    padding: 0,
+  },
+  amountUnit: { color: Colors.text.muted, fontSize: 11 },
 });
