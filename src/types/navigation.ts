@@ -24,6 +24,8 @@ export type RootStackParamList = {
     pendingLogId?: string;
     /** Opened from a checklist row: the new log joins today's checklist run and ticks this item. */
     checklistItem?: { checklistId: string; itemId: string };
+    /** Opened from a meal's portion: the amount is prefilled and the new log is marked as that portion. */
+    batchPortion?: { portionId: string; amount: number };
   };
   BehaviorForm: {
     behaviorId?: string;

@@ -38,6 +38,16 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2026-12-05',
     items: [
       {
+        text: 'Cook a meal: weigh portions to fill the cooked weight, and log each portion from its row (crossed out once logged).',
+        screen: 'MealBatchForm',
+        linkPhrase: 'Cook a meal',
+      },
+      {
+        text: 'Cook a meal: Macros now sit between Ingredients and Recipe steps.',
+        screen: 'MealBatchForm',
+        linkPhrase: 'Cook a meal',
+      },
+      {
         text: 'Cook a meal: a race bar under Cooked as to beat your last cooking time, which also shows after you stop and log.',
         screen: 'MealBatchForm',
         linkPhrase: 'Cook a meal',

@@ -204,3 +204,11 @@ export function syncBatchIngredientLogs(
     return { ...behavior, logs, lastTimestamp: Math.max(behavior.lastTimestamp ?? 0, batch.cookedAt) };
   });
 }
+
+/** "2600 g raw → 2294 g cooked (12% water lost)": how the weight changed while cooking. */
+export function getWaterChangeText(rawTotal: number, cooked: number, unit: string): string {
+  const suffix = unit ? ` ${unit}` : '';
+  const percent = Math.round((Math.abs(rawTotal - cooked) / rawTotal) * 100);
+  const change = cooked < rawTotal ? `${percent}% water lost` : `${percent}% water soaked up`;
+  return `${rawTotal}${suffix} raw → ${cooked}${suffix} cooked (${change})`;
+}

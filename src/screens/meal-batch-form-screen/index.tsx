@@ -17,6 +17,7 @@ import { useFabCollapse } from '../../hooks/use-fab-collapse';
 import { useBehaviorStore } from '../../store/behavior-store';
 import {
   type DraftIngredient,
+  type DraftPortion,
   EMPTY_MEAL_BATCH_DRAFT,
   useMealBatchDraftStore,
 } from '../../store/meal-batch-draft-store';
@@ -33,6 +34,7 @@ import {
   getIngredientTotals,
   getPortionValues,
   getSuggestedPortionAmount,
+  getWaterChangeText,
   pickBatchCategory,
   stripBatchNameDate,
   sumBatchTotals,
@@ -59,6 +61,7 @@ import { BatchTotalsCard } from './components/batch-totals-card';
 import { CookRaceBar } from './components/cook-race-bar';
 import { MacroPickerModal } from './components/macro-picker-modal';
 import { PastMealPickerModal } from './components/past-meal-picker-modal';
+import { PortionRow } from './components/portion-row';
 import { RecipeStepsSection } from './components/recipe-steps-section';
 
 type MealBatchFormRoute = NativeStackScreenProps<RootStackParamList, 'MealBatchForm'>['route'];
@@ -104,6 +107,12 @@ export function MealBatchFormScreen() {
   const [cookedEdited, setCookedEdited] = useState(existing?.batch != null || initial?.cookedEdited === true);
   const [portionsText, setPortionsText] = useState(
     existing?.batch?.plannedPortions ? String(existing.batch.plannedPortions) : (initial?.portionsText ?? ''),
+  );
+  /** The cooked food weighed out as portions; their total becomes the cooked weight. */
+  const [portionRows, setPortionRows] = useState<DraftPortion[]>(() =>
+    existing
+      ? (existing.batch?.portions ?? []).map(portion => ({ id: portion.id, amountText: String(portion.amount) }))
+      : (initial?.portions ?? []),
   );
   const [baseBehaviorId, setBaseBehaviorId] = useState<string | undefined>(
     existing ? existing.batch?.baseBehaviorId : initial?.baseBehaviorId,
@@ -163,10 +172,18 @@ export function MealBatchFormScreen() {
 
   useEffect(() => {
     if (existing) return;
-    useMealBatchDraftStore
-      .getState()
-      .setDraft({ name, emoji, rows, cookedText, cookedEdited, portionsText, baseBehaviorId, steps });
-  }, [existing, name, emoji, rows, cookedText, cookedEdited, portionsText, baseBehaviorId, steps]);
+    useMealBatchDraftStore.getState().setDraft({
+      name,
+      emoji,
+      rows,
+      cookedText,
+      cookedEdited,
+      portionsText,
+      baseBehaviorId,
+      steps,
+      portions: portionRows,
+    });
+  }, [existing, name, emoji, rows, cookedText, cookedEdited, portionsText, baseBehaviorId, steps, portionRows]);
 
   /** Copies a past meal's ingredients, weights and steps into this form so it can be cooked again. */
   const usePastMeal = (meal: BehaviorEntry) => {
@@ -185,6 +202,7 @@ export function MealBatchFormScreen() {
     setCookedText(String(past.cookedAmount));
     setCookedEdited(true);
     setPortionsText(past.plannedPortions ? String(past.plannedPortions) : '');
+    setPortionRows([]);
     setBaseBehaviorId(past.baseBehaviorId);
     setSteps(getRecipeSteps(past, uuidv4).map(step => ({ ...step, id: uuidv4() })));
   };
@@ -217,6 +235,7 @@ export function MealBatchFormScreen() {
           setPortionsText('');
           setBaseBehaviorId(undefined);
           setSteps([]);
+          setPortionRows([]);
           useMealBatchDraftStore.getState().clearDraft();
         },
       },
@@ -249,9 +268,16 @@ export function MealBatchFormScreen() {
     return behavior && amount != null ? [{ behavior, amount }] : [];
   });
   const rawTotal = Math.round(inputs.reduce((sum, input) => sum + input.amount, 0) * 100) / 100;
-  const shownCookedText = cookedEdited ? cookedText : rawTotal > 0 ? String(rawTotal) : '';
+  const weighedPortions = portionRows.flatMap(row => {
+    const amount = parseDecimalInput(row.amountText);
+    return amount != null && amount > 0 ? [{ id: row.id, amount }] : [];
+  });
+  const portionsTotal = Math.round(weighedPortions.reduce((sum, portion) => sum + portion.amount, 0) * 100) / 100;
+  /** Until a cooked weight is typed, it follows the weighed portions, else the raw ingredients. */
+  const autoCooked = portionsTotal > 0 ? portionsTotal : rawTotal;
+  const shownCookedText = cookedEdited ? cookedText : autoCooked > 0 ? String(autoCooked) : '';
   const cooked = parseDecimalInput(shownCookedText);
-  const portions = parseDecimalInput(portionsText);
+  const portions = weighedPortions.length > 0 ? weighedPortions.length : parseDecimalInput(portionsText);
   const totals = useMemo(() => sumBatchTotals(fields, inputs), [fields, inputs]);
   const rates = getBatchRates(totals, cooked ?? 0, RATE_BASIS);
   const suggestedPortion = getSuggestedPortionAmount(cooked ?? 0, portions ?? undefined);
@@ -327,6 +353,7 @@ export function MealBatchFormScreen() {
       ingredients: inputs.map(({ behavior, amount }) => ({ behaviorId: behavior.id, name: behavior.name, amount })),
       cookedAmount: cooked,
       plannedPortions: portions != null && portions > 0 ? portions : undefined,
+      portions: weighedPortions.length > 0 ? weighedPortions : undefined,
       cookedAt: existing?.batch?.cookedAt ?? Date.now(),
       baseBehaviorId,
       recipe: toSavedRecipe(
@@ -355,7 +382,9 @@ export function MealBatchFormScreen() {
       baseTime,
     });
     useMealBatchDraftStore.getState().clearDraft();
-    navigation.replace('BehaviorLog', { behaviorId: id, initialMode: 'log' });
+    // With weighed portions, stay on the meal so each portion can be logged from its row.
+    if (weighedPortions.length > 0) navigation.replace('MealBatchForm', { behaviorId: id });
+    else navigation.replace('BehaviorLog', { behaviorId: id, initialMode: 'log' });
   };
 
   const basisLabel = `per ${RATE_BASIS}${unit ? ` ${unit}` : ''}`;
@@ -547,6 +576,20 @@ export function MealBatchFormScreen() {
           </Button>
         </View>
 
+        {cooked != null && cooked > 0 && (
+          <View style={styles.section}>
+            <CueSectionLabel>Macros</CueSectionLabel>
+            <BatchTotalsCard
+              fields={calculatedFields}
+              totals={totals}
+              rates={rates}
+              portion={portionValues}
+              rateBasisLabel={basisLabel}
+              portionLabel={suggestedPortion != null ? `${suggestedPortion}${unit ? ` ${unit}` : ''}` : undefined}
+            />
+          </View>
+        )}
+
         <RecipeStepsSection
           steps={steps}
           onChangeSteps={setSteps}
@@ -576,48 +619,82 @@ export function MealBatchFormScreen() {
                 placeholderTextColor={Colors.text.faint}
               />
             </View>
-            <View style={styles.cookedField}>
-              <Text style={styles.fieldLabel}>Planned portions</Text>
-              <TextInput
-                style={styles.input}
-                value={portionsText}
-                onChangeText={setPortionsText}
-                keyboardType="decimal-pad"
-                placeholder="optional"
-                placeholderTextColor={Colors.text.faint}
-              />
-            </View>
+            {portionRows.length === 0 && (
+              <View style={styles.cookedField}>
+                <Text style={styles.fieldLabel}>Planned portions</Text>
+                <TextInput
+                  style={styles.input}
+                  value={portionsText}
+                  onChangeText={setPortionsText}
+                  keyboardType="decimal-pad"
+                  placeholder="optional"
+                  placeholderTextColor={Colors.text.faint}
+                />
+              </View>
+            )}
           </View>
-          {cookedEdited && rawTotal > 0 && cooked !== rawTotal && (
+          {cookedEdited && autoCooked > 0 && cooked !== autoCooked && (
             <Pressable
               onPress={() => setCookedEdited(false)}
               accessibilityRole="button"
-              accessibilityLabel="Use the total of the ingredients"
+              accessibilityLabel={
+                portionsTotal > 0 ? 'Use the total of the portions' : 'Use the total of the ingredients'
+              }
             >
-              <Text style={styles.link}>{`Use total of ingredients (${rawTotal}${unit ? ` ${unit}` : ''})`}</Text>
+              <Text style={styles.link}>
+                {`Use total of ${portionsTotal > 0 ? 'portions' : 'ingredients'} (${autoCooked}${unit ? ` ${unit}` : ''})`}
+              </Text>
             </Pressable>
           )}
+          {rawTotal > 0 && cooked != null && cooked > 0 && cooked !== rawTotal && (
+            <Text style={styles.waterLine}>{getWaterChangeText(rawTotal, cooked, unit)}</Text>
+          )}
+          {portionRows.map((portion, index) => (
+            <PortionRow
+              key={portion.id}
+              label={`Portion ${index + 1}`}
+              amountText={portion.amountText}
+              unit={unit}
+              logged={existing?.logs.some(log => log.batchPortionId === portion.id) ?? false}
+              onLog={
+                existing
+                  ? () => {
+                      const amount = parseDecimalInput(portion.amountText);
+                      navigation.navigate('BehaviorLog', {
+                        behaviorId: existing.id,
+                        initialMode: 'log',
+                        batchPortion: amount != null && amount > 0 ? { portionId: portion.id, amount } : undefined,
+                      });
+                    }
+                  : undefined
+              }
+              onChangeAmount={text => {
+                setCookedEdited(false);
+                setPortionRows(current =>
+                  current.map(item => (item.id === portion.id ? { ...item, amountText: text } : item)),
+                );
+              }}
+              onRemove={() => setPortionRows(current => current.filter(item => item.id !== portion.id))}
+            />
+          ))}
+          <Button
+            onPress={() => {
+              setCookedEdited(false);
+              setPortionRows(current => [...current, { id: uuidv4(), amountText: '' }]);
+            }}
+            accessibilityLabel="Add a weighed portion"
+          >
+            + Portion
+          </Button>
           <Text style={styles.hint}>
-            {!cookedEdited && rawTotal > 0
-              ? 'Filled from the ingredients. Type the weighed cooked weight to change it. '
-              : ''}
-            Weigh all the cooked food without the pot. Water lost or soaked up while cooking is already covered by this.
+            {portionRows.length > 0
+              ? `Portions add up to the cooked weight.${existing ? ' Tap Log on a portion to log eating it.' : ' Create the batch, then log each portion from here.'} `
+              : !cookedEdited && rawTotal > 0
+                ? 'Filled from the ingredients. Type the weighed cooked weight, or add weighed portions. '
+                : ''}
+            Weigh the cooked food without the pot, so water lost or soaked up while cooking is already counted.
           </Text>
         </View>
-
-        {cooked != null && cooked > 0 && (
-          <View style={styles.section}>
-            <CueSectionLabel>Macros</CueSectionLabel>
-            <BatchTotalsCard
-              fields={calculatedFields}
-              totals={totals}
-              rates={rates}
-              portion={portionValues}
-              rateBasisLabel={basisLabel}
-              portionLabel={suggestedPortion != null ? `${suggestedPortion}${unit ? ` ${unit}` : ''}` : undefined}
-            />
-          </View>
-        )}
 
         {!existing && (
           <Button
@@ -704,6 +781,7 @@ const styles = StyleSheet.create({
   },
   emojiInput: { width: 56, height: 46, borderRadius: 10 },
   nameInput: { flex: 1, fontSize: 17, fontWeight: '600' },
+  waterLine: { color: Colors.text.muted, fontSize: 12 },
   link: { color: '#4ade80', fontSize: 12, fontWeight: '600' },
   hint: { color: Colors.text.faint, fontSize: 12, lineHeight: 17 },
   macroChip: {

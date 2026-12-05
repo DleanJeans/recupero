@@ -4,6 +4,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import type { DraftStep } from '../utils/recipe-step-utils';
 
 export type DraftIngredient = { key: string; behaviorId: string; amountText: string };
+export type DraftPortion = { id: string; amountText: string };
 
 /** What was typed on the "Cook a meal" screen but not created yet. */
 export interface MealBatchDraft {
@@ -16,6 +17,7 @@ export interface MealBatchDraft {
   baseBehaviorId?: string;
   /** Recipe steps. `stepsText` is how older drafts stored them (one line per step). */
   steps?: DraftStep[];
+  portions?: DraftPortion[];
   stepsText?: string;
 }
 

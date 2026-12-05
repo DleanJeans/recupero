@@ -31,6 +31,7 @@ export function BehaviorScreen() {
     initialTaskId,
     initialCues,
     checklistItem,
+    batchPortion,
     logId,
     pendingLogId,
     timerStartTimestamp,
@@ -205,6 +206,7 @@ export function BehaviorScreen() {
           initialTaskId={initialTaskId}
           initialCues={initialCues}
           checklistItem={checklistItem}
+          batchPortion={batchPortion}
           timerStartTimestamp={timerStartTimestamp}
           timerEndTimestamp={timerEndTimestamp}
           onSaved={handleSaved}

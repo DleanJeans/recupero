@@ -73,6 +73,8 @@ export interface BehaviorLogFormProps {
   initialCues?: CueRef[];
   /** Opened from a checklist row: the log joins today's checklist run and ticks the item. */
   checklistItem?: { checklistId: string; itemId: string };
+  /** Opened from a meal's portion: prefills its amount and marks the new log as that portion. */
+  batchPortion?: { portionId: string; amount: number };
   timerStartTimestamp?: number;
   timerEndTimestamp?: number;
   onSaved: () => void;
@@ -87,6 +89,7 @@ export function useBehaviorLogForm({
   initialTaskId,
   initialCues,
   checklistItem,
+  batchPortion,
   timerStartTimestamp,
   timerEndTimestamp,
   onSaved,
@@ -214,6 +217,7 @@ export function useBehaviorLogForm({
     } else {
       Object.assign(values, getInitialLogMetadataValues(metadataFields, amountField, behavior.defaultMetadata));
       if (taskField && linkedInitialTaskId) values[taskField.key] = linkedInitialTaskId;
+      if (batchPortion && amountField) values[amountField.key] = String(batchPortion.amount);
     }
     return values;
   });
@@ -593,6 +597,7 @@ export function useBehaviorLogForm({
     const stackId = checklistRun?.stackId ?? (stackedLogs.length > 0 ? uuidv4() : undefined);
     const logId = logBehavior(behaviorId, startTimestamp, metadataOrUndefined, saveEndTimestamp, selectedCues, stackId);
     if (pendingLogId) usePendingLogsStore.getState().removePending(pendingLogId);
+    if (batchPortion) useBehaviorStore.getState().setLogBatchPortion(behaviorId, logId, batchPortion.portionId);
     if (checklistItem) {
       useChecklistsStore
         .getState()
@@ -644,6 +649,7 @@ export function useBehaviorLogForm({
     behaviorId,
     categories,
     checklistItem,
+    batchPortion,
     editLogId,
     effectiveMetadataValues,
     endHour,

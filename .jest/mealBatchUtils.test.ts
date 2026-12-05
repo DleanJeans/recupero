@@ -6,6 +6,7 @@ import {
   getLeftoverAdjustment,
   getPortionValues,
   getSuggestedPortionAmount,
+  getWaterChangeText,
   stripBatchNameDate,
   sumBatchTotals,
   syncBatchIngredientLogs,
@@ -118,5 +119,12 @@ describe('syncBatchIngredientLogs', () => {
     expect(rice?.logs).toHaveLength(1);
     expect(rice?.logs[0]).toMatchObject({ batchBehaviorId: 'pot', timestamp: 1000, metadata: { amt: 200 } });
     expect(twice.find(b => b.id === 'pot')?.logs).toHaveLength(0);
+  });
+});
+
+describe('getWaterChangeText', () => {
+  it('describes water lost and soaked up', () => {
+    expect(getWaterChangeText(2600, 2294, 'g')).toBe('2600 g raw → 2294 g cooked (12% water lost)');
+    expect(getWaterChangeText(100, 250, 'g')).toBe('100 g raw → 250 g cooked (150% water soaked up)');
   });
 });

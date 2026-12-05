@@ -51,6 +51,8 @@ export interface LogEntry {
   /** Set on logs made for an ingredient when its meal batch was cooked: the id of the batch behaviour. They never
    *  fill needs or add to daily totals, and editing one opens the batch's log instead. */
   batchBehaviorId?: string;
+  /** Set on a log of a meal batch made from one of its weighed portions (`MealBatch.portions`): the portion's id. */
+  batchPortionId?: string;
   /** Set on the cooking-time log of a meal's base behaviour (e.g. Chicken Soup): the id of the batch it made. */
   cookBatchId?: string;
   /** Id of the record this log was imported from (e.g. a Google Health sleep data point), used to dedupe syncs. */
@@ -64,6 +66,12 @@ export interface MealBatchIngredient {
   behaviorId: string;
   /** Name when cooked, kept so the batch still reads right after the ingredient is renamed or deleted. */
   name: string;
+  amount: number;
+}
+
+/** One weighed portion of a cooked batch. */
+export interface MealBatchPortion {
+  id: string;
   amount: number;
 }
 
@@ -90,6 +98,8 @@ export interface MealBatch {
   baseBehaviorId?: string;
   /** Older free-text recipe steps, one per line. Read through `getRecipeSteps`, which turns them into steps. */
   steps?: string;
+  /** The cooked food weighed out as portions. When set, their total is the cooked weight. */
+  portions?: MealBatchPortion[];
   /** Recipe steps in order. */
   recipe?: RecipeStep[];
   /** Set when the batch was finished (the behaviour is archived at the same time). */

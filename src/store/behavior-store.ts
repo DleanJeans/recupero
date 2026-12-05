@@ -133,6 +133,8 @@ interface BehaviorStore {
   mergeCloseAppUsageLogs: (gapMs: number, protectedIds?: ReadonlySet<string>) => void;
   /** Logs synced sleeps to a behaviour (deduped by data point id). Returns the updated imported ids. */
   applyHealthSleeps: (behaviorId: string, sleeps: HealthSleep[], importedIds: string[]) => string[];
+  /** Marks a log of a meal batch as one of its weighed portions. */
+  setLogBatchPortion: (behaviorId: string, logId: string, portionId: string) => void;
   logBehavior: (
     id: string,
     timestamp?: number,
@@ -396,6 +398,17 @@ export const useBehaviorStore = create<BehaviorStore>()(
               ...(group ? { group } : {}),
             },
           ],
+        })),
+      setLogBatchPortion: (behaviorId, logId, portionId) =>
+        set(state => ({
+          behaviors: state.behaviors.map(behavior =>
+            behavior.id === behaviorId
+              ? {
+                  ...behavior,
+                  logs: behavior.logs.map(log => (log.id === logId ? { ...log, batchPortionId: portionId } : log)),
+                }
+              : behavior,
+          ),
         })),
       logBehavior: (id, timestamp, metadata = {}, endTimestamp, cues, stackId) => {
         const logId = uuidv4();
