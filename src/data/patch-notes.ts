@@ -37,6 +37,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-05',
     items: [
+      'Brain Energy and Body Energy show a small warning when Fitbit is disconnected.',
       {
         text: 'Cook a meal is redesigned: compact rows, and a Tabs/Fold switch at the top to pick the layout.',
         screen: 'MealBatchForm',

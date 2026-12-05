@@ -6,6 +6,7 @@ import type { NeedConfig, NeedId } from '../../types/need';
 import { Colors } from '../../utils/colors';
 import { getNeedLevelTone, NEED_INFO, type NeedLevelTone } from '../../utils/need-utils';
 import { Text } from '../text';
+import { FitbitWarningBadge } from './fitbit-warning-badge';
 
 export const NEED_TONE_COLORS: Record<NeedLevelTone, string> = {
   good: Colors.type.desirable,
@@ -75,7 +76,10 @@ export function NeedBarRow({ needId, config, level, detail, timerNames, onPress 
       accessibilityLabel={`${info.label} ${level == null ? 'unknown' : `${Math.round(level)}%`}`}
     >
       <View style={styles.main}>
-        <Text style={styles.emoji}>{info.emoji}</Text>
+        <View style={styles.emojiWrap}>
+          <Text style={styles.emoji}>{info.emoji}</Text>
+          <FitbitWarningBadge needId={needId} />
+        </View>
         <Text
           style={styles.label}
           numberOfLines={1}
@@ -128,6 +132,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
   },
+  emojiWrap: { width: 22 },
   emoji: {
     fontSize: 16,
     width: 22,
