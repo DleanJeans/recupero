@@ -26,6 +26,7 @@ import type { BehaviorEntry } from '../../types/behavior';
 import type { RootStackParamList } from '../../types/navigation';
 import { Colors } from '../../utils/colors';
 import { getCookBatchCategoryIds } from '../../utils/cook-batch-utils';
+import { getCookRaceStats } from '../../utils/cook-race-utils';
 import {
   buildBatchName,
   getBatchRates,
@@ -55,6 +56,7 @@ import { StackBehaviorPickerModal } from '../behavior-screen/components/stack-be
 import { AddBehaviorFab } from '../home-screen/components/add-behavior-fab';
 import { BatchIngredientRow } from './components/batch-ingredient-row';
 import { BatchTotalsCard } from './components/batch-totals-card';
+import { CookRaceBar } from './components/cook-race-bar';
 import { MacroPickerModal } from './components/macro-picker-modal';
 import { PastMealPickerModal } from './components/past-meal-picker-modal';
 import { RecipeStepsSection } from './components/recipe-steps-section';
@@ -122,14 +124,19 @@ export function MealBatchFormScreen() {
     if (baseBehaviorId == null) return undefined;
     const session = [state, ...state.parked].find(
       candidate =>
-        candidate.lockedBehaviorId === baseBehaviorId &&
-        candidate.startTimestamp != null &&
-        candidate.stopTimestamp == null &&
-        candidate.pausedAt == null,
+        candidate.lockedBehaviorId === baseBehaviorId && candidate.startTimestamp != null && candidate.pausedAt == null,
     );
     return session?.startTimestamp;
   });
-  const baseRunning = baseStart != null;
+  /** Stop time of the base behaviour's timer when it was stopped but not logged yet. */
+  const baseStop = useTimerStore(state => {
+    if (baseBehaviorId == null) return undefined;
+    return [state, ...state.parked].find(
+      candidate =>
+        candidate.lockedBehaviorId === baseBehaviorId && candidate.startTimestamp != null && candidate.pausedAt == null,
+    )?.stopTimestamp;
+  });
+  const baseRunning = baseStart != null && baseStop == null;
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     if (!baseRunning) return;
@@ -137,6 +144,22 @@ export function MealBatchFormScreen() {
     const id = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(id);
   }, [baseRunning]);
+
+  /** The cooking session to show under "Cooked as": the timer, else the latest timed log of the base behaviour. */
+  const baseSession = useMemo(() => {
+    if (baseStart != null) return { start: baseStart, end: baseStop ?? now, fromLog: false };
+    const timed = (baseBehavior?.logs ?? [])
+      .filter(log => log.endTimestamp != null && log.endTimestamp > log.timestamp)
+      .sort(
+        (a, b) =>
+          Number(b.cookBatchId === existing?.id) - Number(a.cookBatchId === existing?.id) || b.timestamp - a.timestamp,
+      )[0];
+    return timed?.endTimestamp != null ? { start: timed.timestamp, end: timed.endTimestamp, fromLog: true } : undefined;
+  }, [baseStart, baseStop, now, baseBehavior, existing?.id]);
+  const baseRace = useMemo(
+    () => (baseSession ? getCookRaceStats(baseBehavior?.logs ?? [], baseSession.start) : {}),
+    [baseSession, baseBehavior],
+  );
 
   useEffect(() => {
     if (existing) return;
@@ -382,60 +405,75 @@ export function MealBatchFormScreen() {
         <View style={styles.section}>
           <CueSectionLabel>Cooked as</CueSectionLabel>
           {baseBehavior ? (
-            <View style={styles.baseRow}>
-              <BehaviorIcon
-                behavior={baseBehavior}
-                size={28}
-              />
-              <View style={styles.baseText}>
-                <Text
-                  style={styles.baseName}
-                  numberOfLines={1}
-                >
-                  {baseBehavior.name}
-                </Text>
-                <Text
-                  style={styles.baseSub}
-                  numberOfLines={1}
-                >
-                  {baseRunning ? 'Timer running, logged when you create' : 'Not timing'}
-                </Text>
-              </View>
-              {baseStart != null && (
-                <Text
-                  style={styles.baseClock}
-                  numberOfLines={1}
-                >
-                  {formatClockDuration(now - baseStart)}
-                </Text>
-              )}
-              {!baseRunning && (
+            <>
+              <View style={styles.baseRow}>
+                <BehaviorIcon
+                  behavior={baseBehavior}
+                  size={28}
+                />
+                <View style={styles.baseText}>
+                  <Text
+                    style={styles.baseName}
+                    numberOfLines={1}
+                  >
+                    {baseBehavior.name}
+                  </Text>
+                  <Text
+                    style={styles.baseSub}
+                    numberOfLines={1}
+                  >
+                    {baseRunning
+                      ? 'Timer running, logged when you create'
+                      : baseSession?.fromLog
+                        ? 'Last cooking session'
+                        : baseStop != null
+                          ? 'Timer stopped'
+                          : 'Not timing'}
+                  </Text>
+                </View>
+                {baseSession != null && (
+                  <Text
+                    style={styles.baseClock}
+                    numberOfLines={1}
+                  >
+                    {formatClockDuration(baseSession.end - baseSession.start)}
+                  </Text>
+                )}
+                {!baseRunning && (
+                  <Button
+                    variant="icon"
+                    style={styles.tightButton}
+                    onPress={() => startIngredientTimer(baseBehavior.id, baseBehavior.name)}
+                    accessibilityLabel={`Start timer for ${baseBehavior.name}`}
+                  >
+                    <Ionicons
+                      name="play-circle-outline"
+                      size={26}
+                      color="#4ade80"
+                    />
+                  </Button>
+                )}
                 <Button
                   variant="icon"
                   style={styles.tightButton}
-                  onPress={() => startIngredientTimer(baseBehavior.id, baseBehavior.name)}
-                  accessibilityLabel={`Start timer for ${baseBehavior.name}`}
+                  onPress={() => setBaseBehaviorId(undefined)}
+                  accessibilityLabel="Remove base behavior"
                 >
                   <Ionicons
-                    name="play-circle-outline"
-                    size={26}
-                    color="#4ade80"
+                    name="close"
+                    size={20}
+                    color={Colors.text.muted}
                   />
                 </Button>
-              )}
-              <Button
-                variant="icon"
-                style={styles.tightButton}
-                onPress={() => setBaseBehaviorId(undefined)}
-                accessibilityLabel="Remove base behavior"
-              >
-                <Ionicons
-                  name="close"
-                  size={20}
-                  color={Colors.text.muted}
+              </View>
+              {baseSession != null && (
+                <CookRaceBar
+                  stats={baseRace}
+                  elapsedMs={baseSession.end - baseSession.start}
+                  running={baseRunning}
                 />
-              </Button>
-            </View>
+              )}
+            </>
           ) : (
             <Text style={styles.hint}>
               Optional. Pick the behavior you are cooking this as (like Chicken Soup). Its running timer is logged and
