@@ -36,10 +36,6 @@ export interface PatchNotesDay {
 export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-05',
-    items: ['New "App tracking is off" notification reminds you to turn Accessibility back on (needs new APK).'],
-  },
-  {
-    date: '2026-12-04',
     items: [
       {
         text: 'Cook a meal: recipe steps are a checklist, with ingredients, a timer and a "meanwhile" mode per step.',
@@ -51,16 +47,22 @@ export const PATCH_NOTES: PatchNotesDay[] = [
         screen: 'MealBatchForm',
         linkPhrase: 'Cook a meal',
       },
+      {
+        text: 'Cook a meal: add recipe steps, or copy a past meal as the recipe.',
+        screen: 'MealBatchForm',
+        linkPhrase: 'Cook a meal',
+      },
+      'New "App tracking is off" notification reminds you to turn Accessibility back on (needs new APK).',
+    ],
+  },
+  {
+    date: '2026-12-04',
+    items: [
       'Edit Category: a metadata field can now also live in other categories, e.g. one Spending field.',
       {
         text: 'The Daily screen is now Stats, and its Metadata tab has a new Month view of your daily goals.',
         screen: 'Day',
         linkPhrase: 'Stats',
-      },
-      {
-        text: 'Cook a meal: add recipe steps, or copy a past meal as the recipe.',
-        screen: 'MealBatchForm',
-        linkPhrase: 'Cook a meal',
       },
       'Time pickers now use the Android clock dial, without seconds.',
       "Projects: the Pick a task screen can create a new task, and shows each task's own icon.",
