@@ -38,6 +38,11 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2026-12-05',
     items: [
       {
+        text: 'Cook a meal: ingredients show "n kcal" instead of "n kcal Calorie".',
+        screen: 'MealBatchForm',
+        linkPhrase: 'Cook a meal',
+      },
+      {
         text: 'Cook a meal: recipe steps are a checklist, with ingredients, a timer and a "meanwhile" mode per step.',
         screen: 'MealBatchForm',
         linkPhrase: 'Cook a meal',

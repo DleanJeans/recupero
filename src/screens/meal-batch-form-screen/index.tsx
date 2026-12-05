@@ -256,7 +256,7 @@ export function MealBatchFormScreen() {
       return { text: 'Enter the raw amount', warn: false };
     if (!first) return { text: 'Enter the raw amount', warn: false };
     return {
-      text: `${Math.round((Number.isFinite(own[first.key]) ? own[first.key] : 0) * 10) / 10}${first.unit ? ` ${first.unit}` : ''} ${first.label}`,
+      text: `${Math.round((Number.isFinite(own[first.key]) ? own[first.key] : 0) * 10) / 10}${first.unit ? ` ${first.unit}` : ''}${first.unit?.toLowerCase() === 'kcal' ? '' : ` ${first.label}`}`,
       warn: false,
     };
   };
