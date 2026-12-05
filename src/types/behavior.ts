@@ -73,6 +73,8 @@ export interface MealBatchIngredient {
 export interface MealBatchPortion {
   id: string;
   amount: number;
+  /** Crossed off by hand (e.g. it was logged before portions could be). */
+  done?: boolean;
 }
 
 /** One step of a meal's recipe. */

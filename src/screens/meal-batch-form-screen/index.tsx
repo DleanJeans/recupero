@@ -111,7 +111,11 @@ export function MealBatchFormScreen() {
   /** The cooked food weighed out as portions; their total becomes the cooked weight. */
   const [portionRows, setPortionRows] = useState<DraftPortion[]>(() =>
     existing
-      ? (existing.batch?.portions ?? []).map(portion => ({ id: portion.id, amountText: String(portion.amount) }))
+      ? (existing.batch?.portions ?? []).map(portion => ({
+          id: portion.id,
+          amountText: String(portion.amount),
+          done: portion.done,
+        }))
       : (initial?.portions ?? []),
   );
   const [baseBehaviorId, setBaseBehaviorId] = useState<string | undefined>(
@@ -219,6 +223,24 @@ export function MealBatchFormScreen() {
     );
   }, []);
 
+  /** Crosses a portion off by hand. On a saved meal the tick is kept right away, without pressing Save. */
+  const togglePortionDone = (portionId: string) => {
+    const done = !portionRows.find(row => row.id === portionId)?.done;
+    setPortionRows(current => current.map(row => (row.id === portionId ? { ...row, done } : row)));
+    const saved = existing?.batch;
+    if (!existing || !saved?.portions?.some(portion => portion.id === portionId)) return;
+    updateBehavior(existing.id, {
+      batch: {
+        ...saved,
+        portions: saved.portions.map(portion =>
+          portion.id === portionId
+            ? { id: portion.id, amount: portion.amount, ...(done ? { done: true } : {}) }
+            : portion,
+        ),
+      },
+    });
+  };
+
   const discardDraft = () =>
     Alert.alert('Discard this meal?', 'The name, ingredients and weights you entered are cleared.', [
       { text: 'Keep', style: 'cancel' },
@@ -270,7 +292,7 @@ export function MealBatchFormScreen() {
   const rawTotal = Math.round(inputs.reduce((sum, input) => sum + input.amount, 0) * 100) / 100;
   const weighedPortions = portionRows.flatMap(row => {
     const amount = parseDecimalInput(row.amountText);
-    return amount != null && amount > 0 ? [{ id: row.id, amount }] : [];
+    return amount != null && amount > 0 ? [{ id: row.id, amount, ...(row.done ? { done: true } : {}) }] : [];
   });
   const portionsTotal = Math.round(weighedPortions.reduce((sum, portion) => sum + portion.amount, 0) * 100) / 100;
   /** Until a cooked weight is typed, it follows the weighed portions, else the raw ingredients. */
@@ -604,6 +626,45 @@ export function MealBatchFormScreen() {
 
         <View style={styles.section}>
           <CueSectionLabel>Cooked</CueSectionLabel>
+          {portionRows.map((portion, index) => (
+            <PortionRow
+              key={portion.id}
+              label={`Portion ${index + 1}`}
+              amountText={portion.amountText}
+              unit={unit}
+              logged={existing?.logs.some(log => log.batchPortionId === portion.id) ?? false}
+              done={portion.done === true}
+              onToggleDone={() => togglePortionDone(portion.id)}
+              onLog={
+                existing
+                  ? () => {
+                      const amount = parseDecimalInput(portion.amountText);
+                      navigation.navigate('BehaviorLog', {
+                        behaviorId: existing.id,
+                        initialMode: 'log',
+                        batchPortion: amount != null && amount > 0 ? { portionId: portion.id, amount } : undefined,
+                      });
+                    }
+                  : undefined
+              }
+              onChangeAmount={text => {
+                setCookedEdited(false);
+                setPortionRows(current =>
+                  current.map(item => (item.id === portion.id ? { ...item, amountText: text } : item)),
+                );
+              }}
+              onRemove={() => setPortionRows(current => current.filter(item => item.id !== portion.id))}
+            />
+          ))}
+          <Button
+            onPress={() => {
+              setCookedEdited(false);
+              setPortionRows(current => [...current, { id: uuidv4(), amountText: '' }]);
+            }}
+            accessibilityLabel="Add a weighed portion"
+          >
+            + Portion
+          </Button>
           <View style={styles.cookedRow}>
             <View style={styles.cookedField}>
               <Text style={styles.fieldLabel}>{`Cooked weight${unit ? ` (${unit})` : ''}`}</Text>
@@ -649,43 +710,6 @@ export function MealBatchFormScreen() {
           {rawTotal > 0 && cooked != null && cooked > 0 && cooked !== rawTotal && (
             <Text style={styles.waterLine}>{getWaterChangeText(rawTotal, cooked, unit)}</Text>
           )}
-          {portionRows.map((portion, index) => (
-            <PortionRow
-              key={portion.id}
-              label={`Portion ${index + 1}`}
-              amountText={portion.amountText}
-              unit={unit}
-              logged={existing?.logs.some(log => log.batchPortionId === portion.id) ?? false}
-              onLog={
-                existing
-                  ? () => {
-                      const amount = parseDecimalInput(portion.amountText);
-                      navigation.navigate('BehaviorLog', {
-                        behaviorId: existing.id,
-                        initialMode: 'log',
-                        batchPortion: amount != null && amount > 0 ? { portionId: portion.id, amount } : undefined,
-                      });
-                    }
-                  : undefined
-              }
-              onChangeAmount={text => {
-                setCookedEdited(false);
-                setPortionRows(current =>
-                  current.map(item => (item.id === portion.id ? { ...item, amountText: text } : item)),
-                );
-              }}
-              onRemove={() => setPortionRows(current => current.filter(item => item.id !== portion.id))}
-            />
-          ))}
-          <Button
-            onPress={() => {
-              setCookedEdited(false);
-              setPortionRows(current => [...current, { id: uuidv4(), amountText: '' }]);
-            }}
-            accessibilityLabel="Add a weighed portion"
-          >
-            + Portion
-          </Button>
           <Text style={styles.hint}>
             {portionRows.length > 0
               ? `Portions add up to the cooked weight.${existing ? ' Tap Log on a portion to log eating it.' : ' Create the batch, then log each portion from here.'} `

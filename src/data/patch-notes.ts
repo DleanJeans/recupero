@@ -38,6 +38,11 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2026-12-05',
     items: [
       {
+        text: 'Cook a meal: tick a portion to cross it off by hand; the cooked weight now sits under the portions.',
+        screen: 'MealBatchForm',
+        linkPhrase: 'Cook a meal',
+      },
+      {
         text: 'Cook a meal: weigh portions to fill the cooked weight, and log each portion from its row (crossed out once logged).',
         screen: 'MealBatchForm',
         linkPhrase: 'Cook a meal',
