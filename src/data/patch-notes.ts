@@ -38,16 +38,6 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2026-12-05',
     items: [
       {
-        text: 'Cook a meal is redesigned: compact rows, and a Tabs/Fold switch at the top to pick the layout.',
-        screen: 'MealBatchForm',
-        linkPhrase: 'Cook a meal',
-      },
-      {
-        text: 'Cook a meal: steps show their ingredients in the text and have their own stopwatch, like 0:25/6:00.',
-        screen: 'MealBatchForm',
-        linkPhrase: 'Cook a meal',
-      },
-      {
         text: 'Cook a meal: tick a portion to cross it off by hand; the cooked weight now sits under the portions.',
         screen: 'MealBatchForm',
         linkPhrase: 'Cook a meal',

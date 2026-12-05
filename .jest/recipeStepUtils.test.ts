@@ -1,10 +1,10 @@
 import {
   autoAssignIngredients,
+  getStepTimerBehaviorId,
+  groupRecipeSteps,
   matchStepIngredients,
   moveItem,
-  parseStepDurationMs,
   parseStepsText,
-  splitStepText,
   toSavedRecipe,
 } from '../src/utils/recipe-step-utils';
 
@@ -17,9 +17,24 @@ describe('recipe step utils', () => {
     expect(steps.map(s => s.text)).toEqual(['Chop onion', 'Fry', 'Serve', 'Plain']);
   });
 
+  it('groups meanwhile steps with the one above', () => {
+    const groups = groupRecipeSteps([
+      { id: 'a', text: 'a', meanwhile: true },
+      { id: 'b', text: 'b' },
+      { id: 'c', text: 'c', meanwhile: true },
+    ]);
+    expect(groups.map(g => g.map(s => s.id))).toEqual([['a'], ['b', 'c']]);
+  });
+
   it('moves items within bounds', () => {
     expect(moveItem([1, 2, 3], 0, 1)).toEqual([2, 1, 3]);
     expect(moveItem([1, 2, 3], 0, -1)).toEqual([1, 2, 3]);
+  });
+
+  it('times the only ingredient, else the base behavior', () => {
+    expect(getStepTimerBehaviorId({ id: 'a', text: '', ingredientIds: ['x'] }, ['x', 'y'], 'base')).toBe('x');
+    expect(getStepTimerBehaviorId({ id: 'a', text: '', ingredientIds: ['x', 'y'] }, ['x', 'y'], 'base')).toBe('base');
+    expect(getStepTimerBehaviorId({ id: 'a', text: '', ingredientIds: ['gone'] }, ['x'], undefined)).toBeUndefined();
   });
 
   it('saves without ticks, empty steps and missing ingredients', () => {
@@ -58,29 +73,5 @@ describe('recipe step utils', () => {
       ],
     );
     expect(out[0].ingredientIds).toEqual(['egg', 'rice']);
-  });
-
-  it('reads the time in a step', () => {
-    expect(parseStepDurationMs('Simmer shiitake for 5-6 minutes')).toBe(6 * 60000);
-    expect(parseStepDurationMs('keep 10-12 min or 15-18 min')).toBe(12 * 60000);
-    expect(parseStepDurationMs('Rest 30 sec')).toBe(30000);
-    expect(parseStepDurationMs('Bake 1.5 h')).toBe(90 * 60000);
-    expect(parseStepDurationMs('Add 2 eggs')).toBeUndefined();
-  });
-
-  it('splits step text at named ingredients', () => {
-    const parts = splitStepText('Simmer shiitake and chicken breast', [
-      { id: 'sh', name: 'Raw Shiitake' },
-      { id: 'cb', name: 'Chicken Breast' },
-    ]);
-    expect(parts).toEqual([
-      { text: 'Simmer ' },
-      { text: 'shiitake', ingredientId: 'sh' },
-      { text: ' and ' },
-      { text: 'chicken breast', ingredientId: 'cb' },
-    ]);
-    expect(splitStepText('Add green onions', [{ id: 'sh', name: 'Raw Shiitake' }])).toEqual([
-      { text: 'Add green onions' },
-    ]);
   });
 });

@@ -15,17 +15,16 @@ interface BatchIngredientRowProps {
   amountText: string;
   unit: string;
   onChangeAmount: (text: string) => void;
-  /** Reorder mode: shows move and remove buttons. */
-  editing: boolean;
-  isFirst: boolean;
-  isLast: boolean;
-  onMove: (direction: -1 | 1) => void;
   onRemove: () => void;
+  canMoveUp?: boolean;
+  canMoveDown?: boolean;
+  onMove?: (direction: -1 | 1) => void;
+  /** Starts a timer on the ingredient (e.g. chopping or marinating time). */
+  onStartTimer?: () => void;
   /** Press and hold on the icon or name: opens the ingredient's Behavior Details. */
   onOpenDetails?: () => void;
 }
 
-/** One ingredient on a single row inside the Ingredients card. */
 export function BatchIngredientRow({
   name,
   icon,
@@ -34,15 +33,15 @@ export function BatchIngredientRow({
   amountText,
   unit,
   onChangeAmount,
-  editing,
-  isFirst,
-  isLast,
-  onMove,
   onRemove,
+  canMoveUp = false,
+  canMoveDown = false,
+  onMove,
+  onStartTimer,
   onOpenDetails,
 }: BatchIngredientRowProps) {
   return (
-    <View style={[styles.row, !isLast && styles.divider]}>
+    <View style={styles.row}>
       <Pressable
         style={styles.details}
         onLongPress={onOpenDetails}
@@ -51,19 +50,19 @@ export function BatchIngredientRow({
       >
         <AppIcon
           value={icon}
-          size={24}
+          size={30}
           fallback="🍽️"
         />
         <View style={styles.text}>
           <Text
             style={styles.name}
-            numberOfLines={1}
+            numberOfLines={2}
           >
             {name}
           </Text>
           <Text
             style={[styles.subtitle, warn && styles.warn]}
-            numberOfLines={1}
+            numberOfLines={2}
           >
             {subtitle}
           </Text>
@@ -81,78 +80,103 @@ export function BatchIngredientRow({
         />
         {unit ? <Text style={styles.unit}>{unit}</Text> : null}
       </View>
-      {editing && (
-        <>
-          <Button
-            variant="icon"
-            style={styles.tight}
+      {onMove && (
+        <View style={styles.mover}>
+          <Pressable
             onPress={() => onMove(-1)}
-            disabled={isFirst}
+            disabled={!canMoveUp}
+            hitSlop={4}
+            accessibilityRole="button"
             accessibilityLabel={`Move ${name} up`}
           >
             <Ionicons
               name="chevron-up"
-              size={19}
-              color={Colors.text.muted}
+              size={20}
+              color={canMoveUp ? Colors.text.muted : Colors.text.faint}
             />
-          </Button>
-          <Button
-            variant="icon"
-            style={styles.tight}
+          </Pressable>
+          <Pressable
             onPress={() => onMove(1)}
-            disabled={isLast}
+            disabled={!canMoveDown}
+            hitSlop={4}
+            accessibilityRole="button"
             accessibilityLabel={`Move ${name} down`}
           >
             <Ionicons
               name="chevron-down"
-              size={19}
-              color={Colors.text.muted}
+              size={20}
+              color={canMoveDown ? Colors.text.muted : Colors.text.faint}
             />
-          </Button>
-          <Button
-            variant="icon"
-            style={styles.tight}
-            onPress={onRemove}
-            accessibilityLabel={`Remove ${name}`}
-          >
-            <Ionicons
-              name="close"
-              size={19}
-              color={Colors.text.muted}
-            />
-          </Button>
-        </>
+          </Pressable>
+        </View>
       )}
+      {onStartTimer && (
+        <Button
+          variant="icon"
+          style={styles.tightButton}
+          onPress={onStartTimer}
+          accessibilityLabel={`Start timer for ${name}`}
+        >
+          <Ionicons
+            name="play-circle-outline"
+            size={24}
+            color={Colors.text.muted}
+          />
+        </Button>
+      )}
+      <Button
+        variant="icon"
+        style={styles.tightButton}
+        onPress={onRemove}
+        accessibilityLabel={`Remove ${name}`}
+      >
+        <Ionicons
+          name="close"
+          size={20}
+          color={Colors.text.muted}
+        />
+      </Button>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6, paddingHorizontal: 10, minHeight: 50 },
-  divider: { borderBottomWidth: 1, borderBottomColor: Colors.border.default },
-  details: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minWidth: 0 },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: Colors.bg.card,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: Colors.border.default,
+    paddingVertical: 8,
+    paddingLeft: 10,
+    paddingRight: 2,
+    marginBottom: 6,
+  },
+  details: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, minWidth: 0 },
   text: { flex: 1, minWidth: 0 },
   name: { color: Colors.text.primary, fontSize: 14, fontWeight: '600' },
   subtitle: { color: Colors.text.muted, fontSize: 11, marginTop: 1 },
-  tight: { minWidth: 30, minHeight: 34, paddingHorizontal: 1 },
+  mover: { alignItems: 'center' },
+  tightButton: { minWidth: 32, paddingHorizontal: 2 },
   warn: { color: Colors.cooldown.yellow },
   amountBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 3,
+    gap: 4,
     backgroundColor: Colors.bg.input,
     borderRadius: 8,
     paddingHorizontal: 8,
-    flexShrink: 0,
   },
   amount: {
     minWidth: 44,
-    height: 34,
+    height: 38,
     color: Colors.text.primary,
     fontSize: 15,
     fontWeight: '700',
     textAlign: 'right',
     padding: 0,
   },
-  unit: { color: Colors.text.muted, fontSize: 11 },
+  unit: { color: Colors.text.muted, fontSize: 12 },
 });

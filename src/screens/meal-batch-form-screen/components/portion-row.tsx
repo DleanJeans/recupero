@@ -14,8 +14,6 @@ interface PortionRowProps {
   /** Crossed off by hand with the tick box. */
   done: boolean;
   onToggleDone: () => void;
-  /** A line under the row, e.g. the macros of this portion size. */
-  footer?: string;
   /** Undefined until the batch exists (it is created with the Create batch button). */
   onLog?: () => void;
   onChangeAmount: (text: string) => void;
@@ -33,87 +31,83 @@ export function PortionRow({
   onLog,
   onChangeAmount,
   onRemove,
-  footer,
 }: PortionRowProps) {
   const crossed = logged || done;
   return (
-    <View style={styles.divider}>
-      <View style={[styles.row, crossed && styles.rowLogged]}>
-        <Pressable
-          onPress={onToggleDone}
-          disabled={logged}
-          hitSlop={8}
-          accessibilityRole="checkbox"
-          accessibilityState={{ checked: crossed, disabled: logged }}
-          accessibilityLabel={`${label} eaten`}
-        >
-          <Ionicons
-            name={crossed ? 'checkbox' : 'square-outline'}
-            size={24}
-            color={crossed ? '#4ade80' : Colors.text.muted}
-          />
-        </Pressable>
-        <Text
-          style={[styles.label, crossed && styles.crossed]}
-          numberOfLines={1}
-        >
-          {label}
-        </Text>
-        <View style={styles.amountBox}>
-          <TextInput
-            style={[styles.amount, crossed && styles.crossed]}
-            value={amountText}
-            onChangeText={onChangeAmount}
-            keyboardType="decimal-pad"
-            placeholder="0"
-            placeholderTextColor={Colors.text.faint}
-            selectTextOnFocus
-          />
-          {unit ? <Text style={styles.unit}>{unit}</Text> : null}
-        </View>
-        <View style={styles.spacer} />
-        {logged ? (
-          <View style={styles.loggedTag}>
-            <Ionicons
-              name="checkmark-circle"
-              size={18}
-              color="#4ade80"
-            />
-            <Text
-              style={styles.loggedText}
-              numberOfLines={1}
-            >
-              Logged
-            </Text>
-          </View>
-        ) : (
-          onLog &&
-          !done && (
-            <Button
-              variant="primary"
-              size="sm"
-              onPress={onLog}
-              style={styles.logButton}
-              accessibilityLabel={`Log ${label}`}
-            >
-              Log
-            </Button>
-          )
-        )}
-        <Button
-          variant="icon"
-          style={styles.tight}
-          onPress={onRemove}
-          accessibilityLabel={`Remove ${label}`}
-        >
-          <Ionicons
-            name="close"
-            size={20}
-            color={Colors.text.muted}
-          />
-        </Button>
+    <View style={[styles.row, crossed && styles.rowLogged]}>
+      <Pressable
+        onPress={onToggleDone}
+        disabled={logged}
+        hitSlop={8}
+        accessibilityRole="checkbox"
+        accessibilityState={{ checked: crossed, disabled: logged }}
+        accessibilityLabel={`${label} eaten`}
+      >
+        <Ionicons
+          name={crossed ? 'checkbox' : 'square-outline'}
+          size={24}
+          color={crossed ? '#4ade80' : Colors.text.muted}
+        />
+      </Pressable>
+      <Text
+        style={[styles.label, crossed && styles.crossed]}
+        numberOfLines={1}
+      >
+        {label}
+      </Text>
+      <View style={styles.amountBox}>
+        <TextInput
+          style={[styles.amount, crossed && styles.crossed]}
+          value={amountText}
+          onChangeText={onChangeAmount}
+          keyboardType="decimal-pad"
+          placeholder="0"
+          placeholderTextColor={Colors.text.faint}
+          selectTextOnFocus
+        />
+        {unit ? <Text style={styles.unit}>{unit}</Text> : null}
       </View>
-      {footer ? <Text style={styles.footer}>{footer}</Text> : null}
+      <View style={styles.spacer} />
+      {logged ? (
+        <View style={styles.loggedTag}>
+          <Ionicons
+            name="checkmark-circle"
+            size={18}
+            color="#4ade80"
+          />
+          <Text
+            style={styles.loggedText}
+            numberOfLines={1}
+          >
+            Logged
+          </Text>
+        </View>
+      ) : (
+        onLog &&
+        !done && (
+          <Button
+            variant="primary"
+            size="sm"
+            onPress={onLog}
+            style={styles.logButton}
+            accessibilityLabel={`Log ${label}`}
+          >
+            Log
+          </Button>
+        )
+      )}
+      <Button
+        variant="icon"
+        style={styles.tight}
+        onPress={onRemove}
+        accessibilityLabel={`Remove ${label}`}
+      >
+        <Ionicons
+          name="close"
+          size={20}
+          color={Colors.text.muted}
+        />
+      </Button>
     </View>
   );
 }
@@ -123,15 +117,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+    backgroundColor: Colors.bg.card,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: Colors.border.default,
     paddingVertical: 6,
     paddingLeft: 10,
     paddingRight: 2,
-    minHeight: 50,
   },
-  footer: { color: Colors.text.muted, fontSize: 12, paddingLeft: 42, paddingBottom: 8, marginTop: -4 },
   rowLogged: { opacity: 0.6 },
   label: { color: Colors.text.primary, fontSize: 14, fontWeight: '600', flexShrink: 0, minWidth: 70 },
-  divider: { borderBottomWidth: 1, borderBottomColor: Colors.border.default },
   crossed: { textDecorationLine: 'line-through', color: Colors.text.muted },
   amountBox: {
     flexDirection: 'row',
