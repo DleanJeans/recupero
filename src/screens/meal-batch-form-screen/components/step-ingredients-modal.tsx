@@ -1,24 +1,33 @@
 import { Ionicons } from '@expo/vector-icons';
-import React from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { AppIcon } from '../../../components/app-icon';
+import { Button } from '../../../components/button';
 import { Text } from '../../../components/text';
 import { Colors } from '../../../utils/colors';
 
 export interface StepIngredientOption {
   id: string;
   name: string;
+  icon?: React.ComponentProps<typeof AppIcon>['value'];
 }
 
 interface StepIngredientsModalProps {
   visible: boolean;
   options: StepIngredientOption[];
   selectedIds: string[];
-  onToggle: (id: string) => void;
+  onConfirm: (ids: string[]) => void;
   onClose: () => void;
 }
 
 /** Tick which of the meal's ingredients a recipe step uses. */
-export function StepIngredientsModal({ visible, options, selectedIds, onToggle, onClose }: StepIngredientsModalProps) {
+export function StepIngredientsModal({ visible, options, selectedIds, onConfirm, onClose }: StepIngredientsModalProps) {
+  const [chosen, setChosen] = useState(selectedIds);
+  // Start from the step's current ingredients each time the picker opens.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only reset when it opens
+  useEffect(() => {
+    if (visible) setChosen(selectedIds);
+  }, [visible]);
   return (
     <Modal
       visible={visible}
@@ -37,12 +46,16 @@ export function StepIngredientsModal({ visible, options, selectedIds, onToggle, 
           <ScrollView>
             {options.length === 0 && <Text style={styles.empty}>Add ingredients to the meal first.</Text>}
             {options.map(option => {
-              const selected = selectedIds.includes(option.id);
+              const selected = chosen.includes(option.id);
               return (
                 <Pressable
                   key={option.id}
                   style={styles.option}
-                  onPress={() => onToggle(option.id)}
+                  onPress={() =>
+                    setChosen(current =>
+                      current.includes(option.id) ? current.filter(id => id !== option.id) : [...current, option.id],
+                    )
+                  }
                   accessibilityRole="checkbox"
                   accessibilityState={{ checked: selected }}
                 >
@@ -50,6 +63,11 @@ export function StepIngredientsModal({ visible, options, selectedIds, onToggle, 
                     name={selected ? 'checkbox' : 'square-outline'}
                     size={22}
                     color={selected ? '#4ade80' : Colors.text.muted}
+                  />
+                  <AppIcon
+                    value={option.icon}
+                    size={26}
+                    fallback="🍽️"
                   />
                   <Text
                     style={styles.label}
@@ -61,6 +79,21 @@ export function StepIngredientsModal({ visible, options, selectedIds, onToggle, 
               );
             })}
           </ScrollView>
+          <View style={styles.footer}>
+            <Button
+              variant="secondary"
+              onPress={onClose}
+              accessibilityLabel="Cancel"
+            >
+              Cancel
+            </Button>
+            <Button
+              onPress={() => onConfirm(chosen)}
+              accessibilityLabel="Confirm ingredients"
+            >
+              Confirm
+            </Button>
+          </View>
         </Pressable>
       </Pressable>
     </Modal>
@@ -80,5 +113,6 @@ const styles = StyleSheet.create({
   title: { color: Colors.text.primary, fontSize: 15, fontWeight: '700', padding: 14, paddingBottom: 6 },
   empty: { color: Colors.text.faint, fontSize: 13, padding: 14 },
   option: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 12 },
+  footer: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8, paddingHorizontal: 14, paddingTop: 8 },
   label: { color: Colors.text.primary, fontSize: 15, flexShrink: 1 },
 });

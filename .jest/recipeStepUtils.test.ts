@@ -1,6 +1,8 @@
 import {
+  autoAssignIngredients,
   getStepTimerBehaviorId,
   groupRecipeSteps,
+  matchStepIngredients,
   moveItem,
   parseStepsText,
   toSavedRecipe,
@@ -48,5 +50,28 @@ describe('recipe step utils', () => {
       { id: 'a', text: 'one', ingredientIds: ['x'] },
       { id: 'c', text: 'two', meanwhile: true },
     ]);
+  });
+
+  it('matches ingredients from step text', () => {
+    const items = [
+      { id: 'cb', name: 'Chicken Breast' },
+      { id: 'ct', name: 'Chicken Thigh' },
+      { id: 'rice', name: 'Rice (raw)' },
+      { id: 'egg', name: 'Egg' },
+    ];
+    expect(matchStepIngredients('Slice the chicken breast thin', items)).toEqual(['cb']);
+    expect(matchStepIngredients('Season the chicken', items)).toEqual([]);
+    expect(matchStepIngredients('Boil the rice, crack 2 eggs', items)).toEqual(['rice', 'egg']);
+  });
+
+  it('auto-assign keeps chosen ingredients', () => {
+    const out = autoAssignIngredients(
+      [{ id: 'a', text: 'Cook rice', ingredientIds: ['egg'] }],
+      [
+        { id: 'rice', name: 'Rice' },
+        { id: 'egg', name: 'Egg' },
+      ],
+    );
+    expect(out[0].ingredientIds).toEqual(['egg', 'rice']);
   });
 });

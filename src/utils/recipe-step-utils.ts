@@ -63,3 +63,60 @@ export function toSavedRecipe(steps: DraftStep[], availableIngredientIds: string
       };
     });
 }
+
+const IGNORED_NAME_WORDS = new Set(['raw', 'fresh', 'dried', 'dry', 'cooked', 'the', 'and', 'with', 'of', 'in', 'a']);
+
+function normalizeText(text: string): string {
+  return text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+}
+
+function getWords(text: string): string[] {
+  return normalizeText(text).match(/[a-z0-9]+/g) ?? [];
+}
+
+/** Whether `word` is in the text's words, allowing a plural ("egg" matches "eggs"). */
+function hasWord(textWords: string[], word: string): boolean {
+  return textWords.some(
+    candidate =>
+      candidate === word ||
+      candidate === `${word}s` ||
+      candidate === `${word}es` ||
+      (word.length > 3 && word.endsWith('s') && candidate === word.slice(0, -1)),
+  );
+}
+
+/**
+ * Ingredients a step's text talks about. An ingredient matches when all the meaningful words of its name are in the
+ * text ("chicken breast"), or when one of its words is in the text and no other ingredient has that word ("rice").
+ */
+export function matchStepIngredients(text: string, ingredients: { id: string; name: string }[]): string[] {
+  const textWords = getWords(text);
+  if (textWords.length === 0) return [];
+  const nameWords = ingredients.map(item => ({
+    id: item.id,
+    words: getWords(item.name).filter(word => word.length > 1 && !IGNORED_NAME_WORDS.has(word)),
+  }));
+  return nameWords
+    .filter(({ id, words }) => {
+      if (words.length === 0) return false;
+      if (words.every(word => hasWord(textWords, word))) return true;
+      return words.some(
+        word =>
+          hasWord(textWords, word) &&
+          word.length > 2 &&
+          !nameWords.some(other => other.id !== id && other.words.includes(word)),
+      );
+    })
+    .map(({ id }) => id);
+}
+
+/** Adds the ingredients found in each step's text to the ones already chosen (never removes any). */
+export function autoAssignIngredients<T extends RecipeStep>(
+  steps: T[],
+  ingredients: { id: string; name: string }[],
+): T[] {
+  return steps.map(step => {
+    const found = matchStepIngredients(step.text, ingredients).filter(id => !step.ingredientIds?.includes(id));
+    return found.length > 0 ? { ...step, ingredientIds: [...(step.ingredientIds ?? []), ...found] } : step;
+  });
+}

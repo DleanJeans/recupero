@@ -42,7 +42,14 @@ import {
   getCalculatedMetadataFields,
   parseDecimalInput,
 } from '../../utils/metadata-calculation-utils';
-import { type DraftStep, getRecipeSteps, moveItem, parseStepsText, toSavedRecipe } from '../../utils/recipe-step-utils';
+import {
+  autoAssignIngredients,
+  type DraftStep,
+  getRecipeSteps,
+  moveItem,
+  parseStepsText,
+  toSavedRecipe,
+} from '../../utils/recipe-step-utils';
 import { formatClockDuration } from '../../utils/time-utils';
 import { StackBehaviorPickerModal } from '../behavior-screen/components/stack-behavior-picker-modal';
 import { AddBehaviorFab } from '../home-screen/components/add-behavior-fab';
@@ -158,6 +165,18 @@ export function MealBatchFormScreen() {
     setBaseBehaviorId(past.baseBehaviorId);
     setSteps(getRecipeSteps(past, uuidv4).map(step => ({ ...step, id: uuidv4() })));
   };
+
+  /** Once, when the form opens: steps with no ingredients yet (like converted old notes) get them from their text. */
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs once on open
+  useEffect(() => {
+    const options = rows.flatMap(row => {
+      const behavior = behaviors.find(candidate => candidate.id === row.behaviorId);
+      return behavior ? [{ id: behavior.id, name: behavior.name }] : [];
+    });
+    setSteps(current =>
+      current.map(step => (step.ingredientIds == null ? autoAssignIngredients([step], options)[0] : step)),
+    );
+  }, []);
 
   const discardDraft = () =>
     Alert.alert('Discard this meal?', 'The name, ingredients and weights you entered are cleared.', [
@@ -493,7 +512,11 @@ export function MealBatchFormScreen() {
         <RecipeStepsSection
           steps={steps}
           onChangeSteps={setSteps}
-          ingredients={ingredientBehaviors.map(behavior => ({ id: behavior.id, name: behavior.name }))}
+          ingredients={ingredientBehaviors.map(behavior => ({
+            id: behavior.id,
+            name: behavior.name,
+            icon: behavior.icon,
+          }))}
           baseBehaviorId={baseBehaviorId}
           onStartTimer={startIngredientTimer}
         />

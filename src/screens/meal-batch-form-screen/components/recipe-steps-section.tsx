@@ -1,11 +1,18 @@
 import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { v4 as uuidv4 } from 'uuid';
+import { AppIcon } from '../../../components/app-icon';
 import { Button } from '../../../components/button';
 import { CueSectionLabel } from '../../../components/cues/cue-section-label';
 import { Text } from '../../../components/text';
 import { Colors } from '../../../utils/colors';
-import { type DraftStep, getStepTimerBehaviorId, groupRecipeSteps, moveItem } from '../../../utils/recipe-step-utils';
+import {
+  autoAssignIngredients,
+  type DraftStep,
+  getStepTimerBehaviorId,
+  groupRecipeSteps,
+  moveItem,
+} from '../../../utils/recipe-step-utils';
 import { RecipeStepCard } from './recipe-step-card';
 import { StepIngredientsModal } from './step-ingredients-modal';
 
@@ -13,7 +20,7 @@ interface RecipeStepsSectionProps {
   steps: DraftStep[];
   onChangeSteps: (steps: DraftStep[]) => void;
   /** The meal's ingredients, in list order. */
-  ingredients: { id: string; name: string }[];
+  ingredients: { id: string; name: string; icon?: React.ComponentProps<typeof AppIcon>['value'] }[];
   baseBehaviorId?: string;
   /** Starts a timer on a behavior, with the step text as its note. */
   onStartTimer: (behaviorId: string, note: string) => void;
@@ -64,6 +71,7 @@ export function RecipeStepsSection({
                 canMeanwhile={index > 0}
                 onStartTimer={timerId ? () => onStartTimer(timerId, step.text.trim()) : undefined}
                 onChange={patch => update(step.id, patch)}
+                onBlurText={() => onChangeSteps(autoAssignIngredients(steps, ingredients))}
                 onPickIngredients={() => setPickingId(step.id)}
                 onMove={direction => onChangeSteps(moveItem(steps, index, direction))}
                 onRemove={() => onChangeSteps(steps.filter(item => item.id !== step.id))}
@@ -82,12 +90,9 @@ export function RecipeStepsSection({
         visible={picking != null}
         options={ingredients}
         selectedIds={picking?.ingredientIds ?? []}
-        onToggle={id => {
-          if (!picking) return;
-          const current = picking.ingredientIds ?? [];
-          update(picking.id, {
-            ingredientIds: current.includes(id) ? current.filter(item => item !== id) : [...current, id],
-          });
+        onConfirm={ids => {
+          if (picking) update(picking.id, { ingredientIds: ids });
+          setPickingId(undefined);
         }}
         onClose={() => setPickingId(undefined)}
       />

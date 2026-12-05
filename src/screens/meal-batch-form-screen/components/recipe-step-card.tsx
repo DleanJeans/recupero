@@ -20,6 +20,8 @@ interface RecipeStepCardProps {
   onStartTimer?: () => void;
   onChange: (patch: Partial<DraftStep>) => void;
   onPickIngredients: () => void;
+  /** Text field lost focus: a good moment to match ingredients from the text. */
+  onBlurText?: () => void;
   onMove: (direction: -1 | 1) => void;
   onRemove: () => void;
 }
@@ -35,6 +37,7 @@ export function RecipeStepCard({
   onStartTimer,
   onChange,
   onPickIngredients,
+  onBlurText,
   onMove,
   onRemove,
 }: RecipeStepCardProps) {
@@ -59,6 +62,7 @@ export function RecipeStepCard({
           style={[styles.text, done && styles.textDone]}
           value={step.text}
           onChangeText={text => onChange({ text })}
+          onBlur={onBlurText}
           multiline
           placeholder={`Step ${label}`}
           placeholderTextColor={Colors.text.faint}
