@@ -2,63 +2,14 @@ import { useEffect, useMemo, useState } from 'react';
 import { useBehaviorStore } from '../store/behavior-store';
 import { useNeedsStore } from '../store/needs-store';
 import { useTidinessStore } from '../store/tidiness-store';
-import { type TimerSession, useTimerStore } from '../store/timer-store';
-import type { NeedConfig, NeedId, NeedMetadataSource } from '../types/need';
-import {
-  getBehaviorRefill,
-  getDecayPerHour,
-  getNeedEvents,
-  getNeedMetadataSource,
-  getSourceForBehavior,
-  getTimerFullInMs,
-  NEED_IDS,
-  NEED_LOOKBACK_MS,
-  type NeedState,
-  type RunningTimerSpan,
-  simulateNeed,
-  withTimerLogs,
-} from '../utils/need-utils';
-import { getTidinessNeedOverride } from '../utils/tidiness-utils';
+import { useTimerStore } from '../store/timer-store';
+import { computeNeedSnapshots, isRunning, type NeedSnapshot } from '../utils/need-level-utils';
 
-export function isRunning(session: TimerSession): boolean {
-  return session.startTimestamp != null && session.stopTimestamp == null;
-}
-
-/** Every timer that has started: the open one and the parked ones. A stopped one counts up to its stop time. */
-export function getRunningTimers(
-  behaviorId: string | undefined,
-  start: number | undefined,
-  stop: number | undefined,
-  parked: TimerSession[],
-  now: number,
-): RunningTimerSpan[] {
-  const timers: RunningTimerSpan[] = [];
-  if (behaviorId != null && start != null) timers.push({ behaviorId, start, end: stop ?? now });
-  for (const session of parked) {
-    if (session.startTimestamp != null) {
-      timers.push({
-        behaviorId: session.lockedBehaviorId,
-        start: session.startTimestamp,
-        end: session.stopTimestamp ?? now,
-      });
-    }
-  }
-  return timers;
-}
+export { getRunningTimers, isRunning, type NeedSnapshot } from '../utils/need-level-utils';
 
 const TICK_MS = 60_000;
 /** Faster refresh while a timer runs, so the refilling need visibly climbs. */
 const TIMER_TICK_MS = 5_000;
-
-export interface NeedSnapshot extends NeedState {
-  id: NeedId;
-  config: NeedConfig;
-  source?: NeedMetadataSource;
-  /** Set while a running timer fills this need by duration: time left until it is full. */
-  timerFullInMs?: number;
-  /** Names of the running timers that fill this need by duration. */
-  timerBehaviorNames?: string[];
-}
 
 /** Current level of every enabled need, refreshed each minute. */
 export function useNeedLevels(): { needs: NeedSnapshot[]; now: number } {
@@ -88,42 +39,21 @@ export function useNeedLevels(): { needs: NeedSnapshot[]; now: number } {
   // (timestamped after the last tick) shows straight away instead of after the next tick.
   return useMemo(() => {
     const now = Date.now();
-    const timers = getRunningTimers(timerBehaviorId, timerStart, timerStop, parkedTimers, now);
-    const logged = withTimerLogs(behaviors, timers);
-    const tidiness = getTidinessNeedOverride(tidySpots, tidyMarks, behaviors, now);
-    const needs = NEED_IDS.filter(id => configs[id].enabled).map(id => {
-      if (id === 'tidiness' && tidiness) {
-        const config = { ...configs[id], emptyHours: tidiness.emptyHours ?? configs[id].emptyHours };
-        const anchor = tidiness.level == null ? undefined : { ts: now, level: tidiness.level };
-        return {
-          id,
-          config,
-          level: tidiness.level,
-          anchor,
-          lastRefillAt: tidiness.lastRefillAt,
-          lastRefillBehaviorId: tidiness.lastRefillBehaviorId,
-        } as NeedSnapshot;
-      }
-      const config = configs[id];
-      const source = getNeedMetadataSource(id, config, categories);
-      const events = getNeedEvents(id, config, logged, checkIns, source, now - NEED_LOOKBACK_MS);
-      const state = simulateNeed(events, getDecayPerHour(config), now);
-      const filling = timers
-        .filter(timer => timer.end >= now)
-        .flatMap(timer => {
-          const behavior = behaviors.find(candidate => candidate.id === timer.behaviorId);
-          const refill = behavior
-            ? getBehaviorRefill(config, behavior, getSourceForBehavior(source, behavior))
-            : undefined;
-          return behavior && refill?.mode === 'duration' ? [{ name: behavior.name, refill }] : [];
-        });
-      const timerFullInMs = getTimerFullInMs(
-        state.level,
-        filling.map(item => item.refill),
-      );
-      const timerBehaviorNames = timerFullInMs == null ? undefined : filling.map(item => item.name);
-      return { id, config, source, timerFullInMs, timerBehaviorNames, ...state };
-    });
+    const needs = computeNeedSnapshots(
+      {
+        behaviors,
+        categories,
+        configs,
+        checkIns,
+        timerBehaviorId,
+        timerStart,
+        timerStop,
+        parkedTimers,
+        tidySpots,
+        tidyMarks,
+      },
+      now,
+    );
     if (sortMode === 'level') needs.sort((a, b) => (a.level ?? Infinity) - (b.level ?? Infinity));
     return { needs, now };
     // tick re-reads the clock each minute.

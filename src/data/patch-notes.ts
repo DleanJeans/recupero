@@ -36,7 +36,15 @@ export interface PatchNotesDay {
 export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-07',
-    items: ['The need-filled popup now sits below the header and filters, and names the app or behavior and how long.'],
+    items: [
+      'The need-filled popup now sits below the header and filters, and names the app or behavior and how long.',
+      'Opening the app shows "While you were away": needs that dropped and behaviors that lost XP or rank.',
+      {
+        text: 'Settings has Pop and Bar animation speeds for it, plus a Preview button.',
+        screen: 'Settings',
+        linkPhrase: 'Settings',
+      },
+    ],
   },
   {
     date: '2026-12-06',

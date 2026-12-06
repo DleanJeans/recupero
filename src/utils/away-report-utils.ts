@@ -1,0 +1,347 @@
+import type { NeedId } from '../types/need';
+import { cumulativeXpForLevel, getLevel, getLevelProgress } from './xp-utils';
+
+/** Effective XP of each behavior and level of each need, saved when the app goes to the background. */
+export interface AwaySnapshot {
+  at: number;
+  xp: Record<string, number>;
+  needs: Record<NeedId, number>;
+}
+
+export interface AwayBehaviorItem {
+  behaviorId: string;
+  from: number;
+  to: number;
+}
+
+export interface AwayNeedItem {
+  needId: NeedId;
+  from: number;
+  to: number;
+  cravingLine: number;
+}
+
+export interface AwayReport {
+  since: number;
+  needs: AwayNeedItem[];
+  behaviors: AwayBehaviorItem[];
+}
+
+/** A need shows when it dropped at least this many points (of 100) since the last open. */
+export const AWAY_NEED_MIN_DROP = 5;
+/** XP changes smaller than this are float noise, not decay. */
+const XP_EPSILON = 0.05;
+
+export const DEFAULT_AWAY_POP_SECONDS = 0.5;
+export const DEFAULT_AWAY_BAR_SECONDS = 0.8;
+/** Gap between rows that scroll into view together. */
+export const AWAY_SCROLL_STAGGER_SECONDS = 0.1;
+
+interface CurrentNeed {
+  id: NeedId;
+  level?: number;
+  cravingLine: number;
+}
+
+/** What decayed between the snapshot and now: needs that fell 5+ points, behaviors that lost XP. */
+export function buildAwayReport(
+  snapshot: AwaySnapshot,
+  currentXp: Record<string, number>,
+  currentNeeds: CurrentNeed[],
+): AwayReport {
+  const needs: AwayNeedItem[] = [];
+  for (const need of currentNeeds) {
+    const from = snapshot.needs[need.id];
+    if (from == null || need.level == null) continue;
+    if (from - need.level >= AWAY_NEED_MIN_DROP) {
+      needs.push({ needId: need.id, from, to: need.level, cravingLine: need.cravingLine });
+    }
+  }
+  needs.sort((a, b) => b.from - b.to - (a.from - a.to));
+
+  const behaviors: AwayBehaviorItem[] = [];
+  for (const [behaviorId, to] of Object.entries(currentXp)) {
+    const from = snapshot.xp[behaviorId];
+    if (from == null) continue;
+    if (from - to > XP_EPSILON) behaviors.push({ behaviorId, from, to });
+  }
+  behaviors.sort((a, b) => {
+    const dropA = getLevel(a.from) > getLevel(a.to) ? 1 : 0;
+    const dropB = getLevel(b.from) > getLevel(b.to) ? 1 : 0;
+    return dropB - dropA || b.from - b.to - (a.from - a.to);
+  });
+
+  return { since: snapshot.at, needs, behaviors };
+}
+
+export function isAwayReportEmpty(report: AwayReport): boolean {
+  return report.needs.length === 0 && report.behaviors.length === 0;
+}
+
+export function getAwayRankDropCount(report: AwayReport): number {
+  return report.behaviors.filter(item => getLevel(item.from) > getLevel(item.to)).length;
+}
+
+export function getAwayNewCravingCount(report: AwayReport): number {
+  return report.needs.filter(item => item.from >= item.cravingLine && item.to < item.cravingLine).length;
+}
+
+export function getAwayTotalXpLost(report: AwayReport): number {
+  return Math.round(report.behaviors.reduce((total, item) => total + item.from - item.to, 0));
+}
+
+// ---- Animation timeline (seconds since the row started) ----
+
+const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
+/** 0..1 through a step of `duration`; a 0 s step is done as soon as it starts. */
+const fraction = (t: number, duration: number) => (duration <= 0 ? (t >= 0 ? 1 : 0) : clamp01(t / duration));
+const easeInOut = (x: number) => (x < 0.5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2);
+/** Overshoots a little past 1 before settling, like a pop. */
+const easeOutBack = (x: number) => {
+  const c1 = 1.70158;
+  const c3 = c1 + 1;
+  return 1 + c3 * (x - 1) ** 3 + c1 * (x - 1) ** 2;
+};
+
+/** Scale of something popping in: 0.5 -> ~1.06 -> 1. */
+export function popScale(t: number, popSeconds: number): number {
+  return 0.5 + 0.5 * easeOutBack(fraction(t, popSeconds));
+}
+
+function popOpacity(t: number, popSeconds: number): number {
+  return t < 0 ? 0 : clamp01(fraction(t, popSeconds) * 2);
+}
+
+/** The bar starts draining a little before the row's pop ends. */
+export function drainDelay(popSeconds: number): number {
+  return popSeconds * 0.7;
+}
+
+type DrainStep = { kind: 'drain'; from: number; to: number; duration: number } | { kind: 'pop'; level: number };
+
+/** Bar steps for a behavior: drain to each rank boundary, pop the lower rank's pill, then drain to the new XP. */
+function getBehaviorSteps(item: AwayBehaviorItem, barSeconds: number): DrainStep[] {
+  const fromLevel = getLevel(item.from);
+  const toLevel = getLevel(item.to);
+  if (fromLevel === toLevel) return [{ kind: 'drain', from: item.from, to: item.to, duration: barSeconds }];
+  const steps: DrainStep[] = [];
+  let xp = item.from;
+  for (let level = fromLevel; level > toLevel; level--) {
+    const boundary = cumulativeXpForLevel(level);
+    steps.push({ kind: 'drain', from: xp, to: boundary, duration: barSeconds * 0.55 });
+    steps.push({ kind: 'pop', level: level - 1 });
+    xp = boundary;
+  }
+  steps.push({ kind: 'drain', from: xp, to: item.to, duration: barSeconds * 0.75 });
+  return steps;
+}
+
+export interface BehaviorRowFrame {
+  opacity: number;
+  scale: number;
+  xp: number;
+  level: number;
+  /** 0..1 fill within `level`. */
+  progress: number;
+  /** 0..1 end of the faded "where you were" part, >= progress. */
+  ghostEnd: number;
+  pillScale: number;
+  /** The rank has dropped by now. */
+  dropped: boolean;
+  done: boolean;
+}
+
+export function getBehaviorRowFrame(
+  item: AwayBehaviorItem,
+  t: number,
+  popSeconds: number,
+  barSeconds: number,
+): BehaviorRowFrame {
+  const fromLevel = getLevel(item.from);
+  let xp = item.from;
+  let level = fromLevel;
+  let pillScale = 1;
+  let done = false;
+  let rest = t - drainDelay(popSeconds);
+  if (rest >= 0) {
+    done = true;
+    for (const step of getBehaviorSteps(item, barSeconds)) {
+      if (step.kind === 'drain') {
+        const q = easeInOut(fraction(rest, step.duration));
+        xp = step.from + (step.to - step.from) * q;
+        if (rest < step.duration) {
+          done = false;
+          break;
+        }
+        rest -= step.duration;
+      } else {
+        level = step.level;
+        pillScale = popScale(rest, popSeconds);
+        if (rest < popSeconds) {
+          done = false;
+          break;
+        }
+        rest -= popSeconds;
+        pillScale = 1;
+      }
+    }
+  }
+  if (done) {
+    xp = item.to;
+    level = getLevel(item.to);
+  }
+  // At a boundary the bar is empty before the pop and full after it.
+  const levelStart = cumulativeXpForLevel(level);
+  const levelSpan = cumulativeXpForLevel(level + 1) - levelStart;
+  const progress = clamp01((xp - levelStart) / levelSpan);
+  const ghostEnd = level === fromLevel ? Math.max(progress, getLevelProgress(item.from)) : 1;
+  return {
+    opacity: popOpacity(t, popSeconds),
+    scale: t < 0 ? 0.5 : popScale(t, popSeconds),
+    xp,
+    level,
+    progress,
+    ghostEnd,
+    pillScale,
+    dropped: level < fromLevel,
+    done: done && t >= popSeconds,
+  };
+}
+
+export interface NeedRowFrame {
+  opacity: number;
+  scale: number;
+  level: number;
+  /** Scale of the % text: pops when the need crosses its craving line. */
+  percentScale: number;
+  done: boolean;
+}
+
+/** Time (0..1 of the drain) at which a need crosses its craving line, or null if it never does. */
+function getCravingCrossing(item: AwayNeedItem): number | null {
+  if (!(item.from >= item.cravingLine && item.to < item.cravingLine)) return null;
+  let lo = 0;
+  let hi = 1;
+  for (let i = 0; i < 24; i++) {
+    const mid = (lo + hi) / 2;
+    if (item.from + (item.to - item.from) * easeInOut(mid) < item.cravingLine) hi = mid;
+    else lo = mid;
+  }
+  return hi;
+}
+
+export function getNeedRowFrame(item: AwayNeedItem, t: number, popSeconds: number, barSeconds: number): NeedRowFrame {
+  const rest = t - drainDelay(popSeconds);
+  const q = rest < 0 ? 0 : easeInOut(fraction(rest, barSeconds));
+  const level = item.from + (item.to - item.from) * q;
+  let percentScale = 1;
+  const crossing = getCravingCrossing(item);
+  let popEnd = 0;
+  if (crossing != null) {
+    const sinceCross = rest - crossing * barSeconds;
+    popEnd = crossing * barSeconds + popSeconds;
+    if (sinceCross >= 0) percentScale = popScale(sinceCross, popSeconds);
+  }
+  return {
+    opacity: popOpacity(t, popSeconds),
+    scale: t < 0 ? 0.5 : popScale(t, popSeconds),
+    level,
+    percentScale,
+    done: t >= popSeconds && rest >= Math.max(barSeconds, popEnd),
+  };
+}
+
+export interface AwayRowLayout {
+  key: string;
+  y: number;
+  height: number;
+}
+
+/** Rows that overlap the visible window [top, top + height). */
+export function getVisibleRowKeys(rows: AwayRowLayout[], top: number, height: number): string[] {
+  return rows.filter(row => row.y < top + height && row.y + row.height > top).map(row => row.key);
+}
+
+/** Start times for rows that have not started yet: one after another, `gap` seconds apart from `from`. */
+export function scheduleRowStarts(
+  starts: Record<string, number>,
+  keys: string[],
+  from: number,
+  gap: number,
+): { starts: Record<string, number>; next: number } {
+  const next = { ...starts };
+  let at = from;
+  for (const key of keys) {
+    if (next[key] != null) continue;
+    next[key] = at;
+    at += gap;
+  }
+  return { starts: next, next: at };
+}
+
+/** Sample report for the Settings preview, built from real behaviors and needs: a few rank drops and small losses. */
+export function buildAwayPreviewReport(
+  currentXp: Record<string, number>,
+  currentNeeds: CurrentNeed[],
+  now: number,
+): AwayReport {
+  const ids = Object.entries(currentXp)
+    .filter(([, xp]) => xp > 0)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 8);
+  const behaviors = ids.map(([behaviorId, to], index) => {
+    // The first three drop a rank: start just above the next level's line.
+    const from = index < 3 ? cumulativeXpForLevel(getLevel(to) + 1) + 4 : to + 8 + index * 4;
+    return { behaviorId, from, to };
+  });
+  const needs = currentNeeds
+    .filter(need => need.level != null)
+    .slice(0, 5)
+    .map((need, index) => {
+      const to = need.level ?? 0;
+      return { needId: need.id, from: Math.min(100, to + 12 + index * 7), to, cravingLine: need.cravingLine };
+    });
+  const snapshot: AwaySnapshot = {
+    at: now - 5 * 60 * 60 * 1000,
+    xp: Object.fromEntries(behaviors.map(item => [item.behaviorId, item.from])),
+    needs: Object.fromEntries(needs.map(item => [item.needId, item.from])),
+  };
+  return buildAwayReport(
+    snapshot,
+    Object.fromEntries(behaviors.map(item => [item.behaviorId, item.to])),
+    needs.map(item => ({ id: item.needId, level: item.to, cravingLine: item.cravingLine })),
+  );
+}
+
+/** Seconds after its start when a row has finished animating (a safe upper bound). */
+export function getAwayRowEnd(levelsDropped: number, popSeconds: number, barSeconds: number): number {
+  const bar = levelsDropped > 0 ? barSeconds * (0.55 * levelsDropped + 0.75) : barSeconds;
+  return drainDelay(popSeconds) + bar + popSeconds * (levelsDropped + 1) + 0.05;
+}
+
+export function getLevelsDropped(item: AwayBehaviorItem): number {
+  return Math.max(0, getLevel(item.from) - getLevel(item.to));
+}
+
+const SHORT_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+/** "Since 11:40 PM · 5 h ago"; another day adds its weekday: "Since Fri 9:40 PM · 2 days ago". */
+export function formatAwaySince(since: number, now: number, timeText: string): string {
+  const sameDay = new Date(since).toDateString() === new Date(now).toDateString();
+  const when = sameDay ? timeText : `${SHORT_DAYS[new Date(since).getDay()]} ${timeText}`;
+  const minutes = Math.max(1, Math.round((now - since) / 60_000));
+  const hours = Math.round(minutes / 60);
+  const ago =
+    minutes < 60 ? `${minutes} min ago` : hours < 48 ? `${hours} h ago` : `${Math.round(hours / 24)} days ago`;
+  return `Since ${when} · ${ago}`;
+}
+
+/** "Off" for 0, else "0.5 s". */
+export function formatAwayAnimationSeconds(seconds: number): string {
+  return seconds <= 0 ? 'Off' : `${seconds.toFixed(1)} s`;
+}
+
+/** Slider steps of 0.1 s land on float noise (0.30000000000000004); keep one decimal. */
+export function roundAwayAnimationSeconds(seconds: number): number {
+  return Math.round(Math.max(0, Math.min(1, seconds)) * 10) / 10;
+}

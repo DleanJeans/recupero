@@ -6,6 +6,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { initialWindowMetrics, SafeAreaProvider } from 'react-native-safe-area-context';
+import { AwayReportHost } from './src/components/away-report/away-report-host';
 import { BOTTOM_NAV_HEIGHT, BottomNav, type BottomNavRoute } from './src/components/bottom-nav';
 import { ConfettiOverlay } from './src/components/confetti-overlay';
 import { ImageClearHost } from './src/components/image-clear-host';
@@ -18,6 +19,7 @@ import { Text } from './src/components/text';
 import { useAppFonts } from './src/hooks/use-app-fonts';
 import { useAppTimerAutoStop } from './src/hooks/use-app-timer-auto-stop';
 import { useAppUsageSync } from './src/hooks/use-app-usage-sync';
+import { useAwayReport } from './src/hooks/use-away-report';
 import { useChatAutoLog } from './src/hooks/use-chat-auto-log';
 import { useCheckInNudges } from './src/hooks/use-checkin-nudges';
 import { useDeadlockSync } from './src/hooks/use-deadlock-sync';
@@ -66,6 +68,7 @@ import { TaskScreen } from './src/screens/task-screen';
 import { TidinessScreen } from './src/screens/tidiness-screen';
 import { TimerScreen } from './src/screens/timer-screen';
 import { useAdenosineStore } from './src/store/adenosine-store';
+import { useAwayStore } from './src/store/away-store';
 import { useBehaviorStore } from './src/store/behavior-store';
 import { useCheckInStore } from './src/store/checkin-store';
 import { useChecklistsStore } from './src/store/checklists-store';
@@ -88,6 +91,7 @@ const Stack = createNativeStackNavigator<RootStackParamList>();
 const BOTTOM_NAV_ROUTES = new Set<string>(['Cues', 'Cravings', 'Home', 'Day', 'Tasks']);
 const PERSISTED_STORES = [
   useAdenosineStore,
+  useAwayStore,
   useBehaviorStore,
   useCheckInStore,
   useChecklistsStore,
@@ -155,6 +159,7 @@ export default function App() {
   useSunlightTracking(storesReady);
   useDevHandoffImport(storesReady);
   useProjectUnlocks(storesReady);
+  useAwayReport(storesReady);
 
   useEffect(() => {
     const checkStoresReady = () => setStoresReady(PERSISTED_STORES.every(store => store.persist.hasHydrated()));
@@ -392,6 +397,15 @@ export default function App() {
           />
           <NeedFillOverlayHost active={activeRouteName === 'Home'} />
           <EffectPromptHost />
+          <AwayReportHost
+            onOpenBehavior={behaviorId =>
+              navigationRef.isReady() && navigationRef.navigate('BehaviorLog', { behaviorId })
+            }
+            onOpenNeed={needId =>
+              navigationRef.isReady() &&
+              (needId === 'tidiness' ? navigationRef.navigate('Tidiness') : navigationRef.navigate('Need', { needId }))
+            }
+          />
         </SafeAreaProvider>
       </KeyboardProvider>
     </GestureHandlerRootView>

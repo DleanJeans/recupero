@@ -1,0 +1,151 @@
+import {
+  buildAwayPreviewReport,
+  buildAwayReport,
+  formatAwayAnimationSeconds,
+  formatAwaySince,
+  getAwayNewCravingCount,
+  getAwayRankDropCount,
+  getAwayRowEnd,
+  getAwayTotalXpLost,
+  getBehaviorRowFrame,
+  getNeedRowFrame,
+  getVisibleRowKeys,
+  roundAwayAnimationSeconds,
+  scheduleRowStarts,
+} from '../src/utils/away-report-utils';
+import { cumulativeXpForLevel, getLevel } from '../src/utils/xp-utils';
+
+const snapshot = {
+  at: 1000,
+  xp: { run: 1210, read: 1000, gained: 50, same: 300 },
+  needs: { hunger: 64, social: 52, comfort: 60 },
+};
+
+describe('buildAwayReport', () => {
+  const report = buildAwayReport(snapshot, { run: 1160, read: 965, gained: 70, same: 300, fresh: 10 }, [
+    { id: 'hunger', level: 18, cravingLine: 30 },
+    { id: 'social', level: 46, cravingLine: 30 },
+    { id: 'comfort', level: 57, cravingLine: 30 },
+  ]);
+
+  it('keeps needs that dropped 5 points or more, biggest drop first', () => {
+    expect(report.needs.map(n => n.needId)).toEqual(['hunger', 'social']);
+  });
+
+  it('keeps behaviors that lost XP, rank drops first', () => {
+    expect(getLevel(1210)).toBeGreaterThan(getLevel(1160));
+    expect(report.behaviors.map(b => b.behaviorId)).toEqual(['run', 'read']);
+  });
+
+  it('counts the header chips', () => {
+    expect(getAwayTotalXpLost(report)).toBe(85);
+    expect(getAwayRankDropCount(report)).toBe(1);
+    expect(getAwayNewCravingCount(report)).toBe(1);
+  });
+});
+
+describe('behavior row frames', () => {
+  const drop = { behaviorId: 'run', from: 1210, to: 1160 };
+  const boundary = cumulativeXpForLevel(getLevel(1210));
+
+  it('is hidden before it starts and settled at the end', () => {
+    expect(getBehaviorRowFrame(drop, -1, 0.5, 0.8).opacity).toBe(0);
+    const end = getBehaviorRowFrame(drop, getAwayRowEnd(1, 0.5, 0.8), 0.5, 0.8);
+    expect(end.xp).toBe(1160);
+    expect(end.level).toBe(getLevel(1160));
+    expect(end.dropped).toBe(true);
+    expect(end.done).toBe(true);
+    // Option D: the faded part stays, up to the top of the new rank.
+    expect(end.ghostEnd).toBe(1);
+  });
+
+  it('empties the bar at the rank line, then pops the lower pill with a full bar', () => {
+    const atLine = getBehaviorRowFrame(drop, 0.35 + 0.8 * 0.55 - 0.001, 0.5, 0.8);
+    expect(atLine.level).toBe(getLevel(1210));
+    const popping = getBehaviorRowFrame(drop, 0.35 + 0.8 * 0.55 + 0.1, 0.5, 0.8);
+    expect(popping.xp).toBe(boundary);
+    expect(popping.level).toBe(getLevel(1210) - 1);
+    expect(popping.progress).toBe(1);
+    expect(popping.pillScale).toBeLessThan(1);
+  });
+
+  it('jumps straight to the end when both animations are off', () => {
+    const frame = getBehaviorRowFrame(drop, 0, 0, 0);
+    expect(frame.opacity).toBe(1);
+    expect(frame.scale).toBe(1);
+    expect(frame.xp).toBe(1160);
+    expect(frame.pillScale).toBe(1);
+  });
+
+  it('keeps the faded part from the old XP when the rank holds', () => {
+    const frame = getBehaviorRowFrame({ behaviorId: 'read', from: 1000, to: 965 }, 5, 0.5, 0.8);
+    expect(frame.ghostEnd).toBeGreaterThan(frame.progress);
+    expect(frame.ghostEnd).toBeLessThan(1);
+  });
+});
+
+describe('need row frames', () => {
+  const fun = { needId: 'fun', from: 45, to: 26, cravingLine: 30 };
+
+  it('drains to the new level and pops the % after crossing the craving line', () => {
+    expect(getNeedRowFrame(fun, 5, 0.5, 0.8).level).toBe(26);
+    const scales = [0.8, 0.9, 1.0, 1.1].map(t => getNeedRowFrame(fun, t, 0.5, 0.8).percentScale);
+    expect(Math.min(...scales)).toBeLessThan(1);
+  });
+
+  it('is instant at 0 s', () => {
+    const frame = getNeedRowFrame(fun, 0, 0, 0);
+    expect(frame.level).toBe(26);
+    expect(frame.percentScale).toBe(1);
+    expect(frame.done).toBe(true);
+  });
+});
+
+describe('row scheduling', () => {
+  const rows = [
+    { key: 'a', y: 0, height: 40 },
+    { key: 'b', y: 44, height: 40 },
+    { key: 'c', y: 600, height: 62 },
+  ];
+
+  it('finds rows in view', () => {
+    expect(getVisibleRowKeys(rows, 0, 500)).toEqual(['a', 'b']);
+    expect(getVisibleRowKeys(rows, 300, 500)).toEqual(['c']);
+  });
+
+  it('starts new rows one after another and skips started ones', () => {
+    const first = scheduleRowStarts({}, ['a', 'b'], 0.2, 0.5);
+    expect(first.starts).toEqual({ a: 0.2, b: 0.7 });
+    const second = scheduleRowStarts(first.starts, ['b', 'c'], 3, 0.1);
+    expect(second.starts.c).toBe(3);
+    expect(second.starts.b).toBe(0.7);
+  });
+});
+
+describe('formatting', () => {
+  it('says when the last open was', () => {
+    const since = new Date(2026, 11, 6, 23, 40).getTime();
+    const now = new Date(2026, 11, 7, 4, 47).getTime();
+    expect(formatAwaySince(since, now, '11:40 PM')).toBe('Since Sun 11:40 PM · 5 h ago');
+    expect(formatAwaySince(now - 20 * 60_000, now, '4:27 AM')).toBe('Since 4:27 AM · 20 min ago');
+  });
+
+  it('formats and rounds the slider seconds', () => {
+    expect(formatAwayAnimationSeconds(0)).toBe('Off');
+    expect(formatAwayAnimationSeconds(0.5)).toBe('0.5 s');
+    expect(roundAwayAnimationSeconds(0.30000000000000004)).toBe(0.3);
+  });
+});
+
+describe('buildAwayPreviewReport', () => {
+  it('makes a few rank drops from real XP', () => {
+    const report = buildAwayPreviewReport(
+      { a: 500, b: 300, c: 100, d: 50 },
+      [{ id: 'hunger', level: 40, cravingLine: 30 }],
+      10_000_000,
+    );
+    expect(getAwayRankDropCount(report)).toBeGreaterThanOrEqual(3);
+    expect(report.behaviors).toHaveLength(4);
+    expect(report.needs).toHaveLength(1);
+  });
+});

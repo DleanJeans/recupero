@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { DEFAULT_APP_LOG_MERGE_GAP_MIN } from '../utils/app-usage-utils';
+import { DEFAULT_AWAY_BAR_SECONDS, DEFAULT_AWAY_POP_SECONDS } from '../utils/away-report-utils';
 import { normalizeDayCutoffHour } from '../utils/date-utils';
 import { DEFAULT_TOAST_POSITION, type ReminderToastPosition } from '../utils/reminder-toast-utils';
 import { DEFAULT_PLACE_DWELL_MIN, GEOFENCE_MIN_RADIUS_M } from '../utils/reminder-utils';
@@ -54,6 +55,12 @@ interface SettingsStore {
   setReminderToastEnabled: (v: boolean) => void;
   reminderToastPosition: ReminderToastPosition;
   setReminderToastPosition: (v: ReminderToastPosition) => void;
+  /** "While you were away" dialog: seconds each row (and rank pill / need %) takes to pop in. 0 = instant. */
+  awayPopSeconds: number;
+  setAwayPopSeconds: (v: number) => void;
+  /** "While you were away" dialog: seconds the XP and need bars take to drain. 0 = instant. */
+  awayBarSeconds: number;
+  setAwayBarSeconds: (v: number) => void;
 }
 
 export const useSettingsStore = create<SettingsStore>()(
@@ -77,6 +84,8 @@ export const useSettingsStore = create<SettingsStore>()(
       shoppingDefaultsEnabled: true,
       reminderToastEnabled: true,
       reminderToastPosition: DEFAULT_TOAST_POSITION,
+      awayPopSeconds: DEFAULT_AWAY_POP_SECONDS,
+      awayBarSeconds: DEFAULT_AWAY_BAR_SECONDS,
       setTimeFormat: format => set({ timeFormat: format }),
       setDayCutoffHour: hour => set({ dayCutoffHour: normalizeDayCutoffHour(hour) }),
       setHidePrivate: v => set({ hidePrivate: v }),
@@ -93,6 +102,8 @@ export const useSettingsStore = create<SettingsStore>()(
       setShoppingDefaultsEnabled: v => set({ shoppingDefaultsEnabled: v }),
       setReminderToastEnabled: v => set({ reminderToastEnabled: v }),
       setReminderToastPosition: v => set({ reminderToastPosition: v }),
+      setAwayPopSeconds: v => set({ awayPopSeconds: v }),
+      setAwayBarSeconds: v => set({ awayBarSeconds: v }),
     }),
     {
       name: 'recupero-settings',
