@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
-import { LayoutAnimation, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
+import Animated, { Easing, LinearTransition } from 'react-native-reanimated';
 import { AppIcon } from '../../../components/app-icon';
 import { Text } from '../../../components/text';
 import { useChecklistsStore } from '../../../store/checklists-store';
@@ -8,6 +9,9 @@ import type { Checklist } from '../../../types/checklist';
 import { CHECKLIST_DEFAULT_EMOJI } from '../../../utils/checklist-utils';
 import { Colors } from '../../../utils/colors';
 import { CHECKLIST_PILL_HEIGHT } from './checklist-strip-pill';
+
+/** Pills slide sideways into their new place over half a second when swapped. */
+const SWAP_LAYOUT = LinearTransition.duration(500).easing(Easing.inOut(Easing.quad));
 
 interface ChecklistStripSortPillProps {
   checklist: Checklist;
@@ -17,15 +21,13 @@ interface ChecklistStripSortPillProps {
 
 /** A checklist pill in sort mode: arrows move it earlier or later in the strip. */
 export function ChecklistStripSortPill({ checklist, isFirst, isLast }: ChecklistStripSortPillProps) {
-  const moveChecklistInStore = useChecklistsStore(state => state.moveChecklist);
-  /** Animates both pills sliding into their new places. */
-  const moveChecklist = (id: string, direction: -1 | 1) => {
-    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-    moveChecklistInStore(id, direction);
-  };
+  const moveChecklist = useChecklistsStore(state => state.moveChecklist);
 
   return (
-    <View style={styles.pill}>
+    <Animated.View
+      style={styles.pill}
+      layout={SWAP_LAYOUT}
+    >
       <Pressable
         onPress={() => moveChecklist(checklist.id, -1)}
         disabled={isFirst}
@@ -65,7 +67,7 @@ export function ChecklistStripSortPill({ checklist, isFirst, isLast }: Checklist
           color={Colors.text.primary}
         />
       </Pressable>
-    </View>
+    </Animated.View>
   );
 }
 
