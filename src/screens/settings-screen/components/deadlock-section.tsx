@@ -1,8 +1,11 @@
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../../../components/text';
 import { useBehaviorStore } from '../../../store/behavior-store';
 import { useDeadlockStore } from '../../../store/deadlock-store';
+import type { RootStackParamList } from '../../../types/navigation';
 import { Colors } from '../../../utils/colors';
 import { syncDeadlock } from '../../../utils/deadlock-sync';
 import { parseDeadlockAccountId } from '../../../utils/deadlock-utils';
@@ -25,6 +28,12 @@ export function DeadlockSection() {
   const [text, setText] = useState<string>();
   const [invalid, setInvalid] = useState(false);
   const [picking, setPicking] = useState(false);
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+
+  // Long press on the row opens the linked behaviour's details instead of the picker.
+  const openBehavior = () => {
+    if (behaviorId) navigation.navigate('BehaviorLog', { behaviorId, initialMode: 'details' });
+  };
 
   const commit = () => {
     if (text == null) return;
@@ -70,6 +79,7 @@ export function DeadlockSection() {
             <Pressable
               style={({ pressed }) => [styles.row, styles.divider, pressed && styles.pressed]}
               onPress={() => setPicking(true)}
+              onLongPress={behaviorName ? openBehavior : undefined}
               accessibilityRole="button"
             >
               <Text style={styles.label}>Matches log to</Text>
