@@ -37,6 +37,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-06',
     items: [
+      'Routines: meal cards show a ring of how much is left and a chip per portion to log it.',
       'Settings > Reminder toast has a Send test toast button, so you can preview the card and its position without waiting for a reminder.',
       'Routines: new sort button orders behaviors by XP, decay or name, with a Daily/Weekly/Monthly decay filter.',
       'Routines: removed the Desirable/Neutral/Undesirable rank card and its toggle.',
