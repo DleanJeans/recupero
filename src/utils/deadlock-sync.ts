@@ -29,15 +29,17 @@ async function runSync(accountId: string): Promise<void> {
   const now = Date.now();
   try {
     const matches = await fetchDeadlockMatches(accountId);
-    const { seenMatchIds, behaviorId } = useDeadlockStore.getState();
+    const { seenMatchIds, loggedMatchIds, behaviorId } = useDeadlockStore.getState();
     const newMatches = getNewMatches(matches, seenMatchIds);
-    if (behaviorId) useBehaviorStore.getState().addDeadlockMatchLogs(behaviorId, newMatches);
+    // Logging has its own list: matches seen while no behaviour was chosen still need a log once one is.
+    const toLog = behaviorId ? getNewMatches(matches, loggedMatchIds) : [];
+    if (behaviorId) useBehaviorStore.getState().addDeadlockMatchLogs(behaviorId, toLog);
     // The first sync only imports history: old matches must not fire reminders.
     const firstSync = useDeadlockStore.getState().lastSyncAt == null;
     if (!firstSync) {
       for (const match of getMatchesToRemindAbout(newMatches, now)) await remindAboutMatch(match, now);
     }
-    useDeadlockStore.getState().recordSync({ at: now, newMatches });
+    useDeadlockStore.getState().recordSync({ at: now, newMatches, loggedMatches: toLog, foundCount: matches.length });
   } catch (error) {
     useDeadlockStore.getState().recordSync({
       at: now,

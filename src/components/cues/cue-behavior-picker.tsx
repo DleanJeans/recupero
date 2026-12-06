@@ -15,6 +15,8 @@ interface CueBehaviorPickerProps {
   emptyMessage?: string;
   /** Fills the space it is given instead of stopping at the usual list height, e.g. in a full-screen picker. */
   fill?: boolean;
+  /** Long press on a behaviour row, e.g. to open its details. */
+  onBehaviorLongPress?: (behaviorId: string) => void;
   /** Group row support: when `onGroupChange` is set, groups (2+ members) are listed first and selectable whole. */
   selectedGroup?: string;
   onGroupChange?: (group: string | undefined) => void;
@@ -26,6 +28,7 @@ export function CueBehaviorPicker({
   multiple = true,
   emptyMessage = 'Create a behaviour first.',
   fill = false,
+  onBehaviorLongPress,
   selectedGroup,
   onGroupChange,
   onChange,
@@ -100,6 +103,7 @@ export function CueBehaviorPicker({
           return (
             <Pressable
               key={behavior.id}
+              onLongPress={onBehaviorLongPress ? () => onBehaviorLongPress(behavior.id) : undefined}
               style={({ pressed }) => [styles.row, selected && styles.selectedRow, pressed && styles.pressed]}
               onPress={() => {
                 if (!multiple) {

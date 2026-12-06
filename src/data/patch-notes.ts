@@ -42,6 +42,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
         screen: 'Settings',
         linkPhrase: 'Deadlock',
       },
+      'Deadlock behavior picker is full screen, and long-pressing a behavior there opens its details.',
       'Routines sort menu: new "Most logged here" lists what you log most at the saved place you are in, or one you pick.',
       {
         text: 'New Adenosine bar under Brain Energy: hours of sleep pressure, red at 16h, and 8h of sleep clears 16h.',

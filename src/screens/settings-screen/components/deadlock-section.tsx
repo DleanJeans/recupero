@@ -16,6 +16,7 @@ export function DeadlockSection() {
   const syncing = useDeadlockStore(state => state.syncing);
   const lastSyncAt = useDeadlockStore(state => state.lastSyncAt);
   const lastError = useDeadlockStore(state => state.lastError);
+  const foundCount = useDeadlockStore(state => state.lastFoundCount);
   const setAccountId = useDeadlockStore(state => state.setAccountId);
   const behaviorName = useBehaviorStore(state => state.behaviors.find(b => b.id === behaviorId)?.name);
   const [text, setText] = useState<string>();
@@ -82,7 +83,11 @@ export function DeadlockSection() {
               disabled={syncing}
               accessibilityRole="button"
             >
-              <Text style={styles.label}>{lastSyncAt ? `Synced ${formatTime(lastSyncAt)}` : 'Not synced yet'}</Text>
+              <Text style={styles.label}>
+                {lastSyncAt
+                  ? `Synced ${formatTime(lastSyncAt)}${foundCount != null ? ` · ${foundCount} matches found` : ''}`
+                  : 'Not synced yet'}
+              </Text>
               {syncing ? (
                 <ActivityIndicator
                   size="small"

@@ -13,6 +13,10 @@ export interface DeadlockStore {
   behaviorId?: string;
   /** Matches already logged or reminded about, so a deleted log isn't re-created and a reminder fires once. */
   seenMatchIds: number[];
+  /** Matches already turned into logs in `behaviorId`; those seen while no behaviour was chosen are not in it. */
+  loggedMatchIds: number[];
+  /** How many matches the last sync found. */
+  lastFoundCount?: number;
   lastSyncAt?: number;
   lastError?: string;
   /** Not saved. */
@@ -20,34 +24,45 @@ export interface DeadlockStore {
   setAccountId: (accountId: string | undefined) => void;
   setBehaviorId: (behaviorId: string | undefined) => void;
   setSyncing: (syncing: boolean) => void;
-  recordSync: (result: { at: number; newMatches?: DeadlockMatch[]; error?: string }) => void;
+  recordSync: (result: {
+    at: number;
+    newMatches?: DeadlockMatch[];
+    loggedMatches?: DeadlockMatch[];
+    foundCount?: number;
+    error?: string;
+  }) => void;
 }
 
 export const useDeadlockStore = create<DeadlockStore>()(
   persist(
     set => ({
       seenMatchIds: [],
+      loggedMatchIds: [],
       syncing: false,
       // A different account's matches are not this one's, so start over.
       setAccountId: accountId =>
         set(state =>
           state.accountId === accountId
             ? state
-            : { accountId, seenMatchIds: [], lastSyncAt: undefined, lastError: undefined },
+            : {
+                accountId,
+                seenMatchIds: [],
+                loggedMatchIds: [],
+                lastSyncAt: undefined,
+                lastError: undefined,
+              },
         ),
-      // Matches seen while no behaviour was chosen were never logged, so choosing one starts over and imports them.
+      // Matches are logged per behaviour, so a new one gets the recent matches too.
       setBehaviorId: behaviorId =>
-        set(state =>
-          behaviorId && behaviorId !== state.behaviorId
-            ? { behaviorId, seenMatchIds: [], lastSyncAt: undefined, lastError: undefined }
-            : { behaviorId },
-        ),
+        set(state => (behaviorId === state.behaviorId ? state : { behaviorId, loggedMatchIds: [] })),
       setSyncing: syncing => set({ syncing }),
-      recordSync: ({ at, newMatches, error }) =>
+      recordSync: ({ at, newMatches, loggedMatches, foundCount, error }) =>
         set(state => ({
           lastSyncAt: error ? state.lastSyncAt : at,
           lastError: error,
+          lastFoundCount: foundCount ?? state.lastFoundCount,
           seenMatchIds: newMatches ? addSeenMatchIds(state.seenMatchIds, newMatches) : state.seenMatchIds,
+          loggedMatchIds: loggedMatches ? addSeenMatchIds(state.loggedMatchIds, loggedMatches) : state.loggedMatchIds,
         })),
     }),
     {
