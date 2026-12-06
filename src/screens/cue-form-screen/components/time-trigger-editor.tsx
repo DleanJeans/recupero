@@ -10,6 +10,7 @@ import { Text, TextInput } from '../../../components/text';
 import type { CueTrigger } from '../../../types/cue';
 import { Colors } from '../../../utils/colors';
 import { cueTimeFromDate, dateFromCueTime } from '../../../utils/cue-utils';
+import { DEFAULT_DEADLOCK_REMINDER_DELAY_MIN } from '../../../utils/deadlock-utils';
 
 type TimeTrigger = Extract<CueTrigger, { type: 'time' }>;
 
@@ -140,6 +141,40 @@ export function TimeTriggerEditor({ value, onChange }: TimeTriggerEditorProps) {
               <Text style={styles.autoDetail}>Wait a chosen number of minutes</Text>
             </View>
           </Pressable>
+          <Pressable
+            style={({ pressed }) => [
+              styles.autoOption,
+              value.pattern === 'deadlockMatch' && styles.selectedAutoOption,
+              pressed && styles.pressed,
+            ]}
+            onPress={() =>
+              onChange({
+                type: 'time',
+                mode: 'auto',
+                pattern: 'deadlockMatch',
+                delayMin: value.pattern === 'deadlockMatch' ? value.delayMin : DEFAULT_DEADLOCK_REMINDER_DELAY_MIN,
+              })
+            }
+          >
+            <Text style={styles.autoEmoji}>🎮</Text>
+            <View style={styles.autoCopy}>
+              <Text style={styles.autoTitle}>After a Deadlock match</Text>
+              <Text style={styles.autoDetail}>When a match you played ends</Text>
+            </View>
+          </Pressable>
+          {value.pattern === 'deadlockMatch' && (
+            <View style={styles.delayRow}>
+              <Text style={styles.delayLabel}>Delay after the match ends</Text>
+              <TextInput
+                style={styles.delayInput}
+                value={String(value.delayMin)}
+                onChangeText={text => onChange({ ...value, delayMin: Math.max(0, Number.parseInt(text, 10) || 0) })}
+                keyboardType="number-pad"
+                selectTextOnFocus
+              />
+              <Text style={styles.delayUnit}>minutes</Text>
+            </View>
+          )}
           {value.pattern === 'afterBehavior' && (
             <View style={styles.afterEditor}>
               <CueBehaviorPicker

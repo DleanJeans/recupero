@@ -35,6 +35,8 @@ export type CueTrigger =
   | { type: 'location'; placeId: string; direction: 'enter' | 'exit' }
   | { type: 'time'; mode: 'simple'; at: string; repeatDays: number[] }
   | { type: 'time'; mode: 'auto'; pattern: 'wakeup' }
+  /** `delayMin` minutes after a Deadlock match you played ends (0 = right away). */
+  | { type: 'time'; mode: 'auto'; pattern: 'deadlockMatch'; delayMin: number }
   | { type: 'time'; mode: 'auto'; pattern: 'afterBehavior'; behaviorId: string; delayMin: number }
   /** `group` set = any behaviour in that group (behaviorId is then empty). */
   | { type: 'habit'; behaviorId: string; group?: string; delayMin?: number }

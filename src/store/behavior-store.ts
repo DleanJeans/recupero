@@ -15,10 +15,12 @@ import type {
   SubBehavior,
 } from '../types/behavior';
 import type { CueRef } from '../types/cue';
+import type { DeadlockMatch } from '../types/deadlock';
 import type { HealthSleep } from '../types/health';
 import type { AddTaskInput, TaskBug, TaskEntry } from '../types/task';
 import { mergeCloseAutoLogs, mergeTrackedSessionsIntoLogs, siteMatchesDomain } from '../utils/app-usage-utils';
 import { getGroupKey } from '../utils/behavior-group-utils';
+import { addMatchLogs, getLastLogTimestamp } from '../utils/deadlock-utils';
 import { mergeSleepIntoLogs } from '../utils/google-health-utils';
 import { getLogEndTimestamp } from '../utils/log-utils';
 import { syncBatchIngredientLogs } from '../utils/meal-batch-utils';
@@ -156,6 +158,8 @@ interface BehaviorStore {
   applySubMarks: (marks: SubMark[], fromTs: number) => void;
   /** Logs synced sleeps to a behaviour (deduped by data point id). Returns the updated imported ids. */
   applyHealthSleeps: (behaviorId: string, sleeps: HealthSleep[], importedIds: string[]) => string[];
+  /** Adds a log (start to end) for each Deadlock match that has none yet. */
+  addDeadlockMatchLogs: (behaviorId: string, matches: DeadlockMatch[]) => void;
   /** Marks a log of a meal batch as one of its weighed portions. */
   setLogBatchPortion: (behaviorId: string, logId: string, portionId: string) => void;
   logBehavior: (
@@ -599,6 +603,19 @@ export const useBehaviorStore = create<BehaviorStore>()(
           }));
         }
         return result.importedIds;
+      },
+      addDeadlockMatchLogs: (behaviorId, matches) => {
+        const behavior = get().behaviors.find(b => b.id === behaviorId);
+        if (!behavior) return;
+        const logs = addMatchLogs(behavior.logs, matches, uuidv4);
+        if (logs === behavior.logs) return;
+        set(state => ({
+          behaviors: state.behaviors.map(b =>
+            b.id === behaviorId
+              ? { ...b, logs, lastTimestamp: Math.max(b.lastTimestamp ?? 0, getLastLogTimestamp(logs) ?? 0) }
+              : b,
+          ),
+        }));
       },
       removeBehavior: id =>
         set(state => {

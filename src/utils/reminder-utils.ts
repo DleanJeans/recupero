@@ -79,7 +79,12 @@ export interface ReminderNotificationData {
 export function canTriggerFireAutomatically(trigger: CueTrigger): boolean {
   if (trigger.type === 'location' || trigger.type === 'habit' || trigger.type === 'app') return true;
   if (trigger.type === 'time')
-    return trigger.mode === 'simple' || trigger.pattern === 'afterBehavior' || trigger.pattern === 'wakeup';
+    return (
+      trigger.mode === 'simple' ||
+      trigger.pattern === 'afterBehavior' ||
+      trigger.pattern === 'wakeup' ||
+      trigger.pattern === 'deadlockMatch'
+    );
   return false;
 }
 
@@ -87,6 +92,15 @@ export function canTriggerFireAutomatically(trigger: CueTrigger): boolean {
 export function getWakeupReminders(cues: Cue[]): Cue[] {
   return getActivePushReminders(cues).filter(
     cue => cue.trigger.type === 'time' && cue.trigger.mode === 'auto' && cue.trigger.pattern === 'wakeup',
+  );
+}
+
+/** Enabled push reminders that start after a Deadlock match ends, with their delay in minutes. */
+export function getDeadlockMatchReminders(cues: Cue[]): { cue: Cue; delayMin: number }[] {
+  return getActivePushReminders(cues).flatMap(cue =>
+    cue.trigger.type === 'time' && cue.trigger.mode === 'auto' && cue.trigger.pattern === 'deadlockMatch'
+      ? [{ cue, delayMin: cue.trigger.delayMin }]
+      : [],
   );
 }
 

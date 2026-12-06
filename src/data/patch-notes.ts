@@ -37,6 +37,11 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-06',
     items: [
+      {
+        text: 'Deadlock: logs every match you play from your account id, and a new "After a Deadlock match" reminder can nudge you to work out.',
+        screen: 'Settings',
+        linkPhrase: 'Deadlock',
+      },
       'Routines sort menu: new "Most logged here" lists what you log most at the saved place you are in, or one you pick.',
       {
         text: 'New Adenosine bar under Brain Energy: hours of sleep pressure, red at 16h, and 8h of sleep clears 16h.',

@@ -9,6 +9,7 @@ import { AppVersionSection } from './components/app-version-section';
 import { CookBatchSection } from './components/cook-batch-section';
 import { DataTransferSection } from './components/data-transfer-section';
 import { DayCutoffPicker } from './components/day-cutoff-picker';
+import { DeadlockSection } from './components/deadlock-section';
 import { MoneyRewardsSection } from './components/money-rewards-section';
 import { PatchNotesButton } from './components/patch-notes-button';
 import { PrivateBehaviorSection } from './components/private-behavior-section';
@@ -37,6 +38,7 @@ export function SettingsScreen() {
         <CookBatchSection />
         <ShoppingTimerAppSection />
         <ShoppingDefaultsSection />
+        <DeadlockSection />
         <PrivateBehaviorSection />
         <DataTransferSection />
         <AppVersionSection />

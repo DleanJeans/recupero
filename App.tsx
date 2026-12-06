@@ -20,6 +20,7 @@ import { useAppTimerAutoStop } from './src/hooks/use-app-timer-auto-stop';
 import { useAppUsageSync } from './src/hooks/use-app-usage-sync';
 import { useChatAutoLog } from './src/hooks/use-chat-auto-log';
 import { useCheckInNudges } from './src/hooks/use-checkin-nudges';
+import { useDeadlockSync } from './src/hooks/use-deadlock-sync';
 import { useDeferredBottomNavNavigation } from './src/hooks/use-deferred-bottom-nav-navigation';
 import { useDevHandoffImport } from './src/hooks/use-dev-handoff-import';
 import { useGoogleHealthSync } from './src/hooks/use-google-health-sync';
@@ -70,6 +71,7 @@ import { useCheckInStore } from './src/store/checkin-store';
 import { useChecklistsStore } from './src/store/checklists-store';
 import { useCravingsStore } from './src/store/cravings-store';
 import { useCuesStore } from './src/store/cues-store';
+import { useDeadlockStore } from './src/store/deadlock-store';
 import { useHealthStore } from './src/store/health-store';
 import { useNeedsStore } from './src/store/needs-store';
 import { useProjectsStore } from './src/store/projects-store';
@@ -91,6 +93,7 @@ const PERSISTED_STORES = [
   useChecklistsStore,
   useCravingsStore,
   useCuesStore,
+  useDeadlockStore,
   useHealthStore,
   useNeedsStore,
   useProjectsStore,
@@ -144,6 +147,7 @@ export default function App() {
   useNeedAppOverlayWatches(storesReady);
   useAppTimerAutoStop(storesReady);
   useGoogleHealthSync(storesReady);
+  useDeadlockSync(storesReady);
   useReminderEngine(storesReady, navigationRef);
   useNeedNudges(storesReady, navigationRef);
   useChatAutoLog(storesReady);

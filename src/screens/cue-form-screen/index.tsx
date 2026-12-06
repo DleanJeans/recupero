@@ -59,9 +59,11 @@ export function CueFormScreen() {
         ? 'Notifies you in the background, even when Recupero is closed.'
         : trigger.type === 'time' && trigger.mode === 'auto' && trigger.pattern === 'wakeup'
           ? 'Notifies you when your Fitbit sleep ends. Needs Google Health connected, and checks when you open Recupero.'
-          : trigger.type === 'app'
-            ? 'Notifies you as soon as you open the app, even when Recupero is closed.'
-            : 'Sends a notification you can tap to log.';
+          : trigger.type === 'time' && trigger.mode === 'auto' && trigger.pattern === 'deadlockMatch'
+            ? 'Notifies you after a match you play. Set your Deadlock account in Settings; it checks every couple of minutes while Recupero is open.'
+            : trigger.type === 'app'
+              ? 'Notifies you as soon as you open the app, even when Recupero is closed.'
+              : 'Sends a notification you can tap to log.';
 
   const changeTriggerType = (type: CueTriggerType) => {
     setTrigger(createDefaultCueTrigger(type, defaultOptions));

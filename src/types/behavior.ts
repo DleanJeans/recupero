@@ -118,7 +118,7 @@ export interface LogSleepDetails {
   remMinutes?: number;
 }
 
-export type LogSource = 'app-usage' | 'site-visit' | 'google-health';
+export type LogSource = 'app-usage' | 'site-visit' | 'google-health' | 'deadlock';
 
 /** Automatic logging from Android app usage (screen time). */
 export interface AutoTrackApp {

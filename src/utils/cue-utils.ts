@@ -100,6 +100,9 @@ export function getCueTriggerLabel(
   if (trigger.type === 'time') {
     if (trigger.mode === 'simple') return `At ${trigger.at}`;
     if (trigger.pattern === 'wakeup') return 'When wake-up is detected';
+    if (trigger.pattern === 'deadlockMatch') {
+      return trigger.delayMin > 0 ? `${trigger.delayMin} min after a Deadlock match` : 'After a Deadlock match';
+    }
     const behavior = behaviors.find(item => item.id === trigger.behaviorId)?.name ?? 'a behaviour';
     return `${trigger.delayMin} min after ${behavior}`;
   }
@@ -196,6 +199,7 @@ export function isCueTriggerComplete(trigger: CueTrigger): boolean {
   if (trigger.type === 'app') return trigger.packageName.length > 0;
   if (trigger.mode === 'simple') return /^([01]\d|2[0-3]):[0-5]\d$/.test(trigger.at) && trigger.repeatDays.length > 0;
   if (trigger.pattern === 'afterBehavior') return trigger.behaviorId.length > 0 && trigger.delayMin >= 0;
+  if (trigger.pattern === 'deadlockMatch') return trigger.delayMin >= 0;
   return true;
 }
 
