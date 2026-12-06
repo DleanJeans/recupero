@@ -36,7 +36,10 @@ export interface PatchNotesDay {
 export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-06',
-    items: ['Tasks: the done time can no longer be set in the future.'],
+    items: [
+      'Tasks: the done time can no longer be set in the future.',
+      'Routines: tap the swap icon after the checklists to reorder them with arrows.',
+    ],
   },
   {
     date: '2026-12-05',

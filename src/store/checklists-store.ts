@@ -19,6 +19,8 @@ export interface ChecklistsStore {
   addChecklist: (input: ChecklistInput) => string;
   updateChecklist: (id: string, input: ChecklistInput) => void;
   removeChecklist: (id: string) => void;
+  /** Moves a checklist one place earlier (-1) or later (1) in the Routines strip. */
+  moveChecklist: (id: string, direction: -1 | 1) => void;
   /** Returns today's run for the checklist, starting a new one if the saved run is from another day. */
   ensureRun: (checklistId: string, today: string) => ChecklistRun;
   setTick: (checklistId: string, itemId: string, tick: ChecklistTick | undefined) => void;
@@ -80,6 +82,15 @@ export const useChecklistsStore = create<ChecklistsStore>()(
               : checklist,
           ),
         })),
+      moveChecklist: (id, direction) =>
+        set(state => {
+          const from = state.checklists.findIndex(checklist => checklist.id === id);
+          const to = from + direction;
+          if (from < 0 || to < 0 || to >= state.checklists.length) return state;
+          const checklists = [...state.checklists];
+          [checklists[from], checklists[to]] = [checklists[to], checklists[from]];
+          return { checklists };
+        }),
       removeChecklist: id =>
         set(state => {
           const { [id]: _removed, ...runs } = state.runs;

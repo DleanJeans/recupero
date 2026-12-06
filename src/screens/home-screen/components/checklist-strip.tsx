@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import React, { useCallback, useEffect, useMemo, useRef } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, PanResponder, Pressable, ScrollView, StyleSheet } from 'react-native';
 import { Text } from '../../../components/text';
 import { useChecklistsStore } from '../../../store/checklists-store';
@@ -11,6 +11,7 @@ import { getStripSettleTarget, getStripSwipe } from '../../../utils/checklist-ut
 import { Colors } from '../../../utils/colors';
 import { CHECKLIST_CARD_HEIGHT, ChecklistStripCard } from './checklist-strip-card';
 import { CHECKLIST_PILL_HEIGHT, ChecklistStripPill } from './checklist-strip-pill';
+import { ChecklistStripSortPill } from './checklist-strip-sort-pill';
 
 const EMPTY_STRIP_HEIGHT = 32;
 const RANGE = CHECKLIST_CARD_HEIGHT - CHECKLIST_PILL_HEIGHT;
@@ -26,6 +27,7 @@ export function ChecklistStrip() {
   const expanded = useScreenUiStore(state => state.checklistStripExpanded);
   const setExpanded = useScreenUiStore(state => state.setChecklistStripExpanded);
   const empty = checklists.length === 0;
+  const [sorting, setSorting] = useState(false);
 
   /** 0 = pills, 1 = cards. Driven by the drag and by springs, so the strip animates either way. */
   const progress = useRef(new Animated.Value(expanded ? 1 : 0)).current;
@@ -101,6 +103,44 @@ export function ChecklistStrip() {
     </Pressable>
   );
 
+  const sortButton = (
+    <Pressable
+      style={({ pressed }) => [styles.add, sorting && styles.sortActive, pressed && styles.pressed]}
+      onPress={() => setSorting(value => !value)}
+      accessibilityRole="button"
+      accessibilityLabel={sorting ? 'Done sorting checklists' : 'Sort checklists'}
+    >
+      <Ionicons
+        name={sorting ? 'checkmark' : 'swap-horizontal'}
+        size={18}
+        color={sorting ? Colors.type.desirable : Colors.text.muted}
+      />
+    </Pressable>
+  );
+
+  if (sorting && !empty) {
+    return (
+      <Animated.View style={[styles.wrapper, { height: CHECKLIST_PILL_HEIGHT }]}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+        >
+          {checklists.map((checklist, index) => (
+            <ChecklistStripSortPill
+              key={checklist.id}
+              checklist={checklist}
+              isFirst={index === 0}
+              isLast={index === checklists.length - 1}
+            />
+          ))}
+          {sortButton}
+        </ScrollView>
+      </Animated.View>
+    );
+  }
+
   if (empty) {
     return (
       <Animated.View style={[styles.wrapper, { height: EMPTY_STRIP_HEIGHT }]}>
@@ -140,6 +180,7 @@ export function ChecklistStrip() {
               />
             ))}
             {addButton(null)}
+            {checklists.length > 1 ? sortButton : null}
           </ScrollView>
         </Animated.View>
         <Animated.View
@@ -159,6 +200,7 @@ export function ChecklistStrip() {
               />
             ))}
             {addButton('New')}
+            {checklists.length > 1 ? sortButton : null}
           </ScrollView>
         </Animated.View>
       </Animated.View>
@@ -198,6 +240,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 2,
+  },
+  sortActive: {
+    borderStyle: 'solid',
+    borderColor: '#2f5a3c',
   },
   addEmpty: {
     flexDirection: 'row',
