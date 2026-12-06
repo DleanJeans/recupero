@@ -39,7 +39,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     items: [
       'Routines: removed the Desirable/Neutral/Undesirable rank card and its toggle.',
       'Tasks: the done time can no longer be set in the future.',
-      'Routines: tap the swap icon after the checklists to reorder them with arrows.',
+      'Routines: tap the swap icon after the checklists to reorder them with arrows, and they slide when swapped.',
     ],
   },
   {

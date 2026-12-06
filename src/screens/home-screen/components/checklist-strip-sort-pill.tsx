@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { LayoutAnimation, Pressable, StyleSheet, View } from 'react-native';
 import { AppIcon } from '../../../components/app-icon';
 import { Text } from '../../../components/text';
 import { useChecklistsStore } from '../../../store/checklists-store';
@@ -17,7 +17,12 @@ interface ChecklistStripSortPillProps {
 
 /** A checklist pill in sort mode: arrows move it earlier or later in the strip. */
 export function ChecklistStripSortPill({ checklist, isFirst, isLast }: ChecklistStripSortPillProps) {
-  const moveChecklist = useChecklistsStore(state => state.moveChecklist);
+  const moveChecklistInStore = useChecklistsStore(state => state.moveChecklist);
+  /** Animates both pills sliding into their new places. */
+  const moveChecklist = (id: string, direction: -1 | 1) => {
+    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    moveChecklistInStore(id, direction);
+  };
 
   return (
     <View style={styles.pill}>
