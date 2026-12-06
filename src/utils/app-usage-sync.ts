@@ -108,6 +108,11 @@ async function runSync(): Promise<void> {
     useBehaviorStore
       .getState()
       .applyAppUsageSessions(appSessions, buildSiteSessions(appSessions, marks), now, buildMediaSessions(mediaEvents));
+    // Sub-behavior switches made on the overlay cut and tag the new app logs (e.g. Claude -> Recupero).
+    if (behaviors.some(b => b.autoTrackApp && b.subBehaviors?.length) && AppUsage.getSubMarks) {
+      const subMarks = await AppUsage.getSubMarks(0, now);
+      useBehaviorStore.getState().applySubMarks(subMarks, start - MS_PER_DAY);
+    }
   } catch (error) {
     console.warn('App usage sync failed', error);
   }

@@ -59,6 +59,8 @@ export interface LogEntry {
   externalId?: string;
   /** Sleep details from a wearable. Energy refills by `asleepMinutes`, scaled by the deep + REM share. */
   sleep?: LogSleepDetails;
+  /** The behaviour's sub-behavior this log counts for (`BehaviorEntry.subBehaviors[].id`). Undefined = untagged. */
+  subId?: string;
 }
 
 /** One ingredient of a cooked batch, as weighed raw when it was cooked. */
@@ -137,6 +139,19 @@ export interface AutoTrackSite {
   syncedUntil: number;
 }
 
+/** A part of a behaviour that its logs can be tagged with, e.g. "Recupero" under Claude. Each sub with XP on gets
+ *  its own level from its tagged logs (using the behaviour's XP settings); the behaviour itself still counts all logs. */
+export interface SubBehavior {
+  id: string;
+  name: string;
+  /** Emoji (or any icon value, drawn with AppIcon). */
+  icon?: string;
+  /** Hex colour for chips, tags and the overlay. Undefined = picked from the palette by position. */
+  color?: string;
+  /** Off = time only (e.g. "Others"): no level, rank or decay of its own. */
+  xp: boolean;
+}
+
 export type BehaviorType = 'undesirable' | 'neutral' | 'desirable';
 
 export interface MoneyRewardRates {
@@ -212,6 +227,8 @@ export interface BehaviorEntry {
   autoTrackApp?: AutoTrackApp;
   /** Opt-in automatic logging of time spent on a website in Firefox. Undefined = feature off. */
   autoTrackSite?: AutoTrackSite;
+  /** Sub-behaviors its logs can be tagged with (e.g. Recupero / Lyricsionary / Others under Claude). Undefined = none. */
+  subBehaviors?: SubBehavior[];
 }
 
 export type XpDecayUnit = 'hours' | 'days' | 'weeks' | 'months';

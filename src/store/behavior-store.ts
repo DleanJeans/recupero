@@ -12,6 +12,7 @@ import type {
   MealBatch,
   MetadataField,
   StarPeriod,
+  SubBehavior,
 } from '../types/behavior';
 import type { CueRef } from '../types/cue';
 import type { HealthSleep } from '../types/health';
@@ -32,6 +33,8 @@ import { buildTaskLogMetadata } from '../utils/metadata-link-utils';
 import type { SharedFieldTargets } from '../utils/metadata-share-utils';
 import { applySharedMetadataFields } from '../utils/metadata-share-utils';
 import { DEFAULT_MONEY_REWARD } from '../utils/money-utils';
+import type { SubMark } from '../utils/sub-behavior-utils';
+import { applySubMarksToLogs, splitLogAt } from '../utils/sub-behavior-utils';
 import { resolveChains } from '../utils/task-chain-utils';
 import { isTaskCompleteOnDate, timestampForTaskDate } from '../utils/task-utils';
 import { toggleSkippedDate } from '../utils/weekly-goal-utils';
@@ -131,6 +134,20 @@ interface BehaviorStore {
   ) => void;
   /** One-time (and repeatable) clean-up: joins back-to-back auto logs closer than `gapMs`. */
   mergeCloseAppUsageLogs: (gapMs: number, protectedIds?: ReadonlySet<string>) => void;
+  /** Replaces a behaviour's sub-behaviors; logs tagged with a removed sub become untagged. */
+  setSubBehaviors: (behaviorId: string, subs: SubBehavior[]) => void;
+  /** Tags one log with a sub (undefined = untag). Marks it edited so overlay marks no longer retag it. */
+  setLogSub: (behaviorId: string, logId: string, subId: string | undefined) => void;
+  /** Cuts a timed log in two at `at` and tags each part. */
+  splitLog: (
+    behaviorId: string,
+    logId: string,
+    at: number,
+    firstSubId: string | undefined,
+    secondSubId: string | undefined,
+  ) => void;
+  /** Tags (and cuts) auto-tracked app logs with the subs picked on the overlay. */
+  applySubMarks: (marks: SubMark[], fromTs: number) => void;
   /** Logs synced sleeps to a behaviour (deduped by data point id). Returns the updated imported ids. */
   applyHealthSleeps: (behaviorId: string, sleeps: HealthSleep[], importedIds: string[]) => string[];
   /** Marks a log of a meal batch as one of its weighed portions. */
@@ -473,6 +490,60 @@ export const useBehaviorStore = create<BehaviorStore>()(
           }),
         }));
       },
+      setSubBehaviors: (behaviorId, subs) =>
+        set(state => ({
+          behaviors: state.behaviors.map(b => {
+            if (b.id !== behaviorId) return b;
+            const ids = new Set(subs.map(sub => sub.id));
+            const logs = b.logs.some(log => log.subId && !ids.has(log.subId))
+              ? b.logs.map(log => (log.subId && !ids.has(log.subId) ? { ...log, subId: undefined } : log))
+              : b.logs;
+            return { ...b, subBehaviors: subs.length > 0 ? subs : undefined, logs };
+          }),
+        })),
+      setLogSub: (behaviorId, logId, subId) =>
+        set(state => ({
+          behaviors: state.behaviors.map(b =>
+            b.id !== behaviorId
+              ? b
+              : {
+                  ...b,
+                  logs: b.logs.map(log => (log.id === logId ? { ...log, subId, editedAt: Date.now() } : log)),
+                },
+          ),
+        })),
+      splitLog: (behaviorId, logId, at, firstSubId, secondSubId) =>
+        set(state => ({
+          behaviors: state.behaviors.map(b => {
+            if (b.id !== behaviorId) return b;
+            const index = b.logs.findIndex(log => log.id === logId);
+            const parts = index >= 0 ? splitLogAt(b.logs[index], at, uuidv4()) : undefined;
+            if (!parts) return b;
+            const editedAt = Date.now();
+            const logs = [...b.logs];
+            logs.splice(
+              index,
+              1,
+              { ...parts[0], subId: firstSubId, editedAt },
+              { ...parts[1], subId: secondSubId, editedAt },
+            );
+            return { ...b, logs };
+          }),
+        })),
+      applySubMarks: (marks, fromTs) =>
+        set(state => {
+          let changed = false;
+          const behaviors = state.behaviors.map(b => {
+            const app = b.autoTrackApp;
+            if (!app || !b.subBehaviors?.length) return b;
+            const own = marks.filter(mark => mark.packageName === app.packageName);
+            const result = applySubMarksToLogs(b.logs, own, new Set(b.subBehaviors.map(sub => sub.id)), fromTs, uuidv4);
+            if (!result.changed) return b;
+            changed = true;
+            return { ...b, logs: result.logs };
+          });
+          return changed ? { behaviors } : state;
+        }),
       mergeCloseAppUsageLogs: (gapMs, protectedIds) =>
         set(state => {
           let changed = false;

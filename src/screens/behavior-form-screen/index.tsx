@@ -49,6 +49,7 @@ import { MoneyRewardInput } from './components/money-reward-input';
 import { SimilarBehaviorsList } from './components/similar-behaviors-list';
 import { StarMoneyMultipliersFormField } from './components/star-money-multipliers-form-field';
 import { StarThresholdsFormField } from './components/star-thresholds-form-field';
+import { SubBehaviorsField } from './components/sub-behaviors-field';
 import { XPDecayInput } from './components/xp-decay-input';
 
 function iconFromStore(icon: BehaviorEntry['icon']): string {
@@ -94,6 +95,7 @@ export function BehaviorFormScreen() {
   const [emojiKeyboardOpen, setEmojiKeyboardOpen] = useState(false);
   const [isPrivate, setIsPrivate] = useState(() => behavior?.private ?? false);
   const [group, setGroup] = useState(() => behavior?.group ?? '');
+  const [subs, setSubs] = useState(() => behavior?.subBehaviors ?? []);
   const groupEmojis = useBehaviorStore(s => s.groupEmojis);
   const savedGroupEmoji = groupEmojis?.[getGroupKey(group) ?? ''] ?? '';
   /** Emoji picked here for the group. Undefined = untouched, so it follows the typed group's saved emoji. */
@@ -241,6 +243,7 @@ export function BehaviorFormScreen() {
     setCategoryId(behavior.categoryId);
     setIsPrivate(behavior.private ?? false);
     setGroup(behavior.group ?? '');
+    setSubs(behavior.subBehaviors ?? []);
     setXpEnabled(behavior.xpEnabled === true);
     setDurationXpEnabled(behavior.durationXpEnabled === true);
     setHideTotalXp(behavior.hideTotalXp === true);
@@ -316,6 +319,7 @@ export function BehaviorFormScreen() {
       isPrivate !== (behavior.private ?? false) ||
       normalizeGroupName(group) !== normalizeGroupName(behavior.group) ||
       groupEmoji !== savedGroupEmoji ||
+      JSON.stringify(subs) !== JSON.stringify(behavior.subBehaviors ?? []) ||
       xpEnabled !== (behavior.xpEnabled === true) ||
       durationXpEnabled !== (behavior.durationXpEnabled === true) ||
       hideTotalXp !== (behavior.hideTotalXp === true) ||
@@ -421,6 +425,10 @@ export function BehaviorFormScreen() {
         group: normalizeGroupName(group),
       });
       useCravingsStore.getState().setAlternatives(behavior.id, alternativeIds);
+      useBehaviorStore.getState().setSubBehaviors(
+        behavior.id,
+        subs.map(sub => ({ ...sub, name: sub.name.trim() })).filter(sub => sub.name),
+      );
     } else {
       addBehavior(
         trimmed,
@@ -514,6 +522,13 @@ export function BehaviorFormScreen() {
               emoji={groupEmoji}
               onEmojiChange={setGroupEmojiDraft}
             />
+
+            {isEdit && (
+              <SubBehaviorsField
+                value={subs}
+                onChange={setSubs}
+              />
+            )}
 
             {/* Only undesirable behaviours get ridden out. Hiding it keeps the saved list untouched. */}
             {isEdit && behavior && type === 'undesirable' && (

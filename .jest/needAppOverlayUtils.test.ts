@@ -36,7 +36,7 @@ describe('getNeedAppOverlayWatches', () => {
       1,
     );
     expect(result.map(r => r.packageName)).toEqual(['p.a']);
-    expect(result[0].need.fullMinutes).toBeUndefined();
+    expect(result[0].need?.fullMinutes).toBeUndefined();
   });
 
   it('prefers the lowest need when an app fills several', () => {
@@ -45,6 +45,6 @@ describe('getNeedAppOverlayWatches', () => {
       [app('a', 'p.a')],
       1,
     );
-    expect(result[0].need.level).toBe(20);
+    expect(result[0].need?.level).toBe(20);
   });
 });

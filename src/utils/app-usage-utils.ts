@@ -343,6 +343,7 @@ export function mergeCloseAutoLogs(
       isMergeable(prev) &&
       isMergeable(log) &&
       prev.source === log.source &&
+      prev.subId === log.subId &&
       log.timestamp - (prev.endTimestamp ?? 0) < gapMs
     ) {
       result[result.length - 1] = { ...prev, endTimestamp: Math.max(prev.endTimestamp ?? 0, log.endTimestamp ?? 0) };
