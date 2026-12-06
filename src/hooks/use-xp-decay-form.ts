@@ -8,9 +8,11 @@ interface UseXPDecayFormResult {
   enabled: boolean;
   every: number;
   unit: DurationUnit;
+  periodLength: number;
   xpDecayChanged: boolean;
   handleToggle: () => void;
   handleChangeEvery: (every: number) => void;
+  handleChangePeriodLength: (length: number) => void;
   handleUnitChange: (unit: DurationUnit) => void;
   /** Serialized form value to pass to addBehavior / updateBehavior. */
   serialized: BehaviorEntry['xpDecay'];
@@ -22,6 +24,7 @@ export function useXPDecayForm(behavior: BehaviorEntry | undefined, isEdit: bool
   const [enabled, setEnabled] = useState<boolean>(!!behavior?.xpDecay);
   const [every, setEvery] = useState(() => behavior?.xpDecay?.every ?? 1);
   const [unit, setUnit] = useState<DurationUnit>(() => behavior?.xpDecay?.unit ?? 'days');
+  const [periodLength, setPeriodLength] = useState(() => behavior?.xpDecay?.periodLength ?? 1);
   const skipInitialHydration = useRef(behavior != null);
 
   // Hydrate from the behavior whenever it changes (e.g. on edit mount).
@@ -35,11 +38,13 @@ export function useXPDecayForm(behavior: BehaviorEntry | undefined, isEdit: bool
       setEnabled(false);
       setEvery(1);
       setUnit('days');
+      setPeriodLength(1);
       return;
     }
     setEnabled(true);
     setUnit(behavior.xpDecay.unit);
     setEvery(behavior.xpDecay.every);
+    setPeriodLength(behavior.xpDecay.periodLength ?? 1);
   }, [behavior]);
 
   const handleToggle = () => {
@@ -63,8 +68,13 @@ export function useXPDecayForm(behavior: BehaviorEntry | undefined, isEdit: bool
     setEvery(Math.max(0, value));
   };
 
+  const length = Math.max(1, Math.round(periodLength));
   const serialized: BehaviorEntry['xpDecay'] = enabled
-    ? { every: Math.max(1, Math.round(every)), unit: unit as XpDecayUnit }
+    ? {
+        every: Math.max(1, Math.round(every)),
+        unit: unit as XpDecayUnit,
+        ...(unit !== 'hours' && length > 1 ? { periodLength: length } : {}),
+      }
     : undefined;
 
   const xpDecayChanged =
@@ -74,9 +84,11 @@ export function useXPDecayForm(behavior: BehaviorEntry | undefined, isEdit: bool
     enabled,
     every,
     unit,
+    periodLength,
     xpDecayChanged,
     handleToggle,
     handleChangeEvery,
+    handleChangePeriodLength: (value: number) => setPeriodLength(Math.max(0, value)),
     handleUnitChange,
     serialized,
   };

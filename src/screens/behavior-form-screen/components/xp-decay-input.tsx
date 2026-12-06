@@ -12,12 +12,23 @@ interface Props {
   enabled: boolean;
   every: number;
   unit: DurationUnit;
+  periodLength: number;
+  onChangePeriodLength: (length: number) => void;
   onToggle: () => void;
   onChangeEvery: (every: number) => void;
   onUnitChange: (unit: DurationUnit) => void;
 }
 
-export function XPDecayInput({ enabled, every, unit, onToggle, onChangeEvery, onUnitChange }: Props) {
+export function XPDecayInput({
+  enabled,
+  every,
+  unit,
+  periodLength,
+  onChangePeriodLength,
+  onToggle,
+  onChangeEvery,
+  onUnitChange,
+}: Props) {
   return (
     <View>
       <CheckboxRow
@@ -53,6 +64,20 @@ export function XPDecayInput({ enabled, every, unit, onToggle, onChangeEvery, on
                 </View>
               )}
             </View>
+            {unit !== 'hours' && (
+              <TextInput
+                style={[styles.numberInput, styles.periodInput]}
+                keyboardType="numeric"
+                value={periodLength === 0 ? '' : String(periodLength)}
+                onChangeText={text => {
+                  const num = Number(text);
+                  if (!Number.isNaN(num) && num >= 0) onChangePeriodLength(Math.floor(num));
+                }}
+                placeholder="1"
+                placeholderTextColor={Colors.text.faint}
+                selectTextOnFocus
+              />
+            )}
             <UnitDropdown
               value={unit}
               options={DECAY_UNITS}
@@ -90,6 +115,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 10,
     fontSize: 16,
+  },
+  periodInput: {
+    width: 56,
+    textAlign: 'center',
   },
   numberInputWithSuffix: {
     paddingRight: 82,

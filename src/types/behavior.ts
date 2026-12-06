@@ -222,7 +222,8 @@ export interface BehaviorEntry {
   /** Opt-in XP decay. For days/weeks/months, lose 1 log for each completed period
    *  with fewer than `every` logs. For hours, lose 1 log every `every` elapsed hours.
    *  Undefined = feature off. Ignored at runtime when `xpEnabled` is off. */
-  xpDecay?: { every: number; unit: XpDecayUnit };
+  /** `every` = min logs per period (or hours between decays for 'hours'); `periodLength` = how many `unit`s one period lasts (default 1, ignored for hours). */
+  xpDecay?: { every: number; unit: XpDecayUnit; periodLength?: number };
   /** Opt-in automatic logging of time spent in an Android app. Undefined = feature off. */
   autoTrackApp?: AutoTrackApp;
   /** Opt-in automatic logging of time spent on a website in Firefox. Undefined = feature off. */

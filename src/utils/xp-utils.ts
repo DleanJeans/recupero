@@ -16,6 +16,12 @@ export function decayEveryInDays(every: number, unit: XpDecayUnit): number {
   return every * 30; // months → 30-day approximation
 }
 
+/** Length of one decay period in days: hours use `every`; other units use `periodLength` (default 1) of that unit. */
+export function getDecayPeriodDays(decay: NonNullable<BehaviorEntry['xpDecay']>): number {
+  if (decay.unit === 'hours') return decayEveryInDays(decay.every, 'hours');
+  return decayEveryInDays(decay.periodLength ?? 1, decay.unit);
+}
+
 function decayEveryInMs(every: number, unit: XpDecayUnit): number {
   if (unit === 'hours') return every * MS_PER_HOUR;
   return decayEveryInDays(every, unit) * MS_PER_DAY;
@@ -40,7 +46,7 @@ export function getDecayLogCount(behavior: BehaviorEntry, now: number = Date.now
   const N = sorted.length;
 
   if (xpDecay.unit !== 'hours') {
-    const everyDays = decayEveryInDays(1, xpDecay.unit);
+    const everyDays = getDecayPeriodDays(xpDecay);
     return Math.min(
       N - getProtectedLatestPeriodLogCount(sorted, now, xpDecay, everyDays, dayCutoffHour),
       decayForCompletedPeriods(sorted, now, xpDecay, everyDays, dayCutoffHour),
@@ -82,7 +88,7 @@ function decayForGap(
     return Math.floor(Math.max(0, laterMs - earlierMs) / everyMs);
   }
 
-  const everyDays = decayEveryInDays(1, decay.unit);
+  const everyDays = getDecayPeriodDays(decay);
   const diff = operationalDayDiff(laterMs, earlierMs, dayCutoffHour);
   const elapsedPeriods = Math.floor(diff / everyDays) - (includeLaterDay ? 0 : 1);
   return Math.max(0, elapsedPeriods);
@@ -187,7 +193,7 @@ export function getHighestEffectiveXp(behavior: BehaviorEntry, now: number = Dat
   const sorted = getChronologicalLogs(behavior.logs);
   if (behavior.xpDecay.unit !== 'hours') {
     let highestXp = getEffectiveXp(behavior, now, dayCutoffHour);
-    const everyDays = decayEveryInDays(1, behavior.xpDecay.unit);
+    const everyDays = getDecayPeriodDays(behavior.xpDecay);
     const firstPeriod = decayPeriodIndex(getLogStartTimestamp(sorted[0]), everyDays, dayCutoffHour);
     const prefixXp = [0];
     let currentPeriod = firstPeriod;
