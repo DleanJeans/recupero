@@ -37,6 +37,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-06',
     items: [
+      'Routines sort menu: new "Most logged here" lists what you log most at the saved place you are in, or one you pick.',
       {
         text: 'New Adenosine bar under Brain Energy: hours of sleep pressure, red at 16h, and 8h of sleep clears 16h.',
         screen: 'Adenosine',

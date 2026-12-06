@@ -1,9 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '../../../components/button';
 import { Text } from '../../../components/text';
+import { useDetectHerePlace } from '../../../hooks/use-detect-here-place';
+import { useCuesStore } from '../../../store/cues-store';
 import { useScreenUiStore } from '../../../store/screen-ui-store';
 import {
   BEHAVIOR_SORTS,
@@ -20,6 +22,7 @@ const SEGMENT_ON = '#3b82f6';
 
 const SORT_ICONS: Record<BehaviorSort, React.ComponentProps<typeof Ionicons>['name']> = {
   recent: 'time-outline',
+  mostHere: 'location-outline',
   mostXp: 'arrow-down',
   leastXp: 'arrow-up',
   mostDecay: 'trending-down',
@@ -35,6 +38,16 @@ export function BehaviorSortButton() {
   const decay = useScreenUiStore(s => s.homeDecayOverride);
   const setDecay = useScreenUiStore(s => s.setHomeDecayOverride);
   const active = !isDefaultBehaviorSort(sort, decay);
+  const sortPlace = useScreenUiStore(s => s.homeSortPlace);
+  const setSortPlace = useScreenUiStore(s => s.setHomeSortPlace);
+  const detectedPlaceId = useScreenUiStore(s => s.homeDetectedPlaceId);
+  const places = useCuesStore(s => s.places);
+  useDetectHerePlace(open && sort === 'mostHere');
+  const detectedName = places.find(p => p.id === detectedPlaceId)?.name;
+  const placeOptions = [
+    { id: 'auto', label: detectedName ? `Auto · ${detectedName}` : 'Auto · wherever I am' },
+    ...places.map(p => ({ id: p.id, label: p.name })),
+  ];
 
   return (
     <>
@@ -72,7 +85,8 @@ export function BehaviorSortButton() {
                   style={({ pressed }) => [styles.row, on && styles.rowOn, pressed && styles.pressed]}
                   onPress={() => {
                     setSort(option.id);
-                    setOpen(false);
+                    // Most logged here stays open so the place can be picked below.
+                    if (option.id !== 'mostHere') setOpen(false);
                   }}
                   accessibilityRole="menuitem"
                   accessibilityState={{ selected: on }}
@@ -99,6 +113,48 @@ export function BehaviorSortButton() {
                 </Pressable>
               );
             })}
+            {sort === 'mostHere' && (
+              <>
+                <Text style={[styles.heading, styles.decayHeading]}>PLACE</Text>
+                <ScrollView style={styles.placeList}>
+                  {placeOptions.map(option => {
+                    const on = option.id === sortPlace;
+                    return (
+                      <Pressable
+                        key={option.id}
+                        style={({ pressed }) => [styles.placeRow, on && styles.rowOn, pressed && styles.pressed]}
+                        onPress={() => {
+                          setSortPlace(option.id);
+                          setOpen(false);
+                        }}
+                        accessibilityRole="radio"
+                        accessibilityState={{ selected: on }}
+                        accessibilityLabel={option.label}
+                      >
+                        <Ionicons
+                          name={option.id === 'auto' ? 'navigate-outline' : 'location-outline'}
+                          size={16}
+                          color={on ? ACTIVE_COLOR : Colors.text.light}
+                        />
+                        <Text
+                          style={[styles.placeLabel, on && styles.labelOn]}
+                          numberOfLines={1}
+                        >
+                          {option.label}
+                        </Text>
+                        {on && (
+                          <Ionicons
+                            name="checkmark"
+                            size={16}
+                            color={ACTIVE_COLOR}
+                          />
+                        )}
+                      </Pressable>
+                    );
+                  })}
+                </ScrollView>
+              </>
+            )}
             <Text style={[styles.heading, styles.decayHeading]}>DECAY</Text>
             <View style={styles.segment}>
               {DECAY_OVERRIDES.map(option => {
@@ -162,6 +218,16 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.6 },
   label: { flex: 1, color: Colors.text.lightest, fontSize: 15 },
   labelOn: { color: ACTIVE_COLOR, fontWeight: '700' },
+  placeList: { maxHeight: 200 },
+  placeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    minHeight: 36,
+    paddingHorizontal: 10,
+    borderRadius: 11,
+  },
+  placeLabel: { flex: 1, color: Colors.text.lightest, fontSize: 14 },
   segment: {
     flexDirection: 'row',
     backgroundColor: Colors.bg.dark,

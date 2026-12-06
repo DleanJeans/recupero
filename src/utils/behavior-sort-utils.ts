@@ -2,12 +2,14 @@ import type { BehaviorEntry, XpDecayUnit } from '../types/behavior';
 import { getBehaviorXp, getEffectiveXp } from './xp-utils';
 
 /** Routines > Behaviors list order. 'recent' keeps the Today / Yesterday / … sections. */
-export type BehaviorSort = 'recent' | 'mostXp' | 'leastXp' | 'mostDecay' | 'name';
+/** 'mostHere' ranks by logs tagged with a saved place (see place-sort-utils). */
+export type BehaviorSort = 'recent' | 'mostHere' | 'mostXp' | 'leastXp' | 'mostDecay' | 'name';
 /** Decay used to work out XP for sorting. 'default' = each behaviour's own decay setting. */
 export type DecayOverride = 'default' | 'daily' | 'weekly' | 'monthly';
 
 export const BEHAVIOR_SORTS: ReadonlyArray<{ id: BehaviorSort; label: string }> = [
   { id: 'recent', label: 'Recent' },
+  { id: 'mostHere', label: 'Most logged here' },
   { id: 'mostXp', label: 'Most XP' },
   { id: 'leastXp', label: 'Least XP' },
   { id: 'mostDecay', label: 'Most lost to decay' },
@@ -57,7 +59,7 @@ export function getOverrideXp(
 /** Sorts a copy of `behaviors`. Ties go to the most recently logged, then by name. */
 export function sortBehaviorsBy(
   behaviors: BehaviorEntry[],
-  sort: Exclude<BehaviorSort, 'recent'>,
+  sort: Exclude<BehaviorSort, 'recent' | 'mostHere'>,
   override: DecayOverride,
   now: number,
   dayCutoffHour = 0,
@@ -78,8 +80,11 @@ export function sortBehaviorsBy(
 }
 
 /** Header over the sorted list, e.g. "Most XP · Weekly decay". */
-export function getBehaviorSortTitle(sort: BehaviorSort, override: DecayOverride): string {
-  const sortLabel = BEHAVIOR_SORTS.find(s => s.id === sort)?.label ?? '';
+export function getBehaviorSortTitle(sort: BehaviorSort, override: DecayOverride, placeName?: string): string {
+  const sortLabel =
+    sort === 'mostHere'
+      ? `Most logged · ${placeName ?? 'here'}`
+      : (BEHAVIOR_SORTS.find(s => s.id === sort)?.label ?? '');
   if (override === 'default') return sortLabel;
   const decayLabel = DECAY_OVERRIDES.find(d => d.id === override)?.label ?? '';
   return `${sortLabel} · ${decayLabel} decay`;

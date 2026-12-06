@@ -1,6 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { type NativeScrollEvent, type NativeSyntheticEvent, SectionList, StyleSheet } from 'react-native';
+import type { PlaceLogNoteData } from '../../../components/place-log-note';
 import { Text } from '../../../components/text';
+import { useDetectHerePlace } from '../../../hooks/use-detect-here-place';
+import { useBehaviorStore } from '../../../store/behavior-store';
+import { useCuesStore } from '../../../store/cues-store';
 import { useScreenUiStore } from '../../../store/screen-ui-store';
 import { useSettingsStore } from '../../../store/settings-store';
 import type { BehaviorEntry } from '../../../types/behavior';
@@ -11,6 +15,13 @@ import { groupBehaviorsByRecency } from '../../../utils/behavior-utils';
 import { Colors } from '../../../utils/colors';
 import { COOLDOWN_FILTER_LABEL, isCooldownCategoryFilterId } from '../../../utils/cooldown-filter';
 import { toDateString, yesterday } from '../../../utils/date-utils';
+import {
+  formatLogValuesShort,
+  PLACE_SORT_WINDOW_DAYS,
+  type PlaceLogStats,
+  resolveSortPlaceId,
+  sortBehaviorsByPlace,
+} from '../../../utils/place-sort-utils';
 import { Label } from '../../../utils/strings';
 import { BehaviorCard } from './behavior-card';
 import { SectionHeader } from './section-header';
@@ -52,24 +63,73 @@ export const BehaviorList = React.memo(function BehaviorList({
   const sort = useScreenUiStore(s => s.homeBehaviorSort);
   const decayOverride = useScreenUiStore(s => s.homeDecayOverride);
   const sorted = sort !== 'recent';
+  const byPlace = sort === 'mostHere';
+  const sortPlace = useScreenUiStore(s => s.homeSortPlace);
+  const detectedPlaceId = useScreenUiStore(s => s.homeDetectedPlaceId);
+  const places = useCuesStore(s => s.places);
+  const categories = useBehaviorStore(s => s.categories);
+  useDetectHerePlace(byPlace && sortPlace === 'auto');
+  const placeId = byPlace
+    ? resolveSortPlaceId(
+        sortPlace,
+        detectedPlaceId,
+        places.map(p => p.id),
+      )
+    : null;
+  const placeName = placeId ? places.find(p => p.id === placeId)?.name : undefined;
+  const placeSort = useMemo(
+    () => (byPlace && placeId ? sortBehaviorsByPlace(behaviors, placeId, now) : undefined),
+    [behaviors, byPlace, now, placeId],
+  );
+  const placeNotes = useMemo(() => {
+    const notes = new Map<string, PlaceLogNoteData>();
+    if (!placeSort) return notes;
+    const fieldsByCategory = new Map(categories.map(c => [c.id, c.metadataFields]));
+    for (const behavior of placeSort.behaviors) {
+      const stats = placeSort.stats.get(behavior.id) as PlaceLogStats;
+      notes.set(behavior.id, {
+        count: stats.count,
+        lastValues: formatLogValuesShort(
+          behavior.categoryId ? fieldsByCategory.get(behavior.categoryId) : undefined,
+          stats.lastLog,
+        ),
+      });
+    }
+    return notes;
+  }, [categories, placeSort]);
 
   const sections = useMemo(
     () =>
-      sort !== 'recent'
-        ? behaviors.length > 0
-          ? [
-              {
-                title: getBehaviorSortTitle(sort, decayOverride),
-                data: sortBehaviorsBy(behaviors, sort, decayOverride, now, dayCutoffHour),
-              },
-            ]
+      byPlace
+        ? placeSort && placeSort.behaviors.length > 0
+          ? [{ title: getBehaviorSortTitle(sort, decayOverride, placeName), data: placeSort.behaviors }]
           : []
-        : cooldownSelected || archivedSelected
+        : sort !== 'recent'
           ? behaviors.length > 0
-            ? [{ title: archivedSelected ? ARCHIVED_FILTER_LABEL : COOLDOWN_FILTER_LABEL, data: behaviors }]
+            ? [
+                {
+                  title: getBehaviorSortTitle(sort, decayOverride),
+                  data: sortBehaviorsBy(behaviors, sort, decayOverride, now, dayCutoffHour),
+                },
+              ]
             : []
-          : groupBehaviorsByRecency(behaviors, dayCutoffHour),
-    [archivedSelected, behaviors, cooldownSelected, dayCutoffHour, decayOverride, now, sort],
+          : cooldownSelected || archivedSelected
+            ? behaviors.length > 0
+              ? [{ title: archivedSelected ? ARCHIVED_FILTER_LABEL : COOLDOWN_FILTER_LABEL, data: behaviors }]
+              : []
+            : groupBehaviorsByRecency(behaviors, dayCutoffHour),
+    [
+      archivedSelected,
+      behaviors,
+      byPlace,
+      cooldownSelected,
+      dayCutoffHour,
+      decayOverride,
+      now,
+      placeName,
+      placeSort,
+      sort,
+    ],
   );
   const todayStr = useMemo(() => toDateString(new Date(now), dayCutoffHour), [dayCutoffHour, now]);
   const yesterdayStr = useMemo(() => toDateString(yesterday(new Date(now), dayCutoffHour)), [dayCutoffHour, now]);
@@ -83,6 +143,13 @@ export const BehaviorList = React.memo(function BehaviorList({
   );
   const emptyMessage = (() => {
     if (searchQuery) return `No behaviors matching "${searchQuery}".`;
+    if (byPlace && !placeId) {
+      return places.length === 0
+        ? 'No saved places yet.\nAdd places on the Cues tab to sort by where you log.'
+        : "You're not at a saved place.\nPick a place in the sort menu.";
+    }
+    if (byPlace)
+      return `Nothing logged at ${placeName ?? 'this place'} in the last ${PLACE_SORT_WINDOW_DAYS} days.\nLogs made here are tagged with it.`;
     if (archivedSelected) return 'No archived behaviors.\nLong-press a behavior to archive it.';
     if (cooldownSelected) return 'No cooldown behaviors yet.\nLog a cooldown-enabled behavior to see it here.';
     if (selectedCategoryId !== null) return 'No behaviors in this category.\nTap + to add one.';
@@ -93,9 +160,9 @@ export const BehaviorList = React.memo(function BehaviorList({
     () => [
       styles.listContent,
       bottomPadding != null && { paddingBottom: Math.max(styles.listContent.paddingBottom, bottomPadding) },
-      behaviors.length === 0 && styles.emptyContainer,
+      sections.length === 0 && styles.emptyContainer,
     ],
-    [behaviors.length, bottomPadding],
+    [sections.length, bottomPadding],
   );
   const renderItem = useCallback(
     ({ item, index, section }: { item: BehaviorEntry; index: number; section: { title: string } }) => (
@@ -106,9 +173,20 @@ export const BehaviorList = React.memo(function BehaviorList({
         motionEnabled={motionEnabled}
         now={now}
         sortRank={sorted ? index + 1 : undefined}
+        placeNote={byPlace ? placeNotes.get(item.id) : undefined}
       />
     ),
-    [archivedSelected, cooldownSelected, dateForSection, motionEnabled, now, selectedCategoryId, sorted],
+    [
+      archivedSelected,
+      byPlace,
+      cooldownSelected,
+      dateForSection,
+      motionEnabled,
+      now,
+      placeNotes,
+      selectedCategoryId,
+      sorted,
+    ],
   );
   const renderSectionHeader = useCallback(
     ({ section }: { section: { title: string } }) =>

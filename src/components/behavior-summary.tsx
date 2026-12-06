@@ -19,6 +19,7 @@ import { CategoryEmoji } from './category-emoji';
 import { CooldownBar } from './cooldown-bar';
 import { DecayBar } from './decay-bar';
 import { IconTile } from './icon-tile';
+import { PlaceLogNote, type PlaceLogNoteData } from './place-log-note';
 import { STAR_PROGRESS_LABEL_WIDTH, StarProgressBar } from './star-progress-bar';
 import { StarRow } from './star-row';
 import { Text } from './text';
@@ -50,6 +51,8 @@ interface Props {
   presentation?: 'default' | 'home-card';
   /** Place in the sorted Routines list, shown under the icon. */
   sortRank?: number;
+  /** "14× here · Last: 20 reps" line while Routines is sorted by Most logged here. */
+  placeNote?: PlaceLogNoteData;
 }
 
 /** Body for the home card and the BehaviorDetails/BehaviorLog headers:
@@ -70,6 +73,7 @@ export const BehaviorSummary = React.memo(function BehaviorSummary({
   inlineElapsedWhenNoCooldown = false,
   presentation = 'default',
   sortRank,
+  placeNote,
 }: Props) {
   const dayCutoffHour = useSettingsStore(s => s.dayCutoffHour);
   const [tick, setTick] = useState(0);
@@ -241,6 +245,12 @@ export const BehaviorSummary = React.memo(function BehaviorSummary({
               />
             )}
           </>
+        )}
+        {isHomeCard && placeNote && (
+          <PlaceLogNote
+            count={placeNote.count}
+            lastValues={placeNote.lastValues}
+          />
         )}
       </View>
     </View>

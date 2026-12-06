@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { BehaviorSort, DecayOverride } from '../utils/behavior-sort-utils';
+import type { SortPlaceChoice } from '../utils/place-sort-utils';
 
 export type TaskSort = 'oldest' | 'heat';
 /** Routines screen tabs: the behaviour list or today's log timeline. */
@@ -22,6 +23,12 @@ interface ScreenUiStore {
   homeDecayOverride: DecayOverride;
   setHomeDecayOverride: (override: DecayOverride) => void;
   resetHomeBehaviorSort: () => void;
+  /** Place for the "Most logged here" sort: 'auto' follows the saved place the phone is in. */
+  homeSortPlace: SortPlaceChoice;
+  setHomeSortPlace: (place: SortPlaceChoice) => void;
+  /** Saved place the phone was last found in (null = none or no location access). */
+  homeDetectedPlaceId: string | null;
+  setHomeDetectedPlaceId: (placeId: string | null) => void;
   setHomeSelectedCategoryId: (id: string | null) => void;
   dayScreenSelectedDate: string | null;
   setDayScreenSelectedDate: (date: string) => void;
@@ -51,6 +58,10 @@ export const useScreenUiStore = create<ScreenUiStore>()(set => ({
   homeDecayOverride: 'default',
   setHomeDecayOverride: override => set({ homeDecayOverride: override }),
   resetHomeBehaviorSort: () => set({ homeBehaviorSort: 'recent', homeDecayOverride: 'default' }),
+  homeSortPlace: 'auto',
+  setHomeSortPlace: place => set({ homeSortPlace: place }),
+  homeDetectedPlaceId: null,
+  setHomeDetectedPlaceId: placeId => set({ homeDetectedPlaceId: placeId }),
   dayScreenSelectedDate: null,
   dayScreenSelectedTab: 'metadata',
   dayScreenMetadataRange: 'day',

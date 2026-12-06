@@ -3,6 +3,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useCallback, useRef } from 'react';
 import { type GestureResponderEvent, type LayoutChangeEvent, Pressable, StyleSheet, View } from 'react-native';
 import { BehaviorSummary } from '../../../components/behavior-summary';
+import type { PlaceLogNoteData } from '../../../components/place-log-note';
 import { Text } from '../../../components/text';
 import { useBehaviorActionSheetStore } from '../../../store/behavior-action-sheet-store';
 import { useBehaviorStore } from '../../../store/behavior-store';
@@ -30,6 +31,8 @@ interface Props {
   now?: number;
   /** Place in the sorted list; shown under the icon. */
   sortRank?: number;
+  /** Count and last values at the place, while sorted by Most logged here. */
+  placeNote?: PlaceLogNoteData;
 }
 
 export const BehaviorCard = React.memo(function BehaviorCard({
@@ -39,6 +42,7 @@ export const BehaviorCard = React.memo(function BehaviorCard({
   motionEnabled = true,
   now,
   sortRank,
+  placeNote,
 }: Props) {
   const navigation = useNavigation<NavProp>();
   const pressableRef = useRef<View>(null);
@@ -154,6 +158,7 @@ export const BehaviorCard = React.memo(function BehaviorCard({
               presentation="home-card"
               inlineElapsedWhenNoCooldown
               sortRank={sortRank}
+              placeNote={placeNote}
             />
           )}
         </Pressable>
