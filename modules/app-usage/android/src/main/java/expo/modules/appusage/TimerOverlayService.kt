@@ -49,7 +49,10 @@ class TimerOverlayService : Service() {
   /** The behavior's level before this timer started: XP into the level and the level's size (1 XP per timer minute). */
   private class Level(val inLevel: Double, val forLevel: Double)
 
-  private class Timer(val name: String, val start: Long, val fill: Fill?, val icon: String?, val level: Level?, val note: String?, val tracksApp: Boolean, val appPackage: String? = null, val moreFills: List<Fill> = emptyList(), val levelIcon: String? = null, val levelImage: String? = null, val levelColor: Int? = null, val levelLabel: String? = null) {
+  /** A sub-behavior the app's time can go to (e.g. Recupero / Lyricsionary / Others under Claude). */
+  private class Sub(val id: String, val emoji: String, val label: String, val color: Int, val level: Level?, val rank: String?)
+
+  private class Timer(val name: String, val start: Long, val fill: Fill?, val icon: String?, val level: Level?, val note: String?, val tracksApp: Boolean, val appPackage: String? = null, val moreFills: List<Fill> = emptyList(), val levelIcon: String? = null, val levelImage: String? = null, val levelColor: Int? = null, val levelLabel: String? = null, val subs: List<Sub> = emptyList(), val link: String? = null) {
     /** Every need this timer fills (a behavior can fill several). */
     val fills: List<Fill> get() = listOfNotNull(fill) + moreFills
   }
@@ -85,13 +88,24 @@ class TimerOverlayService : Service() {
     val tabEmoji: TextView,
     val tabRings: List<RingView>,
     val tabMore: TextView,
+    /** One chip per sub-behavior, under the name row (only for apps with subs). */
+    val chips: LinearLayout,
   ) {
+    val chipViews = mutableListOf<Pair<String, TextView>>()
     val rows = mutableListOf<NeedRow>()
     var hasExtra = false
   }
 
 
   private val handler = Handler(Looper.getMainLooper())
+  /** The sub the app's time goes to now, and when each sub took over during this session (for "42m" per chip and the leave toast). */
+  private var activeSubId: String? = null
+  private val segments = mutableListOf<Pair<String, Long>>()
+  /** The app and start of the sub session, kept after leaving so coming back within the resume grace continues it. */
+  private var sessionPackage: String? = null
+  private var sessionStart = 0L
+  private var toastView: View? = null
+  private val hideToast = Runnable { removeToast() }
   /** Timers Recupero hands over. */
   private var jsTimers: List<Timer> = emptyList()
   /** The app in front that helps a need (see NeedAppOverlay); drawn as one more timer unless a Recupero timer already watches it. */
@@ -160,8 +174,12 @@ class TimerOverlayService : Service() {
       return START_NOT_STICKY
     }
     if (intent?.action == ACTION_APP_LEAVE) {
+      val left = appTimer
       appTimer = null
-      handler.post { if (timers.isEmpty()) stopSelf() else render() }
+      handler.post {
+        if (left != null && left.subs.isNotEmpty() && !dismissed && userShown != false) showLeaveToast(left, System.currentTimeMillis())
+        if (timers.isEmpty() && toastView == null) stopSelf() else render()
+      }
       return START_NOT_STICKY
     }
     if (intent?.action == ACTION_APP_ENTER) {
@@ -238,11 +256,238 @@ class TimerOverlayService : Service() {
         null
       }
       val icon = item.optString("icon", "").ifEmpty { null } ?: need?.optString("emoji", "")?.ifEmpty { null }
-      Timer(item.getString("name"), start, fill, icon, null, null, true, packageName)
+      val subs = parseSubs(item.optJSONArray("subs"))
+      if (subs.isNotEmpty()) startSubSession(packageName, start, subs, item.optString("activeSubId", "").ifEmpty { null })
+      Timer(item.getString("name"), start, fill, icon, null, null, true, packageName, subs = subs, link = item.optString("link", "").ifEmpty { null })
     } catch (error: Exception) {
       Log.w(TAG, "Bad app overlay", error)
       null
     }
+  }
+
+  /** [{ id, emoji, label, color, ring?: { text, inLevel, forLevel } }] from JS; bad entries are skipped. */
+  private fun parseSubs(array: JSONArray?): List<Sub> {
+    if (array == null) return emptyList()
+    return (0 until array.length()).mapNotNull { index ->
+      try {
+        val item = array.getJSONObject(index)
+        val color = try { Color.parseColor(item.optString("color", "#4ADE80")) } catch (error: Exception) { GREEN }
+        val ring = item.optJSONObject("ring")
+        val level = ring?.let { Level(it.optDouble("inLevel", 0.0), it.optDouble("forLevel", 0.0)) }?.takeIf { it.forLevel > 0 }
+        Sub(item.getString("id"), item.optString("emoji", "•"), item.optString("label", ""), color, level, ring?.optString("text", "")?.ifEmpty { null })
+      } catch (error: Exception) {
+        null
+      }
+    }
+  }
+
+  /**
+   * A new session starts on the sub picked last (saved natively), else the one JS suggests, else the first, and saves
+   * that as a mark at the session start. Coming back within the resume grace keeps the session's segments.
+   */
+  private fun startSubSession(packageName: String, start: Long, subs: List<Sub>, suggested: String?) {
+    val ids = subs.map { it.id }
+    val saved = SubMarks.active(this, packageName)
+    val resumed = sessionPackage == packageName && sessionStart == start && segments.isNotEmpty()
+    if (resumed && activeSubId in ids) return
+    sessionPackage = packageName
+    sessionStart = start
+    val pick = listOf(saved, suggested, ids.first()).firstOrNull { it != null && it in ids }!!
+    activeSubId = pick
+    segments.clear()
+    segments.add(pick to start)
+    SubMarks.record(this, packageName, pick, start)
+  }
+
+  /** Switches the app's time to another sub from now on (a chip tap, a tab ring tap, or Recupero). */
+  private fun selectSub(timer: Timer, subId: String) {
+    val packageName = timer.appPackage ?: return
+    if (subId == activeSubId) return
+    val now = System.currentTimeMillis()
+    activeSubId = subId
+    segments.add(subId to now)
+    SubMarks.record(this, packageName, subId, now)
+    render()
+  }
+
+  /** Called when Recupero picks a sub while the overlay shows that app. */
+  fun onActiveSubChanged(packageName: String, subId: String) {
+    handler.post {
+      val timer = appTimer ?: return@post
+      if (timer.appPackage != packageName || subId == activeSubId || timer.subs.none { it.id == subId }) return@post
+      activeSubId = subId
+      segments.add(subId to System.currentTimeMillis())
+      render()
+    }
+  }
+
+  /** Milliseconds each sub had in this session, in the order they first appeared. */
+  private fun subTotals(now: Long): LinkedHashMap<String, Long> {
+    val totals = LinkedHashMap<String, Long>()
+    for (i in segments.indices) {
+      val (id, since) = segments[i]
+      val until = segments.getOrNull(i + 1)?.second ?: now
+      totals[id] = (totals[id] ?: 0L) + Math.max(0L, until - since)
+    }
+    return totals
+  }
+
+  private fun shortDuration(ms: Long): String {
+    val minutes = Math.max(0L, ms) / 60000
+    return if (minutes >= 60) "${minutes / 60}h ${String.format("%02d", minutes % 60)}m" else "${minutes}m"
+  }
+
+  /** Fills the chip row: the active sub shows emoji, name and its time this session; the others only their emoji. */
+  private fun syncChips(bubble: Bubble, timer: Timer, now: Long) {
+    if (timer.subs.isEmpty()) {
+      bubble.chips.visibility = View.GONE
+      return
+    }
+    if (bubble.chipViews.map { it.first } != timer.subs.map { it.id }) {
+      bubble.chips.removeAllViews()
+      bubble.chipViews.clear()
+      for ((index, sub) in timer.subs.withIndex()) {
+        val chip = TextView(this)
+        chip.setSingleLine(true)
+        chip.gravity = Gravity.CENTER
+        chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+        chip.setPadding(dp(10), 0, dp(10), 0)
+        bubble.chips.addView(chip, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(30)).also { if (index > 0) it.leftMargin = dp(6) })
+        bubble.chipViews.add(sub.id to chip)
+      }
+    }
+    val totals = subTotals(now)
+    for ((id, chip) in bubble.chipViews) {
+      val sub = timer.subs.first { it.id == id }
+      val active = id == activeSubId
+      val time = totals[id]?.takeIf { it >= 60000 }?.let { " " + shortDuration(it) } ?: ""
+      chip.text = if (active) "${sub.emoji} ${sub.label}$time" else sub.emoji + time
+      chip.typeface = if (active) android.graphics.Typeface.DEFAULT_BOLD else android.graphics.Typeface.DEFAULT
+      chip.setTextColor(if (active) sub.color else Color.parseColor("#AAAAAA"))
+      val background = GradientDrawable()
+      background.cornerRadius = dp(15).toFloat()
+      background.setColor(if (active) (sub.color and 0x00FFFFFF) or 0x29000000 else Color.parseColor("#FF202320"))
+      background.setStroke(dp(1), if (active) sub.color else Color.parseColor("#FF3A3A3A"))
+      chip.background = background
+    }
+    bubble.chips.visibility = View.VISIBLE
+  }
+
+  /** The active sub's level ring/row (XP grows 1 per minute it is active), or just its emoji on a full ring. */
+  private fun subRow(timer: Timer, now: Long): RowData? {
+    val sub = timer.subs.firstOrNull { it.id == activeSubId } ?: return null
+    val level = sub.level ?: return RowData(sub.emoji, sub.label, 1f, sub.color, false)
+    val xp = level.inLevel + (subTotals(now)[sub.id] ?: 0L) / 60000.0
+    val share = ((xp % level.forLevel) / level.forLevel).toFloat()
+    return RowData(sub.rank ?: sub.emoji, sub.label, share, sub.color, false, null, if (sub.rank != null) sub.color else null)
+  }
+
+  /** True when the raw screen point lies inside the view. */
+  private fun hit(view: View, x: Float, y: Float): Boolean {
+    if (view.visibility != View.VISIBLE || !view.isShown) return false
+    val location = IntArray(2)
+    view.getLocationOnScreen(location)
+    return x >= location[0] && x <= location[0] + view.width && y >= location[1] && y <= location[1] + view.height
+  }
+
+  /**
+   * After leaving an app with subs: a toast for 6 s with the session's time per sub and a split bar.
+   * Tapping it opens the behavior in Recupero to change or split the session.
+   */
+  private fun showLeaveToast(timer: Timer, now: Long) {
+    removeToast(stop = false)
+    if (!Settings.canDrawOverlays(this) || now - timer.start < 60000) return
+    val totals = subTotals(now).filterValues { it > 0 }
+    if (totals.isEmpty()) return
+    val root = LinearLayout(this)
+    root.orientation = LinearLayout.VERTICAL
+    root.setPadding(dp(14), dp(10), dp(14), dp(12))
+    val background = GradientDrawable()
+    background.setColor(Color.parseColor("#F2151815"))
+    background.cornerRadius = dp(16).toFloat()
+    background.setStroke(dp(2), GREEN)
+    root.background = background
+
+    val top = LinearLayout(this)
+    top.orientation = LinearLayout.HORIZONTAL
+    top.gravity = Gravity.CENTER_VERTICAL
+    root.addView(top)
+    val icon = ImageView(this)
+    val drawable = timer.appPackage?.let { appIcon(it, "toast") }
+    if (drawable != null) {
+      icon.setImageDrawable(drawable)
+      top.addView(icon, LinearLayout.LayoutParams(dp(22), dp(22)).also { it.rightMargin = dp(8) })
+    }
+    val texts = LinearLayout(this)
+    texts.orientation = LinearLayout.VERTICAL
+    top.addView(texts, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+    val title = TextView(this)
+    title.setSingleLine(true)
+    title.setTextColor(Color.WHITE)
+    title.typeface = android.graphics.Typeface.DEFAULT_BOLD
+    title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+    title.text = "${timer.name} · ${shortDuration(now - timer.start)}"
+    texts.addView(title)
+    val detail = TextView(this)
+    detail.setSingleLine(true)
+    detail.ellipsize = android.text.TextUtils.TruncateAt.END
+    detail.setTextColor(Color.parseColor("#BBBBBB"))
+    detail.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+    detail.text = totals.entries.joinToString(" · ") { (id, ms) ->
+      val sub = timer.subs.firstOrNull { it.id == id }
+      "${sub?.emoji ?: ""} ${sub?.label ?: ""} ${shortDuration(ms)}".trim()
+    }
+    texts.addView(detail)
+    val change = TextView(this)
+    change.text = "CHANGE"
+    change.setTextColor(GREEN)
+    change.typeface = android.graphics.Typeface.DEFAULT_BOLD
+    change.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+    top.addView(change, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).also { it.leftMargin = dp(10) })
+
+    val bar = SplitBarView(this)
+    bar.parts = totals.entries.map { (id, ms) -> (timer.subs.firstOrNull { it.id == id }?.color ?: GREEN) to ms.toFloat() }
+    root.addView(bar, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(6)).also { it.topMargin = dp(9) })
+
+    root.setOnClickListener {
+      removeToast()
+      val link = timer.link
+      val intent = if (link != null) Intent(Intent.ACTION_VIEW, android.net.Uri.parse(link)).setPackage(packageName) else packageManager.getLaunchIntentForPackage(packageName)
+      intent?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+      try {
+        intent?.let { startActivity(it) }
+      } catch (error: Exception) {
+        Log.w(TAG, "Could not open the behavior", error)
+      }
+    }
+    val layout = WindowManager.LayoutParams(
+      screenWidth() - dp(32),
+      WindowManager.LayoutParams.WRAP_CONTENT,
+      WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+      WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+      PixelFormat.TRANSLUCENT,
+    )
+    layout.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+    layout.y = dp(48)
+    try {
+      windowManager?.addView(root, layout)
+      toastView = root
+      handler.postDelayed(hideToast, 6000)
+    } catch (error: Exception) {
+      Log.w(TAG, "leave toast refused", error)
+    }
+  }
+
+  private fun removeToast(stop: Boolean = true) {
+    handler.removeCallbacks(hideToast)
+    val view = toastView ?: return
+    toastView = null
+    try {
+      windowManager?.removeView(view)
+    } catch (error: Exception) {
+      Log.w(TAG, "remove leave toast failed", error)
+    }
+    if (stop && timers.isEmpty()) stopSelf()
   }
 
   fun setVisible(visible: Boolean) {
@@ -292,12 +537,16 @@ class TimerOverlayService : Service() {
       bubble.iconImage.visibility = if (image != null) View.VISIBLE else View.GONE
       bubble.iconEmoji.text = timer.icon ?: timer.fill?.emoji ?: "⏱"
       bubble.iconEmoji.visibility = if (image != null) View.GONE else View.VISIBLE
-      val data = rowData(timer, now, elapsed)
+      syncChips(bubble, timer, now)
+      val activeRow = if (timer.subs.isNotEmpty()) subRow(timer, now) else null
+      // With subs the card shows the active sub's level (not a bare ring when it has no level); the tab always shows its ring.
+      val data = if (timer.subs.isNotEmpty()) listOfNotNull(activeRow?.takeIf { timer.subs.firstOrNull { s -> s.id == activeSubId }?.level != null }) + rowData(timer, now, elapsed) else rowData(timer, now, elapsed)
+      val tabData = if (activeRow != null) listOf(activeRow) + rowData(timer, now, elapsed) else data
       bubble.hasExtra = data.isNotEmpty()
       syncRows(bubble, data)
       for (i in bubble.tabRings.indices) {
         val ring = bubble.tabRings[i]
-        val item = data.getOrNull(i)
+        val item = tabData.getOrNull(i)
         ring.visibility = if (item != null) View.VISIBLE else View.GONE
         if (item != null) {
           ring.share = item.share
@@ -308,7 +557,7 @@ class TimerOverlayService : Service() {
           ring.invalidate()
         }
       }
-      val hidden = data.size - bubble.tabRings.size
+      val hidden = tabData.size - bubble.tabRings.size
       bubble.tabMore.visibility = if (hidden > 0) View.VISIBLE else View.GONE
       bubble.tabMore.text = "+$hidden"
       bubble.time.text = format(elapsed)
@@ -425,6 +674,7 @@ class TimerOverlayService : Service() {
     for (bubble in bubbles) {
       bubble.top.visibility = if (tabMode) View.GONE else View.VISIBLE
       bubble.extra.visibility = if (!tabMode && bubble.hasExtra) View.VISIBLE else View.GONE
+      if (tabMode) bubble.chips.visibility = View.GONE else if (bubble.chipViews.isNotEmpty()) bubble.chips.visibility = View.VISIBLE
       bubble.tab.visibility = if (tabMode) View.VISIBLE else View.GONE
       if (tabMode) bubble.root.setPadding(dp(5), dp(8), dp(5), dp(8)) else bubble.root.setPadding(dp(12), dp(8), dp(12), dp(9))
       bubble.root.background = cardBackground()
@@ -601,6 +851,12 @@ class TimerOverlayService : Service() {
     timeParams.leftMargin = dp(14)
     top.addView(time, timeParams)
 
+    // Under row 1: the sub chips (apps with sub-behaviors only).
+    val chips = LinearLayout(this)
+    chips.orientation = LinearLayout.HORIZONTAL
+    chips.visibility = View.GONE
+    root.addView(chips, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).also { it.topMargin = dp(8) })
+
     // Under row 1: one row per need (added as needed in syncRows).
     val extra = LinearLayout(this)
     extra.orientation = LinearLayout.VERTICAL
@@ -635,7 +891,7 @@ class TimerOverlayService : Service() {
     tabMore.visibility = View.GONE
     tab.addView(tabMore, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
 
-    return Bubble(root, top, iconImage, iconEmoji, name, time, extra, tab, tabImage, tabEmoji, tabRings, tabMore)
+    return Bubble(root, top, iconImage, iconEmoji, name, time, extra, tab, tabImage, tabEmoji, tabRings, tabMore, chips)
   }
 
   /** A progress ring (clockwise from the top) around an emoji; used by the docked tab. */
@@ -725,6 +981,30 @@ class TimerOverlayService : Service() {
     }
   }
 
+  /** A thin bar split into coloured parts by weight (the leave toast's time per sub). */
+  private class SplitBarView(context: Context) : View(context) {
+    var parts: List<Pair<Int, Float>> = emptyList()
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val rect = RectF()
+
+    override fun onDraw(canvas: Canvas) {
+      super.onDraw(canvas)
+      val total = parts.sumOf { it.second.toDouble() }.toFloat()
+      if (total <= 0f) return
+      val gap = if (parts.size > 1) 2f * resources.displayMetrics.density else 0f
+      val usable = width - gap * (parts.size - 1)
+      var x = 0f
+      val radius = height / 2f
+      for ((color, weight) in parts) {
+        val w = usable * weight / total
+        paint.color = color
+        rect.set(x, 0f, x + Math.max(w, 1f), height.toFloat())
+        canvas.drawRoundRect(rect, radius, radius, paint)
+        x += w + gap
+      }
+    }
+  }
+
   private inner class DragListener : View.OnTouchListener {
     private var downX = 0f
     private var downY = 0f
@@ -799,7 +1079,7 @@ class TimerOverlayService : Service() {
           } else {
             applyPlacement(layout)
             windowManager?.updateViewLayout(view, layout)
-            if (event.action == MotionEvent.ACTION_UP) onTap(view, layout)
+            if (event.action == MotionEvent.ACTION_UP) onTap(view, layout, event.rawX, event.rawY)
           }
         }
       }
@@ -843,7 +1123,21 @@ class TimerOverlayService : Service() {
   }
 
   /** Tap on a docked tab peeks the full card for 4 s; tap on the card (or when free) opens Recupero. */
-  private fun onTap(view: View, layout: WindowManager.LayoutParams) {
+  private fun onTap(view: View, layout: WindowManager.LayoutParams, x: Float, y: Float) {
+    // A sub chip (card) or the sub ring (tab) switches where the app's time goes instead of opening Recupero.
+    for ((index, bubble) in bubbles.withIndex()) {
+      val timer = timers.getOrNull(index) ?: continue
+      if (timer.subs.isEmpty()) continue
+      bubble.chipViews.firstOrNull { hit(it.second, x, y) }?.let {
+        selectSub(timer, it.first)
+        return
+      }
+      if (docked != 0 && !peek && hit(bubble.tabRings[0], x, y)) {
+        val ids = timer.subs.map { it.id }
+        selectSub(timer, ids[(ids.indexOf(activeSubId) + 1) % ids.size])
+        return
+      }
+    }
     if (docked != 0 && !peek) {
       peek = true
       handler.removeCallbacks(unpeek)
@@ -985,6 +1279,9 @@ class TimerOverlayService : Service() {
   override fun onDestroy() {
     handler.removeCallbacks(tick)
     handler.removeCallbacks(unpeek)
+    handler.removeCallbacks(hideToast)
+    toastView?.let { try { windowManager?.removeView(it) } catch (error: Exception) { Log.w(TAG, "remove leave toast failed", error) } }
+    toastView = null
     hideCloseTarget()
     detach()
     container = null

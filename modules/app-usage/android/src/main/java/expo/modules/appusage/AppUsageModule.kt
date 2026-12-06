@@ -90,6 +90,21 @@ class AppUsageModule : Module() {
       SiteMarks.read(context, start.toLong(), end.toLong())
     }
 
+    // Sub-behavior picks made on the overlay between start and end (epoch ms) as { timestamp, packageName, subId }.
+    AsyncFunction("getSubMarks") { start: Double, end: Double ->
+      SubMarks.read(context, start.toLong(), end.toLong())
+    }
+
+    // From now on this app's time goes to subId (e.g. picked from Recupero instead of the overlay).
+    Function("setActiveSub") { packageName: String, subId: String ->
+      SubMarks.record(context, packageName, subId, System.currentTimeMillis())
+      TimerOverlayService.instance?.onActiveSubChanged(packageName, subId)
+    }
+
+    Function("getActiveSub") { packageName: String ->
+      SubMarks.active(context, packageName)
+    }
+
     // JSON of the last address bar read (or the toolbar's text nodes when none was found); "" if never.
     Function("getSiteDebug") {
       SiteDebug.read(context)

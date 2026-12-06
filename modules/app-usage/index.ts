@@ -50,6 +50,12 @@ interface AppUsageNativeModule {
   setAppOpenWatches?(json: string): void;
   /** JSON array of NeedAppOverlayWatch: apps that show the timer overlay when opened. Missing in older builds. */
   setNeedAppOverlayWatches?(json: string): void;
+  /** Sub-behavior picks made on the overlay (app, sub, from when). Missing in builds made before sub-behaviors. */
+  getSubMarks?(start: number, end: number): Promise<{ timestamp: number; packageName: string; subId: string }[]>;
+  /** From now on the app's time goes to this sub (also updates a showing overlay). */
+  setActiveSub?(packageName: string, subId: string): void;
+  /** The sub last picked for the app, or null. */
+  getActiveSub?(packageName: string): string | null;
 }
 
 /** Android-only. `null` on iOS, web, and builds made before this module existed. */
