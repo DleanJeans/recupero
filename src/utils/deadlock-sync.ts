@@ -2,7 +2,13 @@ import { useBehaviorStore } from '../store/behavior-store';
 import { useCuesStore } from '../store/cues-store';
 import { useDeadlockStore } from '../store/deadlock-store';
 import { fetchDeadlockMatches } from './deadlock-api';
-import { DEADLOCK_SYNC_GAP_MS, getMatchesToRemindAbout, getNewMatches, getReminderWaitMin } from './deadlock-utils';
+import {
+  DEADLOCK_SYNC_GAP_MS,
+  getMatchesToRemindAbout,
+  getNewMatches,
+  getReminderWaitMin,
+  getSyncedMatches,
+} from './deadlock-utils';
 import { presentReminderNotification, scheduleDelayedReminder } from './reminder-notifications';
 import { getDeadlockMatchReminders } from './reminder-utils';
 
@@ -39,7 +45,12 @@ async function runSync(accountId: string): Promise<void> {
     if (!firstSync) {
       for (const match of getMatchesToRemindAbout(newMatches, now)) await remindAboutMatch(match, now);
     }
-    useDeadlockStore.getState().recordSync({ at: now, newMatches, loggedMatches: toLog, foundCount: matches.length });
+    useDeadlockStore.getState().recordSync({
+      at: now,
+      newMatches,
+      loggedMatches: toLog,
+      foundMatches: getSyncedMatches(matches, toLog, behaviorId != null),
+    });
   } catch (error) {
     useDeadlockStore.getState().recordSync({
       at: now,

@@ -1,5 +1,5 @@
 import type { LogEntry } from '../types/behavior';
-import type { DeadlockMatch } from '../types/deadlock';
+import type { DeadlockMatch, SyncedDeadlockMatch } from '../types/deadlock';
 import { getLogEndTimestamp } from './log-utils';
 
 export const DEADLOCK_API_BASE = 'https://api.deadlock-api.com/v1';
@@ -60,6 +60,19 @@ export function parseMatchHistory(json: unknown): DeadlockMatch[] {
 export function getNewMatches(matches: DeadlockMatch[], seenIds: number[]): DeadlockMatch[] {
   const seen = new Set(seenIds);
   return matches.filter(match => !seen.has(match.matchId));
+}
+
+/** Each found match with what the sync did with it: `justLogged` = the matches just turned into logs. */
+export function getSyncedMatches(
+  matches: DeadlockMatch[],
+  justLogged: DeadlockMatch[],
+  hasBehavior: boolean,
+): SyncedDeadlockMatch[] {
+  const added = new Set(justLogged.map(match => match.matchId));
+  return matches.map(match => ({
+    ...match,
+    status: added.has(match.matchId) ? 'new' : hasBehavior ? 'logged' : 'skipped',
+  }));
 }
 
 /** Seen ids plus `matches`, newest kept when over the cap. */

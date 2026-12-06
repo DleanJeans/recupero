@@ -8,6 +8,9 @@ import { syncDeadlock } from '../../../utils/deadlock-sync';
 import { parseDeadlockAccountId } from '../../../utils/deadlock-utils';
 import { formatTime } from '../../../utils/time-utils';
 import { DeadlockBehaviorPickerModal } from './deadlock-behavior-picker-modal';
+import { DeadlockMatchRow } from './deadlock-match-row';
+
+const MAX_LISTED_MATCHES = 10;
 
 /** Deadlock auto-logging: the account to watch (paste an id, Steam64 id or tracker link) and the behaviour matches go to. */
 export function DeadlockSection() {
@@ -16,7 +19,7 @@ export function DeadlockSection() {
   const syncing = useDeadlockStore(state => state.syncing);
   const lastSyncAt = useDeadlockStore(state => state.lastSyncAt);
   const lastError = useDeadlockStore(state => state.lastError);
-  const foundCount = useDeadlockStore(state => state.lastFoundCount);
+  const lastMatches = useDeadlockStore(state => state.lastMatches);
   const setAccountId = useDeadlockStore(state => state.setAccountId);
   const behaviorName = useBehaviorStore(state => state.behaviors.find(b => b.id === behaviorId)?.name);
   const [text, setText] = useState<string>();
@@ -85,7 +88,7 @@ export function DeadlockSection() {
             >
               <Text style={styles.label}>
                 {lastSyncAt
-                  ? `Synced ${formatTime(lastSyncAt)}${foundCount != null ? ` · ${foundCount} matches found` : ''}`
+                  ? `Synced ${formatTime(lastSyncAt)} · ${lastMatches.length} matches found`
                   : 'Not synced yet'}
               </Text>
               {syncing ? (
@@ -98,6 +101,19 @@ export function DeadlockSection() {
               )}
             </Pressable>
           </>
+        ) : null}
+        {accountId && lastMatches.length > 0 ? (
+          <View style={styles.matches}>
+            {[...lastMatches]
+              .reverse()
+              .slice(0, MAX_LISTED_MATCHES)
+              .map(match => (
+                <DeadlockMatchRow
+                  key={match.matchId}
+                  match={match}
+                />
+              ))}
+          </View>
         ) : null}
         {accountId && lastError ? <Text style={styles.errorPadded}>{lastError}</Text> : null}
       </View>
@@ -120,6 +136,7 @@ const styles = StyleSheet.create({
   },
   card: { backgroundColor: Colors.bg.card, borderRadius: 8 },
   connect: { padding: 14, gap: 10 },
+  matches: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: Colors.border.default, paddingVertical: 4 },
   hint: { color: Colors.text.muted, fontSize: 13, lineHeight: 18 },
   input: {
     color: Colors.text.primary,

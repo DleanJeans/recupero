@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import type { DeadlockMatch } from '../types/deadlock';
+import type { DeadlockMatch, SyncedDeadlockMatch } from '../types/deadlock';
 import { addSeenMatchIds } from '../utils/deadlock-utils';
 
 /** Deadlock match auto-logging: which account to watch and which behaviour its matches are logged to.
@@ -15,8 +15,8 @@ export interface DeadlockStore {
   seenMatchIds: number[];
   /** Matches already turned into logs in `behaviorId`; those seen while no behaviour was chosen are not in it. */
   loggedMatchIds: number[];
-  /** How many matches the last sync found. */
-  lastFoundCount?: number;
+  /** The matches the last sync found, oldest first. */
+  lastMatches: SyncedDeadlockMatch[];
   lastSyncAt?: number;
   lastError?: string;
   /** Not saved. */
@@ -28,7 +28,7 @@ export interface DeadlockStore {
     at: number;
     newMatches?: DeadlockMatch[];
     loggedMatches?: DeadlockMatch[];
-    foundCount?: number;
+    foundMatches?: SyncedDeadlockMatch[];
     error?: string;
   }) => void;
 }
@@ -38,6 +38,7 @@ export const useDeadlockStore = create<DeadlockStore>()(
     set => ({
       seenMatchIds: [],
       loggedMatchIds: [],
+      lastMatches: [],
       syncing: false,
       // A different account's matches are not this one's, so start over.
       setAccountId: accountId =>
@@ -48,6 +49,7 @@ export const useDeadlockStore = create<DeadlockStore>()(
                 accountId,
                 seenMatchIds: [],
                 loggedMatchIds: [],
+                lastMatches: [],
                 lastSyncAt: undefined,
                 lastError: undefined,
               },
@@ -56,11 +58,11 @@ export const useDeadlockStore = create<DeadlockStore>()(
       setBehaviorId: behaviorId =>
         set(state => (behaviorId === state.behaviorId ? state : { behaviorId, loggedMatchIds: [] })),
       setSyncing: syncing => set({ syncing }),
-      recordSync: ({ at, newMatches, loggedMatches, foundCount, error }) =>
+      recordSync: ({ at, newMatches, loggedMatches, foundMatches, error }) =>
         set(state => ({
           lastSyncAt: error ? state.lastSyncAt : at,
           lastError: error,
-          lastFoundCount: foundCount ?? state.lastFoundCount,
+          lastMatches: foundMatches ?? state.lastMatches,
           seenMatchIds: newMatches ? addSeenMatchIds(state.seenMatchIds, newMatches) : state.seenMatchIds,
           loggedMatchIds: loggedMatches ? addSeenMatchIds(state.loggedMatchIds, loggedMatches) : state.loggedMatchIds,
         })),
