@@ -35,6 +35,10 @@ export interface PatchNotesDay {
  */
 export const PATCH_NOTES: PatchNotesDay[] = [
   {
+    date: '2026-12-07',
+    items: ['The need-filled popup now sits below the header and filters, and names the app or behavior and how long.'],
+  },
+  {
     date: '2026-12-06',
     items: [
       'Log form: a small -1m button next to the time moves it back one minute per tap.',

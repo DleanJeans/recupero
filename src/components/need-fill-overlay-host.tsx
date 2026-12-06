@@ -2,16 +2,23 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNeedLevels } from '../hooks/use-need-levels';
+import { useBehaviorStore } from '../store/behavior-store';
 import { useNeedsStore } from '../store/needs-store';
 import type { NeedId } from '../types/need';
 import { Colors } from '../utils/colors';
-import { getNeedFills, mergeNeedFills, NEED_FILL_MAX_AGE_MS, type NeedFill } from '../utils/need-fill-utils';
+import {
+  getNeedFills,
+  mergeNeedFills,
+  NEED_FILL_MAX_AGE_MS,
+  NEED_FILL_TOP_OFFSET,
+  type NeedFill,
+} from '../utils/need-fill-utils';
 import { NEED_FILL_ANIMATION_MS, NeedFillOverlayRow } from './need-fill-overlay-row';
 
 const SLIDE_MS = 320;
 const HOLD_MS = 1200;
 const ROW_STAGGER_MS = 150;
-const HIDDEN_OFFSET = -220;
+const HIDDEN_OFFSET = -460;
 
 interface Props {
   /** Fills show only while this is true (the Routines screen is in front). */
@@ -19,13 +26,14 @@ interface Props {
 }
 
 /**
- * Slides a card down from the top when a log fills needs: each need's bar fills up while its % counts up.
+ * Slides a card down from just below the headers when a log fills needs: each need's bar fills up while its % counts up.
  * A behaviour's side effect that lowers a need shows the same way, draining instead.
  * A log made on the log screen waits until Routines is back in front.
  */
 export function NeedFillOverlayHost({ active }: Props) {
   const insets = useSafeAreaInsets();
   const { needs } = useNeedLevels();
+  const behaviors = useBehaviorStore(state => state.behaviors);
   const configs = useNeedsStore(state => state.needs);
   const previous = useRef<Map<NeedId, number> | undefined>(undefined);
   const previousEffectAt = useRef<Map<NeedId, number | undefined>>(new Map());
@@ -37,7 +45,7 @@ export function NeedFillOverlayHost({ active }: Props) {
   // Compare each refresh with the last one; the first only seeds, so app start shows nothing.
   useEffect(() => {
     if (previous.current) {
-      const fills = getNeedFills(previous.current, needs, previousEffectAt.current);
+      const fills = getNeedFills(previous.current, needs, previousEffectAt.current, behaviors);
       if (fills.length > 0) {
         waiting.current = { fills: mergeNeedFills(waiting.current.fills, fills), at: Date.now() };
       }
@@ -48,7 +56,7 @@ export function NeedFillOverlayHost({ active }: Props) {
     const { fills, at } = waiting.current;
     waiting.current = { fills: [], at: 0 };
     if (Date.now() - at <= NEED_FILL_MAX_AGE_MS) setShown(fills);
-  }, [needs, active, showing]);
+  }, [needs, active, showing, behaviors]);
 
   useEffect(() => {
     if (!showing) return;
@@ -80,7 +88,7 @@ export function NeedFillOverlayHost({ active }: Props) {
   return (
     <Animated.View
       pointerEvents="none"
-      style={[styles.card, { top: insets.top + 8, transform: [{ translateY: slide }] }]}
+      style={[styles.card, { top: insets.top + NEED_FILL_TOP_OFFSET, transform: [{ translateY: slide }] }]}
     >
       {shown.map((fill, index) => (
         <NeedFillOverlayRow

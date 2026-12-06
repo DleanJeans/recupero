@@ -4,6 +4,8 @@ import type { NeedConfig } from '../types/need';
 import { Colors } from '../utils/colors';
 import type { NeedFill } from '../utils/need-fill-utils';
 import { getNeedLevelTone, NEED_INFO } from '../utils/need-utils';
+import { formatDuration } from '../utils/time-utils';
+import { BehaviorIcon } from './behavior-icon';
 import { NEED_TONE_COLORS } from './needs/need-bar-row';
 import { Text } from './text';
 
@@ -41,26 +43,49 @@ export function NeedFillOverlayRow({ fill, config, delayMs }: Props) {
 
   const width = anim.interpolate({ inputRange: [0, 2, 100], outputRange: ['2%', '2%', '100%'], extrapolate: 'clamp' });
 
+  const source = fill.source;
+  const sourceText = source
+    ? source.durationMs != null
+      ? `${source.behavior.name} · ${formatDuration(source.durationMs)}`
+      : source.behavior.name
+    : undefined;
+
   return (
-    <View style={styles.row}>
-      <Text style={styles.emoji}>{info.emoji}</Text>
-      <Text
-        style={styles.label}
-        numberOfLines={1}
-        adjustsFontSizeToFit
-      >
-        {info.label}
-      </Text>
-      <View style={styles.track}>
-        <Animated.View style={[styles.fill, { width, backgroundColor: color }]} />
-        <View style={[styles.tick, { left: `${config.cravingLine}%` }]} />
+    <View>
+      <View style={styles.row}>
+        <Text style={styles.emoji}>{info.emoji}</Text>
+        <Text
+          style={styles.label}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+        >
+          {info.label}
+        </Text>
+        <View style={styles.track}>
+          <Animated.View style={[styles.fill, { width, backgroundColor: color }]} />
+          <View style={[styles.tick, { left: `${config.cravingLine}%` }]} />
+        </View>
+        <Text
+          numberOfLines={1}
+          style={[styles.pct, { color }]}
+        >
+          {shownPct}%
+        </Text>
       </View>
-      <Text
-        numberOfLines={1}
-        style={[styles.pct, { color }]}
-      >
-        {shownPct}%
-      </Text>
+      {source && (
+        <View style={styles.source}>
+          <BehaviorIcon
+            behavior={source.behavior}
+            size={14}
+          />
+          <Text
+            style={styles.sourceText}
+            numberOfLines={1}
+          >
+            {sourceText}
+          </Text>
+        </View>
+      )}
     </View>
   );
 }
@@ -72,5 +97,7 @@ const styles = StyleSheet.create({
   track: { flex: 1, height: 12, borderRadius: 6, backgroundColor: Colors.bg.input, overflow: 'hidden' },
   fill: { position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: 6 },
   tick: { position: 'absolute', top: 0, bottom: 0, width: 2, backgroundColor: 'rgba(255,255,255,0.35)' },
+  source: { flexDirection: 'row', alignItems: 'center', gap: 6, marginLeft: 30, marginTop: -2, paddingBottom: 2 },
+  sourceText: { flex: 1, color: Colors.text.light, fontSize: 12 },
   pct: { minWidth: 44, flexShrink: 0, textAlign: 'right', fontSize: 14, fontWeight: '800' },
 });

@@ -1,3 +1,4 @@
+import type { BehaviorEntry } from '../types/behavior';
 import type { NeedId } from '../types/need';
 
 /** A need must rise by at least this many points to get an overlay (ignores rounding noise). */
@@ -7,10 +8,38 @@ export const NEED_FILL_MAX_AGE_MS = 15_000;
 /** Cap on rows in the overlay; the biggest rises win. */
 export const NEED_FILL_MAX_ROWS = 4;
 
+/** Where a fill came from: the behaviour (or app) logged, and for how long when it was timed. */
+export interface NeedFillSource {
+  behavior: BehaviorEntry;
+  durationMs?: number;
+}
+
 export interface NeedFill {
   needId: NeedId;
   from: number;
   to: number;
+  source?: NeedFillSource;
+}
+
+/** Distance from the top of the screen (below the safe area) so the overlay leaves the headers, tabs and filters tappable. */
+export const NEED_FILL_TOP_OFFSET = 150;
+/** A timed log shows its duration only from this long. */
+const MIN_SHOWN_DURATION_MS = 60_000;
+
+/** The behaviour that filled a need at `refillAt` and the length of that log, if it had one. */
+export function getNeedFillSource(
+  behavior: BehaviorEntry | undefined,
+  refillAt: number | undefined,
+): NeedFillSource | undefined {
+  if (!behavior) return undefined;
+  const log =
+    behavior.logs.find(item => item.timestamp === refillAt || item.endTimestamp === refillAt) ??
+    behavior.logs.reduce<BehaviorEntry['logs'][number] | undefined>(
+      (latest, item) => (!latest || item.timestamp > latest.timestamp ? item : latest),
+      undefined,
+    );
+  const durationMs = log?.endTimestamp != null ? log.endTimestamp - log.timestamp : undefined;
+  return { behavior, durationMs: durationMs != null && durationMs >= MIN_SHOWN_DURATION_MS ? durationMs : undefined };
 }
 
 /**
@@ -20,14 +49,25 @@ export interface NeedFill {
  */
 export function getNeedFills(
   previous: ReadonlyMap<NeedId, number>,
-  current: ReadonlyArray<{ id: NeedId; level?: number; timerFullInMs?: number; lastEffectAt?: number }>,
+  current: ReadonlyArray<{
+    id: NeedId;
+    level?: number;
+    timerFullInMs?: number;
+    lastEffectAt?: number;
+    lastRefillAt?: number;
+    lastRefillBehaviorId?: string;
+  }>,
   previousEffectAt?: ReadonlyMap<NeedId, number | undefined>,
+  behaviors: ReadonlyArray<BehaviorEntry> = [],
 ): NeedFill[] {
   const fills: NeedFill[] = [];
   for (const need of current) {
     if (need.level == null || need.timerFullInMs != null) continue;
     const from = previous.get(need.id) ?? 0;
-    if (need.level - from >= NEED_FILL_MIN_RISE) fills.push({ needId: need.id, from, to: need.level });
+    if (need.level - from >= NEED_FILL_MIN_RISE) {
+      const behavior = behaviors.find(item => item.id === need.lastRefillBehaviorId);
+      fills.push({ needId: need.id, from, to: need.level, source: getNeedFillSource(behavior, need.lastRefillAt) });
+    }
     const newEffect =
       previousEffectAt != null && need.lastEffectAt != null && need.lastEffectAt !== previousEffectAt.get(need.id);
     if (newEffect && from - need.level >= NEED_FILL_MIN_RISE) fills.push({ needId: need.id, from, to: need.level });
