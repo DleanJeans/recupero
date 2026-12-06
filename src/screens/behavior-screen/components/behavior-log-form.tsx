@@ -145,6 +145,19 @@ export function BehaviorLogForm({ form }: Props) {
             ) : (
               renderTimePicker('Time', endHour, endMinute, endSecond, applyEndSeconds, { compact: true })
             )}
+            <Pressable
+              onPress={() => applyEndSeconds(Math.max(0, endHour * 3600 + endMinute * 60 + endSecond - 60))}
+              accessibilityRole="button"
+              accessibilityLabel="Go back 1 minute"
+              style={({ pressed }) => [styles.minusMinute, pressed && styles.pressed]}
+            >
+              <Text
+                style={styles.minusMinuteText}
+                numberOfLines={1}
+              >
+                -1m
+              </Text>
+            </Pressable>
           </View>
         </View>
         <ScrollView
@@ -335,6 +348,21 @@ const styles = StyleSheet.create({
     padding: 8,
     borderRadius: 14,
     backgroundColor: Colors.bg.card,
+  },
+  minusMinute: {
+    minWidth: 44,
+    height: 44,
+    borderRadius: 10,
+    backgroundColor: Colors.bg.input,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 8,
+  },
+  minusMinuteText: {
+    color: Colors.text.light,
+    fontSize: 14,
+    fontWeight: '700',
+    flexShrink: 0,
   },
   stripDuration: {
     minWidth: 48,
