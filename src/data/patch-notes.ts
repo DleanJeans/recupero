@@ -35,6 +35,12 @@ export interface PatchNotesDay {
  */
 export const PATCH_NOTES: PatchNotesDay[] = [
   {
+    date: '2026-12-06',
+    items: [
+      'Tasks: the done time can no longer be set in the future.',
+    ],
+  },
+  {
     date: '2026-12-05',
     items: [
       'Tasks: fixed a task card going blank after logging an app session (removed the card move animation).',
