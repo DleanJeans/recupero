@@ -1,9 +1,12 @@
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useMemo } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BehaviorIcon } from '../../../components/behavior-icon';
 import { Text } from '../../../components/text';
 import { useBehaviorStore } from '../../../store/behavior-store';
+import type { RootStackParamList } from '../../../types/navigation';
 import type { TaskEntry } from '../../../types/task';
 import { Colors } from '../../../utils/colors';
 import { formatTaskLogged, getTaskLogs } from '../../../utils/task-time-utils';
@@ -18,9 +21,10 @@ function formatDay(at: number): string {
   return new Date(at).toLocaleDateString([], { month: 'short', day: 'numeric' });
 }
 
-/** Every behavior log made for a task (timer sessions and the log made when it was ticked), newest first. */
+/** Every behavior log made for a task (timer sessions and the log made when it was ticked), newest first. Tap one to edit or delete it. */
 export function TaskLogsSheet({ task, onClose }: TaskLogsSheetProps) {
   const insets = useSafeAreaInsets();
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const behaviors = useBehaviorStore(state => state.behaviors);
   const categories = useBehaviorStore(state => state.categories);
   const tasks = useBehaviorStore(state => state.tasks);
@@ -50,15 +54,22 @@ export function TaskLogsSheet({ task, onClose }: TaskLogsSheetProps) {
           >
             {task.title}
           </Text>
-          <Text style={styles.hint}>{`Logs for this task (${rows.length})`}</Text>
+          <Text style={styles.hint}>{`Logs for this task (${rows.length}) · tap to edit`}</Text>
           <ScrollView style={styles.list}>
             {rows.length === 0 && <Text style={styles.empty}>No logs yet. Time it with ▶ to add one.</Text>}
             {rows.map(({ behavior, log }) => {
               const length = log.endTimestamp != null ? formatTaskLogged(log.endTimestamp - log.timestamp) : undefined;
               return (
-                <View
+                <Pressable
                   key={log.id}
-                  style={styles.row}
+                  style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+                  onPress={() => {
+                    onClose();
+                    navigation.navigate('BehaviorLog', { behaviorId: behavior.id, initialMode: 'log', logId: log.id });
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Edit ${behavior.name} log`}
+                  accessibilityHint="Opens the log to edit or delete it"
                 >
                   <BehaviorIcon
                     behavior={behavior}
@@ -86,7 +97,7 @@ export function TaskLogsSheet({ task, onClose }: TaskLogsSheetProps) {
                       {length.replace(' logged', '')}
                     </Text>
                   )}
-                </View>
+                </Pressable>
               );
             })}
           </ScrollView>
@@ -128,6 +139,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: Colors.border.default,
   },
+  rowPressed: { opacity: 0.6 },
   rowText: { flex: 1 },
   name: { color: Colors.text.primary, fontSize: 14, fontWeight: '600' },
   when: { color: Colors.text.muted, fontSize: 12, marginTop: 1 },

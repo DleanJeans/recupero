@@ -4,6 +4,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useRef } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import ReanimatedSwipeable, { type SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
+import Animated, { LinearTransition } from 'react-native-reanimated';
 import { AppIcon } from '../../../components/app-icon';
 import { BehaviorIcon } from '../../../components/behavior-icon';
 import { Button } from '../../../components/button';
@@ -34,6 +35,8 @@ import { BugHeatBar } from './bug-heat-bar';
 import { TaskCheckbox } from './task-checkbox';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
+
+const TASK_CARD_LAYOUT = LinearTransition.duration(240);
 
 interface TaskCardProps {
   task: TaskEntry;
@@ -134,7 +137,8 @@ function TaskCardComponent({
   };
 
   const card = (
-    <View
+    <Animated.View
+      layout={TASK_CARD_LAYOUT}
       style={[
         styles.taskCard,
         focused && styles.focusCard,
@@ -252,7 +256,7 @@ function TaskCardComponent({
           />
         </Button>
       )}
-    </View>
+    </Animated.View>
   );
 
   if (!onBug || complete || selected !== undefined) return card;
@@ -292,6 +296,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: Colors.bg.card,
     borderRadius: 12,
+    // Always set: RN 0.86 Android sends a removed borderWidth as NaN, and an overflow-hidden view then clips all its
+    // children away. The running (timer) and focus styles add a border, so dropping it left the card blank.
+    borderWidth: 0,
     overflow: 'hidden',
   },
   focusCard: {
