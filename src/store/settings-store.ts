@@ -20,8 +20,6 @@ interface SettingsStore {
   setHidePrivate: (v: boolean) => void;
   hideCategoryNames: boolean;
   setHideCategoryNames: (v: boolean) => void;
-  showXp: boolean;
-  setShowXp: (v: boolean) => void;
   /** Money rewards feature: off hides balances, reward amounts, and money fields. Stored data is kept. */
   moneyRewardsEnabled: boolean;
   setMoneyRewardsEnabled: (v: boolean) => void;
@@ -64,7 +62,6 @@ export const useSettingsStore = create<SettingsStore>()(
       dayCutoffHour: 0,
       hidePrivate: false,
       hideCategoryNames: false,
-      showXp: true,
       moneyRewardsEnabled: true,
       behaviorHeaderExpanded: false,
       reminderRadiusM: GEOFENCE_MIN_RADIUS_M,
@@ -80,7 +77,6 @@ export const useSettingsStore = create<SettingsStore>()(
       setDayCutoffHour: hour => set({ dayCutoffHour: normalizeDayCutoffHour(hour) }),
       setHidePrivate: v => set({ hidePrivate: v }),
       setHideCategoryNames: v => set({ hideCategoryNames: v }),
-      setShowXp: v => set({ showXp: v }),
       setMoneyRewardsEnabled: v => set({ moneyRewardsEnabled: v }),
       setBehaviorHeaderExpanded: v => set({ behaviorHeaderExpanded: v }),
       setReminderRadiusM: v => set({ reminderRadiusM: v }),

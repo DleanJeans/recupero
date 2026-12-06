@@ -22,7 +22,6 @@ import { shouldShowCookBatchButton } from '../../utils/cook-batch-utils';
 import { getCooldownBehaviors, isCooldownCategoryFilterId } from '../../utils/cooldown-filter';
 import { AddBehaviorFab } from './components/add-behavior-fab';
 import { BehaviorList } from './components/behavior-list';
-import { BehaviorTypeXPPanel } from './components/behavior-type-xp-panel';
 import { CategoriesFilter } from './components/categories-filter';
 import { CategoryXPBar } from './components/category-xp-bar';
 import { ChecklistSelectionBar } from './components/checklist-selection-bar';
@@ -42,9 +41,7 @@ export function HomeScreen() {
   const tasks = useBehaviorStore(s => s.tasks);
   const groupEmojis = useBehaviorStore(s => s.groupEmojis);
   const hidePrivate = useSettingsStore(s => s.hidePrivate);
-  const showXp = useSettingsStore(s => s.showXp);
   const cookBatchCategoryIds = useSettingsStore(s => s.cookBatchCategoryIds);
-  const setShowXp = useSettingsStore(s => s.setShowXp);
   const homeSelectedCategoryId = useScreenUiStore(s => s.homeSelectedCategoryId);
   const setHomeSelectedCategoryId = useScreenUiStore(s => s.setHomeSelectedCategoryId);
   const homeTab = useScreenUiStore(s => s.homeTab);
@@ -134,7 +131,7 @@ export function HomeScreen() {
   const addBehaviorDefaultCategoryId =
     cooldownSelected || archivedSelected ? undefined : (selectedCategoryId ?? undefined);
   const showCookBatch = shouldShowCookBatchButton(selectedCategoryId, categories, cookBatchCategoryIds);
-  const motionEnabled = useAfterInteractionsFlag([behaviors, isSearching, searchQuery, showXp]);
+  const motionEnabled = useAfterInteractionsFlag([behaviors, isSearching, searchQuery]);
 
   if (homeTab === 'timeline' && !selecting) {
     return (
@@ -142,10 +139,7 @@ export function HomeScreen() {
         style={styles.container}
         edges={['top', 'left', 'right']}
       >
-        <HomeHeader
-          showXp={showXp}
-          onToggleXp={() => setShowXp(!showXp)}
-        />
+        <HomeHeader />
         <HomeTimeline />
       </SafeAreaView>
     );
@@ -156,14 +150,7 @@ export function HomeScreen() {
       style={styles.container}
       edges={['top', 'left', 'right']}
     >
-      {selecting ? (
-        <ChecklistSelectionBar />
-      ) : (
-        <HomeHeader
-          showXp={showXp}
-          onToggleXp={() => setShowXp(!showXp)}
-        />
-      )}
+      {selecting ? <ChecklistSelectionBar /> : <HomeHeader />}
 
       {!selecting && !isSearching && !archivedSelected && (
         <FoldAway folded={fabCollapsed}>
@@ -180,15 +167,7 @@ export function HomeScreen() {
             setIsSearching(false);
           }}
         />
-      ) : (
-        showXp &&
-        !archivedSelected && (
-          <BehaviorTypeXPPanel
-            selectedCategoryId={renderedSummaryCategoryId}
-            motionEnabled={motionEnabled}
-          />
-        )
-      )}
+      ) : null}
 
       <CategoriesFilter
         selectedCategoryId={selectedCategoryId}
@@ -197,8 +176,7 @@ export function HomeScreen() {
 
       {isSearching || selecting
         ? null
-        : showXp &&
-          !archivedSelected && (
+        : !archivedSelected && (
             <CategoryXPBar
               selectedCategoryId={renderedSummaryCategoryId}
               motionEnabled={motionEnabled}
