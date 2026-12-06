@@ -576,6 +576,13 @@ function formatHoursMinutes(ms: number): string {
 }
 
 /** "8h 40m" style length for "Empties in …". */
+/** "12.5%/h": how many percent a need drops per hour at `emptyHours` from full to empty. */
+export function formatDecayPerHour(emptyHours: number): string {
+  const perHour = 100 / emptyHours;
+  const text = perHour >= 10 ? perHour.toFixed(0) : perHour.toFixed(1).replace(/\.0$/, '');
+  return `${text}%/h`;
+}
+
 export function formatEmptyHours(emptyHours: number): string {
   return formatHoursMinutes(emptyHours * MS_PER_HOUR);
 }

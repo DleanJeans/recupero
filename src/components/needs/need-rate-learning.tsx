@@ -4,7 +4,7 @@ import { useNeedsStore } from '../../store/needs-store';
 import type { NeedId } from '../../types/need';
 import { Colors } from '../../utils/colors';
 import { getRateLearningPoints, NEED_CHART_COLORS } from '../../utils/need-history-utils';
-import { DEFAULT_NEED_CONFIGS, formatEmptyHours } from '../../utils/need-utils';
+import { DEFAULT_NEED_CONFIGS, formatDecayPerHour, formatEmptyHours } from '../../utils/need-utils';
 import { formatCompactDate } from '../../utils/time-utils';
 import { CueSectionLabel } from '../cues/cue-section-label';
 import { Text } from '../text';
@@ -54,7 +54,8 @@ export function NeedRateLearning({ needId }: NeedRateLearningProps) {
           />
           <Text style={styles.text}>
             Started at {formatEmptyHours(defaultHours)} (dashed). Now {formatEmptyHours(config.emptyHours)} full to
-            empty, after {points.length - 1} change{points.length === 2 ? '' : 's'}
+            empty ({formatDecayPerHour(config.emptyHours)}), after {points.length - 1} change
+            {points.length === 2 ? '' : 's'}
             {first ? ` since ${formatCompactDate(first)}` : ''}.
           </Text>
           <View style={styles.buttons}>

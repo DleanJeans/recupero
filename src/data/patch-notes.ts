@@ -37,6 +37,11 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-06',
     items: [
+      {
+        text: 'Needs settings and the decay time dialog now show how many % each need drops per hour.',
+        screen: 'NeedsSettings',
+        linkPhrase: 'Needs settings',
+      },
       'Edit behavior: add sub-behaviors (e.g. Claude → Recupero / Lyricsionary / Others), each with its own XP or time only.',
       'Floating timer: apps with sub-behaviors show a chip per sub; tap one to switch where the time goes (new APK).',
       'Behavior screen: one Decay in / −XP pill, a Today time chip, and the XP bars and Decayed rows are gone.',

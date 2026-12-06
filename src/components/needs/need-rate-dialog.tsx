@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useKeyboardVisible } from '../../hooks/use-keyboard-visible';
 import { Colors } from '../../utils/colors';
 import { parseDecimalInput } from '../../utils/metadata-calculation-utils';
-import { formatEmptyHours } from '../../utils/need-utils';
+import { formatDecayPerHour, formatEmptyHours } from '../../utils/need-utils';
 import { Button } from '../button';
 import { Text, TextInput } from '../text';
 
@@ -113,7 +113,7 @@ export function NeedRateDialog({ emptyHours, onSubmit, onClose }: NeedRateDialog
               adjustsFontSizeToFit
               minimumFontScale={0.8}
             >
-              = {formatEmptyHours(hours)} full to empty
+              = {formatEmptyHours(hours)} full to empty · {formatDecayPerHour(hours)}
             </Text>
           ) : null}
           <View style={styles.actions}>

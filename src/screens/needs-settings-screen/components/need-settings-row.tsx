@@ -11,6 +11,7 @@ import { parseDecimalInput } from '../../../utils/metadata-calculation-utils';
 import {
   DEFAULT_BODY_WORDS,
   findMetadataField,
+  formatDecayPerHour,
   formatEmptyHours,
   getBuiltInEmoji,
   getNeedMetadataSource,
@@ -228,6 +229,20 @@ export function NeedSettingsRow({ needId, first, onPickSource, onEdit }: NeedSet
               <Text style={styles.detailValue}>Edit ›</Text>
             </Pressable>
           ) : null}
+          <View style={styles.detailRow}>
+            <Text
+              style={styles.detailLabel}
+              numberOfLines={1}
+            >
+              Decays
+            </Text>
+            <Text
+              style={[styles.detailValue, styles.detailValueShrink]}
+              numberOfLines={1}
+            >
+              {formatDecayPerHour(config.emptyHours)} · {formatEmptyHours(config.emptyHours)} to empty
+            </Text>
+          </View>
           {config.learnedFrom > 0 ? (
             <Pressable
               style={({ pressed }) => [styles.detailRow, pressed && styles.pressed]}
