@@ -6,9 +6,11 @@ import { Button } from '../../../components/button';
 import { CuePicker } from '../../../components/cues/cue-picker';
 import { DatePicker } from '../../../components/date-picker';
 import { Text, TextInput } from '../../../components/text';
+import { useBehaviorStore } from '../../../store/behavior-store';
 import { Colors } from '../../../utils/colors';
 import { formatMetadataFieldLabel, getMetadataFieldCalculation } from '../../../utils/metadata-calculation-utils';
 import { getSubColor } from '../../../utils/sub-behavior-utils';
+import { findTaskForNotes, notesEqualTaskTitle } from '../../../utils/task-match-utils';
 import { formatDuration } from '../../../utils/time-utils';
 import { BehaviorMetadataFields } from './behavior-metadata-fields';
 import { SavedAgeBanner } from './saved-age-banner';
@@ -73,6 +75,26 @@ export function BehaviorLogForm({ form }: Props) {
     subs.length > 1 &&
     existingLog?.endTimestamp != null &&
     existingLog.endTimestamp - existingLog.timestamp >= 2 * 60_000;
+  const tasks = useBehaviorStore(state => state.tasks);
+  const taskField = metadataFields.find(field => field.type === 'task');
+  const linkedTaskId = taskField ? metadataValues[taskField.key] : undefined;
+  /** Under Notes: "Link to <task>?" when the notes name a task, or "Clear notes" once they only repeat it. */
+  const notesTaskHint = useMemo(() => {
+    if (!taskField || !notes.trim()) return undefined;
+    if (linkedTaskId) {
+      const linked = tasks.find(task => task.id === linkedTaskId);
+      if (!linked || !notesEqualTaskTitle(notes, linked.title)) return undefined;
+      return { kind: 'clear' as const, label: 'Same as the task name · Clear notes', onPress: () => setNotes('') };
+    }
+    const match = findTaskForNotes(notes, tasks);
+    if (!match) return undefined;
+    return {
+      kind: 'link' as const,
+      icon: match.task.icon,
+      label: `Link to ${match.task.title}?`,
+      onPress: () => setMetadataValues(prev => ({ ...prev, [taskField.key]: match.task.id })),
+    };
+  }, [linkedTaskId, notes, setMetadataValues, setNotes, taskField, tasks]);
   /** Most used cues on this behaviour's logs come first in each folded cue row. */
   const cueUsage = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -219,6 +241,7 @@ export function BehaviorLogForm({ form }: Props) {
             calculatedColumns={calculatedMetadataColumns}
             onFocus={handleCollapseTime}
             onBlur={handleInputBlur}
+            notes={notes}
           />
 
           {!editLogId && (
@@ -257,6 +280,32 @@ export function BehaviorLogForm({ form }: Props) {
             textAlignVertical="top"
             onFocus={handleCollapseTime}
           />
+          {notesTaskHint ? (
+            <Pressable
+              style={({ pressed }) => [styles.notesHint, pressed && styles.pressed]}
+              onPress={notesTaskHint.onPress}
+              accessibilityRole="button"
+            >
+              {notesTaskHint.icon ? (
+                <AppIcon
+                  value={notesTaskHint.icon}
+                  size={14}
+                />
+              ) : (
+                <Ionicons
+                  name={notesTaskHint.kind === 'link' ? 'link-outline' : 'close-circle-outline'}
+                  size={15}
+                  color={Colors.text.light}
+                />
+              )}
+              <Text
+                style={styles.notesHintText}
+                numberOfLines={1}
+              >
+                {notesTaskHint.label}
+              </Text>
+            </Pressable>
+          ) : null}
         </ScrollView>
       </KeyboardAvoidingView>
       {splitOpen && existingLog && (
@@ -332,6 +381,26 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.7,
+  },
+  notesHint: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    maxWidth: '100%',
+    gap: 6,
+    marginTop: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: Colors.border.default,
+  },
+  notesHintText: {
+    flexShrink: 1,
+    color: Colors.text.light,
+    fontSize: 13,
+    fontWeight: '600',
   },
   sectionLabel: {
     color: Colors.text.light,

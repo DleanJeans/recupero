@@ -43,6 +43,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
         linkPhrase: 'Needs settings',
       },
       'Edit behavior: add sub-behaviors (e.g. Claude → Recupero / Lyricsionary / Others), each with its own XP or time only.',
+      'Logs: notes that name a task offer "Link to <task>?", and the ⋯ menu has Match notes to tasks for old logs.',
       'Floating timer: apps with sub-behaviors show a chip per sub; tap one to switch where the time goes (new APK).',
       'Behavior screen: one Decay in / −XP pill, a Today time chip, and the XP bars and Decayed rows are gone.',
       'Behavior screen: compact log rows with duration and XP, a Gaps switch, and sub chips to filter and tag logs.',

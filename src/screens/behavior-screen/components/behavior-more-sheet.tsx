@@ -8,6 +8,7 @@ import { useBehaviorStore } from '../../../store/behavior-store';
 import type { BehaviorEntry } from '../../../types/behavior';
 import { isArchived } from '../../../utils/archive-utils';
 import { Colors } from '../../../utils/colors';
+import { MatchNotesToTasks } from './match-notes-to-tasks';
 
 interface BehaviorMoreSheetProps {
   behavior: BehaviorEntry;
@@ -32,8 +33,10 @@ export function BehaviorMoreSheet({
   const archiveBehavior = useBehaviorStore(state => state.archiveBehavior);
   const unarchiveBehavior = useBehaviorStore(state => state.unarchiveBehavior);
   const archived = isArchived(behavior);
+  const hasNotes = behavior.logs.some(log => log.metadata?.notes != null && String(log.metadata.notes).trim() !== '');
   const [merging, setMerging] = useState(false);
   const [addingEffect, setAddingEffect] = useState(false);
+  const [matchingTasks, setMatchingTasks] = useState(false);
 
   const run = (action: () => void) => () => {
     onClose();
@@ -45,6 +48,15 @@ export function BehaviorMoreSheet({
       <EffectEditDialog
         behaviorId={behavior.id}
         behaviorName={behavior.name}
+        onClose={onClose}
+      />
+    );
+  }
+
+  if (matchingTasks) {
+    return (
+      <MatchNotesToTasks
+        behavior={behavior}
         onClose={onClose}
       />
     );
@@ -98,6 +110,14 @@ export function BehaviorMoreSheet({
             hint={archived ? undefined : 'Hide it everywhere. Logs and XP stay.'}
             onPress={run(() => (archived ? unarchiveBehavior(behavior.id) : archiveBehavior(behavior.id)))}
           />
+          {hasNotes && (
+            <SheetOption
+              icon="link-outline"
+              label="Match notes to tasks…"
+              hint="Link old logs to the task their notes name."
+              onPress={() => setMatchingTasks(true)}
+            />
+          )}
           {behavior.logs.length > 0 && (
             <SheetOption
               icon="git-merge-outline"

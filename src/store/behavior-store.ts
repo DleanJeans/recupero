@@ -136,6 +136,12 @@ interface BehaviorStore {
   mergeCloseAppUsageLogs: (gapMs: number, protectedIds?: ReadonlySet<string>) => void;
   /** Replaces a behaviour's sub-behaviors; logs tagged with a removed sub become untagged. */
   setSubBehaviors: (behaviorId: string, subs: SubBehavior[]) => void;
+  /** Links tasks to logs in a Task field (one-time "Match notes to tasks"); optionally clears notes. */
+  linkLogTasks: (
+    behaviorId: string,
+    fieldKey: string,
+    links: ReadonlyArray<{ logId: string; taskId: string; clearNotes: boolean }>,
+  ) => void;
   /** Tags one log with a sub (undefined = untag). Marks it edited so overlay marks no longer retag it. */
   setLogSub: (behaviorId: string, logId: string, subId: string | undefined) => void;
   /** Cuts a timed log in two at `at` and tags each part. */
@@ -501,6 +507,25 @@ export const useBehaviorStore = create<BehaviorStore>()(
             return { ...b, subBehaviors: subs.length > 0 ? subs : undefined, logs };
           }),
         })),
+      linkLogTasks: (behaviorId, fieldKey, links) => {
+        const byLog = new Map(links.map(link => [link.logId, link]));
+        set(state => ({
+          behaviors: state.behaviors.map(b =>
+            b.id !== behaviorId
+              ? b
+              : {
+                  ...b,
+                  logs: b.logs.map(log => {
+                    const link = byLog.get(log.id);
+                    if (!link) return log;
+                    const metadata: Record<string, string | number> = { ...log.metadata, [fieldKey]: link.taskId };
+                    if (link.clearNotes) delete metadata.notes;
+                    return { ...log, metadata };
+                  }),
+                },
+          ),
+        }));
+      },
       setLogSub: (behaviorId, logId, subId) =>
         set(state => ({
           behaviors: state.behaviors.map(b =>

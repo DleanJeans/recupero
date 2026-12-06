@@ -9,13 +9,13 @@ import { EMPTY_PERSON, usePeopleStore } from '../../../store/people-store';
 import type { MetadataField } from '../../../types/behavior';
 import { Colors } from '../../../utils/colors';
 import {
-  getPickableTasks,
   LINK_TYPE_EMOJIS,
   LINK_TYPE_PLACEHOLDERS,
   type LinkFieldType,
   resolveLinkTarget,
 } from '../../../utils/metadata-link-utils';
 import { getLastContactTs, sortPeopleByContact } from '../../../utils/people-utils';
+import { orderTasksForLog } from '../../../utils/task-match-utils';
 import { StackBehaviorPickerModal } from './stack-behavior-picker-modal';
 
 interface LinkMetadataRowProps {
@@ -26,11 +26,22 @@ interface LinkMetadataRowProps {
   onFocus: () => void;
   /** Behavior the log is for, so it is not offered as its own link and the Behavior picker can rank suggestions. */
   behaviorId?: string;
+  /** The log's notes: a task they name is suggested first, then this behaviour's tasks. */
+  notes?: string;
   style?: StyleProp<ViewStyle>;
 }
 
 /** A task, behavior or person metadata field: shows the linked item and opens a search dialog to change it. */
-export function LinkMetadataRow({ field, type, value, onChange, onFocus, behaviorId, style }: LinkMetadataRowProps) {
+export function LinkMetadataRow({
+  field,
+  type,
+  value,
+  onChange,
+  onFocus,
+  behaviorId,
+  notes,
+  style,
+}: LinkMetadataRowProps) {
   const [picking, setPicking] = useState(false);
   const tasks = useBehaviorStore(state => state.tasks);
   const behaviors = useBehaviorStore(state => state.behaviors);
@@ -43,11 +54,12 @@ export function LinkMetadataRow({ field, type, value, onChange, onFocus, behavio
 
   const items = useMemo(() => {
     if (type === 'task') {
-      return getPickableTasks(tasks).map(task => ({
+      const ordered = orderTasksForLog(tasks, behaviorId, notes);
+      return ordered.tasks.map(task => ({
         id: task.id,
         label: task.title,
         icon: task.icon,
-        hint: task.completedDates.length > 0 ? 'Done' : undefined,
+        hint: task.id === ordered.suggestedId ? 'Matches notes' : task.completedDates.length > 0 ? 'Done' : undefined,
       }));
     }
     if (type === 'person') {
@@ -56,7 +68,7 @@ export function LinkMetadataRow({ field, type, value, onChange, onFocus, behavio
         .map(person => ({ id: person.id, label: person.name, icon: person.emoji }));
     }
     return [];
-  }, [type, tasks, people, contacts]);
+  }, [type, tasks, people, contacts, behaviorId, notes]);
 
   const setValue = (id: string) => {
     onChange(prev => ({ ...prev, [field.key]: id }));

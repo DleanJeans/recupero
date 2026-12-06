@@ -32,6 +32,8 @@ interface Props {
   /** Calculated fields are laid out in one or two columns. */
   calculatedColumns?: 1 | 2;
   gap?: number;
+  /** The log's notes: the Task picker suggests the task they name. */
+  notes?: string;
 }
 
 const noop = () => {};
@@ -56,6 +58,7 @@ export function BehaviorMetadataFields({
   progressByField,
   calculatedColumns = 2,
   gap = 10,
+  notes,
 }: Props) {
   const visibleFields = useMemo(() => getVisibleMetadataFields(fields, amountOptedOut), [amountOptedOut, fields]);
   const { formulaFields, inputKeys } = useMemo(
@@ -114,6 +117,7 @@ export function BehaviorMetadataFields({
             onBlur={onBlur}
             progress={progressByField?.[field.key]}
             behaviorId={behavior.id}
+            notes={notes}
             style={styles.fullWidth}
           />
         );

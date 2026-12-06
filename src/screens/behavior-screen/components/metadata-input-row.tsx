@@ -22,6 +22,8 @@ interface MetadataInputRowProps {
   progress?: DailyGoalProgress | null;
   /** Behavior the log is for; used by Behavior link fields. */
   behaviorId?: string;
+  /** The log's notes, for the Task picker's suggestion. */
+  notes?: string;
 }
 
 export function MetadataInputRow({
@@ -34,6 +36,7 @@ export function MetadataInputRow({
   progress,
   style,
   behaviorId,
+  notes,
 }: MetadataInputRowProps) {
   const linkType = getFieldLinkType(field);
   if (linkType) {
@@ -45,6 +48,7 @@ export function MetadataInputRow({
         onChange={onChange}
         onFocus={onFocus}
         behaviorId={behaviorId}
+        notes={notes}
         style={style}
       />
     );
