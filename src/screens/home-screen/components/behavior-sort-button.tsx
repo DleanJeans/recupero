@@ -44,10 +44,9 @@ export function BehaviorSortButton() {
   const places = useCuesStore(s => s.places);
   useDetectHerePlace(open && sort === 'mostHere');
   const detectedName = places.find(p => p.id === detectedPlaceId)?.name;
-  const placeOptions = [
-    { id: 'auto', label: detectedName ? `Auto · ${detectedName}` : 'Auto · wherever I am' },
-    ...places.map(p => ({ id: p.id, label: p.name })),
-  ];
+  const pickedName = sortPlace === 'auto' ? undefined : places.find(p => p.id === sortPlace)?.name;
+  /** "Pick…" opens the saved places under the switch. */
+  const [picking, setPicking] = useState(false);
 
   return (
     <>
@@ -116,43 +115,82 @@ export function BehaviorSortButton() {
             {sort === 'mostHere' && (
               <>
                 <Text style={[styles.heading, styles.decayHeading]}>PLACE</Text>
-                <ScrollView style={styles.placeList}>
-                  {placeOptions.map(option => {
-                    const on = option.id === sortPlace;
-                    return (
-                      <Pressable
-                        key={option.id}
-                        style={({ pressed }) => [styles.placeRow, on && styles.rowOn, pressed && styles.pressed]}
-                        onPress={() => {
-                          setSortPlace(option.id);
-                          setOpen(false);
-                        }}
-                        accessibilityRole="radio"
-                        accessibilityState={{ selected: on }}
-                        accessibilityLabel={option.label}
-                      >
-                        <Ionicons
-                          name={option.id === 'auto' ? 'navigate-outline' : 'location-outline'}
-                          size={16}
-                          color={on ? ACTIVE_COLOR : Colors.text.light}
-                        />
-                        <Text
-                          style={[styles.placeLabel, on && styles.labelOn]}
-                          numberOfLines={1}
+                <View style={styles.segment}>
+                  <Pressable
+                    style={[styles.segmentItem, sortPlace === 'auto' && styles.segmentItemOn]}
+                    onPress={() => {
+                      setSortPlace('auto');
+                      setPicking(false);
+                    }}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected: sortPlace === 'auto' }}
+                    accessibilityLabel="Auto place, wherever I am"
+                  >
+                    <Text
+                      style={[styles.segmentLabel, sortPlace === 'auto' && styles.segmentLabelOn]}
+                      numberOfLines={1}
+                    >
+                      {detectedName ? `Auto · ${detectedName}` : 'Auto'}
+                    </Text>
+                  </Pressable>
+                  <Pressable
+                    style={[styles.segmentItem, sortPlace !== 'auto' && styles.segmentItemOn]}
+                    onPress={() => setPicking(p => !p)}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected: sortPlace !== 'auto', expanded: picking }}
+                    accessibilityLabel={pickedName ? `Picked place ${pickedName}` : 'Pick a place'}
+                  >
+                    <Text
+                      style={[styles.segmentLabel, sortPlace !== 'auto' && styles.segmentLabelOn]}
+                      numberOfLines={1}
+                    >
+                      {pickedName ?? 'Pick…'}
+                    </Text>
+                  </Pressable>
+                </View>
+                {picking && (
+                  <ScrollView style={styles.placeList}>
+                    {places.map(place => {
+                      const on = place.id === sortPlace;
+                      return (
+                        <Pressable
+                          key={place.id}
+                          style={({ pressed }) => [styles.placeRow, on && styles.rowOn, pressed && styles.pressed]}
+                          onPress={() => {
+                            setSortPlace(place.id);
+                            setPicking(false);
+                            setOpen(false);
+                          }}
+                          accessibilityRole="radio"
+                          accessibilityState={{ selected: on }}
+                          accessibilityLabel={place.name}
                         >
-                          {option.label}
-                        </Text>
-                        {on && (
                           <Ionicons
-                            name="checkmark"
+                            name="location-outline"
                             size={16}
-                            color={ACTIVE_COLOR}
+                            color={on ? ACTIVE_COLOR : Colors.text.light}
                           />
-                        )}
-                      </Pressable>
-                    );
-                  })}
-                </ScrollView>
+                          <Text
+                            style={[styles.placeLabel, on && styles.labelOn]}
+                            numberOfLines={1}
+                          >
+                            {place.name}
+                          </Text>
+                          {on && (
+                            <Ionicons
+                              name="checkmark"
+                              size={16}
+                              color={ACTIVE_COLOR}
+                            />
+                          )}
+                        </Pressable>
+                      );
+                    })}
+                    {places.length === 0 && (
+                      <Text style={styles.hint}>No saved places yet. Add them on the Cues tab.</Text>
+                    )}
+                  </ScrollView>
+                )}
               </>
             )}
             <Text style={[styles.heading, styles.decayHeading]}>DECAY</Text>
@@ -218,7 +256,7 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.6 },
   label: { flex: 1, color: Colors.text.lightest, fontSize: 15 },
   labelOn: { color: ACTIVE_COLOR, fontWeight: '700' },
-  placeList: { maxHeight: 200 },
+  placeList: { maxHeight: 200, marginTop: 6 },
   placeRow: {
     flexDirection: 'row',
     alignItems: 'center',
