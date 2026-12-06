@@ -1046,22 +1046,29 @@ export function applyNeedOrder(order: readonly NeedId[] | undefined): void {
   NEED_IDS.splice(0, NEED_IDS.length, ...sorted);
 }
 
-/** A row of the Needs panel: a need, or the Cardio / Sunlight bars under it. */
-export type PanelRowKey = NeedId | 'azm' | 'sunlight';
+/** A row of the Needs panel: a need, or the Adenosine / Cardio / Sunlight bars. */
+export type PanelRowKey = NeedId | 'adenosine' | 'azm' | 'sunlight';
 
 export const PANEL_EXTRA_ROWS = {
+  adenosine: { emoji: '🥱', label: 'Adenosine' },
   azm: { emoji: '🫀', label: 'Cardio' },
   sunlight: { emoji: '☀️', label: 'Sunlight' },
 } as const;
 
-export const isPanelExtraRow = (key: PanelRowKey): key is 'azm' | 'sunlight' => key === 'azm' || key === 'sunlight';
+export const isPanelExtraRow = (key: PanelRowKey): key is keyof typeof PANEL_EXTRA_ROWS => key in PANEL_EXTRA_ROWS;
 
-/** Every panel row in the user's manual order. Cardio and Sunlight not placed yet come last. */
+/**
+ * Every panel row in the user's manual order. Adenosine not placed yet goes right after Brain Energy;
+ * Cardio and Sunlight not placed yet come last.
+ */
 export function getPanelOrder(order: readonly string[] | undefined): PanelRowKey[] {
+  const energyIndex = NEED_IDS.indexOf('energy');
   const base: PanelRowKey[] = [...NEED_IDS, 'azm', 'sunlight'];
+  base.splice(energyIndex === -1 ? NEED_IDS.length : energyIndex + 1, 0, 'adenosine');
   if (!order?.length) return base;
-  const rank = (key: PanelRowKey) => {
+  const rank = (key: PanelRowKey): number => {
     const index = order.indexOf(key);
+    if (index === -1 && key === 'adenosine' && order.includes('energy')) return rank('energy') + 0.5;
     return index === -1 ? order.length : index;
   };
   return base.sort((a, b) => rank(a) - rank(b));

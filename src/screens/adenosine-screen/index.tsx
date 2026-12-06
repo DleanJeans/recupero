@@ -1,0 +1,152 @@
+import { useNavigation } from '@react-navigation/native';
+import React, { useMemo, useRef } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { CueSectionLabel } from '../../components/cues/cue-section-label';
+import { NeedLineChart } from '../../components/needs/charts/need-line-chart';
+import { ScreenFrame } from '../../components/screen-frame';
+import { Text } from '../../components/text';
+import { useAdenosine } from '../../hooks/use-adenosine';
+import { useAdenosineStore } from '../../store/adenosine-store';
+import { formatSleepDay, getDayStarts } from '../../utils/adenosine-utils';
+import { Colors } from '../../utils/colors';
+import { PANEL_EXTRA_ROWS } from '../../utils/need-utils';
+import { AdenosineHowItWorks } from './components/adenosine-how-it-works';
+import { AdenosineNowCard } from './components/adenosine-now-card';
+import { AdenosineSleepsCard } from './components/adenosine-sleeps-card';
+
+const CHART_DAYS = 3;
+const MS_PER_DAY = 24 * 3_600_000;
+const LABEL_INSET_MS = 3 * 3_600_000;
+
+/** Adenosine (sleep pressure): buildup now, the last 3 days of buildup vs sleep, recent sleeps, and how it's counted. */
+export function AdenosineScreen() {
+  const navigation = useNavigation();
+  const insets = useSafeAreaInsets();
+  const adenosine = useAdenosine();
+  const maxHours = useAdenosineStore(state => state.maxHours);
+  const scrollRef = useRef<ScrollView>(null);
+  const howY = useRef(0);
+  const { emoji, label } = PANEL_EXTRA_ROWS.adenosine;
+  const { now, points, sleeps } = adenosine;
+  const from = now - CHART_DAYS * MS_PER_DAY;
+
+  const chart = useMemo(() => {
+    const shown = points.filter(point => point.ts >= from);
+    const before = [...points].reverse().find(point => point.ts < from);
+    const next = points.find(point => point.ts >= from);
+    // Start the line at the left edge, part-way along the segment that crosses it.
+    if (before && next) {
+      const share = (from - before.ts) / (next.ts - before.ts);
+      shown.unshift({ ts: from, hours: before.hours + (next.hours - before.hours) * share });
+    }
+    const top = Math.max(maxHours + 4, ...shown.map(point => point.hours));
+    return {
+      points: shown.map(point => ({ x: point.ts, y: point.hours })),
+      yMax: Math.ceil(top / 4) * 4,
+      shade: sleeps
+        .filter(sleep => sleep.end > from)
+        .map(sleep => ({ from: Math.max(from, sleep.start), to: sleep.end })),
+      // Each day's name at its noon, kept inside the chart for the first and last (part) days.
+      xLabels: getDayStarts(from, now).map(ts => ({
+        x: Math.min(now - LABEL_INSET_MS, Math.max(from + LABEL_INSET_MS, ts + MS_PER_DAY / 2)),
+        label: formatSleepDay(ts),
+      })),
+    };
+  }, [points, sleeps, from, now, maxHours]);
+
+  return (
+    <ScreenFrame onClose={() => navigation.goBack()}>
+      <ScrollView
+        ref={scrollRef}
+        contentContainerStyle={[styles.content, { paddingBottom: 32 + insets.bottom }]}
+      >
+        <View style={styles.header}>
+          <Text style={styles.headerEmoji}>{emoji}</Text>
+          <Text
+            style={styles.title}
+            numberOfLines={1}
+          >
+            {label}
+          </Text>
+          <Pressable
+            onPress={() => scrollRef.current?.scrollTo({ y: Math.max(0, howY.current - 8), animated: true })}
+            hitSlop={8}
+            accessibilityRole="button"
+          >
+            <Text
+              style={styles.link}
+              numberOfLines={1}
+            >
+              How it works
+            </Text>
+          </Pressable>
+        </View>
+
+        <AdenosineNowCard adenosine={adenosine} />
+
+        {chart.points.length > 1 && (
+          <>
+            <CueSectionLabel>Last 3 days</CueSectionLabel>
+            <View style={styles.card}>
+              <NeedLineChart
+                xMin={from}
+                xMax={now}
+                yMin={0}
+                yMax={chart.yMax}
+                height={140}
+                series={[{ key: 'buildup', color: Colors.type.neutral, points: chart.points }]}
+                guideY={maxHours}
+                guideColor={Colors.type.undesirable}
+                shade={chart.shade}
+                xLabels={chart.xLabels}
+              />
+              <Text style={styles.chartHint}>Shaded = asleep · dashed line = max</Text>
+            </View>
+          </>
+        )}
+
+        {sleeps.length > 0 && <CueSectionLabel>Sleeps</CueSectionLabel>}
+        <AdenosineSleepsCard sleeps={sleeps} />
+
+        <View
+          onLayout={event => {
+            howY.current = event.nativeEvent.layout.y;
+          }}
+        >
+          <CueSectionLabel>How it works</CueSectionLabel>
+        </View>
+        <AdenosineHowItWorks />
+      </ScrollView>
+    </ScreenFrame>
+  );
+}
+
+const styles = StyleSheet.create({
+  content: {
+    gap: 8,
+    paddingHorizontal: 16,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  headerEmoji: { fontSize: 26 },
+  title: {
+    flex: 1,
+    color: Colors.text.primary,
+    fontSize: 18,
+    fontWeight: '700',
+  },
+  link: { color: '#93c5fd', fontSize: 14, fontWeight: '700' },
+  card: {
+    backgroundColor: Colors.bg.card,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: Colors.border.default,
+    padding: 12,
+    gap: 6,
+  },
+  chartHint: { color: Colors.text.faint, fontSize: 11 },
+});

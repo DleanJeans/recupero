@@ -5,6 +5,7 @@ import { useNeedsStore } from '../../../store/needs-store';
 import type { NeedId } from '../../../types/need';
 import { Colors } from '../../../utils/colors';
 import { getPanelOrder, NEED_IDS } from '../../../utils/need-utils';
+import { AdenosineSettingsRow } from './adenosine-settings-row';
 import { CustomNeedModal } from './custom-need-modal';
 import { NeedSettingsRow } from './need-settings-row';
 import { NeedSortRow } from './need-sort-row';
@@ -102,7 +103,12 @@ export function NeedsSection({ focusNeedId, scrollRef }: NeedsSectionProps) {
                 />
               </View>
             ))}
-        {sorting ? null : <SunlightSettingsRow />}
+        {sorting ? null : (
+          <>
+            <AdenosineSettingsRow />
+            <SunlightSettingsRow />
+          </>
+        )}
       </View>
       <Pressable
         style={({ pressed }) => [styles.add, pressed && styles.pressed]}

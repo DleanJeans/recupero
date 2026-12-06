@@ -3,8 +3,10 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import { useAdenosine } from '../../hooks/use-adenosine';
 import { useNeedLevels } from '../../hooks/use-need-levels';
 import { useSunlight } from '../../hooks/use-sunlight';
+import { useAdenosineStore } from '../../store/adenosine-store';
 import { useHealthStore } from '../../store/health-store';
 import { useNeedsStore } from '../../store/needs-store';
 import type { RootStackParamList } from '../../types/navigation';
@@ -14,6 +16,7 @@ import { formatNextCraving, formatTimerFull, getPanelOrder, type PanelRowKey } f
 import { formatTime } from '../../utils/time-utils';
 import { CueSectionLabel } from '../cues/cue-section-label';
 import { Text } from '../text';
+import { AdenosineBarRow } from './adenosine-bar-row';
 import { AzmBarRow } from './azm-bar-row';
 import { NeedBarRow } from './need-bar-row';
 import { SunlightBarRow } from './sunlight-bar-row';
@@ -31,6 +34,9 @@ interface NeedsPanelProps {
 export function NeedsPanel({ title = 'Needs', excludeIds, onlyIds }: NeedsPanelProps = {}) {
   const { needs, now } = useNeedLevels();
   const sunlight = useSunlight();
+  const adenosine = useAdenosine();
+  const adenosineEnabled = useAdenosineStore(state => state.enabled);
+  const adenosineMax = useAdenosineStore(state => state.maxHours);
   const needOrder = useNeedsStore(state => state.needOrder);
   const azmConnected = useHealthStore(state => state.tokens != null);
   const azmByDay = useHealthStore(state => state.azmByDay);
@@ -45,6 +51,9 @@ export function NeedsPanel({ title = 'Needs', excludeIds, onlyIds }: NeedsPanelP
     const ratioOf = (key: PanelRowKey) => {
       if (key === 'azm') return azmRatio;
       if (key === 'sunlight') return sunRatio;
+      // Fuller buildup sorts like an emptier need.
+      if (key === 'adenosine')
+        return adenosine.hours == null ? Number.POSITIVE_INFINITY : 1 - adenosine.hours / adenosineMax;
       return (needs.find(need => need.id === key)?.level ?? Number.POSITIVE_INFINITY) / 100;
     };
     const shown = manual.filter(
@@ -53,11 +62,26 @@ export function NeedsPanel({ title = 'Needs', excludeIds, onlyIds }: NeedsPanelP
         (!onlyIds || onlyIds.includes(key)) &&
         ((key === 'azm' && azmConnected) ||
           (key === 'sunlight' && sunlight.enabled) ||
+          (key === 'adenosine' && adenosineEnabled) ||
           needs.some(need => need.id === key)),
     );
     // Manual keeps the settings order; otherwise the least filled bar (need level or goal progress) is first.
     return sortMode === 'level' ? shown.sort((a, b) => ratioOf(a) - ratioOf(b)) : shown;
-  }, [needOrder, needs, now, azmConnected, azmByDay, azmGoal, sunlight, sortMode, excludeIds, onlyIds]);
+  }, [
+    needOrder,
+    needs,
+    now,
+    azmConnected,
+    azmByDay,
+    azmGoal,
+    sunlight,
+    adenosine.hours,
+    adenosineEnabled,
+    adenosineMax,
+    sortMode,
+    excludeIds,
+    onlyIds,
+  ]);
 
   const rowViews = rows.map(key => {
     if (key === 'azm')
@@ -67,6 +91,15 @@ export function NeedsPanel({ title = 'Needs', excludeIds, onlyIds }: NeedsPanelP
           now={now}
         />
       );
+    if (key === 'adenosine') {
+      return (
+        <AdenosineBarRow
+          key={key}
+          adenosine={adenosine}
+          onPress={() => navigation.navigate('Adenosine')}
+        />
+      );
+    }
     if (key === 'sunlight') {
       return (
         <SunlightBarRow

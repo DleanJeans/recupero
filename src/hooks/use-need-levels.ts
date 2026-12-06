@@ -20,12 +20,12 @@ import {
 } from '../utils/need-utils';
 import { getTidinessNeedOverride } from '../utils/tidiness-utils';
 
-function isRunning(session: TimerSession): boolean {
+export function isRunning(session: TimerSession): boolean {
   return session.startTimestamp != null && session.stopTimestamp == null;
 }
 
 /** Every timer that has started: the open one and the parked ones. A stopped one counts up to its stop time. */
-function getRunningTimers(
+export function getRunningTimers(
   behaviorId: string | undefined,
   start: number | undefined,
   stop: number | undefined,

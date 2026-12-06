@@ -29,6 +29,7 @@ import { useProjectUnlocks } from './src/hooks/use-project-unlocks';
 import { useReminderEngine } from './src/hooks/use-reminder-engine';
 import { useSunlightTracking } from './src/hooks/use-sunlight-tracking';
 import { useTimerOverlay } from './src/hooks/use-timer-overlay';
+import { AdenosineScreen } from './src/screens/adenosine-screen';
 import { BehaviorFormScreen } from './src/screens/behavior-form-screen';
 import { BehaviorScreen } from './src/screens/behavior-screen';
 import { BodyLogScreen } from './src/screens/body-log-screen';
@@ -63,6 +64,7 @@ import { SunlightScreen } from './src/screens/sunlight-screen';
 import { TaskScreen } from './src/screens/task-screen';
 import { TidinessScreen } from './src/screens/tidiness-screen';
 import { TimerScreen } from './src/screens/timer-screen';
+import { useAdenosineStore } from './src/store/adenosine-store';
 import { useBehaviorStore } from './src/store/behavior-store';
 import { useCheckInStore } from './src/store/checkin-store';
 import { useChecklistsStore } from './src/store/checklists-store';
@@ -83,6 +85,7 @@ import { consumeOpenPatchNotesFlag } from './src/utils/update-utils';
 const Stack = createNativeStackNavigator<RootStackParamList>();
 const BOTTOM_NAV_ROUTES = new Set<string>(['Cues', 'Cravings', 'Home', 'Day', 'Tasks']);
 const PERSISTED_STORES = [
+  useAdenosineStore,
   useBehaviorStore,
   useCheckInStore,
   useChecklistsStore,
@@ -266,6 +269,11 @@ export default function App() {
                   <Stack.Screen
                     name="Sunlight"
                     component={SunlightScreen}
+                    options={{ animation: 'none' }}
+                  />
+                  <Stack.Screen
+                    name="Adenosine"
+                    component={AdenosineScreen}
                     options={{ animation: 'none' }}
                   />
                   <Stack.Screen
