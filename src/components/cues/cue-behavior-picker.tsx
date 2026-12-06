@@ -13,6 +13,8 @@ interface CueBehaviorPickerProps {
   selectedIds: string[];
   multiple?: boolean;
   emptyMessage?: string;
+  /** Fills the space it is given instead of stopping at the usual list height, e.g. in a full-screen picker. */
+  fill?: boolean;
   /** Group row support: when `onGroupChange` is set, groups (2+ members) are listed first and selectable whole. */
   selectedGroup?: string;
   onGroupChange?: (group: string | undefined) => void;
@@ -23,6 +25,7 @@ export function CueBehaviorPicker({
   selectedIds,
   multiple = true,
   emptyMessage = 'Create a behaviour first.',
+  fill = false,
   selectedGroup,
   onGroupChange,
   onChange,
@@ -42,7 +45,7 @@ export function CueBehaviorPicker({
   if (behaviors.length === 0) return <Text style={styles.empty}>{emptyMessage}</Text>;
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, fill && styles.fill]}>
       {behaviors.length >= CUE_LIST_SEARCH_MIN && (
         <CueSearchBox
           value={query}
@@ -54,7 +57,7 @@ export function CueBehaviorPicker({
         <Text style={styles.empty}>No behaviour matches “{query.trim()}”.</Text>
       )}
       <ScrollView
-        style={styles.scroll}
+        style={fill ? styles.fill : styles.scroll}
         contentContainerStyle={styles.list}
         nestedScrollEnabled
         keyboardShouldPersistTaps="handled"
@@ -131,6 +134,7 @@ export function CueBehaviorPicker({
 
 const styles = StyleSheet.create({
   container: { gap: 8 },
+  fill: { flex: 1 },
   scroll: { maxHeight: CUE_LIST_MAX_HEIGHT },
   list: { gap: 7 },
   row: {

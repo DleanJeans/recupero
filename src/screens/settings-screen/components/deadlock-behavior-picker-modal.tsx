@@ -40,6 +40,7 @@ export function DeadlockBehaviorPickerModal({ onClose }: DeadlockBehaviorPickerM
         <CueBehaviorPicker
           selectedIds={behaviorId ? [behaviorId] : []}
           multiple={false}
+          fill
           onChange={ids => choose(ids[0])}
         />
       </View>
