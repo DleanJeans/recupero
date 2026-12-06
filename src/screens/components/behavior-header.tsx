@@ -18,9 +18,15 @@ import type { BehaviorEntry } from '../../types/behavior';
 import { getBehaviorTypeColor } from '../../utils/behavior-type-utils';
 import { Colors } from '../../utils/colors';
 import { isCooldownActive } from '../../utils/cooldown-utils';
-import { toDateString } from '../../utils/date-utils';
+import {
+  addDaysToDateString,
+  getDayStartTimestamp,
+  getMonthStart,
+  getWeekStart,
+  toDateString,
+} from '../../utils/date-utils';
 import { iconText } from '../../utils/icon-utils';
-import { getLogDurationMs, hasTimedLogRange } from '../../utils/log-utils';
+import { getTimedMsInRange } from '../../utils/log-utils';
 import { getRankAccessibilityLabel } from '../../utils/rank-utils';
 import { getStarLogCountSummary, getThresholds } from '../../utils/star-utils';
 import { formatDuration, formatElapsedNumeric } from '../../utils/time-utils';
@@ -95,18 +101,17 @@ export function BehaviorHeader({
     // Recomputed with the minute tick through `now` changing only via re-render.
     [behavior, dayCutoffHour, Math.floor(now / 60000)],
   );
-  /** Time logged today (timed logs only), e.g. for auto-tracked apps. */
-  const todayMs = useMemo(
-    () =>
-      behavior.logs.reduce(
-        (total, log) =>
-          hasTimedLogRange(log) && toDateString(new Date(log.timestamp), dayCutoffHour) === todayStr
-            ? total + getLogDurationMs(log)
-            : total,
-        0,
-      ),
-    [behavior.logs, dayCutoffHour, todayStr],
-  );
+  /** Timed logs (e.g. auto-tracked apps) for today, this week and this month, all cut off at the day cut-off hour. */
+  const periodMs = useMemo(() => {
+    const endMs = getDayStartTimestamp(addDaysToDateString(todayStr, 1), dayCutoffHour);
+    const sumFrom = (dateStr: string) =>
+      getTimedMsInRange(behavior.logs, getDayStartTimestamp(dateStr, dayCutoffHour), endMs);
+    return {
+      today: sumFrom(todayStr),
+      week: sumFrom(getWeekStart(todayStr)),
+      month: sumFrom(getMonthStart(todayStr)),
+    };
+  }, [behavior.logs, dayCutoffHour, todayStr]);
   const color = getBehaviorTypeColor(behavior.type);
   const name = titleOverride ?? behavior.name;
   const hasStars = getThresholds(behavior) != null;
@@ -282,15 +287,20 @@ export function BehaviorHeader({
                     lostXp={lostXp}
                   />
                 )}
-                {todayMs > 0 && (
-                  <View style={styles.chip}>
-                    <Text
-                      style={styles.chipText}
-                      numberOfLines={1}
+                {PERIOD_PILLS.map(({ key, label }) =>
+                  periodMs[key] > 0 ? (
+                    <View
+                      key={key}
+                      style={styles.chip}
                     >
-                      Today {formatDuration(todayMs)}
-                    </Text>
-                  </View>
+                      <Text
+                        style={styles.chipText}
+                        numberOfLines={1}
+                      >
+                        {label} {formatDuration(periodMs[key])}
+                      </Text>
+                    </View>
+                  ) : null,
                 )}
               </Animated.View>
             )}
@@ -308,6 +318,12 @@ export function BehaviorHeader({
 }
 
 /** Pure: "F ▬▬── 10/25" chip. */
+const PERIOD_PILLS = [
+  { key: 'today', label: 'Today' },
+  { key: 'week', label: 'Week' },
+  { key: 'month', label: 'Month' },
+] as const;
+
 function XpChip({ xp }: { xp: number }) {
   const level = getLevel(xp);
   const currentXp = getLevelXp(xp);

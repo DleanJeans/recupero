@@ -38,6 +38,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2026-12-06',
     items: [
       'XP decay can now use a longer period, like 1 time per 3 days, in the behavior form.',
+      'Behavior screen: the Today time chip follows your day cut-off, and Week and Month chips sit beside it.',
       {
         text: 'Deadlock: logs every match you play from your account id, and a new "After a Deadlock match" reminder can nudge you to work out.',
         screen: 'Settings',

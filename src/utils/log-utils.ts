@@ -31,6 +31,18 @@ export function getLogDurationMs(log: LogEntry): number {
   return Math.max(0, getLogEndTimestamp(log) - getLogStartTimestamp(log));
 }
 
+/** Timed log duration that falls inside [startMs, endMs), clipping logs that straddle the range edges. */
+export function getTimedMsInRange(logs: LogEntry[], startMs: number, endMs: number): number {
+  let total = 0;
+  for (const log of logs) {
+    if (!hasTimedLogRange(log)) continue;
+    const from = Math.max(getLogStartTimestamp(log), startMs);
+    const to = Math.min(getLogEndTimestamp(log), endMs);
+    if (to > from) total += to - from;
+  }
+  return total;
+}
+
 export function getTimeOfDaySeconds(timestamp: number): number {
   const date = new Date(timestamp);
   return date.getHours() * 3600 + date.getMinutes() * 60 + date.getSeconds();
