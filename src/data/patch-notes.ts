@@ -41,6 +41,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
       'Floating timer: apps with sub-behaviors show a chip per sub; tap one to switch where the time goes (new APK).',
       'Behavior screen: one Decay in / −XP pill, a Today time chip, and the XP bars and Decayed rows are gone.',
       'Behavior screen: compact log rows with duration and XP, a Gaps switch, and sub chips to filter and tag logs.',
+      'Behavior screen: gaps between logs are one thin line, and values show as pills like "Reps: 3".',
       'Routines: meal cards show a ring of how much is left and a chip per portion to log it.',
       'Settings > Reminder toast has a Send test toast button, so you can preview the card and its position without waiting for a reminder.',
       'Routines: new sort button orders behaviors by XP, decay or name, with a Daily/Weekly/Monthly decay filter.',

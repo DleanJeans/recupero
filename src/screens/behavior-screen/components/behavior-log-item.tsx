@@ -147,6 +147,20 @@ export const BehaviorLogItem = React.memo(function BehaviorLogItem({
               </Text>
             </Pressable>
           ) : null}
+          {texts.map(item => (
+            <View
+              key={item.field.key}
+              style={styles.valuePill}
+            >
+              <Text
+                style={[styles.valuePillText, isDecayed && styles.decayedText]}
+                numberOfLines={1}
+              >
+                {`${item.field.label}: `}
+                <Text style={styles.valuePillValue}>{`${item.text}${formatMetadataValueUnit(item.field)}`}</Text>
+              </Text>
+            </View>
+          ))}
         </View>
         {hasSide ? (
           <View style={styles.sideContent}>
@@ -185,20 +199,6 @@ export const BehaviorLogItem = React.memo(function BehaviorLogItem({
       />
       {pendingLabels.length > 0 ? (
         <Text style={styles.pendingText}>⏳ {pendingLabels.join(', ')} pending · tap to add</Text>
-      ) : null}
-      {texts.length > 0 ? (
-        <View style={styles.textLine}>
-          {texts.map(item => (
-            <Text
-              key={item.field.key}
-              style={styles.textItem}
-            >
-              {item.field.calculation === 'amount'
-                ? `${item.text}${formatMetadataValueUnit(item.field)}`
-                : `${item.field.label} ${item.text}${formatMetadataValueUnit(item.field)}`}
-            </Text>
-          ))}
-        </View>
       ) : null}
       {bars.length > 0 ? (
         <View style={styles.barSection}>
@@ -283,6 +283,7 @@ const styles = StyleSheet.create({
   timeContent: {
     flexShrink: 1,
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: 8,
     minHeight: 24,
@@ -301,6 +302,21 @@ const styles = StyleSheet.create({
     borderRadius: 9,
     paddingHorizontal: 8,
     paddingVertical: 2,
+  },
+  valuePill: {
+    borderRadius: 9,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    backgroundColor: Colors.bg.input,
+  },
+  valuePillText: {
+    color: Colors.text.muted,
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  valuePillValue: {
+    color: Colors.text.primary,
+    fontVariant: ['tabular-nums'],
   },
   subTagEmpty: {
     borderWidth: 1,
@@ -327,17 +343,6 @@ const styles = StyleSheet.create({
     color: Colors.text.muted,
     fontSize: 13,
     fontWeight: '400',
-  },
-  textLine: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    columnGap: 14,
-    rowGap: 2,
-  },
-  textItem: {
-    color: Colors.text.light,
-    fontSize: 13,
-    fontVariant: ['tabular-nums'],
   },
   barSection: {
     gap: 7,
