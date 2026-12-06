@@ -45,6 +45,8 @@ interface Props {
   onBack?: () => void;
   /** When set, shows a Details button at the right of the title row. */
   onOpenDetails?: () => void;
+  /** Hides the stats card (e.g. while editing a log). */
+  hideStats?: boolean;
 }
 
 /** Behaviour screen header: back button, icon tile, name + category, and a
@@ -58,6 +60,7 @@ export function BehaviorHeader({
   starMotionEnabled = false,
   onBack,
   onOpenDetails,
+  hideStats = false,
 }: Props) {
   const dayCutoffHour = useSettingsStore(s => s.dayCutoffHour);
   const hideCategoryNames = useSettingsStore(s => s.hideCategoryNames);
@@ -110,7 +113,7 @@ export function BehaviorHeader({
   const cooldownActive = isCooldownActive(behavior);
   const hasLastLog = behavior.lastTimestamp != null;
   const showDecay = behavior.xpEnabled && behavior.xpDecay && effectiveXp > 0;
-  const hasStats = behavior.xpEnabled || hasStars || hasLastLog;
+  const hasStats = !hideStats && (behavior.xpEnabled || hasStars || hasLastLog);
 
   return (
     <View style={styles.container}>

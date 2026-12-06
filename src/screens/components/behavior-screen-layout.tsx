@@ -16,6 +16,8 @@ interface Props {
   onBack?: () => void;
   /** Shows a Details button in the header. */
   onOpenDetails?: () => void;
+  /** Hides the header's stats card. */
+  hideStats?: boolean;
 }
 
 /** Shared layout for behavior detail/log screens.
@@ -30,6 +32,7 @@ export function BehaviorScreenLayout({
   summaryStarMotionEnabled,
   onBack,
   onOpenDetails,
+  hideStats,
 }: Props) {
   return (
     <SafeAreaView style={styles.container}>
@@ -41,6 +44,7 @@ export function BehaviorScreenLayout({
         starMotionEnabled={summaryStarMotionEnabled}
         onBack={onBack}
         onOpenDetails={onOpenDetails}
+        hideStats={hideStats}
       />
 
       <View style={styles.body}>{children}</View>

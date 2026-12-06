@@ -1,10 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import React, { useMemo, useRef, useState } from 'react';
+import { type LayoutChangeEvent, PanResponder, Pressable, StyleSheet, View } from 'react-native';
 import { useCustomCueOptions } from '../../hooks/use-custom-cue-options';
 import { useCuesStore } from '../../store/cues-store';
 import type { CueRef, CueSourceKind } from '../../types/cue';
 import { Colors } from '../../utils/colors';
+import { fitChipCount, orderCueRefs } from '../../utils/cue-row-utils';
 import {
   bodyCueRef,
   type CueSource,
@@ -28,10 +29,14 @@ const GROUP_ORDER: CueSourceKind[] = ['place', 'mood', 'body'];
 interface CuePickerProps {
   selected: CueRef[];
   onToggle: (ref: CueRef) => void;
+  /** One folded row per type (Place, Mood, Body) with a "+N ▾" chip; swipe down or tap it to show all. */
+  compact?: boolean;
+  /** How often each cue was used (for this behaviour): the most used come first in a folded row. */
+  usage?: Record<string, number>;
 }
 
 /** Multi-select chips for the cues (places, moods, body sensations) that led to a log. */
-export function CuePicker({ selected, onToggle }: CuePickerProps) {
+export function CuePicker({ selected, onToggle, compact, usage }: CuePickerProps) {
   const places = useCuesStore(state => state.places);
   const custom = useCustomCueOptions();
   const [adding, setAdding] = useState<AddCueOptionKind>();
@@ -45,6 +50,41 @@ export function CuePicker({ selected, onToggle }: CuePickerProps) {
   // A mood or sensation added from the log screen is almost always the one that prompted this log, so select it.
   const handleAdded = (kind: AddCueOptionKind, id: string) =>
     onToggle(kind === 'mood' ? moodCueRef(id) : bodyCueRef(id));
+
+  // Order is fixed when the form opens, so chips don't jump around while picking.
+  const initialSelected = useRef(selected).current;
+
+  if (compact) {
+    return (
+      <View style={styles.compactContainer}>
+        {groups.map(group => {
+          const order = orderCueRefs(
+            group.sources.map(source => source.ref),
+            initialSelected,
+            usage,
+          );
+          const sources = order
+            .map(ref => group.sources.find(source => source.ref === ref))
+            .filter((source): source is CueSource => source != null);
+          return (
+            <CueRow
+              key={group.kind}
+              kind={group.kind}
+              sources={sources}
+              selected={selected}
+              onToggle={onToggle}
+              onAdd={group.kind === 'place' ? undefined : () => setAdding(group.kind as AddCueOptionKind)}
+            />
+          );
+        })}
+        <AddCueOptionModal
+          kind={adding}
+          onClose={() => setAdding(undefined)}
+          onAdded={handleAdded}
+        />
+      </View>
+    );
+  }
 
   return (
     <View style={styles.container}>
@@ -77,6 +117,127 @@ export function CuePicker({ selected, onToggle }: CuePickerProps) {
         onClose={() => setAdding(undefined)}
         onAdded={handleAdded}
       />
+    </View>
+  );
+}
+
+const ROW_GAP = 6;
+const MORE_WIDTH = 52;
+const SWIPE_DISTANCE = 8;
+
+interface CueRowProps {
+  kind: CueSourceKind;
+  sources: CueSource[];
+  selected: CueRef[];
+  onToggle: (ref: CueRef) => void;
+  onAdd?: () => void;
+}
+
+/** "Place  [Home] [Gaming Cafe] [+9 ▾]": as many chips as fit on one row; tap "+N ▾" or swipe down to show all. */
+function CueRow({ kind, sources, selected, onToggle, onAdd }: CueRowProps) {
+  const [expanded, setExpanded] = useState(false);
+  const [rowWidth, setRowWidth] = useState(0);
+  const [widths, setWidths] = useState<Record<string, number>>({});
+  const fitCount = fitChipCount({
+    ids: sources.map(source => source.ref),
+    widths,
+    rowWidth,
+    moreWidth: MORE_WIDTH,
+    gap: ROW_GAP,
+    // "New mood" / "New sensation" only show when unfolded, so the toggle is always there for them.
+    alwaysShowMore: onAdd != null,
+  });
+  const shown = expanded ? sources : sources.slice(0, fitCount ?? 0);
+  const hiddenCount = sources.length - (fitCount ?? sources.length);
+  const canExpand = fitCount != null && (hiddenCount > 0 || onAdd != null);
+
+  const stateRef = useRef({ expanded, canExpand });
+  stateRef.current = { expanded, canExpand };
+  // Swipe down unfolds, swipe up folds. Only a mostly vertical move in that direction is taken, so taps still work.
+  const swipe = useRef(
+    PanResponder.create({
+      onMoveShouldSetPanResponderCapture: (_event, { dx, dy }) => {
+        if (Math.abs(dy) < SWIPE_DISTANCE || Math.abs(dy) < Math.abs(dx) * 1.5) return false;
+        const state = stateRef.current;
+        return state.expanded ? dy < 0 : state.canExpand && dy > 0;
+      },
+      onPanResponderGrant: () => setExpanded(value => !value),
+      onPanResponderTerminationRequest: () => false,
+    }),
+  ).current;
+
+  const measure = (ref: string, event: LayoutChangeEvent) => {
+    const { width } = event.nativeEvent.layout;
+    setWidths(current => (current[ref] === width ? current : { ...current, [ref]: width }));
+  };
+
+  return (
+    <View
+      style={styles.row}
+      {...swipe.panHandlers}
+    >
+      <Text
+        style={styles.rowLabel}
+        numberOfLines={1}
+      >
+        {GROUP_LABELS[kind]}
+      </Text>
+      <View
+        style={styles.rowChips}
+        onLayout={event => setRowWidth(event.nativeEvent.layout.width)}
+      >
+        {/* Invisible copies of every chip, laid out without wrapping, to measure how many fit. */}
+        <View
+          style={styles.measure}
+          pointerEvents="none"
+        >
+          {sources.map(source => (
+            <View
+              key={source.ref}
+              onLayout={event => measure(source.ref, event)}
+            >
+              <CueChip
+                source={source}
+                active={false}
+                onPress={() => {}}
+              />
+            </View>
+          ))}
+        </View>
+        {shown.map(source => (
+          <CueChip
+            key={source.ref}
+            source={source}
+            active={selected.includes(source.ref)}
+            onPress={() => onToggle(source.ref)}
+          />
+        ))}
+        {expanded && onAdd ? (
+          <AddChip
+            label={kind === 'mood' ? 'New mood' : 'New sensation'}
+            onPress={onAdd}
+          />
+        ) : null}
+        {canExpand || expanded ? (
+          <Pressable
+            style={({ pressed }) => [styles.chip, styles.moreChip, pressed && styles.pressed]}
+            onPress={() => setExpanded(value => !value)}
+            accessibilityRole="button"
+            accessibilityState={{ expanded }}
+            accessibilityLabel={
+              expanded ? `Show fewer ${GROUP_LABELS[kind]} cues` : `Show all ${GROUP_LABELS[kind]} cues`
+            }
+            hitSlop={4}
+          >
+            <Text
+              style={styles.moreLabel}
+              numberOfLines={1}
+            >
+              {expanded ? '▴' : hiddenCount > 0 ? `+${hiddenCount} ▾` : '▾'}
+            </Text>
+          </Pressable>
+        ) : null}
+      </View>
     </View>
   );
 }
@@ -148,6 +309,13 @@ function CueChip({ source, active, onPress }: CueChipProps) {
 
 const styles = StyleSheet.create({
   container: { gap: 12 },
+  compactContainer: { gap: 8 },
+  row: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  rowLabel: { width: 40, color: Colors.text.faint, fontSize: 11, fontWeight: '600', lineHeight: 34 },
+  rowChips: { flex: 1, minWidth: 0, flexDirection: 'row', flexWrap: 'wrap', gap: ROW_GAP },
+  measure: { position: 'absolute', top: 0, left: 0, flexDirection: 'row', gap: ROW_GAP, opacity: 0 },
+  moreChip: { minWidth: MORE_WIDTH, justifyContent: 'center', paddingHorizontal: 8 },
+  moreLabel: { color: Colors.text.light, fontSize: 13, fontWeight: '700' },
   group: { gap: 6 },
   groupLabel: { color: Colors.text.faint, fontSize: 11, fontWeight: '600' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },

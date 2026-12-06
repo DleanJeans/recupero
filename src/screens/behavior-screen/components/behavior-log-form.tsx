@@ -1,16 +1,19 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useState } from 'react';
-import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
+import React, { useMemo, useState } from 'react';
+import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { AppIcon } from '../../../components/app-icon';
 import { Button } from '../../../components/button';
 import { CuePicker } from '../../../components/cues/cue-picker';
 import { DatePicker } from '../../../components/date-picker';
 import { Text, TextInput } from '../../../components/text';
 import { Colors } from '../../../utils/colors';
 import { formatMetadataFieldLabel, getMetadataFieldCalculation } from '../../../utils/metadata-calculation-utils';
+import { getSubColor } from '../../../utils/sub-behavior-utils';
 import { formatDuration } from '../../../utils/time-utils';
 import { BehaviorMetadataFields } from './behavior-metadata-fields';
 import { SavedAgeBanner } from './saved-age-banner';
 import { StackedBehaviorsSection } from './stacked-behaviors-section';
+import { SubTagSheet } from './sub-tag-sheet';
 import type { BehaviorLogFormModel } from './use-behavior-log-form';
 
 interface Props {
@@ -19,6 +22,7 @@ interface Props {
 
 export function BehaviorLogForm({ form }: Props) {
   const [calculatedMetadataColumns, setCalculatedMetadataColumns] = useState<1 | 2>(2);
+  const [splitOpen, setSplitOpen] = useState(false);
   const {
     applyEndSeconds,
     applyStartSeconds,
@@ -28,8 +32,9 @@ export function BehaviorLogForm({ form }: Props) {
     calculatedMetadataValues,
     durationMs,
     editLogId,
-    endDateLabel,
     endsNextDay,
+    existingLog,
+    handleSplitDone: onSplitDone,
     endHour,
     endMinute,
     endSecond,
@@ -50,17 +55,30 @@ export function BehaviorLogForm({ form }: Props) {
     setMetadataValues,
     setNotes,
     setSelectedDate,
+    setSubId,
     showTimeRange,
     showSeconds,
     startHour,
     startMinute,
     startSecond,
+    subId,
+    subs,
     todayStr,
     toggleCue,
     toggleSavedMoment,
     typedFormulaKeys,
     metadataFields,
   } = form;
+  const canSplit =
+    subs.length > 1 &&
+    existingLog?.endTimestamp != null &&
+    existingLog.endTimestamp - existingLog.timestamp >= 2 * 60_000;
+  /** Most used cues on this behaviour's logs come first in each folded cue row. */
+  const cueUsage = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const log of behavior.logs) for (const ref of log.cues ?? []) counts[ref] = (counts[ref] ?? 0) + 1;
+    return counts;
+  }, [behavior.logs]);
 
   return (
     <View style={styles.flex}>
@@ -69,15 +87,6 @@ export function BehaviorLogForm({ form }: Props) {
         style={styles.flex}
       >
         <View style={styles.fixedTop}>
-          <Text style={styles.sectionLabel}>Date</Text>
-          <View style={styles.datePickerWrapper}>
-            <DatePicker
-              selectedDate={selectedDate}
-              maxDate={todayStr}
-              onSelect={setSelectedDate}
-            />
-          </View>
-
           {savedAt != null && !editLogId && (
             <SavedAgeBanner
               savedAt={savedAt}
@@ -86,40 +95,35 @@ export function BehaviorLogForm({ form }: Props) {
             />
           )}
 
-          {showTimeRange ? (
-            <View style={[styles.timePickerRow, endsNextDay && styles.timePickerRowNextDay]}>
-              <View style={styles.timePickerColumn}>
-                {renderTimePicker('Start', startHour, startMinute, startSecond, applyStartSeconds)}
-              </View>
-
-              <Text style={styles.timePickerSeparator}>-</Text>
-
-              <View style={styles.timePickerColumn}>
-                {renderTimePicker('End', endHour, endMinute, endSecond, applyEndSeconds)}
-                {endsNextDay && (
+          {/* One row: Date · Start · duration · End (or Date · Time for a single-time log). */}
+          <View style={styles.timeStrip}>
+            <DatePicker
+              selectedDate={selectedDate}
+              maxDate={todayStr}
+              onSelect={setSelectedDate}
+              compact
+            />
+            {showTimeRange ? (
+              <>
+                {renderTimePicker('Start', startHour, startMinute, startSecond, applyStartSeconds, { compact: true })}
+                <View style={styles.stripDuration}>
                   <Text
-                    style={styles.nextDayLabel}
+                    style={styles.stripDurationText}
                     numberOfLines={1}
-                    adjustsFontSizeToFit
-                    minimumFontScale={0.7}
                   >
-                    {`Next day · ${endDateLabel}`}
+                    {formatDuration(durationMs, showSeconds)}
                   </Text>
-                )}
-              </View>
-            </View>
-          ) : (
-            <View style={styles.singleTimePicker}>
-              {renderTimePicker('Time', endHour, endMinute, endSecond, applyEndSeconds)}
-            </View>
-          )}
-
-          {showTimeRange && (
-            <View style={styles.durationCard}>
-              <Text style={styles.durationLabel}>Duration</Text>
-              <Text style={styles.durationValue}>{formatDuration(durationMs, showSeconds)}</Text>
-            </View>
-          )}
+                  <View style={styles.stripDurationLine} />
+                </View>
+                {renderTimePicker('End', endHour, endMinute, endSecond, applyEndSeconds, {
+                  compact: true,
+                  suffix: endsNextDay ? '+1' : undefined,
+                })}
+              </>
+            ) : (
+              renderTimePicker('Time', endHour, endMinute, endSecond, applyEndSeconds, { compact: true })
+            )}
+          </View>
         </View>
         <ScrollView
           style={styles.body}
@@ -129,6 +133,59 @@ export function BehaviorLogForm({ form }: Props) {
           showsVerticalScrollIndicator={false}
           removeClippedSubviews
         >
+          {subs.length > 0 && (
+            <>
+              <Text style={styles.sectionLabel}>For</Text>
+              <View style={styles.subRow}>
+                {subs.map(sub => {
+                  const active = sub.id === subId;
+                  const color = getSubColor(behavior, sub.id);
+                  return (
+                    <Pressable
+                      key={sub.id}
+                      style={({ pressed }) => [
+                        styles.subChip,
+                        active && { backgroundColor: `${color}22`, borderColor: color },
+                        pressed && styles.pressed,
+                      ]}
+                      onPress={() => setSubId(sub.id)}
+                      accessibilityRole="radio"
+                      accessibilityState={{ checked: active }}
+                      accessibilityLabel={`For ${sub.name}`}
+                    >
+                      {sub.icon ? (
+                        <AppIcon
+                          value={sub.icon}
+                          size={14}
+                        />
+                      ) : null}
+                      <Text
+                        style={[styles.subChipText, active && { color }]}
+                        numberOfLines={1}
+                      >
+                        {sub.name}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+                {canSplit && (
+                  <Pressable
+                    style={({ pressed }) => [styles.subChip, styles.splitChip, pressed && styles.pressed]}
+                    onPress={() => setSplitOpen(true)}
+                    accessibilityRole="button"
+                    accessibilityLabel="Split this log between two subs"
+                  >
+                    <Ionicons
+                      name="cut-outline"
+                      size={16}
+                      color={Colors.text.light}
+                    />
+                  </Pressable>
+                )}
+              </View>
+            </>
+          )}
+
           {visibleMetadataFields.length > 0 && (
             <View style={styles.metadataHeader}>
               <Text style={[styles.sectionLabel, styles.metadataSectionLabel]}>Metadata</Text>
@@ -182,6 +239,8 @@ export function BehaviorLogForm({ form }: Props) {
             <CuePicker
               selected={selectedCues}
               onToggle={toggleCue}
+              usage={cueUsage}
+              compact
             />
           </View>
 
@@ -200,6 +259,15 @@ export function BehaviorLogForm({ form }: Props) {
           />
         </ScrollView>
       </KeyboardAvoidingView>
+      {splitOpen && existingLog && (
+        <SubTagSheet
+          behavior={behavior}
+          log={existingLog}
+          startSplit
+          onSplit={onSplitDone}
+          onClose={() => setSplitOpen(false)}
+        />
+      )}
     </View>
   );
 }
@@ -209,31 +277,61 @@ const styles = StyleSheet.create({
   fixedTop: {
     paddingTop: 6,
     paddingHorizontal: 16,
+    paddingBottom: 14,
   },
-  datePickerWrapper: {
-    marginBottom: 20,
-  },
-  timePickerRow: {
+  timeStrip: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: 6,
+    padding: 8,
+    borderRadius: 14,
+    backgroundColor: Colors.bg.card,
   },
-  timePickerRowNextDay: {
-    marginBottom: 8,
+  stripDuration: {
+    minWidth: 48,
+    alignItems: 'center',
+    gap: 3,
   },
-  singleTimePicker: {
-    alignSelf: 'center',
-    width: '58%',
-    minWidth: 170,
+  stripDurationText: {
+    color: Colors.type.desirable,
+    fontSize: 14,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
   },
-  timePickerColumn: {
-    flex: 1,
-    minWidth: 0,
+  stripDurationLine: {
+    width: 32,
+    height: 2,
+    borderRadius: 1,
+    backgroundColor: Colors.border.default,
   },
-  timePickerSeparator: {
-    color: Colors.text.primary,
-    fontSize: 28,
-    marginTop: 8,
+  subRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginBottom: 20,
+  },
+  subChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    minHeight: 34,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: Colors.border.default,
+    backgroundColor: Colors.bg.card,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  subChipText: {
+    color: Colors.text.muted,
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  splitChip: {
+    paddingHorizontal: 12,
+  },
+  pressed: {
+    opacity: 0.7,
   },
   sectionLabel: {
     color: Colors.text.light,
@@ -256,63 +354,6 @@ const styles = StyleSheet.create({
     width: 36,
     height: 32,
     padding: 0,
-  },
-  metadataFields: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
-  },
-  metadataFullWidthItem: {
-    width: '100%',
-    flexGrow: 0,
-    flexShrink: 0,
-    marginBottom: 0,
-  },
-  calculatedMetadataGridItem: {
-    width: '48%',
-    flexGrow: 0,
-    flexShrink: 0,
-    minWidth: 0,
-    marginBottom: 0,
-  },
-  calculatedMetadataSingleItem: {
-    width: '100%',
-    flexGrow: 0,
-    flexShrink: 0,
-    minWidth: 0,
-    marginBottom: 0,
-  },
-  nextDayLabel: {
-    color: Colors.text.light,
-    fontSize: 13,
-    textAlign: 'center',
-    position: 'absolute',
-    top: '100%',
-    left: 0,
-    right: 0,
-    marginTop: -12,
-  },
-  durationCard: {
-    alignItems: 'center',
-    backgroundColor: Colors.bg.card,
-    borderRadius: 12,
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    marginBottom: 18,
-    gap: 2,
-  },
-  durationLabel: {
-    color: Colors.text.faint,
-    fontSize: 11,
-    fontWeight: '600',
-    textTransform: 'uppercase',
-    letterSpacing: 0.8,
-  },
-  durationValue: {
-    color: Colors.text.primary,
-    fontSize: 20,
-    fontWeight: '700',
-    fontVariant: ['tabular-nums'],
   },
   body: {
     flex: 1,

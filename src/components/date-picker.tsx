@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { parseISO } from 'date-fns';
 import React, { useCallback, useState } from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import type { CalendarProps } from 'react-native-calendars';
@@ -7,6 +8,7 @@ import { useSettingsStore } from '../store/settings-store';
 import type { CalendarDayMetrics, CalendarDayMetricType } from '../utils/calendar-metrics';
 import { Colors } from '../utils/colors';
 import { describeDay, formatDateDisplay } from '../utils/date-utils';
+import { Label } from '../utils/strings';
 import { CalendarMetricDay } from './calendar-metric-day';
 import { Text } from './text';
 
@@ -17,11 +19,21 @@ interface DatePickerProps {
   dayMetrics?: CalendarDayMetrics;
   dayMetricType?: CalendarDayMetricType;
   onSelect: (dateStr: string) => void;
+  /** Small box with "Today", "Yesterday" or "Dec 3", for the one-row time strip. */
+  compact?: boolean;
 }
 
 type CalendarDayComponentProps = React.ComponentProps<NonNullable<CalendarProps['dayComponent']>>;
 
-export function DatePicker({ selectedDate, maxDate, minDate, dayMetrics, dayMetricType, onSelect }: DatePickerProps) {
+export function DatePicker({
+  selectedDate,
+  maxDate,
+  minDate,
+  dayMetrics,
+  dayMetricType,
+  onSelect,
+  compact,
+}: DatePickerProps) {
   const [open, setOpen] = useState(false);
   const dayCutoffHour = useSettingsStore(s => s.dayCutoffHour);
   const dayDescription = describeDay(selectedDate, dayCutoffHour);
@@ -36,25 +48,52 @@ export function DatePicker({ selectedDate, maxDate, minDate, dayMetrics, dayMetr
     [dayMetricType, dayMetrics],
   );
 
+  const compactLabel =
+    dayDescription === Label.TODAY || dayDescription === Label.YESTERDAY
+      ? dayDescription
+      : parseISO(selectedDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+
   return (
     <>
-      <Pressable
-        style={styles.dateField}
-        onPress={() => setOpen(true)}
-        accessibilityRole="button"
-        accessibilityLabel={`Selected date: ${formatDateDisplay(selectedDate)}`}
-        accessibilityHint="Double tap to open the calendar."
-      >
-        <View style={styles.dateTextGroup}>
-          <Text style={styles.dateFieldText}>{formatDateDisplay(selectedDate)}</Text>
-          <Text style={styles.dateDescriptionText}>{dayDescription}</Text>
-        </View>
-        <Ionicons
-          name="calendar-outline"
-          size={18}
-          color={Colors.text.light}
-        />
-      </Pressable>
+      {compact ? (
+        <Pressable
+          style={styles.compactField}
+          onPress={() => setOpen(true)}
+          accessibilityRole="button"
+          accessibilityLabel={`Selected date: ${formatDateDisplay(selectedDate)}`}
+          accessibilityHint="Double tap to open the calendar."
+        >
+          <Ionicons
+            name="calendar-outline"
+            size={15}
+            color={Colors.text.light}
+          />
+          <Text
+            style={styles.compactText}
+            numberOfLines={1}
+          >
+            {compactLabel}
+          </Text>
+        </Pressable>
+      ) : (
+        <Pressable
+          style={styles.dateField}
+          onPress={() => setOpen(true)}
+          accessibilityRole="button"
+          accessibilityLabel={`Selected date: ${formatDateDisplay(selectedDate)}`}
+          accessibilityHint="Double tap to open the calendar."
+        >
+          <View style={styles.dateTextGroup}>
+            <Text style={styles.dateFieldText}>{formatDateDisplay(selectedDate)}</Text>
+            <Text style={styles.dateDescriptionText}>{dayDescription}</Text>
+          </View>
+          <Ionicons
+            name="calendar-outline"
+            size={18}
+            color={Colors.text.light}
+          />
+        </Pressable>
+      )}
 
       <Modal
         visible={open}
@@ -112,6 +151,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 14,
   },
+  compactField: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    height: 44,
+    paddingHorizontal: 10,
+    borderRadius: 10,
+    backgroundColor: Colors.bg.input,
+  },
+  compactText: { color: Colors.text.primary, fontSize: 14, fontWeight: '600' },
   dateTextGroup: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
   dateFieldText: { color: Colors.text.primary, fontSize: 16, fontWeight: '500' },
   dateDescriptionText: { color: Colors.text.light, fontSize: 10, fontWeight: '600' },

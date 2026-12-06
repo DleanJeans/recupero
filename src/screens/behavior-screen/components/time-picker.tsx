@@ -16,9 +16,22 @@ interface TimePickerProps {
   showSeconds?: boolean;
   /** Called with the picked time of day in seconds. */
   onTimeChange: (totalSeconds: number) => void;
+  /** Boxed time with no label, for the one-row time strip. */
+  compact?: boolean;
+  /** Small marker after the time, e.g. "+1" for an end on the next day. */
+  suffix?: string;
 }
 
-function TimePickerComponent({ label, hour, minute, maxHour, maxMinute, onTimeChange }: TimePickerProps) {
+function TimePickerComponent({
+  label,
+  hour,
+  minute,
+  maxHour,
+  maxMinute,
+  onTimeChange,
+  compact,
+  suffix,
+}: TimePickerProps) {
   const handleOpen = useCallback(() => {
     DateTimePickerAndroid.open({
       mode: 'time',
@@ -32,6 +45,25 @@ function TimePickerComponent({ label, hour, minute, maxHour, maxMinute, onTimeCh
       },
     });
   }, [hour, minute, maxHour, maxMinute, onTimeChange]);
+
+  if (compact) {
+    return (
+      <Pressable
+        onPress={handleOpen}
+        accessibilityRole="button"
+        accessibilityLabel={`${label} time ${formatClockTime(hour, minute, 0, false)}${suffix ? ', next day' : ''}`}
+        style={styles.compactBox}
+      >
+        <Text
+          style={styles.compactText}
+          numberOfLines={1}
+        >
+          {formatClockTime(hour, minute, 0, false)}
+          {suffix ? <Text style={styles.suffix}> {suffix}</Text> : null}
+        </Text>
+      </Pressable>
+    );
+  }
 
   return (
     <>
@@ -69,6 +101,27 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   timeRow: { alignItems: 'center', flexDirection: 'row', justifyContent: 'center', marginBottom: 16 },
+  compactBox: {
+    flex: 1,
+    minWidth: 0,
+    height: 44,
+    borderRadius: 10,
+    backgroundColor: Colors.bg.input,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 6,
+  },
+  compactText: {
+    color: Colors.text.primary,
+    fontSize: 20,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+  },
+  suffix: {
+    color: Colors.text.light,
+    fontSize: 12,
+    fontWeight: '700',
+  },
   timeText: {
     color: Colors.text.primary,
     fontSize: 28,

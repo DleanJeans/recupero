@@ -14,19 +14,23 @@ interface Props {
   behavior: BehaviorEntry;
   log: LogEntry;
   onClose: () => void;
+  /** Open straight on the split view. */
+  startSplit?: boolean;
+  /** Called after a split is saved (before onClose). */
+  onSplit?: () => void;
 }
 
 const MINUTE = 60_000;
 const STEPS = [-5, -1, 1, 5];
 
 /** Bottom sheet from a log's sub tag: pick the sub it was for, or split it between two subs at a chosen time. */
-export function SubTagSheet({ behavior, log, onClose }: Props) {
+export function SubTagSheet({ behavior, log, onClose, startSplit, onSplit }: Props) {
   const insets = useSafeAreaInsets();
   const hour12 = useSettingsStore(s => s.timeFormat === '12h');
   const subs = getSubBehaviors(behavior);
   const end = log.endTimestamp;
   const canSplit = end != null && end - log.timestamp >= 2 * MINUTE && subs.length > 1;
-  const [splitting, setSplitting] = useState(false);
+  const [splitting, setSplitting] = useState(startSplit === true && canSplit);
   const [at, setAt] = useState(() => (end == null ? log.timestamp : roundToMinute((log.timestamp + end) / 2)));
   const [firstSubId, setFirstSubId] = useState(log.subId ?? subs[0]?.id);
   const [secondSubId, setSecondSubId] = useState(() => subs.find(sub => sub.id !== (log.subId ?? subs[0]?.id))?.id);
@@ -37,6 +41,7 @@ export function SubTagSheet({ behavior, log, onClose }: Props) {
   };
   const saveSplit = () => {
     useBehaviorStore.getState().splitLog(behavior.id, log.id, at, firstSubId, secondSubId);
+    onSplit?.();
     onClose();
   };
   const move = (minutes: number) => {

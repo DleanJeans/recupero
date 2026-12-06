@@ -56,7 +56,7 @@ export function BehaviorScreen() {
   const tagLog = tagLogId ? behavior?.logs.find(log => log.id === tagLogId) : undefined;
 
   const isEditing = editLogId != null;
-  const titleOverride = isEditing && behavior ? `Edit: ${behavior.name}` : undefined;
+  const titleOverride = mode === 'log' && isEditing && behavior ? `Edit log: ${behavior.name}` : undefined;
   const removeBehavior = useBehaviorStore(s => s.removeBehavior);
 
   const animate = (next: ScreenMode) => {
@@ -183,6 +183,7 @@ export function BehaviorScreen() {
       summaryStarMotionEnabled={mode === 'log'}
       onBack={handleBack}
       onOpenDetails={mode === 'log' && !isEditing ? () => animate('details') : undefined}
+      hideStats={mode === 'log' && isEditing}
     >
       {!isEditing && (
         <BehaviorGroupChips

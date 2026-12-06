@@ -57,6 +57,7 @@ import {
 } from '../../../utils/metadata-formula-utils';
 import { getFirstLinkField } from '../../../utils/metadata-link-utils';
 import { getMoneyRewardForLog, getStarMoneyMultiplierForLog } from '../../../utils/money-utils';
+import { getDefaultSubId, getSubBehaviors } from '../../../utils/sub-behavior-utils';
 import { formatDuration } from '../../../utils/time-utils';
 import { getLogXp, XP_PER_LOG } from '../../../utils/xp-utils';
 import { TimePicker } from './time-picker';
@@ -183,6 +184,11 @@ export function useBehaviorLogForm({
     };
   }, []);
   const [timePickerCollapsed, setTimePickerCollapsed] = useState(true);
+  /** Sub-behavior the log is for ("For" row). Untagged edited logs stay untagged until one is picked. */
+  const subs = getSubBehaviors(behavior);
+  const [subId, setSubId] = useState<string | undefined>(() =>
+    existingLog ? existingLog.subId : getDefaultSubId(behavior),
+  );
 
   const categoryFields = useMemo(() => category?.metadataFields ?? [], [category?.metadataFields]);
   /** Fields (with "Unit from Base" resolved for this behaviour), the Base amount field and the "None" amount opt-out. */
@@ -574,6 +580,9 @@ export function useBehaviorLogForm({
 
     if (editLogId) {
       updateLog(behaviorId, editLogId, startTimestamp, metadataOrUndefined, saveEndTimestamp, selectedCues);
+      if (subs.length > 0 && subId !== existingLog?.subId) {
+        useBehaviorStore.getState().setLogSub(behaviorId, editLogId, subId);
+      }
       // Logs saved together with this one follow its new time and cues.
       if (existingLog?.stackId) {
         useBehaviorStore
@@ -596,6 +605,7 @@ export function useBehaviorLogForm({
       : undefined;
     const stackId = checklistRun?.stackId ?? (stackedLogs.length > 0 ? uuidv4() : undefined);
     const logId = logBehavior(behaviorId, startTimestamp, metadataOrUndefined, saveEndTimestamp, selectedCues, stackId);
+    if (subId && subs.some(sub => sub.id === subId)) useBehaviorStore.getState().setLogSub(behaviorId, logId, subId);
     if (pendingLogId) usePendingLogsStore.getState().removePending(pendingLogId);
     if (batchPortion) useBehaviorStore.getState().setLogBatchPortion(behaviorId, logId, batchPortion.portionId);
     if (checklistItem) {
@@ -673,6 +683,8 @@ export function useBehaviorLogForm({
     startHour,
     startMinute,
     startSecond,
+    subId,
+    subs.length,
     updateLog,
     hasReward,
     moneyRewardAmount,
@@ -709,9 +721,18 @@ export function useBehaviorLogForm({
   }, [behaviorId, editLogId, onSaved, removeLog]);
 
   const renderTimePicker = useCallback(
-    (label: string, hour: number, minute: number, second: number, applySeconds: (nextSeconds: number) => void) =>
+    (
+      label: string,
+      hour: number,
+      minute: number,
+      second: number,
+      applySeconds: (nextSeconds: number) => void,
+      options?: { compact?: boolean; suffix?: string },
+    ) =>
       React.createElement(TimePicker, {
         label,
+        compact: options?.compact,
+        suffix: options?.suffix,
         hour,
         minute,
         second: showSeconds ? second : 0,
@@ -729,8 +750,12 @@ export function useBehaviorLogForm({
     [maxTimeSeconds, showSeconds],
   );
 
+  /** A split from the "For" row replaces the log being edited, so leave the form. */
+  const handleSplitDone = useCallback(() => onSaved(), [onSaved]);
+
   return {
     addStackedBehavior,
+    handleSplitDone,
     amountField,
     amountOptedOut,
     applyEndSeconds,
@@ -783,6 +808,10 @@ export function useBehaviorLogForm({
     startMinute,
     stackedLogs,
     startSecond,
+    subId,
+    setSubId,
+    subs,
+    existingLog,
     todayStr,
     toggleCue,
     toggleSavedMoment,
