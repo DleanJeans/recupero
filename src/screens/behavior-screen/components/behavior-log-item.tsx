@@ -1,12 +1,14 @@
+import { Ionicons } from '@expo/vector-icons';
 import React, { useCallback, useMemo } from 'react';
 import { Pressable, type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
+import { AppIcon } from '../../../components/app-icon';
 import { LogRewardPreview } from '../../../components/log-reward-preview';
 import { Text } from '../../../components/text';
 import { useSettingsStore } from '../../../store/settings-store';
 import type { BehaviorEntry, LogEntry, MetadataField } from '../../../types/behavior';
 import type { NeedRefill } from '../../../types/need';
 import { Colors } from '../../../utils/colors';
-import { getLogDurationMs, getLogEndTimestamp, hasTimedLogRange } from '../../../utils/log-utils';
+import { getLogDurationMs, hasTimedLogRange } from '../../../utils/log-utils';
 import {
   formatMetadataValueUnit,
   getBehaviorAmountField,
@@ -17,7 +19,8 @@ import { getFieldLinkType } from '../../../utils/metadata-link-utils';
 import { buildLogMetadataDisplay } from '../../../utils/metadata-list-display-utils';
 import { getMoneyRewardForLog, getStarMoneyMultiplierForLog } from '../../../utils/money-utils';
 import { getSleepEnergyScore } from '../../../utils/need-utils';
-import { formatDuration, formatElapsedNumeric, formatTimeRange } from '../../../utils/time-utils';
+import { findSub, getSubColor, hasSubBehaviors } from '../../../utils/sub-behavior-utils';
+import { formatCompactTimeRange, formatDuration } from '../../../utils/time-utils';
 import { getLogXp } from '../../../utils/xp-utils';
 import { LogLinkChips } from './log-link-chips';
 import { SleepEnergyAmount, SleepEnergyBreakdown } from './sleep-energy-score';
@@ -32,6 +35,8 @@ interface Props {
   /** Set when this behaviour refills Energy by duration: shows how each log scores. */
   energyRefill?: NeedRefill;
   style?: StyleProp<ViewStyle>;
+  /** Tap on the sub tag (behaviours with sub-behaviors): change the sub or split the log. */
+  onTag?: () => void;
 }
 
 export const BehaviorLogItem = React.memo(function BehaviorLogItem({
@@ -39,10 +44,11 @@ export const BehaviorLogItem = React.memo(function BehaviorLogItem({
   log,
   onEdit,
   metadataFields: categoryFields,
-  elapsedTick,
+  elapsedTick: _elapsedTick,
   isDecayed = false,
   energyRefill,
   style,
+  onTag,
 }: Props) {
   const amountField = useMemo(
     () => (categoryFields ? getBehaviorAmountField(behavior, categoryFields) : undefined),
@@ -65,11 +71,14 @@ export const BehaviorLogItem = React.memo(function BehaviorLogItem({
   const dayCutoffHour = useSettingsStore(state => state.dayCutoffHour);
   const moneyRewardsEnabled = useSettingsStore(state => state.moneyRewardsEnabled);
   const timeText = useMemo(
-    () => formatTimeRange(log.timestamp, log.endTimestamp, timeFormat === '12h'),
+    () => formatCompactTimeRange(log.timestamp, log.endTimestamp, timeFormat === '12h'),
     [log.endTimestamp, log.timestamp, timeFormat],
   );
   const isRange = hasTimedLogRange(log);
-  const elapsedText = useMemo(() => formatElapsedNumeric(getLogEndTimestamp(log)), [elapsedTick, log]);
+  /** Auto-tracked behaviours: the odd hand-made log gets a small pencil. */
+  const isManual = (behavior.autoTrackApp != null || behavior.autoTrackSite != null) && log.source == null;
+  const sub = findSub(behavior, log.subId);
+  const hasSubs = hasSubBehaviors(behavior);
   const durationText = useMemo(() => (isRange ? formatDuration(getLogDurationMs(log)) : undefined), [log, isRange]);
   const xp = behavior.xpEnabled ? getLogXp(log) : undefined;
   const moneyOriginal =
@@ -88,7 +97,7 @@ export const BehaviorLogItem = React.memo(function BehaviorLogItem({
   const notes = log.metadata?.notes ? String(log.metadata.notes) : undefined;
   const hasReward = xp != null || money != null;
   const energyScore = useMemo(() => getSleepEnergyScore(log, energyRefill), [energyRefill, log]);
-  const hasSide = hasReward || big != null || energyScore != null;
+  const hasSide = hasReward || big != null || energyScore != null || durationText != null;
 
   const handlePress = useCallback(() => onEdit(), [onEdit]);
 
@@ -99,16 +108,56 @@ export const BehaviorLogItem = React.memo(function BehaviorLogItem({
     >
       <View style={styles.topRow}>
         <View style={styles.timeContent}>
-          <Text style={[styles.dateText, isDecayed && styles.decayedText]}>
+          <Text
+            style={[styles.dateText, isDecayed && styles.decayedText]}
+            numberOfLines={1}
+          >
             {timeText}
-            {durationText ? (
-              <Text style={[styles.timeText, isDecayed && styles.decayedText]}> ({durationText})</Text>
-            ) : null}
           </Text>
-          <Text style={[styles.elapsedText, isDecayed && styles.decayedText]}>{elapsedText}</Text>
+          {isManual ? (
+            <Ionicons
+              name="pencil"
+              size={12}
+              color={Colors.text.faint}
+              accessibilityLabel="Logged by hand"
+            />
+          ) : null}
+          {hasSubs ? (
+            <Pressable
+              style={[
+                styles.subTag,
+                sub ? { backgroundColor: `${getSubColor(behavior, sub.id)}24` } : styles.subTagEmpty,
+              ]}
+              onPress={onTag}
+              hitSlop={6}
+              accessibilityRole="button"
+              accessibilityLabel={sub ? `Sub: ${sub.name}. Change or split` : 'Tag with a sub'}
+            >
+              {sub?.icon ? (
+                <AppIcon
+                  value={sub.icon}
+                  size={12}
+                />
+              ) : null}
+              <Text
+                style={[styles.subTagText, { color: sub ? getSubColor(behavior, sub.id) : Colors.star.filled }]}
+                numberOfLines={1}
+              >
+                {sub ? sub.name : '+ Tag'}
+              </Text>
+            </Pressable>
+          ) : null}
         </View>
         {hasSide ? (
           <View style={styles.sideContent}>
+            {durationText ? (
+              <Text
+                style={[styles.durationText, isDecayed && styles.decayedText]}
+                numberOfLines={1}
+              >
+                {durationText}
+              </Text>
+            ) : null}
             {hasReward ? (
               <LogRewardPreview
                 xp={xp}
@@ -215,11 +264,11 @@ const styles = StyleSheet.create({
   logItem: {
     backgroundColor: Colors.bg.card,
     borderRadius: 12,
-    marginVertical: 6,
+    marginVertical: 3,
     marginHorizontal: 16,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    gap: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    gap: 8,
     overflow: 'hidden',
   },
   decayedLogItem: {
@@ -228,17 +277,45 @@ const styles = StyleSheet.create({
   topRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'flex-start',
+    alignItems: 'center',
     gap: 12,
   },
   timeContent: {
     flexShrink: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    minHeight: 24,
+  },
+  durationText: {
+    color: Colors.text.primary,
+    fontSize: 16,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+  },
+  subTag: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    flexShrink: 1,
+    borderRadius: 9,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+  },
+  subTagEmpty: {
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: Colors.star.filled,
+  },
+  subTagText: {
+    fontSize: 12,
+    fontWeight: '700',
   },
   sideContent: {
     flexShrink: 1,
     maxWidth: '60%',
     alignItems: 'flex-end',
-    gap: 2,
+    gap: 0,
   },
   bigValue: {
     color: Colors.text.primary,
@@ -309,15 +386,7 @@ const styles = StyleSheet.create({
     color: Colors.text.primary,
     fontSize: 16,
     fontWeight: '600',
-    marginBottom: 2,
-  },
-  timeText: {
-    color: Colors.text.primary,
-    fontSize: 14,
-  },
-  elapsedText: {
-    color: Colors.text.muted,
-    fontSize: 13,
+    flexShrink: 0,
   },
   decayedText: {
     color: Colors.status.dangerLight,

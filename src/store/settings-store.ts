@@ -26,6 +26,9 @@ interface SettingsStore {
   /** Behaviour screen header: stats card unfolded (bars) vs folded (chips). */
   behaviorHeaderExpanded: boolean;
   setBehaviorHeaderExpanded: (v: boolean) => void;
+  /** Behaviour screen log list: show the time between logs. */
+  showLogGaps: boolean;
+  setShowLogGaps: (v: boolean) => void;
   /** Area (m) every place reminder watches. Android misses geofences much below 100 m, so lower is less reliable. */
   reminderRadiusM: number;
   setReminderRadiusM: (v: number) => void;
@@ -64,6 +67,7 @@ export const useSettingsStore = create<SettingsStore>()(
       hideCategoryNames: false,
       moneyRewardsEnabled: true,
       behaviorHeaderExpanded: false,
+      showLogGaps: true,
       reminderRadiusM: GEOFENCE_MIN_RADIUS_M,
       placeDwellMin: DEFAULT_PLACE_DWELL_MIN,
       cookBatchCategoryIds: null,
@@ -79,6 +83,7 @@ export const useSettingsStore = create<SettingsStore>()(
       setHideCategoryNames: v => set({ hideCategoryNames: v }),
       setMoneyRewardsEnabled: v => set({ moneyRewardsEnabled: v }),
       setBehaviorHeaderExpanded: v => set({ behaviorHeaderExpanded: v }),
+      setShowLogGaps: v => set({ showLogGaps: v }),
       setReminderRadiusM: v => set({ reminderRadiusM: v }),
       setPlaceDwellMin: v => set({ placeDwellMin: v }),
       setCookBatchCategoryIds: v => set({ cookBatchCategoryIds: v }),

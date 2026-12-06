@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { SectionList, StyleSheet, View } from 'react-native';
+import { Pressable, SectionList, StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/text';
 import { useBehaviorStore } from '../../../store/behavior-store';
 import { useNeedsStore } from '../../../store/needs-store';
@@ -11,18 +11,20 @@ import { getLogGapBounds } from '../../../utils/log-utils';
 import { getBehaviorRefill } from '../../../utils/need-utils';
 import { getDecayedLogs } from '../../../utils/xp-utils';
 import { BehaviorLogItem } from './behavior-log-item';
-import { DecayedXPSummary } from './decayed-xp-summary';
 import { EnergyRuleCard } from './energy-rule-card';
-import { HabitXPBars } from './habit-xp-bars';
 import { LogGap } from './log-gap';
 
 interface BehaviorLogListProps {
   behavior: BehaviorEntry;
   onEditLog: (logId: string) => void;
+  /** Tap on a log's sub tag (behaviours with sub-behaviors). */
+  onTagLog?: (logId: string) => void;
 }
 
-export function BehaviorLogList({ behavior, onEditLog }: BehaviorLogListProps) {
+export function BehaviorLogList({ behavior, onEditLog, onTagLog }: BehaviorLogListProps) {
   const dayCutoffHour = useSettingsStore(s => s.dayCutoffHour);
+  const showGaps = useSettingsStore(s => s.showLogGaps);
+  const setShowGaps = useSettingsStore(s => s.setShowLogGaps);
   const category = useBehaviorStore(
     useCallback(
       state => (behavior.categoryId ? state.categories.find(c => c.id === behavior.categoryId) : undefined),
@@ -63,7 +65,8 @@ export function BehaviorLogList({ behavior, onEditLog }: BehaviorLogListProps) {
       section: { data: BehaviorEntry['logs'] };
     }) => (
       <>
-        {index > 0 &&
+        {showGaps &&
+          index > 0 &&
           (() => {
             const { earlierMs, laterMs } = getLogGapBounds(item, section.data[index - 1]);
             return (
@@ -83,20 +86,21 @@ export function BehaviorLogList({ behavior, onEditLog }: BehaviorLogListProps) {
           isDecayed={decayedLogIds.has(item.id)}
           energyRefill={energyRefill}
           onEdit={() => onEditLog(item.id)}
+          onTag={onTagLog ? () => onTagLog(item.id) : undefined}
         />
       </>
     ),
-    [behavior, dayCutoffHour, decayedLogIds, elapsedTick, energyRefill, metadataFields, onEditLog],
+    [behavior, dayCutoffHour, decayedLogIds, elapsedTick, energyRefill, metadataFields, onEditLog, onTagLog, showGaps],
   );
 
   const renderSectionHeader = useCallback(
     ({ section }: { section: (typeof sections)[number] }) => {
       const sectionIdx = sections.indexOf(section);
       const prevLast = sectionIdx > 0 ? sections[sectionIdx - 1].data.at(-1) : undefined;
-      const showDistance = prevLast != null && section.data.length > 0;
+      const showDistance = showGaps && prevLast != null && section.data.length > 0;
 
       return (
-        <View style={[styles.sectionHeader, sectionIdx > 0 && styles.sectionHeaderWithDistance]}>
+        <View style={[styles.sectionHeader, showDistance && styles.sectionHeaderWithDistance]}>
           {showDistance &&
             (() => {
               const { earlierMs, laterMs } = getLogGapBounds(section.data[0], prevLast!);
@@ -110,11 +114,28 @@ export function BehaviorLogList({ behavior, onEditLog }: BehaviorLogListProps) {
                 />
               );
             })()}
-          <Text style={styles.sectionHeaderText}>{section.title}</Text>
+          <View style={styles.sectionTitleRow}>
+            <Text style={styles.sectionHeaderText}>{section.title}</Text>
+            {sectionIdx === 0 && (
+              <Pressable
+                style={styles.gapToggle}
+                onPress={() => setShowGaps(!showGaps)}
+                accessibilityRole="switch"
+                accessibilityState={{ checked: showGaps }}
+                accessibilityLabel="Show time between logs"
+                hitSlop={8}
+              >
+                <Text style={styles.gapToggleLabel}>Gaps</Text>
+                <View style={[styles.toggleTrack, showGaps && styles.toggleTrackOn]}>
+                  <View style={[styles.toggleKnob, showGaps && styles.toggleKnobOn]} />
+                </View>
+              </Pressable>
+            )}
+          </View>
         </View>
       );
     },
-    [behavior.xpDecay, dayCutoffHour, sections],
+    [behavior.xpDecay, dayCutoffHour, sections, setShowGaps, showGaps],
   );
 
   const listEmptyComponent = useMemo(
@@ -124,15 +145,10 @@ export function BehaviorLogList({ behavior, onEditLog }: BehaviorLogListProps) {
   const listHeaderComponent = useMemo(
     () => (
       <View style={styles.listHeader}>
-        <HabitXPBars behavior={behavior} />
-        <DecayedXPSummary
-          behavior={behavior}
-          now={now}
-        />
         {energyRefill && logs.length > 0 ? <EnergyRuleCard fullMinutes={energyRefill.fullMinutes} /> : null}
       </View>
     ),
-    [behavior, energyRefill, logs.length, now],
+    [energyRefill, logs.length],
   );
   const contentContainerStyle = useMemo(
     () => [styles.listContent, logs.length === 0 && styles.emptyContainer],
@@ -189,12 +205,46 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     top: 0,
   },
+  sectionTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 'auto',
+  },
+  gapToggle: {
+    marginLeft: 'auto',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  gapToggleLabel: {
+    color: Colors.text.muted,
+    fontSize: 12,
+  },
+  toggleTrack: {
+    width: 30,
+    height: 17,
+    borderRadius: 9,
+    padding: 2,
+    backgroundColor: Colors.border.default,
+  },
+  toggleTrackOn: {
+    backgroundColor: '#4ADE80',
+  },
+  toggleKnob: {
+    width: 13,
+    height: 13,
+    borderRadius: 7,
+    backgroundColor: Colors.text.muted,
+  },
+  toggleKnobOn: {
+    marginLeft: 'auto',
+    backgroundColor: '#000',
+  },
   sectionHeaderText: {
     color: Colors.text.faint,
     fontSize: 12,
     fontWeight: '600',
     textTransform: 'uppercase',
     letterSpacing: 0.5,
-    marginTop: 'auto',
   },
 });

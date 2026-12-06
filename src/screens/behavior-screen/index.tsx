@@ -1,7 +1,7 @@
 import type { RouteProp } from '@react-navigation/native';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, BackHandler, LayoutAnimation, StyleSheet, View } from 'react-native';
 import { BackButton } from '../../components/back-button';
 import { BehaviorGroupChips } from '../../components/behavior-group-chips';
@@ -12,12 +12,15 @@ import { useBehaviorStore } from '../../store/behavior-store';
 import type { RootStackParamList } from '../../types/navigation';
 import { isArchived } from '../../utils/archive-utils';
 import { Colors } from '../../utils/colors';
+import { findSub, getSubView } from '../../utils/sub-behavior-utils';
 import { BehaviorScreenLayout } from '../components/behavior-screen-layout';
 import { ArchivedBanner } from './components/archived-banner';
 import { BatchIngredientsCard } from './components/batch-ingredients-card';
 import { BehaviorActions } from './components/behavior-actions';
 import { BehaviorLogList } from './components/behavior-log-list';
 import { BehaviorLogScreen } from './components/behavior-log-screen';
+import { SubFilterChips } from './components/sub-filter-chips';
+import { SubTagSheet } from './components/sub-tag-sheet';
 
 type ScreenMode = 'details' | 'log';
 
@@ -43,6 +46,14 @@ export function BehaviorScreen() {
   const [mode, setMode] = useState<ScreenMode>(logId ? 'log' : (initialMode ?? 'details'));
   const [editLogId, setEditLogId] = useState<string | undefined>(logId);
   const [formKey, setFormKey] = useState(0);
+  /** Sub-behavior the details view is narrowed to (undefined = All). */
+  const [subFilter, setSubFilter] = useState<string>();
+  const [tagLogId, setTagLogId] = useState<string>();
+  const shownBehavior = useMemo(
+    () => (behavior && findSub(behavior, subFilter) ? getSubView(behavior, subFilter as string) : behavior),
+    [behavior, subFilter],
+  );
+  const tagLog = tagLogId ? behavior?.logs.find(log => log.id === tagLogId) : undefined;
 
   const isEditing = editLogId != null;
   const titleOverride = isEditing && behavior ? `Edit: ${behavior.name}` : undefined;
@@ -165,7 +176,7 @@ export function BehaviorScreen() {
 
   return (
     <BehaviorScreenLayout
-      behavior={behavior}
+      behavior={mode === 'details' && shownBehavior ? shownBehavior : behavior}
       titleOverride={titleOverride}
       summaryXpMotionEnabled={mode === 'log'}
       showCurrentHabitXpLabel
@@ -184,10 +195,23 @@ export function BehaviorScreen() {
           {isArchived(behavior) && <ArchivedBanner behaviorId={behavior.id} />}
           {behavior.batch && <BatchIngredientsCard behavior={behavior} />}
           <PendingLogsStrip behaviorId={behavior.id} />
-          <BehaviorLogList
+          <SubFilterChips
             behavior={behavior}
-            onEditLog={handleEditLog}
+            value={findSub(behavior, subFilter) ? subFilter : undefined}
+            onChange={setSubFilter}
           />
+          <BehaviorLogList
+            behavior={shownBehavior ?? behavior}
+            onEditLog={handleEditLog}
+            onTagLog={setTagLogId}
+          />
+          {tagLog && (
+            <SubTagSheet
+              behavior={behavior}
+              log={tagLog}
+              onClose={() => setTagLogId(undefined)}
+            />
+          )}
           <BehaviorActions
             behaviorId={behavior.id}
             onDelete={handleDeleteBehavior}

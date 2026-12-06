@@ -35,6 +35,16 @@ export function formatTimeRange(
   return `${start} - ${end}`;
 }
 
+/** "3:30 – 4:06 PM": like formatTimeRange, but the first AM/PM is dropped when both ends share it. */
+export function formatCompactTimeRange(startTimestamp: number, endTimestamp?: number, hour12?: boolean): string {
+  const start = formatTime(startTimestamp, hour12);
+  if (endTimestamp == null) return start;
+  const end = formatTime(endTimestamp, hour12);
+  const suffix = /\s?[AaPp]\.?\s?[Mm]\.?$/.exec(start)?.[0];
+  const trimmed = suffix && end.endsWith(suffix) ? start.slice(0, -suffix.length) : start;
+  return `${trimmed} – ${end}`;
+}
+
 export function formatCooldown(totalMinutes: number): string {
   if (!totalMinutes || totalMinutes <= 0 || isNaN(totalMinutes)) return '';
   if (totalMinutes < 60) return `${totalMinutes} min`;

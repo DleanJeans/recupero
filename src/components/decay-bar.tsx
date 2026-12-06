@@ -14,6 +14,10 @@ interface Props {
   motionEnabled?: boolean;
   now?: number;
   variant?: 'bar' | 'pill';
+  /** Pill: always say "Decay in" before the time. */
+  labelled?: boolean;
+  /** Pill: XP already lost to decay, shown as a red second half of the same pill. */
+  lostXp?: number;
 }
 
 /** Decay color reflects whether decay is "good" or "bad" for the behavior type:
@@ -30,7 +34,14 @@ const DESIRABLE_DECAY_COLOR: Record<DecayUrgency, string> = {
 };
 const STRIPE_ANIMATION_MIN_DURATION_MS = 2 * 60 * MS_PER_MINUTE;
 
-export function DecayBar({ behavior, motionEnabled = true, now = Date.now(), variant = 'bar' }: Props) {
+export function DecayBar({
+  behavior,
+  motionEnabled = true,
+  now = Date.now(),
+  variant = 'bar',
+  labelled = false,
+  lostXp = 0,
+}: Props) {
   const [showLabel, setShowLabel] = useState(false);
   const decay = getTimeUntilNextDecay(behavior, now);
   if (!decay) return null;
@@ -46,10 +57,10 @@ export function DecayBar({ behavior, motionEnabled = true, now = Date.now(), var
   const stripeMotionEnabled = motionEnabled && timeUntilNextDecayMs > STRIPE_ANIMATION_MIN_DURATION_MS;
 
   if (variant === 'pill') {
-    return (
+    const pill = (
       <Pressable
-        style={[styles.pill, { backgroundColor: `${color}24` }]}
-        onPress={() => setShowLabel(visible => !visible)}
+        style={[styles.pill, lostXp > 0 && styles.pillLeftHalf, { backgroundColor: `${color}24` }]}
+        onPress={labelled ? undefined : () => setShowLabel(visible => !visible)}
         accessibilityRole="button"
         accessibilityLabel={`Decays in ${formatDuration(daysLeft * MS_PER_DAY)}`}
       >
@@ -58,11 +69,31 @@ export function DecayBar({ behavior, motionEnabled = true, now = Date.now(), var
           size={14}
           color={color}
         />
-        <Text style={[styles.pillLabel, { color }]}>
-          {showLabel && 'Decays in '}
+        <Text
+          style={[styles.pillLabel, { color }]}
+          numberOfLines={1}
+        >
+          {labelled ? 'Decay in ' : showLabel && 'Decays in '}
           {formatDuration(daysLeft * MS_PER_DAY)}
         </Text>
       </Pressable>
+    );
+    if (lostXp <= 0) return pill;
+    return (
+      <View
+        style={styles.merged}
+        accessibilityLabel={`${lostXp} XP lost to decay`}
+      >
+        {pill}
+        <View style={styles.lostHalf}>
+          <Text
+            style={styles.lostLabel}
+            numberOfLines={1}
+          >
+            −{Math.round(lostXp)} XP
+          </Text>
+        </View>
+      </View>
     );
   }
 
@@ -98,6 +129,27 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     paddingHorizontal: 9,
     borderRadius: 9,
+  },
+  pillLeftHalf: {
+    borderTopRightRadius: 0,
+    borderBottomRightRadius: 0,
+  },
+  merged: {
+    flexDirection: 'row',
+    alignItems: 'stretch',
+  },
+  lostHalf: {
+    justifyContent: 'center',
+    paddingHorizontal: 9,
+    borderTopRightRadius: 9,
+    borderBottomRightRadius: 9,
+    backgroundColor: `${Colors.cooldown.red}2E`,
+  },
+  lostLabel: {
+    color: Colors.status.dangerLight,
+    fontSize: 12,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
   },
   pillLabel: {
     fontSize: 12,

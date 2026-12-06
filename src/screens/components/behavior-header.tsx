@@ -20,10 +20,19 @@ import { Colors } from '../../utils/colors';
 import { isCooldownActive } from '../../utils/cooldown-utils';
 import { toDateString } from '../../utils/date-utils';
 import { iconText } from '../../utils/icon-utils';
+import { getLogDurationMs, hasTimedLogRange } from '../../utils/log-utils';
 import { getRankAccessibilityLabel } from '../../utils/rank-utils';
 import { getStarLogCountSummary, getThresholds } from '../../utils/star-utils';
-import { formatElapsedNumeric } from '../../utils/time-utils';
-import { getEffectiveXp, getLevel, getLevelProgress, getLevelXp, getXpToNextLevel } from '../../utils/xp-utils';
+import { formatDuration, formatElapsedNumeric } from '../../utils/time-utils';
+import {
+  getDecayedLogs,
+  getEffectiveXp,
+  getLevel,
+  getLevelProgress,
+  getLevelXp,
+  getLogXp,
+  getXpToNextLevel,
+} from '../../utils/xp-utils';
 
 const CARD_LAYOUT = LinearTransition.duration(220);
 
@@ -75,6 +84,26 @@ export function BehaviorHeader({
     [behavior, dayCutoffHour, todayStr],
   );
 
+  const lostXp = useMemo(
+    () =>
+      behavior.xpEnabled
+        ? getDecayedLogs(behavior, now, dayCutoffHour).reduce((total, log) => total + getLogXp(log), 0)
+        : 0,
+    // Recomputed with the minute tick through `now` changing only via re-render.
+    [behavior, dayCutoffHour, Math.floor(now / 60000)],
+  );
+  /** Time logged today (timed logs only), e.g. for auto-tracked apps. */
+  const todayMs = useMemo(
+    () =>
+      behavior.logs.reduce(
+        (total, log) =>
+          hasTimedLogRange(log) && toDateString(new Date(log.timestamp), dayCutoffHour) === todayStr
+            ? total + getLogDurationMs(log)
+            : total,
+        0,
+      ),
+    [behavior.logs, dayCutoffHour, todayStr],
+  );
   const color = getBehaviorTypeColor(behavior.type);
   const name = titleOverride ?? behavior.name;
   const hasStars = getThresholds(behavior) != null;
@@ -246,7 +275,19 @@ export function BehaviorHeader({
                     behavior={behavior}
                     now={now}
                     variant="pill"
+                    labelled
+                    lostXp={lostXp}
                   />
+                )}
+                {todayMs > 0 && (
+                  <View style={styles.chip}>
+                    <Text
+                      style={styles.chipText}
+                      numberOfLines={1}
+                    >
+                      Today {formatDuration(todayMs)}
+                    </Text>
+                  </View>
                 )}
               </Animated.View>
             )}
