@@ -27,6 +27,8 @@ interface Props {
   dateStr?: string;
   motionEnabled?: boolean;
   now?: number;
+  /** Place in the sorted list; shown under the icon. */
+  sortRank?: number;
 }
 
 export const BehaviorCard = React.memo(function BehaviorCard({
@@ -35,6 +37,7 @@ export const BehaviorCard = React.memo(function BehaviorCard({
   dateStr,
   motionEnabled = true,
   now,
+  sortRank,
 }: Props) {
   const navigation = useNavigation<NavProp>();
   const pressableRef = useRef<View>(null);
@@ -146,6 +149,7 @@ export const BehaviorCard = React.memo(function BehaviorCard({
             now={now}
             presentation="home-card"
             inlineElapsedWhenNoCooldown
+            sortRank={sortRank}
           />
         </Pressable>
         {behavior.batch && !archived && <BatchFooter behavior={behavior} />}

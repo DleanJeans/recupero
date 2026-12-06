@@ -1,7 +1,10 @@
+import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { useScreenUiStore } from '../store/screen-ui-store';
 import { useSettingsStore } from '../store/settings-store';
 import type { BehaviorEntry } from '../types/behavior';
+import { getOverrideXp, isDecayOverridden } from '../utils/behavior-sort-utils';
 import { getBehaviorTypeColor } from '../utils/behavior-type-utils';
 import { Colors } from '../utils/colors';
 import { isCooldownActive } from '../utils/cooldown-utils';
@@ -24,6 +27,7 @@ import { XPBar } from './xp-bar';
 /** The square behind a behaviour's icon on Routines cards. Image icons fill all of it. */
 const CARD_ICON_SIZE = 46;
 const CARD_ICON_RADIUS = 13;
+const LOST_XP_COLOR = Colors.type.undesirable;
 
 interface Props {
   behavior: BehaviorEntry;
@@ -44,6 +48,8 @@ interface Props {
   now?: number;
   inlineElapsedWhenNoCooldown?: boolean;
   presentation?: 'default' | 'home-card';
+  /** Place in the sorted Routines list, shown under the icon. */
+  sortRank?: number;
 }
 
 /** Body for the home card and the BehaviorDetails/BehaviorLog headers:
@@ -63,6 +69,7 @@ export const BehaviorSummary = React.memo(function BehaviorSummary({
   now,
   inlineElapsedWhenNoCooldown = false,
   presentation = 'default',
+  sortRank,
 }: Props) {
   const dayCutoffHour = useSettingsStore(s => s.dayCutoffHour);
   const [tick, setTick] = useState(0);
@@ -77,10 +84,18 @@ export const BehaviorSummary = React.memo(function BehaviorSummary({
 
   const isHeader = titleSize === 'header';
   const isHomeCard = presentation === 'home-card';
-  const effectiveXp = useMemo(
-    () => getEffectiveXp(behavior, resolvedNow, dayCutoffHour),
-    [behavior, dayCutoffHour, resolvedNow, tick],
+  // Routines Decay filter: Daily / Weekly / Monthly work out XP with that decay and hide the
+  // cooldown and decay pills, which follow the behaviour's own settings.
+  const decayOverride = useScreenUiStore(s => s.homeDecayOverride);
+  const overridden = isHomeCard && isDecayOverridden(decayOverride);
+  const { xp: effectiveXp, lostXp } = useMemo(
+    () =>
+      overridden
+        ? getOverrideXp(behavior, decayOverride, resolvedNow, dayCutoffHour)
+        : { xp: getEffectiveXp(behavior, resolvedNow, dayCutoffHour), lostXp: 0 },
+    [behavior, dayCutoffHour, decayOverride, overridden, resolvedNow, tick],
   );
+  const lostXpLabel = Math.round(lostXp);
   const behaviorColor = useMemo(() => getBehaviorTypeColor(behavior.type), [behavior.type]);
   const todayStr = useMemo(
     () => toDateString(new Date(resolvedNow), dayCutoffHour),
@@ -120,6 +135,14 @@ export const BehaviorSummary = React.memo(function BehaviorSummary({
             size={isHeader ? 24 : 32}
           />
         )}
+        {isHomeCard && sortRank != null && (
+          <Text
+            style={styles.sortRank}
+            numberOfLines={1}
+          >
+            {sortRank}
+          </Text>
+        )}
         {!isHomeCard && (
           <>
             <StarRow
@@ -141,7 +164,7 @@ export const BehaviorSummary = React.memo(function BehaviorSummary({
           presentation={presentation}
           inlineElapsed={inlineElapsed}
         />
-        {behavior.xpEnabled && (
+        {(behavior.xpEnabled || overridden) && (
           <XPBar
             xp={effectiveXp}
             label={showCurrentHabitXpLabel && behavior.xpDecay ? 'Current Habit XP' : undefined}
@@ -157,7 +180,28 @@ export const BehaviorSummary = React.memo(function BehaviorSummary({
             todayStr={todayStr}
           />
         )}
-        {isHomeCard ? (
+        {overridden ? (
+          lostXpLabel > 0 && (
+            <View style={styles.cardStatusRow}>
+              <View
+                style={styles.lostPill}
+                accessibilityLabel={`${lostXpLabel} XP lost to decay`}
+              >
+                <Ionicons
+                  name="trending-down"
+                  size={14}
+                  color={LOST_XP_COLOR}
+                />
+                <Text
+                  style={styles.lostLabel}
+                  numberOfLines={1}
+                >
+                  −{lostXpLabel} XP
+                </Text>
+              </View>
+            </View>
+          )
+        ) : isHomeCard ? (
           (isCooldownActive(behavior) || (behavior.xpEnabled && behavior.xpDecay && effectiveXp > 0)) && (
             <View style={styles.cardStatusRow}>
               {isCooldownActive(behavior) && (
@@ -329,6 +373,28 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 4,
     marginTop: 2,
+  },
+  sortRank: {
+    color: Colors.text.dim,
+    fontSize: 12,
+    fontWeight: '800',
+    textAlign: 'center',
+    marginTop: 4,
+  },
+  lostPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 4,
+    paddingHorizontal: 9,
+    borderRadius: 9,
+    backgroundColor: `${LOST_XP_COLOR}24`,
+  },
+  lostLabel: {
+    color: LOST_XP_COLOR,
+    fontSize: 12,
+    fontWeight: '700',
+    flexShrink: 0,
   },
   cardStatusRow: {
     flexDirection: 'row',

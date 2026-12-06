@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import type { BehaviorSort, DecayOverride } from '../utils/behavior-sort-utils';
 
 export type TaskSort = 'oldest' | 'heat';
 /** Routines screen tabs: the behaviour list or today's log timeline. */
@@ -15,6 +16,12 @@ interface ScreenUiStore {
   homeTab: HomeTab;
   setHomeTab: (tab: HomeTab) => void;
   homeSelectedCategoryId: string | null;
+  /** Routines > Behaviors order and the decay used to work out XP for it. Resets on app start. */
+  homeBehaviorSort: BehaviorSort;
+  setHomeBehaviorSort: (sort: BehaviorSort) => void;
+  homeDecayOverride: DecayOverride;
+  setHomeDecayOverride: (override: DecayOverride) => void;
+  resetHomeBehaviorSort: () => void;
   setHomeSelectedCategoryId: (id: string | null) => void;
   dayScreenSelectedDate: string | null;
   setDayScreenSelectedDate: (date: string) => void;
@@ -39,6 +46,11 @@ export const useScreenUiStore = create<ScreenUiStore>()(set => ({
   homeTab: 'behaviors',
   setHomeTab: tab => set({ homeTab: tab }),
   homeSelectedCategoryId: null,
+  homeBehaviorSort: 'recent',
+  setHomeBehaviorSort: sort => set({ homeBehaviorSort: sort }),
+  homeDecayOverride: 'default',
+  setHomeDecayOverride: override => set({ homeDecayOverride: override }),
+  resetHomeBehaviorSort: () => set({ homeBehaviorSort: 'recent', homeDecayOverride: 'default' }),
   dayScreenSelectedDate: null,
   dayScreenSelectedTab: 'metadata',
   dayScreenMetadataRange: 'day',

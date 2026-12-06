@@ -1,0 +1,93 @@
+import type { BehaviorEntry, XpDecayUnit } from '../types/behavior';
+import { getBehaviorXp, getEffectiveXp } from './xp-utils';
+
+/** Routines > Behaviors list order. 'recent' keeps the Today / Yesterday / … sections. */
+export type BehaviorSort = 'recent' | 'mostXp' | 'leastXp' | 'mostDecay' | 'name';
+/** Decay used to work out XP for sorting. 'default' = each behaviour's own decay setting. */
+export type DecayOverride = 'default' | 'daily' | 'weekly' | 'monthly';
+
+export const BEHAVIOR_SORTS: ReadonlyArray<{ id: BehaviorSort; label: string }> = [
+  { id: 'recent', label: 'Recent' },
+  { id: 'mostXp', label: 'Most XP' },
+  { id: 'leastXp', label: 'Least XP' },
+  { id: 'mostDecay', label: 'Most lost to decay' },
+  { id: 'name', label: 'Name' },
+];
+
+export const DECAY_OVERRIDES: ReadonlyArray<{ id: DecayOverride; label: string }> = [
+  { id: 'default', label: 'Default' },
+  { id: 'daily', label: 'Daily' },
+  { id: 'weekly', label: 'Weekly' },
+  { id: 'monthly', label: 'Monthly' },
+];
+
+const OVERRIDE_UNITS: Record<Exclude<DecayOverride, 'default'>, XpDecayUnit> = {
+  daily: 'days',
+  weekly: 'weeks',
+  monthly: 'months',
+};
+
+export function isDecayOverridden(override: DecayOverride): boolean {
+  return override !== 'default';
+}
+
+export function isDefaultBehaviorSort(sort: BehaviorSort, override: DecayOverride): boolean {
+  return sort === 'recent' && override === 'default';
+}
+
+/** The behaviour as the Decay filter sees it: Daily / Weekly / Monthly turn XP on and set decay to
+ *  "1 log per day / week / month" for every behaviour. Never saved. */
+export function withDecayOverride(behavior: BehaviorEntry, override: DecayOverride): BehaviorEntry {
+  if (override === 'default') return behavior;
+  return { ...behavior, xpEnabled: true, xpDecay: { every: 1, unit: OVERRIDE_UNITS[override] } };
+}
+
+/** XP after the chosen decay, and the XP that decay took away. */
+export function getOverrideXp(
+  behavior: BehaviorEntry,
+  override: DecayOverride,
+  now: number,
+  dayCutoffHour = 0,
+): { xp: number; lostXp: number } {
+  const target = withDecayOverride(behavior, override);
+  const xp = getEffectiveXp(target, now, dayCutoffHour);
+  return { xp, lostXp: Math.max(0, getBehaviorXp(target) - xp) };
+}
+
+/** Sorts a copy of `behaviors`. Ties go to the most recently logged, then by name. */
+export function sortBehaviorsBy(
+  behaviors: BehaviorEntry[],
+  sort: Exclude<BehaviorSort, 'recent'>,
+  override: DecayOverride,
+  now: number,
+  dayCutoffHour = 0,
+): BehaviorEntry[] {
+  const byName = (a: BehaviorEntry, b: BehaviorEntry) => a.name.localeCompare(b.name);
+  if (sort === 'name') return [...behaviors].sort(byName);
+
+  const values = new Map(behaviors.map(b => [b.id, getOverrideXp(b, override, now, dayCutoffHour)]));
+  const score = (b: BehaviorEntry) => {
+    const v = values.get(b.id)!;
+    if (sort === 'mostXp') return -v.xp;
+    if (sort === 'leastXp') return v.xp;
+    return -v.lostXp;
+  };
+  return [...behaviors].sort(
+    (a, b) => score(a) - score(b) || (b.lastTimestamp ?? -Infinity) - (a.lastTimestamp ?? -Infinity) || byName(a, b),
+  );
+}
+
+/** Header over the sorted list, e.g. "Most XP · Weekly decay". */
+export function getBehaviorSortTitle(sort: BehaviorSort, override: DecayOverride): string {
+  const sortLabel = BEHAVIOR_SORTS.find(s => s.id === sort)?.label ?? '';
+  if (override === 'default') return sortLabel;
+  const decayLabel = DECAY_OVERRIDES.find(d => d.id === override)?.label ?? '';
+  return `${sortLabel} · ${decayLabel} decay`;
+}
+
+/** One line under the Decay switch explaining the choice. */
+export function getDecayOverrideHint(override: DecayOverride): string {
+  if (override === 'default') return "Uses each behavior's own decay setting.";
+  const period = override === 'daily' ? 'day' : override === 'weekly' ? 'week' : 'month';
+  return `Lose 1 log of XP for each ${period} a behavior went unlogged. Doesn't change its settings.`;
+}
