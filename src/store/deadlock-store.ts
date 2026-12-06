@@ -35,7 +35,13 @@ export const useDeadlockStore = create<DeadlockStore>()(
             ? state
             : { accountId, seenMatchIds: [], lastSyncAt: undefined, lastError: undefined },
         ),
-      setBehaviorId: behaviorId => set({ behaviorId }),
+      // Matches seen while no behaviour was chosen were never logged, so choosing one starts over and imports them.
+      setBehaviorId: behaviorId =>
+        set(state =>
+          behaviorId && behaviorId !== state.behaviorId
+            ? { behaviorId, seenMatchIds: [], lastSyncAt: undefined, lastError: undefined }
+            : { behaviorId },
+        ),
       setSyncing: syncing => set({ syncing }),
       recordSync: ({ at, newMatches, error }) =>
         set(state => ({

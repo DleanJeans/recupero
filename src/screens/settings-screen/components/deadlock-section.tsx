@@ -73,7 +73,7 @@ export function DeadlockSection() {
                 style={styles.value}
                 numberOfLines={1}
               >
-                {behaviorName ?? 'Off'} ›
+                {behaviorName ?? 'Choose a behavior'} ›
               </Text>
             </Pressable>
             <Pressable

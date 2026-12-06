@@ -6,6 +6,7 @@ import { FullScreenModal } from '../../../components/full-screen-modal';
 import { Text } from '../../../components/text';
 import { useDeadlockStore } from '../../../store/deadlock-store';
 import { Colors } from '../../../utils/colors';
+import { syncDeadlock } from '../../../utils/deadlock-sync';
 
 interface DeadlockBehaviorPickerModalProps {
   onClose: () => void;
@@ -19,6 +20,7 @@ export function DeadlockBehaviorPickerModal({ onClose }: DeadlockBehaviorPickerM
 
   const choose = (id: string | undefined) => {
     setBehaviorId(id);
+    syncDeadlock({ force: true });
     onClose();
   };
 
