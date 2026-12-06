@@ -2,9 +2,11 @@ import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Button } from '../../../components/button';
 import { Text } from '../../../components/text';
+import { useBehaviorStore } from '../../../store/behavior-store';
+import { useReminderToastStore } from '../../../store/reminder-toast-store';
 import { useSettingsStore } from '../../../store/settings-store';
 import { Colors } from '../../../utils/colors';
-import type { ReminderToastPosition } from '../../../utils/reminder-toast-utils';
+import { buildTestToast, type ReminderToastPosition } from '../../../utils/reminder-toast-utils';
 
 const POSITIONS: { value: ReminderToastPosition; label: string }[] = [
   { value: 'top', label: 'Top' },
@@ -37,6 +39,13 @@ export function ReminderToastSection() {
           <View style={[styles.thumb, enabled && styles.thumbOn]} />
         </View>
       </Pressable>
+      <Button
+        variant="secondary"
+        style={styles.testButton}
+        onPress={() => useReminderToastStore.getState().push(buildTestToast(useBehaviorStore.getState().behaviors))}
+      >
+        <Text style={styles.testLabel}>Send test toast</Text>
+      </Button>
       {enabled && (
         <View style={styles.optionsRow}>
           {POSITIONS.map(option => {
@@ -92,6 +101,8 @@ const styles = StyleSheet.create({
   toggleOn: { backgroundColor: Colors.status.success },
   thumb: { width: 22, height: 22, borderRadius: 11, backgroundColor: Colors.text.muted },
   thumbOn: { backgroundColor: Colors.text.primary, alignSelf: 'flex-end' },
+  testButton: { marginTop: 10, padding: 12, alignItems: 'center' },
+  testLabel: { color: Colors.text.secondary, fontSize: 15, fontWeight: '600' },
   optionsRow: { flexDirection: 'row', gap: 10, marginTop: 10 },
   optionCard: { flex: 1, padding: 14, borderWidth: 1.5, borderColor: Colors.bg.card, alignItems: 'center' },
   optionCardSelected: { borderColor: Colors.text.primary, backgroundColor: Colors.bg.input },

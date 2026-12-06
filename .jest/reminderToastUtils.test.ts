@@ -2,6 +2,7 @@ import type { BehaviorEntry } from '../src/types/behavior';
 import type { Cue } from '../src/types/cue';
 import {
   buildReminderToast,
+  buildTestToast,
   enqueueToast,
   getToastButtons,
   getToastRemainingShare,
@@ -105,5 +106,14 @@ describe('countdown helpers', () => {
     expect(getToastRemainingShare(10, 0)).toBe(0);
     expect(getToastSecondsLeft(4100)).toBe(5);
     expect(getToastSecondsLeft(0)).toBe(0);
+  });
+});
+
+describe('buildTestToast', () => {
+  it('is message-only without behaviours and suggests the first active one otherwise', () => {
+    expect(buildTestToast([]).buttons).toEqual([]);
+    const toast = buildTestToast([behavior('a', { archivedAt: 1 } as Partial<BehaviorEntry>), behavior('b')]);
+    expect(toast.behaviorId).toBe('b');
+    expect(toast.isTest).toBe(true);
   });
 });

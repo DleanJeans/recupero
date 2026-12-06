@@ -53,6 +53,7 @@ export function ReminderToastHost({ navigationRef, bottomOffset }: Props) {
 
   const handleButton = (buttonId: string) => {
     dismiss(front.id);
+    if (front.isTest) return;
     if (buttonId.startsWith(LOG_ACTION_PREFIX)) {
       openLog(buttonId.slice(LOG_ACTION_PREFIX.length), front.data.cueRef);
       return;
@@ -61,12 +62,13 @@ export function ReminderToastHost({ navigationRef, bottomOffset }: Props) {
   };
   const handleOpen = () => {
     dismiss(front.id);
+    if (front.isTest) return;
     openLog(front.behaviorId, front.data.cueRef);
   };
   const handleTimeout = () => {
     dismiss(front.id);
     // Message-only toasts were seen; one with buttons becomes a notification so the suggestion isn't lost.
-    if (front.buttons.length > 0) {
+    if (front.buttons.length > 0 && !front.isTest) {
       presentToastFallbackNotification(front).catch(error => console.warn('Toast fallback failed', error));
     }
   };

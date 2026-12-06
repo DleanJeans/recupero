@@ -39,6 +39,8 @@ export interface ReminderToast {
   /** The system notification the toast replaced, shown if the toast times out unanswered. */
   fallback: { title: string; body: string; categoryIdentifier?: string };
   createdAt: number;
+  /** A preview from Settings: its buttons only close it, and it never becomes a notification. */
+  isTest?: boolean;
 }
 
 /** Marks a notification that was re-posted after its toast timed out, so it isn't turned into a toast again. */
@@ -129,4 +131,23 @@ export function getToastRemainingShare(remainingMs: number, durationMs: number):
 
 export function getToastSecondsLeft(remainingMs: number): number {
   return Math.max(0, Math.ceil(remainingMs / 1000));
+}
+
+/** A sample toast for Settings: suggests the first active behaviour, or is message-only when there is none. */
+export function buildTestToast(behaviors: BehaviorEntry[], now = Date.now()): ReminderToast {
+  const lead = behaviors.find(behavior => behavior.archivedAt == null);
+  const buttons = lead ? getToastButtons([lead]) : [];
+  return {
+    id: 'toast:test',
+    cueId: 'test',
+    title: lead ? lead.name : 'Test toast',
+    body: lead ? 'After logging Egg Noodles · test reminder' : 'This is how a reminder looks while the app is open.',
+    behaviorId: lead?.id,
+    buttons,
+    durationMs: buttons.length > 0 ? TOAST_ACTIONS_MS : TOAST_MESSAGE_MS,
+    data: { kind: 'reminder', cueId: 'test', behaviorIds: lead ? [lead.id] : [] },
+    fallback: { title: 'Test toast', body: '' },
+    createdAt: now,
+    isTest: true,
+  };
 }
