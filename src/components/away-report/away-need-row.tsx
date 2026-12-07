@@ -73,7 +73,7 @@ export const AwayNeedRow = React.memo(function AwayNeedRow({
         style={[styles.delta, lost <= 0 && styles.hidden]}
         numberOfLines={1}
       >
-        −{Math.max(0, lost)}
+        −{Math.max(0, lost)}%
       </Text>
     </Pressable>
   );
@@ -101,7 +101,7 @@ const styles = StyleSheet.create({
     color: Colors.type.undesirable,
     fontSize: 12,
     fontWeight: '700',
-    minWidth: 32,
+    minWidth: 40,
     textAlign: 'right',
     flexShrink: 0,
   },
