@@ -39,6 +39,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     items: [
       'The need-filled popup now sits below the header and filters, and names the app or behavior and how long.',
       'Opening the app shows "While you were away": needs that dropped and behaviors that lost XP or rank.',
+      '"While you were away": the faded part of a bar now has rounded ends.',
       {
         text: 'Settings has Pop and Bar animation speeds for it, plus a Preview button.',
         screen: 'Settings',

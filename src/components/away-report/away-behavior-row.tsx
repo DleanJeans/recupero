@@ -88,11 +88,7 @@ export const AwayBehaviorRow = React.memo(function AwayBehaviorRow({
               <View
                 style={[
                   styles.ghost,
-                  {
-                    left: `${frame.progress * 100}%`,
-                    width: `${(frame.ghostEnd - frame.progress) * 100}%`,
-                    backgroundColor: color,
-                  },
+                  { width: `${frame.ghostEnd * 100}%`, backgroundColor: color },
                 ]}
               />
             )}
@@ -143,7 +139,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#333',
     overflow: 'hidden',
   },
-  ghost: { position: 'absolute', top: 0, bottom: 0, opacity: 0.32, borderRadius: 3 },
+  ghost: { position: 'absolute', top: 0, bottom: 0, left: 0, opacity: 0.32, borderRadius: 3 },
   xp: {
     color: Colors.text.secondary,
     fontSize: 12,

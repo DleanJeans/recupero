@@ -54,7 +54,7 @@ export const AwayNeedRow = React.memo(function AwayNeedRow({
       </Text>
       <View style={styles.track}>
         {lost > 0 && (
-          <View style={[styles.ghost, { left: `${fill}%`, width: `${item.from - fill}%`, backgroundColor: color }]} />
+          <View style={[styles.ghost, { width: `${item.from}%`, backgroundColor: color }]} />
         )}
         <View style={[styles.fill, { width: `${fill}%`, backgroundColor: color }]} />
         <View
@@ -96,7 +96,7 @@ const styles = StyleSheet.create({
   label: { color: Colors.text.primary, fontSize: 14, fontWeight: '600', width: 88 },
   track: { flex: 1, height: 10, borderRadius: 5, backgroundColor: '#333', overflow: 'hidden' },
   fill: { position: 'absolute', top: 0, bottom: 0, left: 0, borderRadius: 5 },
-  ghost: { position: 'absolute', top: 0, bottom: 0, opacity: 0.32, borderRadius: 5 },
+  ghost: { position: 'absolute', top: 0, bottom: 0, left: 0, opacity: 0.32, borderRadius: 5 },
   tick: { position: 'absolute', top: 0, bottom: 0, width: 2, backgroundColor: 'rgba(255,255,255,0.35)' },
   pct: { fontSize: 13, fontWeight: '800', minWidth: 38, textAlign: 'right', flexShrink: 0 },
   delta: {
