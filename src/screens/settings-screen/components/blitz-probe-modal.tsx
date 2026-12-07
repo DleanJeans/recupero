@@ -14,6 +14,7 @@ import {
   looksLikeChallenge,
   PROBE_AFTER_SCRIPT,
   PROBE_BEFORE_SCRIPT,
+  probeBlitzApi,
 } from '../../../utils/blitz-probe-utils';
 import { Colors } from '../../../utils/colors';
 import { DESKTOP_MODE_SCRIPT, DESKTOP_USER_AGENT } from '../../../utils/image-search-utils';
@@ -31,6 +32,8 @@ export function BlitzProbeModal({ accountId, onClose }: BlitzProbeModalProps) {
   const [desktop, setDesktop] = useState(false);
   const [run, setRun] = useState(0);
   const [copied, setCopied] = useState(false);
+  const [apiReport, setApiReport] = useState<string>();
+  const [apiBusy, setApiBusy] = useState(false);
 
   const restart = (nextDesktop: boolean) => {
     setDesktop(nextDesktop);
@@ -40,8 +43,16 @@ export function BlitzProbeModal({ accountId, onClose }: BlitzProbeModalProps) {
   };
 
   const copy = async () => {
-    await Clipboard.setStringAsync(formatProbeReport(url, probe));
+    const report = formatProbeReport(url, probe);
+    await Clipboard.setStringAsync(apiReport ? `${report}\n\nDirect API test:\n${apiReport}` : report);
     setCopied(true);
+  };
+
+  const testApi = async () => {
+    setApiBusy(true);
+    setCopied(false);
+    setApiReport(await probeBlitzApi(accountId));
+    setApiBusy(false);
   };
 
   const challenge = probe.dom ? looksLikeChallenge(`${probe.dom.title} ${probe.dom.text}`) : false;
@@ -75,6 +86,14 @@ export function BlitzProbeModal({ accountId, onClose }: BlitzProbeModalProps) {
             {desktop ? 'Use mobile site' : 'Use desktop site'}
           </Button>
           <Button
+            variant="secondary"
+            size="sm"
+            onPress={testApi}
+            disabled={apiBusy}
+          >
+            {apiBusy ? 'Testing…' : 'Test direct API'}
+          </Button>
+          <Button
             variant="primary"
             size="sm"
             onPress={copy}
@@ -89,6 +108,7 @@ export function BlitzProbeModal({ accountId, onClose }: BlitzProbeModalProps) {
           {probe.dom ? <Text style={styles.line}>{`Title: ${probe.dom.title}`}</Text> : null}
           {challenge ? <Text style={styles.warn}>Looks like a bot check page.</Text> : null}
           {probe.dom ? <Text style={styles.snippet}>{probe.dom.text.slice(0, 600)}</Text> : null}
+          {apiReport ? <Text style={styles.snippet}>{apiReport}</Text> : null}
           <Text style={styles.line}>{`Network calls seen: ${probe.net.length}`}</Text>
           {probe.net.map((entry, index) => (
             <Text
@@ -108,7 +128,7 @@ export function BlitzProbeModal({ accountId, onClose }: BlitzProbeModalProps) {
 const styles = StyleSheet.create({
   body: { flex: 1, paddingHorizontal: 16, gap: 10 },
   web: { height: 240, borderRadius: 10, overflow: 'hidden', backgroundColor: Colors.bg.card },
-  actions: { flexDirection: 'row', gap: 10 },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   report: { gap: 6, paddingBottom: 16 },
   line: { color: Colors.text.secondary, fontSize: 13 },
   warn: { color: Colors.status.dangerLight, fontSize: 13, fontWeight: '700' },

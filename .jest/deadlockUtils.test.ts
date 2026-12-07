@@ -1,6 +1,13 @@
 import type { LogEntry } from '../src/types/behavior';
 import type { DeadlockMatch } from '../src/types/deadlock';
-import { applyProbeMessage, EMPTY_PROBE, formatProbeReport, looksLikeChallenge } from '../src/utils/blitz-probe-utils';
+import {
+  applyProbeMessage,
+  EMPTY_PROBE,
+  findProbePlayer,
+  formatProbeReport,
+  looksLikeChallenge,
+  summarizeJson,
+} from '../src/utils/blitz-probe-utils';
 import {
   addMatchLogs,
   addSeenMatchIds,
@@ -223,5 +230,21 @@ describe('blitz probe', () => {
   it('spots a bot check page', () => {
     expect(looksLikeChallenge('Just a moment...')).toBe(true);
     expect(looksLikeChallenge('Victory 10/3/14')).toBe(false);
+  });
+});
+
+describe('summarizeJson', () => {
+  it('outlines objects, arrays and long strings', () => {
+    const text = summarizeJson({ id: 7, name: 'x'.repeat(60), tags: ['a', 'b'], deep: { a: { b: { c: 1 } } } });
+    expect(text).toContain('id: 7');
+    expect(text).toContain('tags: [2 items] first: "a"');
+    expect(text).toContain('…"');
+    expect(text).toContain('{1 keys}');
+  });
+
+  it('finds this account in match_info.players', () => {
+    const match = { match_info: { players: [{ account_id: 1 }, { account_id: 349344702, kills: 4 }] } };
+    expect(findProbePlayer(match, '349344702')).toEqual({ account_id: 349344702, kills: 4 });
+    expect(findProbePlayer({}, '1')).toBeUndefined();
   });
 });

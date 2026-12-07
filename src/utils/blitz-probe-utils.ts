@@ -145,3 +145,78 @@ export function formatProbeReport(url: string, state: ProbeState): string {
   }
   return lines.join('\n');
 }
+
+export const BLITZ_API_BASE = 'https://deadlock.v2.iesdev.com';
+
+const MAX_SUMMARY_KEYS = 45;
+const MAX_SUMMARY_STRING = 40;
+const MAX_SUMMARY_CHARS = 3500;
+
+function summarizeLines(value: unknown, depth: number, maxDepth: number, indent: string): string[] {
+  if (value === null || typeof value === 'boolean' || typeof value === 'number') return [String(value)];
+  if (typeof value === 'string') {
+    return [JSON.stringify(value.length > MAX_SUMMARY_STRING ? `${value.slice(0, MAX_SUMMARY_STRING)}…` : value)];
+  }
+  if (Array.isArray(value)) {
+    if (value.length === 0) return ['[]'];
+    if (depth >= maxDepth) return [`[${value.length} items]`];
+    const [first, ...rest] = summarizeLines(value[0], depth + 1, maxDepth, `${indent}  `);
+    return [`[${value.length} items] first: ${first}`, ...rest];
+  }
+  if (typeof value === 'object') {
+    const entries = Object.entries(value as Record<string, unknown>);
+    if (depth >= maxDepth) return [`{${entries.length} keys}`];
+    const lines = ['{'];
+    for (const [key, child] of entries.slice(0, MAX_SUMMARY_KEYS)) {
+      const [head, ...tail] = summarizeLines(child, depth + 1, maxDepth, `${indent}  `);
+      lines.push(`${indent}  ${key}: ${head}`, ...tail);
+    }
+    if (entries.length > MAX_SUMMARY_KEYS) lines.push(`${indent}  … ${entries.length - MAX_SUMMARY_KEYS} more keys`);
+    lines.push(`${indent}}`);
+    return lines;
+  }
+  return [String(value)];
+}
+
+/** Indented outline of a JSON value: keys with short scalar values, arrays as a count plus their first item. */
+export function summarizeJson(value: unknown, maxDepth = 3): string {
+  const text = summarizeLines(value, 0, maxDepth, '').join('\n');
+  return text.length > MAX_SUMMARY_CHARS ? `${text.slice(0, MAX_SUMMARY_CHARS)}\n…cut` : text;
+}
+
+/** The entry of `match_info.players` for this account, if the match JSON has one. */
+export function findProbePlayer(match: unknown, accountId: string): unknown {
+  const info = (match as { match_info?: { players?: unknown } } | null)?.match_info;
+  if (!info || !Array.isArray(info.players)) return undefined;
+  return info.players.find(player => String((player as { account_id?: unknown })?.account_id) === accountId);
+}
+
+/** Calls Blitz's own JSON endpoints directly from the app and returns a text report of their shape. */
+export async function probeBlitzApi(accountId: string): Promise<string> {
+  const lines: string[] = [];
+  const get = async (path: string) => {
+    const response = await fetch(`${BLITZ_API_BASE}${path}`, { headers: { Accept: 'application/json' } });
+    const text = await response.text();
+    lines.push(`${response.status} ${text.length}B ${path}`);
+    return { ok: response.ok, text };
+  };
+  try {
+    const list = await get(`/deadlock/match_list/ids/${accountId}`);
+    const ids: unknown = list.ok ? JSON.parse(list.text) : [];
+    if (!Array.isArray(ids)) return [...lines, 'Match list was not a list.'].join('\n');
+    lines.push(`Match ids: ${ids.length}, newest: ${ids.slice(0, 5).join(', ')}`);
+    for (const id of ids.slice(0, 2)) {
+      const match = await get(`/deadlock/match/${id}`);
+      if (!match.ok) continue;
+      const json: unknown = JSON.parse(match.text);
+      const info = (json as { match_info?: Record<string, unknown> }).match_info;
+      const { players: _players, damage_matrix: _damage, ...scalars } = info ?? {};
+      lines.push(`--- match ${id}: top-level keys: ${Object.keys(json as object).join(', ')}`);
+      lines.push(`match_info (without players/damage_matrix):\n${summarizeJson(scalars, 2)}`);
+      lines.push(`this player:\n${summarizeJson(findProbePlayer(json, accountId) ?? 'not found', 2)}`);
+    }
+  } catch (error) {
+    lines.push(`Failed: ${error instanceof Error ? error.message : String(error)}`);
+  }
+  return lines.join('\n');
+}
