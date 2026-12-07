@@ -10,6 +10,7 @@ import { Colors } from '../../../utils/colors';
 import { syncDeadlock } from '../../../utils/deadlock-sync';
 import { parseDeadlockAccountId } from '../../../utils/deadlock-utils';
 import { formatTime } from '../../../utils/time-utils';
+import { BlitzProbeModal } from './blitz-probe-modal';
 import { DeadlockBehaviorPickerModal } from './deadlock-behavior-picker-modal';
 import { DeadlockMatchRow } from './deadlock-match-row';
 
@@ -28,6 +29,7 @@ export function DeadlockSection() {
   const [text, setText] = useState<string>();
   const [invalid, setInvalid] = useState(false);
   const [picking, setPicking] = useState(false);
+  const [probing, setProbing] = useState(false);
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
 
   // Long press on the row opens the linked behaviour's details instead of the picker.
@@ -112,6 +114,16 @@ export function DeadlockSection() {
             </Pressable>
           </>
         ) : null}
+        {accountId ? (
+          <Pressable
+            style={({ pressed }) => [styles.row, styles.divider, pressed && styles.pressed]}
+            onPress={() => setProbing(true)}
+            accessibilityRole="button"
+          >
+            <Text style={styles.label}>Experiment: scrape Blitz</Text>
+            <Text style={styles.action}>Open</Text>
+          </Pressable>
+        ) : null}
         {accountId && lastMatches.length > 0 ? (
           <View style={styles.matches}>
             {[...lastMatches]
@@ -128,6 +140,12 @@ export function DeadlockSection() {
         {accountId && lastError ? <Text style={styles.errorPadded}>{lastError}</Text> : null}
       </View>
       {picking ? <DeadlockBehaviorPickerModal onClose={() => setPicking(false)} /> : null}
+      {probing && accountId ? (
+        <BlitzProbeModal
+          accountId={accountId}
+          onClose={() => setProbing(false)}
+        />
+      ) : null}
     </View>
   );
 }

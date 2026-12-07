@@ -62,6 +62,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
       },
       'Long-press "Matches log to" in Deadlock settings to open that behavior\'s details.',
       'The Deadlock behavior page has a Sync now card, so you can sync and check the logs right there.',
+      'Deadlock settings: new "Experiment: scrape Blitz" tests reading your Blitz profile inside the app.',
       'Deadlock match logs show the hero card on the left, outlined cyan for a win and orange for a loss.',
       'Deadlock matches now show hero, Victory or Defeat, mode and KDA on the log and in Deadlock settings.',
       'Deadlock settings list the matches found when you sync, and which were logged.',

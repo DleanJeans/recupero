@@ -1,5 +1,6 @@
 import type { LogEntry } from '../src/types/behavior';
 import type { DeadlockMatch } from '../src/types/deadlock';
+import { applyProbeMessage, EMPTY_PROBE, formatProbeReport, looksLikeChallenge } from '../src/utils/blitz-probe-utils';
 import {
   addMatchLogs,
   addSeenMatchIds,
@@ -199,5 +200,28 @@ describe('hero portraits', () => {
     expect(getHeroImageUrl({}, 18, 'Mo & Krill')).toBe(`${base}/digger_card.webp`);
     expect(getHeroImageUrl({}, 88, 'Baba')).toBe(`${base}/baba_card.webp`);
     expect(getHeroImageUrl({}, 17, 'Grey Talon')).toBe(`${base}/orion_card.webp`);
+  });
+});
+
+describe('blitz probe', () => {
+  it('collects page text and network calls and skips static files', () => {
+    let state = applyProbeMessage(
+      EMPTY_PROBE,
+      JSON.stringify({ t: 'net', k: 'fetch', u: 'https://x/api/matches', s: 200, n: 10, p: '{}' }),
+    );
+    state = applyProbeMessage(
+      state,
+      JSON.stringify({ t: 'net', k: 'xhr', u: 'https://x/app.js', s: 200, n: 5, p: '' }),
+    );
+    state = applyProbeMessage(state, 'not json');
+    state = applyProbeMessage(state, JSON.stringify({ t: 'dom', href: 'https://x', title: 'Profile', n: 3, p: 'abc' }));
+    expect(state.net).toHaveLength(1);
+    expect(state.dom).toMatchObject({ title: 'Profile', textLength: 3, text: 'abc' });
+    expect(formatProbeReport('https://x', state)).toContain('200 fetch 10B https://x/api/matches');
+  });
+
+  it('spots a bot check page', () => {
+    expect(looksLikeChallenge('Just a moment...')).toBe(true);
+    expect(looksLikeChallenge('Victory 10/3/14')).toBe(false);
   });
 });
