@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useState } from 'react';
@@ -30,6 +31,7 @@ export function DeadlockSection() {
   const [invalid, setInvalid] = useState(false);
   const [picking, setPicking] = useState(false);
   const [probing, setProbing] = useState(false);
+  const [matchesOpen, setMatchesOpen] = useState(false);
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
 
   // Long press on the row opens the linked behaviour's details instead of the picker.
@@ -125,17 +127,34 @@ export function DeadlockSection() {
           </Pressable>
         ) : null}
         {accountId && lastMatches.length > 0 ? (
-          <View style={styles.matches}>
-            {[...lastMatches]
-              .reverse()
-              .slice(0, MAX_LISTED_MATCHES)
-              .map(match => (
-                <DeadlockMatchRow
-                  key={match.matchId}
-                  match={match}
-                />
-              ))}
-          </View>
+          <>
+            <Pressable
+              style={({ pressed }) => [styles.row, styles.divider, pressed && styles.pressed]}
+              onPress={() => setMatchesOpen(open => !open)}
+              accessibilityRole="button"
+              accessibilityState={{ expanded: matchesOpen }}
+            >
+              <Text style={styles.label}>{`Matches found (${lastMatches.length})`}</Text>
+              <Ionicons
+                name={matchesOpen ? 'chevron-up' : 'chevron-down'}
+                size={18}
+                color={Colors.text.muted}
+              />
+            </Pressable>
+            {matchesOpen ? (
+              <View style={styles.matches}>
+                {[...lastMatches]
+                  .reverse()
+                  .slice(0, MAX_LISTED_MATCHES)
+                  .map(match => (
+                    <DeadlockMatchRow
+                      key={match.matchId}
+                      match={match}
+                    />
+                  ))}
+              </View>
+            ) : null}
+          </>
         ) : null}
         {accountId && lastError ? <Text style={styles.errorPadded}>{lastError}</Text> : null}
       </View>
@@ -164,7 +183,7 @@ const styles = StyleSheet.create({
   },
   card: { backgroundColor: Colors.bg.card, borderRadius: 8 },
   connect: { padding: 14, gap: 10 },
-  matches: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: Colors.border.default, paddingVertical: 4 },
+  matches: { paddingBottom: 6 },
   hint: { color: Colors.text.muted, fontSize: 13, lineHeight: 18 },
   input: {
     color: Colors.text.primary,
