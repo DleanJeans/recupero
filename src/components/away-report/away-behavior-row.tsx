@@ -85,12 +85,7 @@ export const AwayBehaviorRow = React.memo(function AwayBehaviorRow({
           )}
           <View style={styles.track}>
             {frame.ghostEnd > frame.progress && (
-              <View
-                style={[
-                  styles.ghost,
-                  { width: `${frame.ghostEnd * 100}%`, backgroundColor: color },
-                ]}
-              />
+              <View style={[styles.ghost, { width: `${frame.ghostEnd * 100}%`, backgroundColor: color }]} />
             )}
             <RankFill
               level={frame.level}

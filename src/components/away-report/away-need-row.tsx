@@ -53,9 +53,7 @@ export const AwayNeedRow = React.memo(function AwayNeedRow({
         {info?.label ?? item.needId}
       </Text>
       <View style={styles.track}>
-        {lost > 0 && (
-          <View style={[styles.ghost, { width: `${item.from}%`, backgroundColor: color }]} />
-        )}
+        {lost > 0 && <View style={[styles.ghost, { width: `${item.from}%`, backgroundColor: color }]} />}
         <View style={[styles.fill, { width: `${fill}%`, backgroundColor: color }]} />
         <View
           style={[
