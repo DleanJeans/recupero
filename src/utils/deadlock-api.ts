@@ -1,5 +1,11 @@
 import type { DeadlockMatch } from '../types/deadlock';
-import { DEADLOCK_API_BASE, DEADLOCK_ASSETS_BASE, parseHeroNames, parseMatchHistory } from './deadlock-utils';
+import {
+  DEADLOCK_API_BASE,
+  DEADLOCK_ASSETS_BASE,
+  parseHeroImages,
+  parseHeroNames,
+  parseMatchHistory,
+} from './deadlock-utils';
 
 const REQUEST_TIMEOUT_MS = 20_000;
 
@@ -24,8 +30,11 @@ export async function fetchDeadlockMatches(accountId: string): Promise<DeadlockM
   }
 }
 
-/** Hero names by id from the Deadlock assets API. Throws when the list can't be read. */
-export async function fetchDeadlockHeroNames(): Promise<Record<number, string>> {
+/** Hero names and portrait images by id from the Deadlock assets API. Throws when the list can't be read. */
+export async function fetchDeadlockHeroes(): Promise<{
+  names: Record<number, string>;
+  images: Record<number, string>;
+}> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   try {
@@ -34,9 +43,10 @@ export async function fetchDeadlockHeroNames(): Promise<Record<number, string>> 
       signal: controller.signal,
     });
     if (!response.ok) throw new Error(`Deadlock assets error ${response.status}.`);
-    const names = parseHeroNames(await response.json());
+    const json: unknown = await response.json();
+    const names = parseHeroNames(json);
     if (Object.keys(names).length === 0) throw new Error('Deadlock assets returned no heroes.');
-    return names;
+    return { names, images: parseHeroImages(json) };
   } finally {
     clearTimeout(timeout);
   }

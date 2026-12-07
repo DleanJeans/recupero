@@ -94,6 +94,34 @@ export function parseHeroNames(json: unknown): Record<number, string> {
   return names;
 }
 
+const HERO_IMAGE_KEYS = [
+  'icon_hero_card',
+  'icon_image_small',
+  'top_bar_vertical_image',
+  'selection_image',
+  'minimap_image',
+];
+
+/** Hero portrait image urls by id from the assets API hero list (`[{ id, images: { icon_hero_card, … } }, …]`). */
+export function parseHeroImages(json: unknown): Record<number, string> {
+  const images: Record<number, string> = {};
+  if (!Array.isArray(json)) return images;
+  for (const item of json) {
+    if (item == null || typeof item !== 'object') continue;
+    const { id, images: set } = item as Record<string, unknown>;
+    if (typeof id !== 'number' || set == null || typeof set !== 'object') continue;
+    const urls = set as Record<string, unknown>;
+    const key = HERO_IMAGE_KEYS.find(
+      name => typeof urls[name] === 'string' && /^https:\/\//.test(urls[name] as string),
+    );
+    if (key) images[id] = urls[key] as string;
+  }
+  return images;
+}
+
+/** Hero lists are refetched at most this often while a hero still has no name or image. */
+export const HERO_LIST_RETRY_MS = 6 * 60 * 60_000;
+
 function toNumber(value: unknown): number | undefined {
   return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
 }

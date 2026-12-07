@@ -22,6 +22,7 @@ import { getSleepEnergyScore } from '../../../utils/need-utils';
 import { findSub, getSubColor, hasSubBehaviors } from '../../../utils/sub-behavior-utils';
 import { formatCompactTimeRange, formatDuration } from '../../../utils/time-utils';
 import { getLogXp } from '../../../utils/xp-utils';
+import { DeadlockHeroAvatar } from './deadlock-hero-avatar';
 import { DeadlockMatchLine } from './deadlock-match-line';
 import { LogLinkChips } from './log-link-chips';
 import { SleepEnergyAmount, SleepEnergyBreakdown } from './sleep-energy-score';
@@ -104,155 +105,158 @@ export const BehaviorLogItem = React.memo(function BehaviorLogItem({
 
   return (
     <Pressable
-      style={[styles.logItem, isDecayed && styles.decayedLogItem, style]}
+      style={[styles.logItem, log.deadlock && styles.logItemWithHero, isDecayed && styles.decayedLogItem, style]}
       onPress={handlePress}
     >
-      <View style={styles.topRow}>
-        <View style={styles.timeContent}>
-          <Text
-            style={[styles.dateText, isDecayed && styles.decayedText]}
-            numberOfLines={1}
-          >
-            {timeText}
-          </Text>
-          {isManual ? (
-            <Ionicons
-              name="pencil"
-              size={12}
-              color={Colors.text.faint}
-              accessibilityLabel="Logged by hand"
-            />
-          ) : null}
-          {hasSubs ? (
-            <Pressable
-              style={[
-                styles.subTag,
-                sub ? { backgroundColor: `${getSubColor(behavior, sub.id)}24` } : styles.subTagEmpty,
-              ]}
-              onPress={onTag}
-              hitSlop={6}
-              accessibilityRole="button"
-              accessibilityLabel={sub ? `Sub: ${sub.name}. Change or split` : 'Tag with a sub'}
+      {log.deadlock ? <DeadlockHeroAvatar heroId={log.deadlock.heroId} /> : null}
+      <View style={log.deadlock ? styles.bodyBesideHero : styles.body}>
+        <View style={styles.topRow}>
+          <View style={styles.timeContent}>
+            <Text
+              style={[styles.dateText, isDecayed && styles.decayedText]}
+              numberOfLines={1}
             >
-              {sub?.icon ? (
-                <AppIcon
-                  value={sub.icon}
-                  size={12}
-                />
-              ) : null}
-              <Text
-                style={[styles.subTagText, { color: sub ? getSubColor(behavior, sub.id) : Colors.star.filled }]}
-                numberOfLines={1}
-              >
-                {sub ? sub.name : '+ Tag'}
-              </Text>
-            </Pressable>
-          ) : null}
-          {texts.map(item => (
-            <View
-              key={item.field.key}
-              style={styles.valuePill}
-            >
-              <Text
-                style={[styles.valuePillText, isDecayed && styles.decayedText]}
-                numberOfLines={1}
-              >
-                {`${item.field.label}: `}
-                <Text style={styles.valuePillValue}>{`${item.text}${formatMetadataValueUnit(item.field)}`}</Text>
-              </Text>
-            </View>
-          ))}
-        </View>
-        {hasSide ? (
-          <View style={styles.sideContent}>
-            {durationText ? (
-              <Text
-                style={[styles.durationText, isDecayed && styles.decayedText]}
-                numberOfLines={1}
-              >
-                {durationText}
-              </Text>
-            ) : null}
-            {hasReward ? (
-              <LogRewardPreview
-                xp={xp}
-                money={money}
-                moneyOriginal={moneyOriginal}
-                moneyMultiplier={moneyMultiplier}
-                undesirable={behavior.type === 'undesirable'}
-                decayed={isDecayed}
+              {timeText}
+            </Text>
+            {isManual ? (
+              <Ionicons
+                name="pencil"
+                size={12}
+                color={Colors.text.faint}
+                accessibilityLabel="Logged by hand"
               />
             ) : null}
-            {energyScore ? <SleepEnergyAmount score={energyScore} /> : null}
-            {big ? (
-              <Text style={[styles.bigValue, isDecayed && styles.decayedText]}>
-                {big.text}
-                <Text style={styles.bigUnit}>{formatMetadataValueUnit(big.field)}</Text>
-              </Text>
-            ) : null}
-          </View>
-        ) : null}
-      </View>
-      <LogLinkChips
-        fields={metadataFields ?? []}
-        metadata={log.metadata}
-        logId={log.id}
-      />
-      {log.deadlock ? <DeadlockMatchLine details={log.deadlock} /> : null}
-      {pendingLabels.length > 0 ? (
-        <Text style={styles.pendingText}>⏳ {pendingLabels.join(', ')} pending · tap to add</Text>
-      ) : null}
-      {bars.length > 0 ? (
-        <View style={styles.barSection}>
-          <View style={styles.bar}>
-            {bars.map(item => (
-              <View
-                key={item.field.key}
+            {hasSubs ? (
+              <Pressable
                 style={[
-                  styles.barSegment,
-                  {
-                    flex: item.amount,
-                    backgroundColor: Colors.metadataBar[item.colorIndex % Colors.metadataBar.length],
-                  },
+                  styles.subTag,
+                  sub ? { backgroundColor: `${getSubColor(behavior, sub.id)}24` } : styles.subTagEmpty,
                 ]}
-              />
-            ))}
-          </View>
-          <View style={styles.legend}>
-            {bars.map(item => (
+                onPress={onTag}
+                hitSlop={6}
+                accessibilityRole="button"
+                accessibilityLabel={sub ? `Sub: ${sub.name}. Change or split` : 'Tag with a sub'}
+              >
+                {sub?.icon ? (
+                  <AppIcon
+                    value={sub.icon}
+                    size={12}
+                  />
+                ) : null}
+                <Text
+                  style={[styles.subTagText, { color: sub ? getSubColor(behavior, sub.id) : Colors.star.filled }]}
+                  numberOfLines={1}
+                >
+                  {sub ? sub.name : '+ Tag'}
+                </Text>
+              </Pressable>
+            ) : null}
+            {texts.map(item => (
               <View
                 key={item.field.key}
-                style={styles.legendItem}
+                style={styles.valuePill}
               >
-                <View
-                  style={[
-                    styles.legendDot,
-                    { backgroundColor: Colors.metadataBar[item.colorIndex % Colors.metadataBar.length] },
-                  ]}
-                />
-                <Text style={styles.legendText}>
-                  {item.field.label} <Text style={styles.legendValue}>{item.text}</Text>
-                  {formatMetadataValueUnit(item.field)}
+                <Text
+                  style={[styles.valuePillText, isDecayed && styles.decayedText]}
+                  numberOfLines={1}
+                >
+                  {`${item.field.label}: `}
+                  <Text style={styles.valuePillValue}>{`${item.text}${formatMetadataValueUnit(item.field)}`}</Text>
                 </Text>
               </View>
             ))}
           </View>
+          {hasSide ? (
+            <View style={styles.sideContent}>
+              {durationText ? (
+                <Text
+                  style={[styles.durationText, isDecayed && styles.decayedText]}
+                  numberOfLines={1}
+                >
+                  {durationText}
+                </Text>
+              ) : null}
+              {hasReward ? (
+                <LogRewardPreview
+                  xp={xp}
+                  money={money}
+                  moneyOriginal={moneyOriginal}
+                  moneyMultiplier={moneyMultiplier}
+                  undesirable={behavior.type === 'undesirable'}
+                  decayed={isDecayed}
+                />
+              ) : null}
+              {energyScore ? <SleepEnergyAmount score={energyScore} /> : null}
+              {big ? (
+                <Text style={[styles.bigValue, isDecayed && styles.decayedText]}>
+                  {big.text}
+                  <Text style={styles.bigUnit}>{formatMetadataValueUnit(big.field)}</Text>
+                </Text>
+              ) : null}
+            </View>
+          ) : null}
         </View>
-      ) : null}
-      {energyScore ? (
-        <SleepEnergyBreakdown
-          log={log}
-          score={energyScore}
+        <LogLinkChips
+          fields={metadataFields ?? []}
+          metadata={log.metadata}
+          logId={log.id}
         />
-      ) : null}
-      {notes ? (
-        <Text
-          style={styles.notesText}
-          numberOfLines={2}
-        >
-          {notes}
-        </Text>
-      ) : null}
+        {log.deadlock ? <DeadlockMatchLine details={log.deadlock} /> : null}
+        {pendingLabels.length > 0 ? (
+          <Text style={styles.pendingText}>⏳ {pendingLabels.join(', ')} pending · tap to add</Text>
+        ) : null}
+        {bars.length > 0 ? (
+          <View style={styles.barSection}>
+            <View style={styles.bar}>
+              {bars.map(item => (
+                <View
+                  key={item.field.key}
+                  style={[
+                    styles.barSegment,
+                    {
+                      flex: item.amount,
+                      backgroundColor: Colors.metadataBar[item.colorIndex % Colors.metadataBar.length],
+                    },
+                  ]}
+                />
+              ))}
+            </View>
+            <View style={styles.legend}>
+              {bars.map(item => (
+                <View
+                  key={item.field.key}
+                  style={styles.legendItem}
+                >
+                  <View
+                    style={[
+                      styles.legendDot,
+                      { backgroundColor: Colors.metadataBar[item.colorIndex % Colors.metadataBar.length] },
+                    ]}
+                  />
+                  <Text style={styles.legendText}>
+                    {item.field.label} <Text style={styles.legendValue}>{item.text}</Text>
+                    {formatMetadataValueUnit(item.field)}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          </View>
+        ) : null}
+        {energyScore ? (
+          <SleepEnergyBreakdown
+            log={log}
+            score={energyScore}
+          />
+        ) : null}
+        {notes ? (
+          <Text
+            style={styles.notesText}
+            numberOfLines={2}
+          >
+            {notes}
+          </Text>
+        ) : null}
+      </View>
     </Pressable>
   );
 });
@@ -272,6 +276,18 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     gap: 8,
     overflow: 'hidden',
+  },
+  logItemWithHero: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  body: {
+    gap: 8,
+  },
+  bodyBesideHero: {
+    flex: 1,
+    gap: 8,
   },
   decayedLogItem: {
     backgroundColor: Colors.status.error,

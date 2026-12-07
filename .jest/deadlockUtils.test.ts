@@ -12,6 +12,7 @@ import {
   getNewMatches,
   getReminderWaitMin,
   parseDeadlockAccountId,
+  parseHeroImages,
   parseHeroNames,
   parseMatchHistory,
 } from '../src/utils/deadlock-utils';
@@ -182,5 +183,20 @@ describe('getHeroName', () => {
     expect(getHeroName({ 66: 'Fetched' }, 66)).toBe('Fetched');
     expect(getHeroName({}, 66)).toBe('Victor');
     expect(getHeroName({}, 9999)).toBe('Hero 9999');
+  });
+});
+
+describe('parseHeroImages', () => {
+  it('takes the first usable portrait of each hero', () => {
+    expect(
+      parseHeroImages([
+        { id: 1, images: { icon_hero_card: 'https://x/card.png', minimap_image: 'https://x/map.png' } },
+        { id: 2, images: { icon_image_small: 'https://x/small.png' } },
+        { id: 3, images: { icon_hero_card: 'http://insecure/a.png' } },
+        { id: 4 },
+        null,
+      ]),
+    ).toEqual({ 1: 'https://x/card.png', 2: 'https://x/small.png' });
+    expect(parseHeroImages({})).toEqual({});
   });
 });
