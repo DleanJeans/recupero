@@ -53,6 +53,8 @@ interface Props {
   onOpenDetails?: () => void;
   /** Hides the stats card (e.g. while editing a log). */
   hideStats?: boolean;
+  /** 'nav' = back/title row only, 'stats' = stats card only (rendered inside a scrolling list), default both. */
+  part?: 'all' | 'nav' | 'stats';
 }
 
 /** Behaviour screen header: back button, icon tile, name + category, and a
@@ -67,6 +69,7 @@ export function BehaviorHeader({
   onBack,
   onOpenDetails,
   hideStats = false,
+  part = 'all',
 }: Props) {
   const dayCutoffHour = useSettingsStore(s => s.dayCutoffHour);
   const hideCategoryNames = useSettingsStore(s => s.hideCategoryNames);
@@ -118,65 +121,68 @@ export function BehaviorHeader({
   const cooldownActive = isCooldownActive(behavior);
   const hasLastLog = behavior.lastTimestamp != null;
   const showDecay = behavior.xpEnabled && behavior.xpDecay && effectiveXp > 0;
-  const hasStats = !hideStats && (behavior.xpEnabled || hasStars || hasLastLog);
+  const showNav = part !== 'stats';
+  const hasStats = part !== 'nav' && !hideStats && (behavior.xpEnabled || hasStars || hasLastLog);
 
   return (
-    <View style={styles.container}>
-      <View style={styles.navRow}>
-        <BackButton onPress={onBack} />
-        <EditableIconTile
-          value={behavior.icon}
-          fallback="⏱️"
-          size={44}
-          radius={13}
-          emojiSize={26}
-          style={styles.iconTile}
-          nameHint={behavior.name}
-          onChange={icon => updateBehavior(behavior.id, { icon })}
-        />
-        <View style={styles.titleColumn}>
-          <Pressable
-            onPress={titleOverride == null ? () => setRenaming(true) : undefined}
-            accessibilityRole="button"
-            accessibilityLabel="Rename behavior"
-            disabled={titleOverride != null}
-          >
-            <Text
-              style={styles.title}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.7}
+    <View style={[styles.container, part === 'stats' && styles.containerStats]}>
+      {showNav && (
+        <View style={styles.navRow}>
+          <BackButton onPress={onBack} />
+          <EditableIconTile
+            value={behavior.icon}
+            fallback="⏱️"
+            size={44}
+            radius={13}
+            emojiSize={26}
+            style={styles.iconTile}
+            nameHint={behavior.name}
+            onChange={icon => updateBehavior(behavior.id, { icon })}
+          />
+          <View style={styles.titleColumn}>
+            <Pressable
+              onPress={titleOverride == null ? () => setRenaming(true) : undefined}
+              accessibilityRole="button"
+              accessibilityLabel="Rename behavior"
+              disabled={titleOverride != null}
             >
-              {name}
-              {!behavior.xpEnabled && <Text style={styles.logCount}> ×{behavior.logs.length}</Text>}
-            </Text>
-          </Pressable>
-          {category && (
-            <Text
-              style={styles.subtitle}
-              numberOfLines={1}
+              <Text
+                style={styles.title}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.7}
+              >
+                {name}
+                {!behavior.xpEnabled && <Text style={styles.logCount}> ×{behavior.logs.length}</Text>}
+              </Text>
+            </Pressable>
+            {category && (
+              <Text
+                style={styles.subtitle}
+                numberOfLines={1}
+              >
+                {iconText(category.emoji)}
+                {hideCategoryNames ? '' : ` ${category.name}`}
+              </Text>
+            )}
+          </View>
+          {onOpenDetails && (
+            <Pressable
+              onPress={onOpenDetails}
+              accessibilityRole="button"
+              accessibilityLabel="Open behavior details"
+              hitSlop={8}
+              style={styles.detailsButton}
             >
-              {iconText(category.emoji)}
-              {hideCategoryNames ? '' : ` ${category.name}`}
-            </Text>
+              <Ionicons
+                name="list-outline"
+                size={22}
+                color={Colors.text.light}
+              />
+            </Pressable>
           )}
         </View>
-        {onOpenDetails && (
-          <Pressable
-            onPress={onOpenDetails}
-            accessibilityRole="button"
-            accessibilityLabel="Open behavior details"
-            hitSlop={8}
-            style={styles.detailsButton}
-          >
-            <Ionicons
-              name="list-outline"
-              size={22}
-              color={Colors.text.light}
-            />
-          </Pressable>
-        )}
-      </View>
+      )}
 
       <RenameBehaviorModal
         visible={renaming}
@@ -355,6 +361,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingBottom: 8,
     gap: 10,
+  },
+  containerStats: {
+    paddingBottom: 0,
   },
   navRow: {
     flexDirection: 'row',

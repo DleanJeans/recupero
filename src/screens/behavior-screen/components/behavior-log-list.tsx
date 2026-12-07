@@ -19,9 +19,11 @@ interface BehaviorLogListProps {
   onEditLog: (logId: string) => void;
   /** Tap on a log's sub tag (behaviours with sub-behaviors). */
   onTagLog?: (logId: string) => void;
+  /** Content above the logs that scrolls away with the list. */
+  header?: React.ReactNode;
 }
 
-export function BehaviorLogList({ behavior, onEditLog, onTagLog }: BehaviorLogListProps) {
+export function BehaviorLogList({ behavior, onEditLog, onTagLog, header }: BehaviorLogListProps) {
   const dayCutoffHour = useSettingsStore(s => s.dayCutoffHour);
   const showGaps = useSettingsStore(s => s.showLogGaps);
   const setShowGaps = useSettingsStore(s => s.setShowLogGaps);
@@ -145,10 +147,11 @@ export function BehaviorLogList({ behavior, onEditLog, onTagLog }: BehaviorLogLi
   const listHeaderComponent = useMemo(
     () => (
       <View style={styles.listHeader}>
+        {header}
         {energyRefill && logs.length > 0 ? <EnergyRuleCard fullMinutes={energyRefill.fullMinutes} /> : null}
       </View>
     ),
-    [energyRefill, logs.length],
+    [energyRefill, header, logs.length],
   );
   const contentContainerStyle = useMemo(
     () => [styles.listContent, logs.length === 0 && styles.emptyContainer],
@@ -181,14 +184,14 @@ const styles = StyleSheet.create({
     paddingBottom: 4,
   },
   emptyContainer: {
-    flex: 1,
-    justifyContent: 'center',
+    flexGrow: 1,
   },
   empty: {
     color: Colors.text.faint,
     textAlign: 'center',
     fontSize: 15,
     padding: 32,
+    marginVertical: 'auto',
   },
   sectionHeader: {
     marginTop: 12,

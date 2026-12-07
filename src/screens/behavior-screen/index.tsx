@@ -13,6 +13,7 @@ import type { RootStackParamList } from '../../types/navigation';
 import { isArchived } from '../../utils/archive-utils';
 import { Colors } from '../../utils/colors';
 import { findSub, getSubView } from '../../utils/sub-behavior-utils';
+import { BehaviorHeader } from '../components/behavior-header';
 import { BehaviorScreenLayout } from '../components/behavior-screen-layout';
 import { ArchivedBanner } from './components/archived-banner';
 import { BatchIngredientsCard } from './components/batch-ingredients-card';
@@ -185,8 +186,9 @@ export function BehaviorScreen() {
       onBack={handleBack}
       onOpenDetails={mode === 'log' && !isEditing ? () => animate('details') : undefined}
       hideStats={mode === 'log' && isEditing}
+      statsScroll={mode === 'details'}
     >
-      {!isEditing && (
+      {!isEditing && mode === 'log' && (
         <BehaviorGroupChips
           behavior={behavior}
           onSelect={handleSelectGroupMember}
@@ -194,19 +196,32 @@ export function BehaviorScreen() {
       )}
       {mode === 'details' ? (
         <View style={styles.detailsBody}>
-          {isArchived(behavior) && <ArchivedBanner behaviorId={behavior.id} />}
-          {behavior.batch && <BatchIngredientsCard behavior={behavior} />}
-          <DeadlockSyncCard behaviorId={behavior.id} />
-          <PendingLogsStrip behaviorId={behavior.id} />
-          <SubFilterChips
-            behavior={behavior}
-            value={findSub(behavior, subFilter) ? subFilter : undefined}
-            onChange={setSubFilter}
-          />
           <BehaviorLogList
             behavior={shownBehavior ?? behavior}
             onEditLog={handleEditLog}
             onTagLog={setTagLogId}
+            header={
+              <>
+                <BehaviorHeader
+                  part="stats"
+                  behavior={shownBehavior ?? behavior}
+                  showCurrentHabitXpLabel
+                />
+                <BehaviorGroupChips
+                  behavior={behavior}
+                  onSelect={handleSelectGroupMember}
+                />
+                {isArchived(behavior) && <ArchivedBanner behaviorId={behavior.id} />}
+                {behavior.batch && <BatchIngredientsCard behavior={behavior} />}
+                <DeadlockSyncCard behaviorId={behavior.id} />
+                <PendingLogsStrip behaviorId={behavior.id} />
+                <SubFilterChips
+                  behavior={behavior}
+                  value={findSub(behavior, subFilter) ? subFilter : undefined}
+                  onChange={setSubFilter}
+                />
+              </>
+            }
           />
           {tagLog && (
             <SubTagSheet

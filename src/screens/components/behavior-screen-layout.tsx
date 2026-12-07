@@ -18,6 +18,8 @@ interface Props {
   onOpenDetails?: () => void;
   /** Hides the header's stats card. */
   hideStats?: boolean;
+  /** The stats card is rendered by the children inside their scrolling list, so only the nav row stays pinned. */
+  statsScroll?: boolean;
 }
 
 /** Shared layout for behavior detail/log screens.
@@ -33,6 +35,7 @@ export function BehaviorScreenLayout({
   onBack,
   onOpenDetails,
   hideStats,
+  statsScroll,
 }: Props) {
   return (
     <SafeAreaView style={styles.container}>
@@ -45,6 +48,7 @@ export function BehaviorScreenLayout({
         onBack={onBack}
         onOpenDetails={onOpenDetails}
         hideStats={hideStats}
+        part={statsScroll ? 'nav' : 'all'}
       />
 
       <View style={styles.body}>{children}</View>

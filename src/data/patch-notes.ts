@@ -37,6 +37,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-07',
     items: [
+      'Behavior details: the stats, Deadlock card and chips now scroll up with the log list.',
       'Behavior log list sections (Today, Yesterday) now follow the calendar day, not the day cut-off.',
       'Nutrient values on the log screen are now a compact table, one line each.',
       'The need-filled popup now sits below the header and filters, and names the app or behavior and how long.',
