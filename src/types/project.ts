@@ -14,7 +14,8 @@ export type NodeCondition =
   | { kind: 'metadataTotal'; categoryId?: string; fieldKey: string; amount: number }
   /** Days the field's daily total reached `goal` (the field's daily goal when unset). */
   | { kind: 'goalDays'; categoryId: string; fieldKey: string; days: number; goal?: number; inARow?: true }
-  | { kind: 'task'; taskId: string }
+  /** Unlocks when the linked task is done. With no task linked it is ticked off by hand, like 'manual'. */
+  | { kind: 'task'; taskId?: string }
   | { kind: 'checklist'; checklistId: string; times: number }
   /** Ticked off by hand. */
   | { kind: 'manual' };

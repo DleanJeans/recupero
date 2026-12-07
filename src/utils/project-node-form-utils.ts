@@ -81,7 +81,7 @@ export function buildCondition(draft: NodeConditionDraft): NodeCondition | { err
     case 'manual':
       return { kind: 'manual' };
     case 'task':
-      return draft.taskId ? { kind: 'task', taskId: draft.taskId } : { error: 'Pick a task.' };
+      return draft.taskId ? { kind: 'task', taskId: draft.taskId } : { kind: 'task' };
     case 'checklist':
       if (!draft.checklistId) return { error: 'Pick a checklist.' };
       if (!amount) return { error: 'Say how many times.' };

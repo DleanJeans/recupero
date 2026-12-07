@@ -37,6 +37,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-07',
     items: [
+      "Projects: a Task node can be marked complete (or undone) without a task, and Pick a task starts with the node's name.",
       "Icon picker has an Apps tab: pick an installed app's icon.",
       'Behavior details: the stats, Deadlock card and chips now scroll up with the log list.',
       'Behavior log list sections (Today, Yesterday) now follow the calendar day, not the day cut-off.',

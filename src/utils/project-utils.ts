@@ -153,6 +153,7 @@ export function evaluateCondition(condition: NodeCondition, since: number, ctx: 
     case 'manual':
       return { met: false, progress: 0, short: 'Tick by hand' };
     case 'task': {
+      if (!condition.taskId) return { met: false, progress: 0, short: 'Tick by hand' };
       const task = ctx.tasks.find(candidate => candidate.id === condition.taskId);
       if (!task) return { met: false, progress: 0, short: 'Missing task', missing: true };
       const done = task.completedDates.length > 0;
@@ -253,7 +254,10 @@ export function findNewUnlocks(project: Project, ctx: ProjectContext): string[] 
     const byId = new Map(nodes.map(node => [node.id, node]));
     const wave = nodes.filter(
       node =>
-        getNodeState(node, byId) === 'open' && node.condition.kind !== 'manual' && evaluateNode(node, byId, ctx).met,
+        getNodeState(node, byId) === 'open' &&
+        node.condition.kind !== 'manual' &&
+        !(node.condition.kind === 'task' && !node.condition.taskId) &&
+        evaluateNode(node, byId, ctx).met,
     );
     if (wave.length === 0) break;
     const waveIds = new Set(wave.map(node => node.id));
@@ -327,6 +331,7 @@ export function describeCondition(
     case 'manual':
       return 'Tick it off by hand';
     case 'task':
+      if (!condition.taskId) return 'Mark it complete by hand';
       return `Finish "${ctx.tasks.find(task => task.id === condition.taskId)?.title ?? 'a deleted task'}"`;
     case 'checklist': {
       const name =

@@ -76,10 +76,15 @@ export function NodeSheet({ project, node, context, onClose }: NodeSheetProps) {
         : 'Locked · finish the nodes before it first';
 
   let primary: { label: string; onPress: () => void } | undefined;
-  if (condition.kind === 'manual') {
-    if (state === 'open') primary = { label: 'Tick it off', onPress: tickOff };
+  const byHand = condition.kind === 'manual' || (condition.kind === 'task' && !condition.taskId);
+  if (byHand) {
+    const taskNode = condition.kind === 'task';
+    if (state === 'open') primary = { label: taskNode ? 'Mark complete' : 'Tick it off', onPress: tickOff };
     else if (state === 'unlocked')
-      primary = { label: 'Lock again', onPress: () => go(() => relockNode(project.id, node.id)) };
+      primary = {
+        label: taskNode ? 'Undo' : 'Lock again',
+        onPress: () => go(() => relockNode(project.id, node.id)),
+      };
   } else if (behavior && state !== 'unlocked') {
     primary = {
       label: `Log ${behavior.name}`,
@@ -155,7 +160,7 @@ export function NodeSheet({ project, node, context, onClose }: NodeSheetProps) {
           </View>
         </View>
 
-        {state === 'open' && condition.kind !== 'manual' && (
+        {state === 'open' && !byHand && (
           <>
             <View style={styles.bigRow}>
               <Text

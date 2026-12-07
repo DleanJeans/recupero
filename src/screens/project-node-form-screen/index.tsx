@@ -331,7 +331,7 @@ export function ProjectNodeFormScreen() {
               <PickRow
                 label="Task"
                 value={task?.title}
-                placeholder="Pick"
+                placeholder="None (mark complete by hand)"
                 onPress={() => setPicker('task')}
               />
             )}
@@ -391,7 +391,9 @@ export function ProjectNodeFormScreen() {
               </>
             )}
             {draft.kind === 'task' && (
-              <Text style={styles.hint}>Make the task on the Tasks tab first, then pick it here.</Text>
+              <Text style={styles.hint}>
+                Optional. Link a task to unlock when it's done, or leave it empty and mark the node complete yourself.
+              </Text>
             )}
           </View>
         )}
@@ -515,6 +517,7 @@ export function ProjectNodeFormScreen() {
                   : 'Needed first'
           }
           options={pickerOptions}
+          initialQuery={picker === 'task' ? title.trim() : undefined}
           emptyText={
             picker === 'field' && draft.kind === 'goalDays'
               ? 'No fields with a daily goal yet. Set one on a category.'

@@ -24,6 +24,8 @@ interface OptionPickerModalProps {
   onCreate?: (name: string) => string | undefined;
   /** Noun for the Create row, e.g. "task". */
   createNoun?: string;
+  /** Text the search starts with, e.g. the node title. */
+  initialQuery?: string;
   onClose: () => void;
 }
 
@@ -35,10 +37,11 @@ export function OptionPickerModal({
   onPick,
   onCreate,
   createNoun = 'item',
+  initialQuery = '',
   onClose,
 }: OptionPickerModalProps) {
   const insets = useSafeAreaInsets();
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(initialQuery);
   const filtered = useMemo(() => {
     const lower = query.trim().toLowerCase();
     if (!lower) return options;
@@ -85,7 +88,7 @@ export function OptionPickerModal({
               accessibilityRole="button"
               accessibilityLabel={`Create ${createNoun} ${trimmedQuery}`}
             >
-              <Text style={styles.emoji}>＋</Text>
+              <Text style={[styles.emoji, styles.createPlus]}>＋</Text>
               <View style={styles.text}>
                 <Text
                   style={styles.create}
@@ -155,6 +158,7 @@ const styles = StyleSheet.create({
   text: { flex: 1, minWidth: 0 },
   label: { color: Colors.text.primary, fontSize: 15 },
   leading: { width: 30, alignItems: 'center', justifyContent: 'center' },
+  createPlus: { color: Colors.type.desirable },
   create: { color: Colors.type.desirable, fontSize: 15, fontWeight: '600' },
   subtitle: { color: Colors.text.muted, fontSize: 12, marginTop: 2 },
   empty: { color: Colors.text.muted, fontSize: 14, textAlign: 'center', marginTop: 40 },

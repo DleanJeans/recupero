@@ -162,6 +162,12 @@ describe('duration, task, checklist', () => {
     const p = project([node('n', [], { kind: 'task', taskId: 't' })]);
     expect(findNewUnlocks(p, ctx({ tasks: [task] }))).toEqual(['n']);
   });
+  it('task node without a task is ticked by hand and never auto-unlocks', () => {
+    const p = project([node('n', [], { kind: 'task' })]);
+    expect(evaluateNode(p.nodes[0], byId(p), ctx())).toMatchObject({ met: false, short: 'Tick by hand' });
+    expect(findNewUnlocks(p, ctx())).toEqual([]);
+    expect(buildCondition({ ...DEFAULT_CONDITION_DRAFT, kind: 'task' })).toEqual({ kind: 'task' });
+  });
   it('checklist counts finished days since it opened', () => {
     const checklist = {
       id: 'c',
