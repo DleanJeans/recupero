@@ -19,6 +19,7 @@ import { BatchIngredientsCard } from './components/batch-ingredients-card';
 import { BehaviorActions } from './components/behavior-actions';
 import { BehaviorLogList } from './components/behavior-log-list';
 import { BehaviorLogScreen } from './components/behavior-log-screen';
+import { DeadlockSyncCard } from './components/deadlock-sync-card';
 import { SubFilterChips } from './components/sub-filter-chips';
 import { SubTagSheet } from './components/sub-tag-sheet';
 
@@ -195,6 +196,7 @@ export function BehaviorScreen() {
         <View style={styles.detailsBody}>
           {isArchived(behavior) && <ArchivedBanner behaviorId={behavior.id} />}
           {behavior.batch && <BatchIngredientsCard behavior={behavior} />}
+          <DeadlockSyncCard behaviorId={behavior.id} />
           <PendingLogsStrip behaviorId={behavior.id} />
           <SubFilterChips
             behavior={behavior}
