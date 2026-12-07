@@ -1,5 +1,5 @@
-import type { BehaviorEntry, XpDecayUnit } from '../types/behavior';
-import { getBehaviorXp, getEffectiveXp } from './xp-utils';
+import type { BehaviorEntry, LogEntry, XpDecayUnit } from '../types/behavior';
+import { getBehaviorXp, getEffectiveXp, operationalDayIndex } from './xp-utils';
 
 /** Routines > Behaviors list order. 'recent' keeps the Today / Yesterday / … sections. */
 /** 'mostHere' ranks by logs tagged with a saved place (see place-sort-utils). */
@@ -52,9 +52,26 @@ export function getOverrideXp(
   dayCutoffHour = 0,
 ): { xp: number; lostXp: number } {
   const target = withDecayOverride(behavior, override);
+  if (override === 'default') {
+    const xp = getEffectiveXp(target, now, dayCutoffHour);
+    return { xp, lostXp: Math.max(0, getBehaviorXp(target) - xp) };
+  }
+  // Day/week/month decay only changes when the day does, so cache per log list and day.
+  const key = `${override}|${dayCutoffHour}|${operationalDayIndex(now, dayCutoffHour)}`;
+  let byKey = overrideXpCache.get(behavior.logs);
+  const cached = byKey?.get(key);
+  if (cached) return cached;
   const xp = getEffectiveXp(target, now, dayCutoffHour);
-  return { xp, lostXp: Math.max(0, getBehaviorXp(target) - xp) };
+  const result = { xp, lostXp: Math.max(0, getBehaviorXp(target) - xp) };
+  if (!byKey) {
+    byKey = new Map();
+    overrideXpCache.set(behavior.logs, byKey);
+  }
+  byKey.set(key, result);
+  return result;
 }
+
+const overrideXpCache = new WeakMap<LogEntry[], Map<string, { xp: number; lostXp: number }>>();
 
 /** Sorts a copy of `behaviors`. Ties go to the most recently logged, then by name. */
 export function sortBehaviorsBy(

@@ -37,6 +37,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-07',
     items: [
+      'Routines: fixed the keyboard popping up and down while the Decay filter is on, by making XP decay much faster to work out.',
       'Routines sort menu: Groups switch shows grouped behaviors as one card or each on its own.',
       'Most logged here is faster on the Routines and log screens.',
       "Projects: a Task node can be marked complete (or undone) without a task, and Pick a task starts with the node's name.",

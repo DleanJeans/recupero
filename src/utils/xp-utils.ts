@@ -89,7 +89,7 @@ function decayForGap(
   }
 
   const everyDays = getDecayPeriodDays(decay);
-  const diff = operationalDayDiff(laterMs, earlierMs, dayCutoffHour);
+  const diff = operationalDayIndex(laterMs, dayCutoffHour) - operationalDayIndex(earlierMs, dayCutoffHour);
   const elapsedPeriods = Math.floor(diff / everyDays) - (includeLaterDay ? 0 : 1);
   return Math.max(0, elapsedPeriods);
 }
@@ -302,8 +302,23 @@ function getProtectedLatestPeriodLogCount(
   return protectedCount;
 }
 
+/** Operational day number of a timestamp, cached: building the Dates for every log on every render was slow
+ *  enough to freeze the app when the Routines Decay filter worked out XP for all behaviours. */
+const operationalDayCache = new Map<number, number>();
+const OPERATIONAL_DAY_CACHE_LIMIT = 300_000;
+
+export function operationalDayIndex(timestamp: number, dayCutoffHour: number): number {
+  const key = timestamp * 24 + dayCutoffHour;
+  const cached = operationalDayCache.get(key);
+  if (cached !== undefined) return cached;
+  const day = operationalDayDiff(timestamp, 0, dayCutoffHour);
+  if (operationalDayCache.size >= OPERATIONAL_DAY_CACHE_LIMIT) operationalDayCache.clear();
+  operationalDayCache.set(key, day);
+  return day;
+}
+
 function decayPeriodIndex(timestamp: number, everyDays: number, dayCutoffHour: number): number {
-  return Math.floor(operationalDayDiff(timestamp, 0, dayCutoffHour) / everyDays);
+  return Math.floor(operationalDayIndex(timestamp, dayCutoffHour) / everyDays);
 }
 
 /** Time remaining in the current decay cycle (until the next decay event).
