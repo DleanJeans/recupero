@@ -16,7 +16,7 @@ import {
   mergeSyncedMatches,
 } from './deadlock-utils';
 import { presentReminderNotification, scheduleDelayedReminder } from './reminder-notifications';
-import { getDeadlockMatchReminders } from './reminder-utils';
+import { getDeadlockMatchReminders, getRemindersForLoggedBehavior } from './reminder-utils';
 
 let syncInFlight: Promise<void> | null = null;
 
@@ -24,7 +24,16 @@ let syncInFlight: Promise<void> | null = null;
 async function remindAboutMatch(match: Parameters<typeof getReminderWaitMin>[0], now: number): Promise<void> {
   const { cues, places } = useCuesStore.getState();
   const { behaviors } = useBehaviorStore.getState();
-  for (const { cue, delayMin } of getDeadlockMatchReminders(cues)) {
+  const { behaviorId } = useDeadlockStore.getState();
+  // Synced logs carry a source, so the "after logging <behavior>" reminders never see them: start those here too.
+  const afterLogging = behaviorId ? getRemindersForLoggedBehavior(cues, behaviorId, behaviors) : [];
+  const seen = new Set<string>();
+  const reminders = [...getDeadlockMatchReminders(cues), ...afterLogging].filter(({ cue }) => {
+    if (seen.has(cue.id)) return false;
+    seen.add(cue.id);
+    return true;
+  });
+  for (const { cue, delayMin } of reminders) {
     const waitMin = getReminderWaitMin(match, delayMin, now);
     try {
       if (waitMin <= 0) await presentReminderNotification(cue, places, behaviors, now);
