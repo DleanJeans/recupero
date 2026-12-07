@@ -17,8 +17,8 @@ export interface DeadlockStore {
   loggedMatchIds: number[];
   /** Hero names by hero id, from the Deadlock assets API. */
   heroNames: Record<number, string>;
-  /** Hero portrait urls by hero id. */
-  heroImages: Record<number, string>;
+  /** Hero portrait file codes by hero id, from the assets API. */
+  heroCodes: Record<number, string>;
   /** When the hero list was last fetched. */
   heroesFetchedAt?: number;
   /** The matches the last sync found, oldest first. */
@@ -30,7 +30,7 @@ export interface DeadlockStore {
   setAccountId: (accountId: string | undefined) => void;
   setBehaviorId: (behaviorId: string | undefined) => void;
   setSyncing: (syncing: boolean) => void;
-  setHeroes: (heroes: { names: Record<number, string>; images: Record<number, string>; at: number }) => void;
+  setHeroes: (heroes: { names: Record<number, string>; codes: Record<number, string>; at: number }) => void;
   /** Remembers a failed hero list fetch so it isn't retried on every sync. */
   markHeroesFetched: (at: number) => void;
   recordSync: (result: {
@@ -49,7 +49,7 @@ export const useDeadlockStore = create<DeadlockStore>()(
       loggedMatchIds: [],
       lastMatches: [],
       heroNames: {},
-      heroImages: {},
+      heroCodes: {},
       syncing: false,
       // A different account's matches are not this one's, so start over.
       setAccountId: accountId =>
@@ -69,10 +69,10 @@ export const useDeadlockStore = create<DeadlockStore>()(
       setBehaviorId: behaviorId =>
         set(state => (behaviorId === state.behaviorId ? state : { behaviorId, loggedMatchIds: [] })),
       setSyncing: syncing => set({ syncing }),
-      setHeroes: ({ names, images, at }) =>
+      setHeroes: ({ names, codes, at }) =>
         set(state => ({
           heroNames: { ...state.heroNames, ...names },
-          heroImages: { ...state.heroImages, ...images },
+          heroCodes: { ...state.heroCodes, ...codes },
           heroesFetchedAt: at,
         })),
       markHeroesFetched: at => set({ heroesFetchedAt: at }),

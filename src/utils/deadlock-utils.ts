@@ -1,4 +1,4 @@
-import { DEADLOCK_HERO_NAMES } from '../data/deadlock-heroes';
+import { DEADLOCK_HERO_CODES, DEADLOCK_HERO_NAMES } from '../data/deadlock-heroes';
 import type { LogEntry } from '../types/behavior';
 import type { DeadlockMatch, DeadlockMatchDetails, DeadlockMode, SyncedDeadlockMatch } from '../types/deadlock';
 import { getLogEndTimestamp } from './log-utils';
@@ -94,30 +94,31 @@ export function parseHeroNames(json: unknown): Record<number, string> {
   return names;
 }
 
-const HERO_IMAGE_KEYS = [
-  'icon_hero_card',
-  'icon_image_small',
-  'top_bar_vertical_image',
-  'selection_image',
-  'minimap_image',
-];
-
-/** Hero portrait image urls by id from the assets API hero list (`[{ id, images: { icon_hero_card, … } }, …]`). */
-export function parseHeroImages(json: unknown): Record<number, string> {
-  const images: Record<number, string> = {};
-  if (!Array.isArray(json)) return images;
+/** Hero portrait codes by id from the assets API hero list (`class_name: "hero_digger"` gives "digger"). */
+export function parseHeroCodes(json: unknown): Record<number, string> {
+  const codes: Record<number, string> = {};
+  if (!Array.isArray(json)) return codes;
   for (const item of json) {
     if (item == null || typeof item !== 'object') continue;
-    const { id, images: set } = item as Record<string, unknown>;
-    if (typeof id !== 'number' || set == null || typeof set !== 'object') continue;
-    const urls = set as Record<string, unknown>;
-    const key = HERO_IMAGE_KEYS.find(
-      name => typeof urls[name] === 'string' && /^https:\/\//.test(urls[name] as string),
-    );
-    if (key) images[id] = urls[key] as string;
+    const { id, class_name: className } = item as Record<string, unknown>;
+    if (typeof id !== 'number' || typeof className !== 'string') continue;
+    const code = className.replace(/^hero_/, '').trim();
+    if (code) codes[id] = code;
   }
-  return images;
+  return codes;
 }
+
+export const DEADLOCK_CARD_BASE = 'https://assets-bucket.deadlock-api.com/assets-api-res/images/heroes';
+
+/** The hero's portrait card: the API's code, else the built-in internal code, else the lower-cased name. */
+export function getHeroImageUrl(heroCodes: Record<number, string>, heroId: number, heroName: string): string {
+  const code = heroCodes[heroId] ?? DEADLOCK_HERO_CODES[heroId] ?? heroName.toLowerCase().replace(/[^a-z]/g, '');
+  return `${DEADLOCK_CARD_BASE}/${code}_card.webp`;
+}
+
+/** Outline colours of a match: win, loss and unknown result. */
+export const DEADLOCK_WIN_COLOR = '#5CE1E6';
+export const DEADLOCK_LOSS_COLOR = '#FF5A36';
 
 /** Hero lists are refetched at most this often while a hero still has no name or image. */
 export const HERO_LIST_RETRY_MS = 6 * 60 * 60_000;

@@ -108,7 +108,12 @@ export const BehaviorLogItem = React.memo(function BehaviorLogItem({
       style={[styles.logItem, log.deadlock && styles.logItemWithHero, isDecayed && styles.decayedLogItem, style]}
       onPress={handlePress}
     >
-      {log.deadlock ? <DeadlockHeroAvatar heroId={log.deadlock.heroId} /> : null}
+      {log.deadlock ? (
+        <DeadlockHeroAvatar
+          heroId={log.deadlock.heroId}
+          won={log.deadlock.won}
+        />
+      ) : null}
       <View style={log.deadlock ? styles.bodyBesideHero : styles.body}>
         <View style={styles.topRow}>
           <View style={styles.timeContent}>

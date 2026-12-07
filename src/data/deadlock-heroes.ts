@@ -52,3 +52,35 @@ export const DEADLOCK_HERO_NAMES: Record<number, string> = {
   87: 'Nurse Harrow',
   88: 'Baba',
 };
+
+/**
+ * Hero portrait file codes (`<code>_card.webp`) that differ from the lower-cased name: the game's internal
+ * hero names. The assets API's `class_name` wins over these.
+ */
+export const DEADLOCK_HERO_CODES: Record<number, string> = {
+  1: 'inferno',
+  2: 'gigawatt',
+  3: 'hornet',
+  4: 'ghost',
+  6: 'atlas',
+  8: 'forge',
+  10: 'chrono',
+  14: 'astro',
+  16: 'nano',
+  17: 'orion',
+  18: 'digger',
+  20: 'tengu',
+  50: 'synth',
+  53: 'slork',
+  58: 'viper',
+  60: 'magician',
+  63: 'vampirebat',
+  66: 'frank',
+  67: 'bookworm',
+  72: 'punkgoat',
+  76: 'necro',
+  77: 'fencer',
+  79: 'familiar',
+  80: 'werewolf',
+  81: 'unicorn',
+};

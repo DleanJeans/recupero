@@ -5,6 +5,7 @@ import {
   addSeenMatchIds,
   fillMatchDetails,
   formatKda,
+  getHeroImageUrl,
   getHeroName,
   getMatchesToRemindAbout,
   getMatchMode,
@@ -12,7 +13,7 @@ import {
   getNewMatches,
   getReminderWaitMin,
   parseDeadlockAccountId,
-  parseHeroImages,
+  parseHeroCodes,
   parseHeroNames,
   parseMatchHistory,
 } from '../src/utils/deadlock-utils';
@@ -186,17 +187,17 @@ describe('getHeroName', () => {
   });
 });
 
-describe('parseHeroImages', () => {
-  it('takes the first usable portrait of each hero', () => {
-    expect(
-      parseHeroImages([
-        { id: 1, images: { icon_hero_card: 'https://x/card.png', minimap_image: 'https://x/map.png' } },
-        { id: 2, images: { icon_image_small: 'https://x/small.png' } },
-        { id: 3, images: { icon_hero_card: 'http://insecure/a.png' } },
-        { id: 4 },
-        null,
-      ]),
-    ).toEqual({ 1: 'https://x/card.png', 2: 'https://x/small.png' });
-    expect(parseHeroImages({})).toEqual({});
+describe('hero portraits', () => {
+  it('reads portrait codes from class names', () => {
+    expect(parseHeroCodes([{ id: 18, class_name: 'hero_digger' }, { id: 2 }, null])).toEqual({ 18: 'digger' });
+    expect(parseHeroCodes({})).toEqual({});
+  });
+
+  it('builds the card url from the API code, the built-in code or the name', () => {
+    const base = 'https://assets-bucket.deadlock-api.com/assets-api-res/images/heroes';
+    expect(getHeroImageUrl({ 18: 'digger' }, 18, 'Mo & Krill')).toBe(`${base}/digger_card.webp`);
+    expect(getHeroImageUrl({}, 18, 'Mo & Krill')).toBe(`${base}/digger_card.webp`);
+    expect(getHeroImageUrl({}, 88, 'Baba')).toBe(`${base}/baba_card.webp`);
+    expect(getHeroImageUrl({}, 17, 'Grey Talon')).toBe(`${base}/orion_card.webp`);
   });
 });

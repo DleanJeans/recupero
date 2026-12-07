@@ -32,17 +32,18 @@ async function remindAboutMatch(match: Parameters<typeof getReminderWaitMin>[0],
   }
 }
 
-/** Looks up hero names and portraits when a match has a hero without a name or image. A failure is retried later. */
+/** Looks up hero names and portraits when a match has a hero without a name or portrait code. A failure is retried later. */
 async function refreshHeroes(matches: DeadlockMatch[]): Promise<void> {
-  const { heroNames, heroImages, heroesFetchedAt } = useDeadlockStore.getState();
+  const { heroNames, heroCodes, heroesFetchedAt } = useDeadlockStore.getState();
   const complete = matches.every(
-    match => (heroNames[match.heroId] != null || DEADLOCK_HERO_NAMES[match.heroId] != null) && heroImages[match.heroId],
+    match =>
+      (heroNames[match.heroId] != null || DEADLOCK_HERO_NAMES[match.heroId] != null) && heroCodes[match.heroId] != null,
   );
   if (complete || (heroesFetchedAt != null && Date.now() - heroesFetchedAt < HERO_LIST_RETRY_MS)) return;
   const now = Date.now();
   try {
-    const { names, images } = await fetchDeadlockHeroes();
-    useDeadlockStore.getState().setHeroes({ names, images, at: now });
+    const { names, codes } = await fetchDeadlockHeroes();
+    useDeadlockStore.getState().setHeroes({ names, codes, at: now });
   } catch (error) {
     useDeadlockStore.getState().markHeroesFetched(now);
     console.warn('Deadlock hero list failed', error);

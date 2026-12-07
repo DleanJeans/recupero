@@ -4,7 +4,13 @@ import { Text } from '../../../components/text';
 import { useDeadlockStore } from '../../../store/deadlock-store';
 import type { DeadlockMatchDetails } from '../../../types/deadlock';
 import { Colors } from '../../../utils/colors';
-import { DEADLOCK_MODE_LABEL, formatKda, getHeroName } from '../../../utils/deadlock-utils';
+import {
+  DEADLOCK_LOSS_COLOR,
+  DEADLOCK_MODE_LABEL,
+  DEADLOCK_WIN_COLOR,
+  formatKda,
+  getHeroName,
+} from '../../../utils/deadlock-utils';
 
 interface DeadlockMatchLineProps {
   details: DeadlockMatchDetails;
@@ -36,7 +42,7 @@ export function DeadlockMatchLine({ details }: DeadlockMatchLineProps) {
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   result: { fontSize: 13, fontWeight: '700', flexShrink: 0 },
-  win: { color: Colors.type.desirable },
-  loss: { color: Colors.status.dangerLight },
+  win: { color: DEADLOCK_WIN_COLOR },
+  loss: { color: DEADLOCK_LOSS_COLOR },
   text: { color: Colors.text.secondary, fontSize: 13, flexShrink: 1 },
 });
