@@ -1,4 +1,5 @@
 import type { CueRef } from './cue';
+import type { DeadlockMatchDetails } from './deadlock';
 
 export type MetadataFieldCalculation = 'manual' | 'amount' | 'per100';
 
@@ -57,6 +58,8 @@ export interface LogEntry {
   cookBatchId?: string;
   /** Id of the record this log was imported from (e.g. a Google Health sleep data point), used to dedupe syncs. */
   externalId?: string;
+  /** Hero, result, mode and KDA of a Deadlock match, set on logs made from the Deadlock API. */
+  deadlock?: DeadlockMatchDetails;
   /** Sleep details from a wearable. Energy refills by `asleepMinutes`, scaled by the deep + REM share. */
   sleep?: LogSleepDetails;
   /** The behaviour's sub-behavior this log counts for (`BehaviorEntry.subBehaviors[].id`). Undefined = untagged. */

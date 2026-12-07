@@ -20,7 +20,7 @@ import type { HealthSleep } from '../types/health';
 import type { AddTaskInput, TaskBug, TaskEntry } from '../types/task';
 import { mergeCloseAutoLogs, mergeTrackedSessionsIntoLogs, siteMatchesDomain } from '../utils/app-usage-utils';
 import { getGroupKey } from '../utils/behavior-group-utils';
-import { addMatchLogs, getLastLogTimestamp } from '../utils/deadlock-utils';
+import { addMatchLogs, fillMatchDetails, getLastLogTimestamp } from '../utils/deadlock-utils';
 import { mergeSleepIntoLogs } from '../utils/google-health-utils';
 import { getLogEndTimestamp } from '../utils/log-utils';
 import { syncBatchIngredientLogs } from '../utils/meal-batch-utils';
@@ -158,8 +158,8 @@ interface BehaviorStore {
   applySubMarks: (marks: SubMark[], fromTs: number) => void;
   /** Logs synced sleeps to a behaviour (deduped by data point id). Returns the updated imported ids. */
   applyHealthSleeps: (behaviorId: string, sleeps: HealthSleep[], importedIds: string[]) => string[];
-  /** Adds a log (start to end) for each Deadlock match that has none yet. */
-  addDeadlockMatchLogs: (behaviorId: string, matches: DeadlockMatch[]) => void;
+  /** Adds a log (start to end) for each of `matches` that has none yet, and fills in hero/result/KDA on logs of `allMatches` that lack them. */
+  addDeadlockMatchLogs: (behaviorId: string, matches: DeadlockMatch[], allMatches: DeadlockMatch[]) => void;
   /** Marks a log of a meal batch as one of its weighed portions. */
   setLogBatchPortion: (behaviorId: string, logId: string, portionId: string) => void;
   logBehavior: (
@@ -604,10 +604,10 @@ export const useBehaviorStore = create<BehaviorStore>()(
         }
         return result.importedIds;
       },
-      addDeadlockMatchLogs: (behaviorId, matches) => {
+      addDeadlockMatchLogs: (behaviorId, matches, allMatches) => {
         const behavior = get().behaviors.find(b => b.id === behaviorId);
         if (!behavior) return;
-        const logs = addMatchLogs(behavior.logs, matches, uuidv4);
+        const logs = fillMatchDetails(addMatchLogs(behavior.logs, matches, uuidv4), allMatches);
         if (logs === behavior.logs) return;
         set(state => ({
           behaviors: state.behaviors.map(b =>

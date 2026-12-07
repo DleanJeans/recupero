@@ -3,17 +3,32 @@ import type { DeadlockMatch } from '../src/types/deadlock';
 import {
   addMatchLogs,
   addSeenMatchIds,
+  fillMatchDetails,
+  formatKda,
   getMatchesToRemindAbout,
+  getMatchMode,
+  getMatchWon,
   getNewMatches,
   getReminderWaitMin,
   parseDeadlockAccountId,
+  parseHeroNames,
   parseMatchHistory,
 } from '../src/utils/deadlock-utils';
 
 const MIN = 60_000;
 
 function match(matchId: number, start: number, durationMin = 20): DeadlockMatch {
-  return { matchId, start, end: start + durationMin * MIN };
+  return {
+    matchId,
+    start,
+    end: start + durationMin * MIN,
+    heroId: 66,
+    mode: 'standard',
+    won: true,
+    kills: 5,
+    deaths: 2,
+    assists: 9,
+  };
 }
 
 describe('parseDeadlockAccountId', () => {
@@ -44,9 +59,9 @@ describe('parseMatchHistory', () => {
       { start_time: 3000 },
       null,
     ]);
-    expect(matches).toEqual([
-      { matchId: 1, start: 1_000_000, end: 1_300_000 },
-      { matchId: 2, start: 2_000_000, end: 2_600_000 },
+    expect(matches.map(m => [m.matchId, m.start, m.end])).toEqual([
+      [1, 1_000_000, 1_300_000],
+      [2, 2_000_000, 2_600_000],
     ]);
   });
 
@@ -102,5 +117,61 @@ describe('reminders', () => {
     const ended = match(1, now - 25 * MIN, 20);
     expect(getReminderWaitMin(ended, 10, now)).toBeCloseTo(5);
     expect(getReminderWaitMin(ended, 0, now)).toBeLessThan(0);
+  });
+});
+
+describe('match details', () => {
+  it('reads hero, result, mode and KDA from a history row', () => {
+    const [parsed] = parseMatchHistory([
+      {
+        match_id: 7,
+        start_time: 100,
+        match_duration_s: 60,
+        hero_id: 64,
+        game_mode: 4,
+        match_mode: 1,
+        player_team: 1,
+        match_result: 0,
+        player_kills: 4,
+        player_deaths: 2,
+        player_assists: 2,
+      },
+    ]);
+    expect(parsed).toMatchObject({ heroId: 64, mode: 'street-brawl', won: false, kills: 4, deaths: 2, assists: 2 });
+    expect(formatKda(parsed)).toBe('4/2/2');
+  });
+
+  it('tells the modes apart', () => {
+    expect(getMatchMode(1, 1)).toBe('standard');
+    expect(getMatchMode(4, 1)).toBe('street-brawl');
+    expect(getMatchMode(1, 3)).toBe('bot');
+    expect(getMatchMode(1, 2)).toBe('custom');
+  });
+
+  it('decides the result from the winning team, falling back to the outcome', () => {
+    expect(getMatchWon({ player_team: 0, match_result: 0 })).toBe(true);
+    expect(getMatchWon({ player_team: 0, match_result: 1 })).toBe(false);
+    expect(getMatchWon({ player_match_outcome: 1 })).toBe(true);
+    expect(getMatchWon({ player_match_outcome: 2 })).toBe(false);
+    expect(getMatchWon({})).toBeUndefined();
+  });
+
+  it('reads hero names', () => {
+    expect(parseHeroNames([{ id: 66, name: 'Paige' }, { id: 'x' }, null])).toEqual({ 66: 'Paige' });
+    expect(parseHeroNames({})).toEqual({});
+  });
+
+  it('fills details on logs that lack them and leaves others alone', () => {
+    const old: LogEntry = { id: 'a', timestamp: 0, externalId: 'deadlock:1' };
+    const done: LogEntry = {
+      id: 'b',
+      timestamp: 0,
+      externalId: 'deadlock:2',
+      deadlock: { heroId: 1, mode: 'standard', kills: 0, deaths: 0, assists: 0 },
+    };
+    const logs = fillMatchDetails([old, done], [match(1, 0), match(2, 0)]);
+    expect(logs[0].deadlock).toMatchObject({ heroId: 66, kills: 5 });
+    expect(logs[1]).toBe(done);
+    expect(fillMatchDetails(logs, [match(1, 0)])).toBe(logs);
   });
 });

@@ -1,7 +1,8 @@
 import { useBehaviorStore } from '../store/behavior-store';
 import { useCuesStore } from '../store/cues-store';
 import { useDeadlockStore } from '../store/deadlock-store';
-import { fetchDeadlockMatches } from './deadlock-api';
+import type { DeadlockMatch } from '../types/deadlock';
+import { fetchDeadlockHeroNames, fetchDeadlockMatches } from './deadlock-api';
 import {
   DEADLOCK_SYNC_GAP_MS,
   getMatchesToRemindAbout,
@@ -29,17 +30,29 @@ async function remindAboutMatch(match: Parameters<typeof getReminderWaitMin>[0],
   }
 }
 
+/** Looks up hero names when a match has a hero we have no name for. A failure only leaves "Hero 64" style names. */
+async function refreshHeroNames(matches: DeadlockMatch[]): Promise<void> {
+  const known = useDeadlockStore.getState().heroNames;
+  if (matches.every(match => known[match.heroId] != null)) return;
+  try {
+    useDeadlockStore.getState().setHeroNames({ ...known, ...(await fetchDeadlockHeroNames()) });
+  } catch (error) {
+    console.warn('Deadlock hero names failed', error);
+  }
+}
+
 async function runSync(accountId: string): Promise<void> {
   const store = useDeadlockStore.getState();
   store.setSyncing(true);
   const now = Date.now();
   try {
     const matches = await fetchDeadlockMatches(accountId);
+    await refreshHeroNames(matches);
     const { seenMatchIds, loggedMatchIds, behaviorId } = useDeadlockStore.getState();
     const newMatches = getNewMatches(matches, seenMatchIds);
     // Logging has its own list: matches seen while no behaviour was chosen still need a log once one is.
     const toLog = behaviorId ? getNewMatches(matches, loggedMatchIds) : [];
-    if (behaviorId) useBehaviorStore.getState().addDeadlockMatchLogs(behaviorId, toLog);
+    if (behaviorId) useBehaviorStore.getState().addDeadlockMatchLogs(behaviorId, toLog, matches);
     // The first sync only imports history: old matches must not fire reminders.
     const firstSync = useDeadlockStore.getState().lastSyncAt == null;
     if (!firstSync) {

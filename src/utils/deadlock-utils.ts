@@ -1,8 +1,9 @@
 import type { LogEntry } from '../types/behavior';
-import type { DeadlockMatch, SyncedDeadlockMatch } from '../types/deadlock';
+import type { DeadlockMatch, DeadlockMatchDetails, DeadlockMode, SyncedDeadlockMatch } from '../types/deadlock';
 import { getLogEndTimestamp } from './log-utils';
 
 export const DEADLOCK_API_BASE = 'https://api.deadlock-api.com/v1';
+export const DEADLOCK_ASSETS_BASE = 'https://assets.deadlock-api.com/v2';
 
 /** Steam64 ids are this much larger than the 32-bit account id Deadlock uses. */
 const STEAM64_BASE = BigInt('76561197960265728');
@@ -35,6 +36,63 @@ export function parseDeadlockAccountId(input: string): string | undefined {
   return String(Number.parseInt(digits, 10));
 }
 
+export const DEADLOCK_MODE_LABEL: Record<DeadlockMode, string> = {
+  standard: 'Standard',
+  'street-brawl': 'Street Brawl',
+  custom: 'Custom',
+  bot: 'Custom (Bot)',
+};
+
+const GAME_MODE_STREET_BRAWL = 4;
+const MATCH_MODE_PRIVATE_LOBBY = 2;
+const MATCH_MODE_COOP_BOT = 3;
+
+/** From the API's `game_mode` (4 = Street Brawl) and `match_mode` (2 = private lobby, 3 = co-op vs bots). */
+export function getMatchMode(gameMode: unknown, matchMode: unknown): DeadlockMode {
+  if (gameMode === GAME_MODE_STREET_BRAWL) return 'street-brawl';
+  if (matchMode === MATCH_MODE_COOP_BOT) return 'bot';
+  if (matchMode === MATCH_MODE_PRIVATE_LOBBY) return 'custom';
+  return 'standard';
+}
+
+/** Whether the player's team won: `match_result` is the winning team. Falls back to `player_match_outcome` (1 = win, 2 = loss). */
+export function getMatchWon(row: Record<string, unknown>): boolean | undefined {
+  const team = toNumber(row.player_team);
+  const winner = toNumber(row.match_result);
+  if (team != null && winner != null) return team === winner;
+  const outcome = toNumber(row.player_match_outcome);
+  return outcome === 1 ? true : outcome === 2 ? false : undefined;
+}
+
+/** The hero's name, or "Hero 64" until the name list has been fetched. */
+export function getHeroName(heroNames: Record<number, string>, heroId: number): string {
+  return heroNames[heroId] ?? `Hero ${heroId}`;
+}
+
+export function formatKda(details: Pick<DeadlockMatchDetails, 'kills' | 'deaths' | 'assists'>): string {
+  return `${details.kills}/${details.deaths}/${details.assists}`;
+}
+
+/** The match details stored on a log. */
+export function getMatchDetails(match: DeadlockMatch): DeadlockMatchDetails {
+  const { heroId, mode, won, kills, deaths, assists } = match;
+  const details: DeadlockMatchDetails = { heroId, mode, kills, deaths, assists };
+  if (won != null) details.won = won;
+  return details;
+}
+
+/** Hero names by id from the Deadlock assets API's hero list (`[{ id, name }, …]`). */
+export function parseHeroNames(json: unknown): Record<number, string> {
+  const names: Record<number, string> = {};
+  if (!Array.isArray(json)) return names;
+  for (const item of json) {
+    if (item == null || typeof item !== 'object') continue;
+    const { id, name } = item as Record<string, unknown>;
+    if (typeof id === 'number' && typeof name === 'string' && name.trim()) names[id] = name.trim();
+  }
+  return names;
+}
+
 function toNumber(value: unknown): number | undefined {
   return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
 }
@@ -51,7 +109,17 @@ export function parseMatchHistory(json: unknown): DeadlockMatch[] {
     if (matchId == null || startSeconds == null) continue;
     const durationSeconds = Math.max(0, toNumber(row.match_duration_s) ?? 0);
     const start = startSeconds * 1000;
-    matches.push({ matchId, start, end: start + durationSeconds * 1000 });
+    matches.push({
+      matchId,
+      start,
+      end: start + durationSeconds * 1000,
+      heroId: toNumber(row.hero_id) ?? 0,
+      mode: getMatchMode(row.game_mode, row.match_mode),
+      won: getMatchWon(row),
+      kills: toNumber(row.player_kills) ?? 0,
+      deaths: toNumber(row.player_deaths) ?? 0,
+      assists: toNumber(row.player_assists) ?? 0,
+    });
   }
   return matches.sort((a, b) => a.start - b.start);
 }
@@ -94,8 +162,22 @@ export function addMatchLogs(logs: LogEntry[], matches: DeadlockMatch[], createI
       metadata: {},
       source: 'deadlock',
       externalId: getMatchExternalId(match.matchId),
+      deadlock: getMatchDetails(match),
     }));
   return added.length > 0 ? [...logs, ...added] : logs;
+}
+
+/** Gives logs made before match details were synced their hero, result, mode and KDA. Same array when nothing changes. */
+export function fillMatchDetails(logs: LogEntry[], matches: DeadlockMatch[]): LogEntry[] {
+  const byExternalId = new Map(matches.map(match => [getMatchExternalId(match.matchId), match]));
+  let changed = false;
+  const next = logs.map(log => {
+    const match = log.externalId ? byExternalId.get(log.externalId) : undefined;
+    if (!match || log.deadlock) return log;
+    changed = true;
+    return { ...log, deadlock: getMatchDetails(match) };
+  });
+  return changed ? next : logs;
 }
 
 export function getLastLogTimestamp(logs: LogEntry[]): number | null {

@@ -22,6 +22,7 @@ import { getSleepEnergyScore } from '../../../utils/need-utils';
 import { findSub, getSubColor, hasSubBehaviors } from '../../../utils/sub-behavior-utils';
 import { formatCompactTimeRange, formatDuration } from '../../../utils/time-utils';
 import { getLogXp } from '../../../utils/xp-utils';
+import { DeadlockMatchLine } from './deadlock-match-line';
 import { LogLinkChips } from './log-link-chips';
 import { SleepEnergyAmount, SleepEnergyBreakdown } from './sleep-energy-score';
 
@@ -197,6 +198,7 @@ export const BehaviorLogItem = React.memo(function BehaviorLogItem({
         metadata={log.metadata}
         logId={log.id}
       />
+      {log.deadlock ? <DeadlockMatchLine details={log.deadlock} /> : null}
       {pendingLabels.length > 0 ? (
         <Text style={styles.pendingText}>⏳ {pendingLabels.join(', ')} pending · tap to add</Text>
       ) : null}

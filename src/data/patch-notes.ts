@@ -59,6 +59,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
         linkPhrase: 'Deadlock',
       },
       'Long-press "Matches log to" in Deadlock settings to open that behavior\'s details.',
+      'Deadlock matches now show hero, Victory or Defeat, mode and KDA on the log and in Deadlock settings.',
       'Deadlock settings list the matches found when you sync, and which were logged.',
       'Deadlock behavior picker is full screen, and long-pressing a behavior there opens its details.',
       'Routines sort menu: new "Most logged here" lists what you log most at the saved place you are in, or one you pick.',
