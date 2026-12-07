@@ -61,7 +61,7 @@ export const DEADLOCK_HERO_CODES: Record<number, string> = {
   1: 'inferno',
   2: 'gigawatt',
   3: 'hornet',
-  4: 'ghost',
+  4: 'geist',
   8: 'engineer',
   10: 'chrono',
   14: 'astro',
@@ -91,7 +91,7 @@ export const DEADLOCK_HERO_CODES: Record<number, string> = {
  * model name and the lower-cased name are tried too). Abrams and Dynamo have no confirmed code yet.
  */
 export const DEADLOCK_HERO_ALT_CODES: Record<number, string[]> = {
-  4: ['geist', 'ghost'],
+  4: ['ghost', 'geist_v2'],
   6: ['abrams', 'bull', 'atlas'],
   11: ['sumo', 'dynamo'],
   17: ['archer', 'orion'],
