@@ -23,7 +23,6 @@ interface Props {
 }
 
 export function BehaviorLogForm({ form }: Props) {
-  const [calculatedMetadataColumns, setCalculatedMetadataColumns] = useState<1 | 2>(2);
   const [splitOpen, setSplitOpen] = useState(false);
   const {
     applyEndSeconds,
@@ -226,20 +225,6 @@ export function BehaviorLogForm({ form }: Props) {
           {visibleMetadataFields.length > 0 && (
             <View style={styles.metadataHeader}>
               <Text style={[styles.sectionLabel, styles.metadataSectionLabel]}>Metadata</Text>
-              {calculatedMetadataFields.length > 1 && (
-                <Button
-                  variant="icon"
-                  style={styles.metadataLayoutButton}
-                  onPress={() => setCalculatedMetadataColumns(columns => (columns === 2 ? 1 : 2))}
-                  accessibilityLabel={`Use ${calculatedMetadataColumns === 2 ? 'one' : 'two'}-column calculated metadata layout`}
-                >
-                  <Ionicons
-                    name={calculatedMetadataColumns === 2 ? 'list-outline' : 'grid-outline'}
-                    size={20}
-                    color={Colors.text.light}
-                  />
-                </Button>
-              )}
             </View>
           )}
           <BehaviorMetadataFields
@@ -253,7 +238,6 @@ export function BehaviorLogForm({ form }: Props) {
             onFormulaTypedChange={setFormulaTyped}
             calculatedValues={calculatedMetadataValues}
             progressByField={progressByField}
-            calculatedColumns={calculatedMetadataColumns}
             onFocus={handleCollapseTime}
             onBlur={handleInputBlur}
             notes={notes}
@@ -448,11 +432,6 @@ const styles = StyleSheet.create({
   },
   metadataSectionLabel: {
     marginBottom: 0,
-  },
-  metadataLayoutButton: {
-    width: 36,
-    height: 32,
-    padding: 0,
   },
   body: {
     flex: 1,

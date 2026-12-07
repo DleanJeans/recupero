@@ -29,8 +29,6 @@ interface Props {
   onFocus: () => void;
   onBlur?: () => void;
   progressByField?: Record<string, DailyGoalProgress | null>;
-  /** Calculated fields are laid out in one or two columns. */
-  calculatedColumns?: 1 | 2;
   gap?: number;
   /** The log's notes: the Task picker suggests the task they name. */
   notes?: string;
@@ -56,7 +54,6 @@ export function BehaviorMetadataFields({
   onFocus,
   onBlur = noop,
   progressByField,
-  calculatedColumns = 2,
   gap = 10,
   notes,
 }: Props) {
@@ -65,7 +62,16 @@ export function BehaviorMetadataFields({
     () => resolveFormulaState({ fields, amountField, amountOptedOut, values, typedKeys: typedFormulaKeys }),
     [amountField, amountOptedOut, fields, typedFormulaKeys, values],
   );
-  const calculatedCount = amountOptedOut ? 0 : fields.filter(f => getMetadataFieldCalculation(f) === 'per100').length;
+  const calculatedFields = useMemo(
+    () =>
+      visibleFields.filter(
+        field =>
+          getMetadataFieldCalculation(field) === 'per100' &&
+          !inputKeys.has(field.key) &&
+          !formulaFields.some(formulaField => formulaField.key === field.key),
+      ),
+    [formulaFields, inputKeys, visibleFields],
+  );
 
   return (
     <View style={[styles.fields, { gap }]}>
@@ -92,17 +98,19 @@ export function BehaviorMetadataFields({
           );
         }
         if (calculation === 'per100') {
+          // All calculated values share one table, placed where the first one is.
+          if (field.key !== calculatedFields[0]?.key) return null;
           return (
             <CalculatedMetadataFields
-              key={field.key}
+              key="calculated"
               amountField={amountField}
               defaultMetadata={behavior.defaultMetadata}
               rateBasis={behavior.metadataRateBasis}
-              fields={[field]}
+              fields={calculatedFields}
               metadataValues={values}
               calculatedMetadataValues={calculatedValues}
               progressByField={progressByField}
-              style={calculatedCount > 1 && calculatedColumns === 2 ? styles.halfWidth : styles.fullWidth}
+              style={styles.fullWidth}
             />
           );
         }
@@ -133,13 +141,6 @@ const styles = StyleSheet.create({
   },
   fullWidth: {
     width: '100%',
-    flexGrow: 0,
-    flexShrink: 0,
-    minWidth: 0,
-    marginBottom: 0,
-  },
-  halfWidth: {
-    width: '48%',
     flexGrow: 0,
     flexShrink: 0,
     minWidth: 0,

@@ -6,11 +6,10 @@ import type { MetadataField } from '../../../types/behavior';
 import { Colors } from '../../../utils/colors';
 import {
   type DailyGoalProgress,
-  formatMetadataFieldLabel,
-  formatMetadataRateUnit,
+  formatMetadataAmountBasis,
+  getMetadataFieldUnit,
 } from '../../../utils/metadata-calculation-utils';
-import { roundTo2 } from '../../../utils/number-utils';
-import { metadataInputRowStyles } from './metadata-input-row';
+import { formatCompactNumber } from '../../../utils/number-utils';
 
 interface CalculatedMetadataFieldsProps {
   amountField?: MetadataField;
@@ -26,6 +25,8 @@ interface CalculatedMetadataFieldsProps {
   progressByField?: Record<string, DailyGoalProgress | null>;
 }
 
+/** Per-amount (Calculated) values as one compact table: a line per field with this log's value, the rate,
+ *  a daily-goal bar with its +% and today's after / goal. */
 export function CalculatedMetadataFields({
   amountField,
   defaultMetadata,
@@ -37,33 +38,82 @@ export function CalculatedMetadataFields({
   style,
 }: CalculatedMetadataFieldsProps) {
   if (fields.length === 0) return null;
+  const hasProgress = fields.some(field => progressByField?.[field.key]);
 
   return (
-    <View style={[styles.grid, style]}>
+    <View style={[styles.table, style]}>
+      <View style={styles.row}>
+        <Text style={[styles.head, styles.nameCol]}>Nutrient</Text>
+        <Text style={[styles.head, styles.valueCol, styles.right]}>This log</Text>
+        <Text
+          style={[styles.head, styles.rateCol, styles.right]}
+          numberOfLines={1}
+        >
+          /{formatMetadataAmountBasis(amountField, rateBasis)}
+        </Text>
+        <Text style={[styles.head, styles.barCol]}>{hasProgress ? 'Today' : ''}</Text>
+        {hasProgress && <Text style={[styles.head, styles.goalCol, styles.right]}>after / goal</Text>}
+      </View>
       {fields.map(field => {
-        const value = calculatedMetadataValues[field.key];
-        const existingValue = metadataValues[field.key];
-        const displayValue = value != null ? String(value) : (existingValue ?? '');
+        const value = calculatedMetadataValues[field.key] ?? Number(metadataValues[field.key] ?? 0);
         const progress = progressByField?.[field.key];
+        const unit = getMetadataFieldUnit(field);
 
         return (
           <View
             key={field.key}
-            style={[styles.metadataFieldRow, styles.metadataCalculatedRow]}
+            style={[styles.row, styles.fieldRow]}
           >
-            <Text style={styles.metadataFieldLabel}>{formatMetadataFieldLabel(field)}</Text>
-            <View style={styles.metadataCalculatedValueRow}>
-              <Text style={styles.metadataCalculatedValue}>{displayValue || '0'}</Text>
-              <Text style={styles.metadataCalculatedRate}>
-                {defaultMetadata?.[field.key] ?? 0}{' '}
-                {formatMetadataRateUnit({ field, amountField, includeFieldUnit: false, rateBasis })}
-              </Text>
+            <Text
+              style={[styles.name, styles.nameCol]}
+              numberOfLines={1}
+            >
+              {field.label}
+            </Text>
+            <Text
+              style={[styles.valueCol, styles.right]}
+              numberOfLines={1}
+            >
+              <Text style={styles.value}>{formatCompactNumber(Number(value) || 0)}</Text>
+              {unit ? <Text style={styles.unit}> {unit}</Text> : null}
+            </Text>
+            <Text
+              style={[styles.rate, styles.rateCol, styles.right]}
+              numberOfLines={1}
+            >
+              {formatCompactNumber(defaultMetadata?.[field.key] ?? 0)}
+            </Text>
+            <View style={[styles.barCol, styles.barWrap]}>
+              {progress && (
+                <>
+                  <View style={styles.bar}>
+                    <DailyGoalProgressBar
+                      current={progress.current}
+                      after={progress.after}
+                      goal={progress.goal}
+                    />
+                  </View>
+                  <Text
+                    style={styles.delta}
+                    numberOfLines={1}
+                  >
+                    +{progress.deltaPercent}%
+                  </Text>
+                </>
+              )}
             </View>
-            {progress && (
-              <ProgressIndicator
-                progress={progress}
-                unit={field.unit}
-              />
+            {hasProgress && (
+              <Text
+                style={[styles.goalCol, styles.right]}
+                numberOfLines={1}
+              >
+                {progress && (
+                  <>
+                    <Text style={styles.after}>{formatCompactNumber(progress.after)}</Text>
+                    <Text style={styles.goal}> / {formatCompactNumber(progress.goal)}</Text>
+                  </>
+                )}
+              </Text>
             )}
           </View>
         );
@@ -72,91 +122,100 @@ export function CalculatedMetadataFields({
   );
 }
 
-function ProgressIndicator({ progress, unit }: { progress: DailyGoalProgress; unit?: string }) {
-  return (
-    <View>
-      <View style={styles.progressRow}>
-        <View style={styles.progressBar}>
-          <DailyGoalProgressBar
-            current={progress.current}
-            after={progress.after}
-            goal={progress.goal}
-          />
-        </View>
-        <Text style={styles.progressDelta}>+{progress.deltaPercent}%</Text>
-      </View>
-      <Text style={styles.progressValue}>
-        {roundTo2(progress.current)} <Text style={styles.progressValueAfter}>→ {roundTo2(progress.after)}</Text> /{' '}
-        {roundTo2(progress.goal)}
-        {unit ? ` ${unit}` : ''}
-      </Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  grid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
-    marginBottom: 12,
-  },
-  metadataFieldRow: {
-    ...metadataInputRowStyles.metadataFieldRow,
-    flexBasis: '48%',
-    flexGrow: 1,
-    marginBottom: 0,
-  },
-  metadataFieldLabel: {
-    ...metadataInputRowStyles.metadataFieldLabel,
-  },
-  metadataCalculatedRow: {
+  table: {
+    backgroundColor: Colors.bg.card,
+    borderRadius: 12,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: Colors.border.default,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
   },
-  metadataCalculatedValueRow: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
-  metadataCalculatedValue: {
-    color: Colors.text.primary,
-    fontSize: 18,
-    fontWeight: '700',
-    fontVariant: ['tabular-nums'],
-  },
-  metadataCalculatedRate: {
-    color: Colors.text.faint,
-    fontSize: 12,
-    fontWeight: '600',
-    flexShrink: 1,
-    textAlign: 'right',
-  },
-  progressRow: {
+  row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    marginTop: 2,
+    gap: 6,
+    paddingVertical: 4,
   },
-  progressBar: {
+  fieldRow: {
+    paddingVertical: 7,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: Colors.border.default,
+  },
+  head: {
+    color: Colors.text.faint,
+    fontSize: 10,
+    fontWeight: '600',
+  },
+  right: {
+    textAlign: 'right',
+  },
+  nameCol: {
+    width: 72,
+    flexShrink: 0,
+  },
+  valueCol: {
+    minWidth: 54,
+    flexShrink: 0,
+  },
+  rateCol: {
+    minWidth: 34,
+    flexShrink: 0,
+  },
+  barCol: {
+    flex: 1,
+    minWidth: 0,
+  },
+  goalCol: {
+    minWidth: 68,
+    flexShrink: 0,
+  },
+  name: {
+    color: Colors.text.light,
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  value: {
+    color: Colors.text.primary,
+    fontSize: 14,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+  },
+  unit: {
+    color: Colors.text.faint,
+    fontSize: 10,
+  },
+  rate: {
+    color: Colors.text.faint,
+    fontSize: 11,
+    fontVariant: ['tabular-nums'],
+  },
+  barWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  bar: {
     flex: 1,
   },
-  progressDelta: {
+  delta: {
     color: Colors.type.desirable,
-    fontSize: 12,
+    fontSize: 10,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+    minWidth: 26,
+    flexShrink: 0,
+    textAlign: 'right',
+  },
+  after: {
+    color: Colors.type.desirable,
+    fontSize: 11,
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
   },
-  progressValue: {
+  goal: {
     color: Colors.text.faint,
-    fontSize: 9,
+    fontSize: 11,
     fontVariant: ['tabular-nums'],
-    marginTop: 2,
-  },
-  progressValueAfter: {
-    color: Colors.type.desirable,
-    fontWeight: '700',
-    fontSize: 8.5,
   },
 });
