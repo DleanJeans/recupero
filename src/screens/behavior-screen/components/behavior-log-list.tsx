@@ -42,7 +42,7 @@ export function BehaviorLogList({ behavior, onEditLog, onTagLog }: BehaviorLogLi
 
   const logs = behavior.logs ?? [];
   const now = useMemo(() => Date.now(), [elapsedTick]);
-  const sections = useMemo(() => groupLogsByRecency(logs, dayCutoffHour), [dayCutoffHour, logs]);
+  const sections = useMemo(() => groupLogsByRecency(logs), [logs]);
   const decayedLogIds = useMemo(
     () => new Set(getDecayedLogs(behavior, now, dayCutoffHour).map(log => log.id)),
     [behavior, dayCutoffHour, now],

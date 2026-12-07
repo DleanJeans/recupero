@@ -253,7 +253,8 @@ export function getAllDailyMetadataTotals(
   return result;
 }
 
-export function groupLogsByRecency(logs: LogEntry[], dayCutoffHour = 0): RecencySection<LogEntry>[] {
+/** Groups by plain calendar day (ignores the day cut-off) so a 1 AM log never lands under Yesterday. */
+export function groupLogsByRecency(logs: LogEntry[]): RecencySection<LogEntry>[] {
   const sorted = [...logs].sort((a, b) => getLogEndTimestamp(b) - getLogEndTimestamp(a));
   const groups = new Map<RecencyGroup, LogEntry[]>();
 
@@ -262,7 +263,7 @@ export function groupLogsByRecency(logs: LogEntry[], dayCutoffHour = 0): Recency
   }
 
   for (const log of sorted) {
-    const group = getRecencyGroup(getLogEndTimestamp(log), dayCutoffHour);
+    const group = getRecencyGroup(getLogEndTimestamp(log), 0);
     groups.get(group)!.push(log);
   }
 
