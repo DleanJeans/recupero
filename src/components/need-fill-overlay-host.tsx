@@ -18,7 +18,7 @@ import { NEED_FILL_ANIMATION_MS, NeedFillOverlayRow } from './need-fill-overlay-
 const SLIDE_MS = 320;
 const HOLD_MS = 1200;
 const ROW_STAGGER_MS = 150;
-const HIDDEN_OFFSET = -460;
+const HIDDEN_OFFSET = -300;
 
 interface Props {
   /** Fills show only while this is true (the Routines screen is in front). */

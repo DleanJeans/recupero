@@ -21,8 +21,8 @@ export interface NeedFill {
   source?: NeedFillSource;
 }
 
-/** Distance from the top of the screen (below the safe area) so the overlay leaves the headers, tabs and filters tappable. */
-export const NEED_FILL_TOP_OFFSET = 150;
+/** Distance below the safe area: just under the Behaviors/Timeline tabs, so they and the filters stay tappable. */
+export const NEED_FILL_TOP_OFFSET = 56;
 /** A timed log shows its duration only from this long. */
 const MIN_SHOWN_DURATION_MS = 60_000;
 
