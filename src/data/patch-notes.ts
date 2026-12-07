@@ -37,7 +37,8 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-07',
     items: [
-      'Most logged here shows the behavior you logged, not the group it belongs to.',
+      'Routines sort menu: Groups switch shows grouped behaviors as one card or each on its own.',
+      'Most logged here is faster on the Routines and log screens.',
       "Projects: a Task node can be marked complete (or undone) without a task, and Pick a task starts with the node's name.",
       "Icon picker has an Apps tab: pick an installed app's icon.",
       'Behavior details: the stats, Deadlock card and chips now scroll up with the log list.',

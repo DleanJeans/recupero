@@ -17,17 +17,32 @@ export interface PlaceLogStats {
   lastLog?: LogEntry;
 }
 
+/** Stats per logs array (logs are replaced, never mutated), keyed by place ref + window start day, so a
+ *  re-sort only scans behaviours whose logs changed. */
+const statsCache = new WeakMap<LogEntry[], Map<string, PlaceLogStats>>();
+
 /** How often a behaviour was logged at the place in the window, and its newest log there. */
 export function getPlaceLogStats(behavior: BehaviorEntry, ref: CueRef, now: number): PlaceLogStats {
-  const since = now - PLACE_SORT_WINDOW_DAYS * DAY_MS;
+  const sinceDay = Math.floor((now - PLACE_SORT_WINDOW_DAYS * DAY_MS) / DAY_MS);
+  const key = `${ref}|${sinceDay}`;
+  let byKey = statsCache.get(behavior.logs);
+  const cached = byKey?.get(key);
+  if (cached) return cached;
+  const since = sinceDay * DAY_MS;
   let count = 0;
   let lastLog: LogEntry | undefined;
   for (const log of behavior.logs) {
-    if (log.timestamp < since || !log.cues?.includes(ref)) continue;
+    if (log.timestamp < since || !log.cues || !log.cues.includes(ref)) continue;
     count++;
     if (!lastLog || log.timestamp > lastLog.timestamp) lastLog = log;
   }
-  return { count, lastLog };
+  const stats = { count, lastLog };
+  if (!byKey) {
+    byKey = new Map();
+    statsCache.set(behavior.logs, byKey);
+  }
+  byKey.set(key, stats);
+  return stats;
 }
 
 /** Behaviours logged at the place, most logs first; ties go to the most recent there, then by name. */

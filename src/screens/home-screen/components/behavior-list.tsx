@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { type NativeScrollEvent, type NativeSyntheticEvent, SectionList, StyleSheet } from 'react-native';
 import type { PlaceLogNoteData } from '../../../components/place-log-note';
 import { Text } from '../../../components/text';
@@ -26,6 +26,8 @@ import { Label } from '../../../utils/strings';
 import { BehaviorCard } from './behavior-card';
 import { SectionHeader } from './section-header';
 import { SortedSectionHeader } from './sorted-section-header';
+
+const HOUR_MS = 60 * 60 * 1000;
 
 interface BehaviorListProps {
   behaviors: BehaviorEntry[];
@@ -77,25 +79,33 @@ export const BehaviorList = React.memo(function BehaviorList({
       )
     : null;
   const placeName = placeId ? places.find(p => p.id === placeId)?.name : undefined;
+  // The 90-day window only needs to move hourly, so the minute tick doesn't re-sort and re-render every card.
+  const placeClock = Math.floor(now / HOUR_MS) * HOUR_MS;
   const placeSort = useMemo(
-    // Each behaviour on its own, not its group card, so the one you actually log here shows.
-    () => (byPlace && placeId ? sortBehaviorsByPlace(starBehaviors, placeId, now) : undefined),
-    [byPlace, now, placeId, starBehaviors],
+    () => (byPlace && placeId ? sortBehaviorsByPlace(behaviors, placeId, placeClock) : undefined),
+    [behaviors, byPlace, placeClock, placeId],
   );
+  /** Last notes by behaviour id: an unchanged note keeps its object so memoised cards skip re-rendering. */
+  const prevNotesRef = useRef(new Map<string, PlaceLogNoteData>());
   const placeNotes = useMemo(() => {
     const notes = new Map<string, PlaceLogNoteData>();
     if (!placeSort) return notes;
     const fieldsByCategory = new Map(categories.map(c => [c.id, c.metadataFields]));
     for (const behavior of placeSort.behaviors) {
       const stats = placeSort.stats.get(behavior.id) as PlaceLogStats;
-      notes.set(behavior.id, {
-        count: stats.count,
-        lastValues: formatLogValuesShort(
-          behavior.categoryId ? fieldsByCategory.get(behavior.categoryId) : undefined,
-          stats.lastLog,
-        ),
-      });
+      const lastValues = formatLogValuesShort(
+        behavior.categoryId ? fieldsByCategory.get(behavior.categoryId) : undefined,
+        stats.lastLog,
+      );
+      const prev = prevNotesRef.current.get(behavior.id);
+      notes.set(
+        behavior.id,
+        prev && prev.count === stats.count && prev.lastValues === lastValues
+          ? prev
+          : { count: stats.count, lastValues },
+      );
     }
+    prevNotesRef.current = notes;
     return notes;
   }, [categories, placeSort]);
 

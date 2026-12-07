@@ -20,6 +20,9 @@ interface SettingsStore {
   hidePrivate: boolean;
   setHidePrivate: (v: boolean) => void;
   hideCategoryNames: boolean;
+  /** Routines list: grouped behaviours (e.g. Omachi flavours) as one card, or each behaviour on its own. */
+  groupRoutinesBehaviors: boolean;
+  setGroupRoutinesBehaviors: (v: boolean) => void;
   setHideCategoryNames: (v: boolean) => void;
   /** Money rewards feature: off hides balances, reward amounts, and money fields. Stored data is kept. */
   moneyRewardsEnabled: boolean;
@@ -72,6 +75,7 @@ export const useSettingsStore = create<SettingsStore>()(
       dayCutoffHour: 0,
       hidePrivate: false,
       hideCategoryNames: false,
+      groupRoutinesBehaviors: true,
       moneyRewardsEnabled: true,
       behaviorHeaderExpanded: false,
       showLogGaps: true,
@@ -90,6 +94,7 @@ export const useSettingsStore = create<SettingsStore>()(
       setDayCutoffHour: hour => set({ dayCutoffHour: normalizeDayCutoffHour(hour) }),
       setHidePrivate: v => set({ hidePrivate: v }),
       setHideCategoryNames: v => set({ hideCategoryNames: v }),
+      setGroupRoutinesBehaviors: v => set({ groupRoutinesBehaviors: v }),
       setMoneyRewardsEnabled: v => set({ moneyRewardsEnabled: v }),
       setBehaviorHeaderExpanded: v => set({ behaviorHeaderExpanded: v }),
       setShowLogGaps: v => set({ showLogGaps: v }),

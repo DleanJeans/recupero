@@ -7,6 +7,7 @@ import { Text } from '../../../components/text';
 import { useDetectHerePlace } from '../../../hooks/use-detect-here-place';
 import { useCuesStore } from '../../../store/cues-store';
 import { useScreenUiStore } from '../../../store/screen-ui-store';
+import { useSettingsStore } from '../../../store/settings-store';
 import {
   BEHAVIOR_SORTS,
   type BehaviorSort,
@@ -17,6 +18,10 @@ import {
 import { Colors } from '../../../utils/colors';
 
 const ACTIVE_COLOR = '#93c5fd';
+const GROUP_OPTIONS = [
+  { grouped: true, label: 'Grouped', a11y: 'Show each group as one card' },
+  { grouped: false, label: 'Individual', a11y: 'Show each behavior on its own' },
+] as const;
 const ACTIVE_BG = 'rgba(59,130,246,0.16)';
 const SEGMENT_ON = '#3b82f6';
 
@@ -47,6 +52,8 @@ export function BehaviorSortButton() {
   const pickedName = sortPlace === 'auto' ? undefined : places.find(p => p.id === sortPlace)?.name;
   /** "Pick…" opens the saved places under the switch. */
   const [picking, setPicking] = useState(false);
+  const groupBehaviors = useSettingsStore(s => s.groupRoutinesBehaviors);
+  const setGroupBehaviors = useSettingsStore(s => s.setGroupRoutinesBehaviors);
 
   return (
     <>
@@ -193,6 +200,29 @@ export function BehaviorSortButton() {
                 )}
               </>
             )}
+            <Text style={[styles.heading, styles.decayHeading]}>GROUPS</Text>
+            <View style={styles.segment}>
+              {GROUP_OPTIONS.map(option => {
+                const on = option.grouped === groupBehaviors;
+                return (
+                  <Pressable
+                    key={option.label}
+                    style={[styles.segmentItem, on && styles.segmentItemOn]}
+                    onPress={() => setGroupBehaviors(option.grouped)}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected: on }}
+                    accessibilityLabel={option.a11y}
+                  >
+                    <Text
+                      style={[styles.segmentLabel, on && styles.segmentLabelOn]}
+                      numberOfLines={1}
+                    >
+                      {option.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
             <Text style={[styles.heading, styles.decayHeading]}>DECAY</Text>
             <View style={styles.segment}>
               {DECAY_OVERRIDES.map(option => {

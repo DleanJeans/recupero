@@ -42,6 +42,7 @@ export function HomeScreen() {
   const groupEmojis = useBehaviorStore(s => s.groupEmojis);
   const hidePrivate = useSettingsStore(s => s.hidePrivate);
   const cookBatchCategoryIds = useSettingsStore(s => s.cookBatchCategoryIds);
+  const groupBehaviors = useSettingsStore(s => s.groupRoutinesBehaviors);
   const homeSelectedCategoryId = useScreenUiStore(s => s.homeSelectedCategoryId);
   const setHomeSelectedCategoryId = useScreenUiStore(s => s.setHomeSelectedCategoryId);
   const homeTab = useScreenUiStore(s => s.homeTab);
@@ -124,8 +125,11 @@ export function HomeScreen() {
 
   /** Grouped behaviours (e.g. Omachi flavours) show as one card named after the group. Archived stays per behaviour. */
   const listedBehaviors = useMemo(
-    () => (listArchivedSelected ? filteredBehaviors : collapseBehaviorGroups(filteredBehaviors, groupEmojis)),
-    [filteredBehaviors, groupEmojis, listArchivedSelected],
+    () =>
+      listArchivedSelected || !groupBehaviors
+        ? filteredBehaviors
+        : collapseBehaviorGroups(filteredBehaviors, groupEmojis),
+    [filteredBehaviors, groupBehaviors, groupEmojis, listArchivedSelected],
   );
 
   const addBehaviorDefaultCategoryId =
