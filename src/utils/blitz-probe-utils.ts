@@ -1,5 +1,5 @@
 import type { DeadlockMatch } from '../types/deadlock';
-import { getMatchMode } from './deadlock-utils';
+import { asRecord, BLITZ_API_BASE, parseBlitzMatch } from './blitz-utils';
 
 /** Experiment: load a Blitz profile in a WebView and see what its page loads and shows. */
 
@@ -149,8 +149,6 @@ export function formatProbeReport(url: string, state: ProbeState): string {
   return lines.join('\n');
 }
 
-export const BLITZ_API_BASE = 'https://deadlock.v2.iesdev.com';
-
 const MAX_SUMMARY_KEYS = 45;
 const MAX_SUMMARY_STRING = 40;
 const MAX_SUMMARY_CHARS = 3500;
@@ -189,46 +187,6 @@ export function summarizeJson(value: unknown, maxDepth = 3): string {
 
 export const BLITZ_PROBE_MATCH_COUNT = 6;
 const BLITZ_REQUEST_TIMEOUT_MS = 25_000;
-
-function asRecord(value: unknown): Record<string, unknown> | undefined {
-  return value != null && typeof value === 'object' && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : undefined;
-}
-
-function num(value: unknown): number | undefined {
-  return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
-}
-
-/**
- * A DeadlockMatch for this account from Blitz's `/deadlock/match/{id}` JSON, read the way Valve's match
- * metadata is laid out (`match_info` with `players`, `winning_team`, `duration_s`, `start_time`…). Undefined when
- * the account isn't in the match or a needed field is missing.
- */
-export function parseBlitzMatch(json: unknown, accountId: string, fallbackMatchId?: number): DeadlockMatch | undefined {
-  const info = asRecord(asRecord(json)?.match_info);
-  if (!info || !Array.isArray(info.players)) return undefined;
-  const player = info.players.map(asRecord).find(entry => String(entry?.account_id) === accountId);
-  const startSeconds = num(info.start_time);
-  const heroId = num(player?.hero_id);
-  if (!player || startSeconds == null || heroId == null) return undefined;
-  const team = num(player.team);
-  const winner = num(info.winning_team);
-  const botDifficulty = num(info.bot_difficulty) ?? 0;
-  const mode = getMatchMode(info.game_mode, info.match_mode);
-  const start = startSeconds * 1000;
-  return {
-    matchId: num(info.match_id) ?? fallbackMatchId ?? 0,
-    start,
-    end: start + Math.max(0, num(info.duration_s) ?? 0) * 1000,
-    heroId,
-    mode: botDifficulty > 0 && mode === 'standard' ? 'bot' : mode,
-    won: team != null && winner != null ? team === winner : undefined,
-    kills: num(player.kills) ?? 0,
-    deaths: num(player.deaths) ?? 0,
-    assists: num(player.assists) ?? 0,
-  };
-}
 
 export interface BlitzApiProgress {
   lines: string[];

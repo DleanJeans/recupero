@@ -3,6 +3,8 @@ import { useBehaviorStore } from '../store/behavior-store';
 import { useCuesStore } from '../store/cues-store';
 import { useDeadlockStore } from '../store/deadlock-store';
 import type { DeadlockMatch } from '../types/deadlock';
+import { fetchBlitzMatch, fetchBlitzMatchIds } from './blitz-api';
+import { selectBlitzMatchIds } from './blitz-utils';
 import { fetchDeadlockHeroes, fetchDeadlockMatches } from './deadlock-api';
 import {
   DEADLOCK_SYNC_GAP_MS,
@@ -11,6 +13,7 @@ import {
   getReminderWaitMin,
   getSyncedMatches,
   HERO_LIST_RETRY_MS,
+  mergeSyncedMatches,
 } from './deadlock-utils';
 import { presentReminderNotification, scheduleDelayedReminder } from './reminder-notifications';
 import { getDeadlockMatchReminders } from './reminder-utils';
@@ -50,14 +53,47 @@ async function refreshHeroes(matches: DeadlockMatch[]): Promise<void> {
   }
 }
 
+/** The matches to process this sync and the ids to skip for good, from Blitz (with custom and bot matches). */
+async function loadFromBlitz(accountId: string): Promise<{ matches: DeadlockMatch[]; skippedIds: number[] }> {
+  const { seenMatchIds, loggedMatchIds, behaviorId, lastSyncAt } = useDeadlockStore.getState();
+  const ids = await fetchBlitzMatchIds(accountId);
+  const { fetch: toFetch, skip } = selectBlitzMatchIds({
+    ids,
+    seenIds: seenMatchIds,
+    loggedIds: loggedMatchIds,
+    hasBehavior: behaviorId != null,
+    firstSync: lastSyncAt == null,
+  });
+  const matches: DeadlockMatch[] = [];
+  for (const id of toFetch) {
+    const match = await fetchBlitzMatch(accountId, id);
+    if (match) matches.push(match);
+  }
+  return { matches, skippedIds: skip };
+}
+
+/** Blitz first; if it can't be reached the community Deadlock API (no custom matches) is used instead. */
+async function loadMatches(accountId: string): Promise<{ matches: DeadlockMatch[]; skippedIds: number[] }> {
+  try {
+    return await loadFromBlitz(accountId);
+  } catch (blitzError) {
+    console.warn('Blitz sync failed, using the Deadlock API', blitzError);
+    try {
+      return { matches: await fetchDeadlockMatches(accountId), skippedIds: [] };
+    } catch {
+      throw blitzError;
+    }
+  }
+}
+
 async function runSync(accountId: string): Promise<void> {
   const store = useDeadlockStore.getState();
   store.setSyncing(true);
   const now = Date.now();
   try {
-    const matches = await fetchDeadlockMatches(accountId);
+    const { matches, skippedIds } = await loadMatches(accountId);
     await refreshHeroes(matches);
-    const { seenMatchIds, loggedMatchIds, behaviorId } = useDeadlockStore.getState();
+    const { seenMatchIds, loggedMatchIds, behaviorId, lastMatches } = useDeadlockStore.getState();
     const newMatches = getNewMatches(matches, seenMatchIds);
     // Logging has its own list: matches seen while no behaviour was chosen still need a log once one is.
     const toLog = behaviorId ? getNewMatches(matches, loggedMatchIds) : [];
@@ -71,7 +107,8 @@ async function runSync(accountId: string): Promise<void> {
       at: now,
       newMatches,
       loggedMatches: toLog,
-      foundMatches: getSyncedMatches(matches, toLog, behaviorId != null),
+      skippedIds,
+      foundMatches: mergeSyncedMatches(lastMatches, getSyncedMatches(matches, toLog, behaviorId != null)),
     });
   } catch (error) {
     useDeadlockStore.getState().recordSync({

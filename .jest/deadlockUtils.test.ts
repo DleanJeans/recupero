@@ -5,9 +5,9 @@ import {
   EMPTY_PROBE,
   formatProbeReport,
   looksLikeChallenge,
-  parseBlitzMatch,
   summarizeJson,
 } from '../src/utils/blitz-probe-utils';
+import { parseBlitzMatch, parseBlitzMatchIds, selectBlitzMatchIds } from '../src/utils/blitz-utils';
 import {
   addMatchLogs,
   addSeenMatchIds,
@@ -20,6 +20,7 @@ import {
   getMatchWon,
   getNewMatches,
   getReminderWaitMin,
+  mergeSyncedMatches,
   parseDeadlockAccountId,
   parseHeroCodes,
   parseHeroNames,
@@ -277,5 +278,39 @@ describe('parseBlitzMatch', () => {
   it('gives up when the account or a field is missing', () => {
     expect(parseBlitzMatch(json, '1')).toBeUndefined();
     expect(parseBlitzMatch({}, '349344702')).toBeUndefined();
+  });
+});
+
+describe('Blitz sync selection', () => {
+  const ids = parseBlitzMatchIds(['5', '9', '7', '9', 'x', '3']);
+
+  it('sorts ids newest first and drops junk', () => {
+    expect(ids).toEqual([9, 7, 5, 3]);
+    expect(parseBlitzMatchIds({})).toEqual([]);
+  });
+
+  it('takes only the newest few on the first sync and skips the rest', () => {
+    expect(
+      selectBlitzMatchIds({ ids, seenIds: [], loggedIds: [], hasBehavior: true, firstSync: true, firstSyncLimit: 2 }),
+    ).toEqual({ fetch: [9, 7], skip: [5, 3] });
+  });
+
+  it('fetches unseen ids, and unlogged ones once a behavior is chosen, capped per sync', () => {
+    const base = { ids, seenIds: [9, 7, 5], loggedIds: [9], firstSync: false };
+    expect(selectBlitzMatchIds({ ...base, hasBehavior: false })).toEqual({ fetch: [3], skip: [] });
+    expect(selectBlitzMatchIds({ ...base, hasBehavior: true })).toEqual({ fetch: [7, 5, 3], skip: [] });
+    expect(selectBlitzMatchIds({ ...base, hasBehavior: true, maxFetch: 2 })).toEqual({ fetch: [7, 5], skip: [] });
+  });
+});
+
+describe('mergeSyncedMatches', () => {
+  it('keeps earlier matches, downgrades their status and keeps the newest', () => {
+    const earlier = [{ ...match(1, 1 * MIN), status: 'new' as const }];
+    const latest = [{ ...match(2, 2 * MIN), status: 'new' as const }];
+    const merged = mergeSyncedMatches(earlier, latest);
+    expect(merged.map(m => [m.matchId, m.status])).toEqual([
+      [1, 'logged'],
+      [2, 'new'],
+    ]);
   });
 });

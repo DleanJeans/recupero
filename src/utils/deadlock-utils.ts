@@ -173,11 +173,33 @@ export function getSyncedMatches(
   }));
 }
 
+export const MAX_LISTED_SYNCED_MATCHES = 20;
+
+/** The latest sync's matches on top of the earlier list: earlier ones keep showing as logged (or not logged), newest 20. */
+export function mergeSyncedMatches(
+  previous: SyncedDeadlockMatch[],
+  latest: SyncedDeadlockMatch[],
+): SyncedDeadlockMatch[] {
+  const latestIds = new Set(latest.map(match => match.matchId));
+  const earlier = previous
+    .filter(match => !latestIds.has(match.matchId))
+    .map<SyncedDeadlockMatch>(match => ({ ...match, status: match.status === 'new' ? 'logged' : match.status }));
+  return [...earlier, ...latest].sort((a, b) => a.start - b.start).slice(-MAX_LISTED_SYNCED_MATCHES);
+}
+
 /** Seen ids plus `matches`, newest kept when over the cap. */
 export function addSeenMatchIds(seenIds: number[], matches: DeadlockMatch[], max = MAX_SEEN_MATCH_IDS): number[] {
+  return addSeenIds(
+    seenIds,
+    matches.map(match => match.matchId),
+    max,
+  );
+}
+
+/** Seen ids plus `ids`, newest kept when over the cap. */
+export function addSeenIds(seenIds: number[], ids: number[], max = MAX_SEEN_MATCH_IDS): number[] {
   const seen = new Set(seenIds);
-  const added = matches.filter(match => !seen.has(match.matchId)).map(match => match.matchId);
-  return [...seenIds, ...added].slice(-max);
+  return [...seenIds, ...ids.filter(id => !seen.has(id))].slice(-max);
 }
 
 /** Adds a log for each match that has none yet (matched by externalId). Returns the same array when nothing is added. */

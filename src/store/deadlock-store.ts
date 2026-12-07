@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import type { DeadlockMatch, SyncedDeadlockMatch } from '../types/deadlock';
-import { addSeenMatchIds } from '../utils/deadlock-utils';
+import { addSeenIds, addSeenMatchIds } from '../utils/deadlock-utils';
 
 /** Deadlock match auto-logging: which account to watch and which behaviour its matches are logged to.
  *  Kept out of backups: it is per device. */
@@ -38,6 +38,8 @@ export interface DeadlockStore {
     newMatches?: DeadlockMatch[];
     loggedMatches?: DeadlockMatch[];
     foundMatches?: SyncedDeadlockMatch[];
+    /** Ids deliberately not downloaded (older than a first sync takes): counted as seen and logged. */
+    skippedIds?: number[];
     error?: string;
   }) => void;
 }
@@ -76,13 +78,19 @@ export const useDeadlockStore = create<DeadlockStore>()(
           heroesFetchedAt: at,
         })),
       markHeroesFetched: at => set({ heroesFetchedAt: at }),
-      recordSync: ({ at, newMatches, loggedMatches, foundMatches, error }) =>
+      recordSync: ({ at, newMatches, loggedMatches, foundMatches, skippedIds, error }) =>
         set(state => ({
           lastSyncAt: error ? state.lastSyncAt : at,
           lastError: error,
           lastMatches: foundMatches ?? state.lastMatches,
-          seenMatchIds: newMatches ? addSeenMatchIds(state.seenMatchIds, newMatches) : state.seenMatchIds,
-          loggedMatchIds: loggedMatches ? addSeenMatchIds(state.loggedMatchIds, loggedMatches) : state.loggedMatchIds,
+          seenMatchIds: addSeenIds(
+            newMatches ? addSeenMatchIds(state.seenMatchIds, newMatches) : state.seenMatchIds,
+            skippedIds ?? [],
+          ),
+          loggedMatchIds: addSeenIds(
+            loggedMatches ? addSeenMatchIds(state.loggedMatchIds, loggedMatches) : state.loggedMatchIds,
+            skippedIds ?? [],
+          ),
         })),
     }),
     {

@@ -22,7 +22,7 @@ export function DeadlockSyncCard({ behaviorId }: DeadlockSyncCardProps) {
 
   const added = lastMatches.filter(match => match.status === 'new').length;
   const summary = lastSyncAt
-    ? `Synced ${formatTime(lastSyncAt)} · ${lastMatches.length} found${added > 0 ? ` · ${added} new` : ''}`
+    ? `Synced ${formatTime(lastSyncAt)} · ${lastMatches.length} matches${added > 0 ? ` · ${added} new` : ''}`
     : 'Not synced yet';
 
   return (

@@ -101,9 +101,7 @@ export function DeadlockSection() {
               accessibilityRole="button"
             >
               <Text style={styles.label}>
-                {lastSyncAt
-                  ? `Synced ${formatTime(lastSyncAt)} · ${lastMatches.length} matches found`
-                  : 'Not synced yet'}
+                {lastSyncAt ? `Synced ${formatTime(lastSyncAt)} · ${lastMatches.length} matches` : 'Not synced yet'}
               </Text>
               {syncing ? (
                 <ActivityIndicator
@@ -134,7 +132,7 @@ export function DeadlockSection() {
               accessibilityRole="button"
               accessibilityState={{ expanded: matchesOpen }}
             >
-              <Text style={styles.label}>{`Matches found (${lastMatches.length})`}</Text>
+              <Text style={styles.label}>{`Recent matches (${lastMatches.length})`}</Text>
               <Ionicons
                 name={matchesOpen ? 'chevron-up' : 'chevron-down'}
                 size={18}

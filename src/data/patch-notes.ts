@@ -68,6 +68,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
       },
       'Long-press "Matches log to" in Deadlock settings to open that behavior\'s details.',
       'The Deadlock behavior page has a Sync now card, so you can sync and check the logs right there.',
+      'Deadlock now syncs from Blitz, so custom and bot matches and newer games show up.',
       'Deadlock settings: the list of matches found is now collapsible.',
       'The Blitz test in Deadlock settings now shows the matches it reads as log previews.',
       'Deadlock settings: new "Experiment: scrape Blitz" tests reading your Blitz profile inside the app.',
