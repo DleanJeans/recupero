@@ -145,19 +145,21 @@ export function BehaviorLogForm({ form }: Props) {
             ) : (
               renderTimePicker('Time', endHour, endMinute, endSecond, applyEndSeconds, { compact: true })
             )}
-            <Pressable
-              onPress={() => applyEndSeconds(Math.max(0, endHour * 3600 + endMinute * 60 + endSecond - 60))}
-              accessibilityRole="button"
-              accessibilityLabel="Go back 1 minute"
-              style={({ pressed }) => [styles.minusMinute, pressed && styles.pressed]}
-            >
-              <Text
-                style={styles.minusMinuteText}
-                numberOfLines={1}
+            {!showTimeRange && (
+              <Pressable
+                onPress={() => applyEndSeconds(Math.max(0, endHour * 3600 + endMinute * 60 + endSecond - 60))}
+                accessibilityRole="button"
+                accessibilityLabel="Go back 1 minute"
+                style={({ pressed }) => [styles.minusMinute, pressed && styles.pressed]}
               >
-                -1m
-              </Text>
-            </Pressable>
+                <Text
+                  style={styles.minusMinuteText}
+                  numberOfLines={1}
+                >
+                  -1m
+                </Text>
+              </Pressable>
+            )}
           </View>
         </View>
         <ScrollView

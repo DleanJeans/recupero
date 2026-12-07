@@ -50,7 +50,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-06',
     items: [
-      'Log form: a small -1m button next to the time moves it back one minute per tap.',
+      'Log form: a small -1m button next to the time moves it back one minute per tap (not on start-end logs).',
       'XP decay can now use a longer period, like 1 time per 3 days, in the behavior form.',
       'Behavior screen: the Today time chip follows your day cut-off, and Week and Month chips sit beside it.',
       {
