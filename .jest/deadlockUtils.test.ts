@@ -3,9 +3,9 @@ import type { DeadlockMatch } from '../src/types/deadlock';
 import {
   applyProbeMessage,
   EMPTY_PROBE,
-  findProbePlayer,
   formatProbeReport,
   looksLikeChallenge,
+  parseBlitzMatch,
   summarizeJson,
 } from '../src/utils/blitz-probe-utils';
 import {
@@ -241,10 +241,41 @@ describe('summarizeJson', () => {
     expect(text).toContain('…"');
     expect(text).toContain('{1 keys}');
   });
+});
 
-  it('finds this account in match_info.players', () => {
-    const match = { match_info: { players: [{ account_id: 1 }, { account_id: 349344702, kills: 4 }] } };
-    expect(findProbePlayer(match, '349344702')).toEqual({ account_id: 349344702, kills: 4 });
-    expect(findProbePlayer({}, '1')).toBeUndefined();
+describe('parseBlitzMatch', () => {
+  const json = {
+    match_info: {
+      match_id: 149821995,
+      start_time: 1000,
+      duration_s: 1192,
+      winning_team: 1,
+      game_mode: 1,
+      match_mode: 1,
+      bot_difficulty: 3,
+      players: [
+        { account_id: 5, team: 0, hero_id: 1 },
+        { account_id: 349344702, team: 1, hero_id: 66, kills: 5, deaths: 2, assists: 17 },
+      ],
+    },
+  };
+
+  it("reads this account's hero, result, KDA and a bot game", () => {
+    expect(parseBlitzMatch(json, '349344702')).toEqual({
+      matchId: 149821995,
+      start: 1_000_000,
+      end: 2_192_000,
+      heroId: 66,
+      mode: 'bot',
+      won: true,
+      kills: 5,
+      deaths: 2,
+      assists: 17,
+    });
+  });
+
+  it('gives up when the account or a field is missing', () => {
+    expect(parseBlitzMatch(json, '1')).toBeUndefined();
+    expect(parseBlitzMatch({}, '349344702')).toBeUndefined();
   });
 });

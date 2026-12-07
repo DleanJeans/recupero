@@ -1,3 +1,6 @@
+import type { DeadlockMatch } from '../types/deadlock';
+import { getMatchMode } from './deadlock-utils';
+
 /** Experiment: load a Blitz profile in a WebView and see what its page loads and shows. */
 
 export function getBlitzProfileUrl(accountId: string): string {
@@ -184,39 +187,117 @@ export function summarizeJson(value: unknown, maxDepth = 3): string {
   return text.length > MAX_SUMMARY_CHARS ? `${text.slice(0, MAX_SUMMARY_CHARS)}\n…cut` : text;
 }
 
-/** The entry of `match_info.players` for this account, if the match JSON has one. */
-export function findProbePlayer(match: unknown, accountId: string): unknown {
-  const info = (match as { match_info?: { players?: unknown } } | null)?.match_info;
-  if (!info || !Array.isArray(info.players)) return undefined;
-  return info.players.find(player => String((player as { account_id?: unknown })?.account_id) === accountId);
+export const BLITZ_PROBE_MATCH_COUNT = 6;
+const BLITZ_REQUEST_TIMEOUT_MS = 25_000;
+
+function asRecord(value: unknown): Record<string, unknown> | undefined {
+  return value != null && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : undefined;
 }
 
-/** Calls Blitz's own JSON endpoints directly from the app and returns a text report of their shape. */
-export async function probeBlitzApi(accountId: string): Promise<string> {
-  const lines: string[] = [];
-  const get = async (path: string) => {
-    const response = await fetch(`${BLITZ_API_BASE}${path}`, { headers: { Accept: 'application/json' } });
-    const text = await response.text();
-    lines.push(`${response.status} ${text.length}B ${path}`);
-    return { ok: response.ok, text };
+function num(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
+}
+
+/**
+ * A DeadlockMatch for this account from Blitz's `/deadlock/match/{id}` JSON, read the way Valve's match
+ * metadata is laid out (`match_info` with `players`, `winning_team`, `duration_s`, `start_time`…). Undefined when
+ * the account isn't in the match or a needed field is missing.
+ */
+export function parseBlitzMatch(json: unknown, accountId: string, fallbackMatchId?: number): DeadlockMatch | undefined {
+  const info = asRecord(asRecord(json)?.match_info);
+  if (!info || !Array.isArray(info.players)) return undefined;
+  const player = info.players.map(asRecord).find(entry => String(entry?.account_id) === accountId);
+  const startSeconds = num(info.start_time);
+  const heroId = num(player?.hero_id);
+  if (!player || startSeconds == null || heroId == null) return undefined;
+  const team = num(player.team);
+  const winner = num(info.winning_team);
+  const botDifficulty = num(info.bot_difficulty) ?? 0;
+  const mode = getMatchMode(info.game_mode, info.match_mode);
+  const start = startSeconds * 1000;
+  return {
+    matchId: num(info.match_id) ?? fallbackMatchId ?? 0,
+    start,
+    end: start + Math.max(0, num(info.duration_s) ?? 0) * 1000,
+    heroId,
+    mode: botDifficulty > 0 && mode === 'standard' ? 'bot' : mode,
+    won: team != null && winner != null ? team === winner : undefined,
+    kills: num(player.kills) ?? 0,
+    deaths: num(player.deaths) ?? 0,
+    assists: num(player.assists) ?? 0,
   };
+}
+
+export interface BlitzApiProgress {
+  lines: string[];
+  matches: DeadlockMatch[];
+}
+
+async function getText(path: string): Promise<{ status: number; text: string }> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), BLITZ_REQUEST_TIMEOUT_MS);
   try {
-    const list = await get(`/deadlock/match_list/ids/${accountId}`);
-    const ids: unknown = list.ok ? JSON.parse(list.text) : [];
-    if (!Array.isArray(ids)) return [...lines, 'Match list was not a list.'].join('\n');
-    lines.push(`Match ids: ${ids.length}, newest: ${ids.slice(0, 5).join(', ')}`);
-    for (const id of ids.slice(0, 2)) {
-      const match = await get(`/deadlock/match/${id}`);
-      if (!match.ok) continue;
-      const json: unknown = JSON.parse(match.text);
-      const info = (json as { match_info?: Record<string, unknown> }).match_info;
-      const { players: _players, damage_matrix: _damage, ...scalars } = info ?? {};
-      lines.push(`--- match ${id}: top-level keys: ${Object.keys(json as object).join(', ')}`);
-      lines.push(`match_info (without players/damage_matrix):\n${summarizeJson(scalars, 2)}`);
-      lines.push(`this player:\n${summarizeJson(findProbePlayer(json, accountId) ?? 'not found', 2)}`);
-    }
-  } catch (error) {
-    lines.push(`Failed: ${error instanceof Error ? error.message : String(error)}`);
+    const response = await fetch(`${BLITZ_API_BASE}${path}`, {
+      headers: { Accept: 'application/json' },
+      signal: controller.signal,
+    });
+    return { status: response.status, text: await response.text() };
+  } finally {
+    clearTimeout(timeout);
   }
-  return lines.join('\n');
+}
+
+/**
+ * Calls Blitz's own JSON endpoints directly from the app: the match list, then the newest matches, read into
+ * DeadlockMatches. `onProgress` gets every step as it happens, errors included.
+ */
+export async function probeBlitzApi(
+  accountId: string,
+  onProgress: (progress: BlitzApiProgress) => void,
+): Promise<void> {
+  const lines: string[] = [];
+  const matches: DeadlockMatch[] = [];
+  const report = (line?: string) => {
+    if (line) lines.push(line);
+    onProgress({ lines: [...lines], matches: [...matches] });
+  };
+  report('Fetching match list…');
+  let ids: unknown[];
+  try {
+    const list = await getText(`/deadlock/match_list/ids/${accountId}`);
+    report(`${list.status} ${list.text.length}B match list`);
+    const parsed: unknown = JSON.parse(list.text);
+    if (!Array.isArray(parsed)) {
+      report(`Match list was not a list: ${list.text.slice(0, 200)}`);
+      return;
+    }
+    ids = parsed;
+  } catch (error) {
+    report(`Match list failed: ${error instanceof Error ? error.message : String(error)}`);
+    return;
+  }
+  report(`${ids.length} match ids, newest: ${ids.slice(0, 5).join(', ')}`);
+  for (const id of ids.slice(0, BLITZ_PROBE_MATCH_COUNT)) {
+    try {
+      const response = await getText(`/deadlock/match/${id}`);
+      const json: unknown = JSON.parse(response.text);
+      const match = parseBlitzMatch(json, accountId, Number(id));
+      if (match) {
+        matches.push(match);
+        report(`${response.status} ${Math.round(response.text.length / 1000)}KB match ${id}: read OK`);
+      } else {
+        const info = asRecord(asRecord(json)?.match_info) ?? {};
+        const { players: _players, damage_matrix: _damage, ...scalars } = info;
+        const mine = asRecord(info.players ? (info.players as unknown[])[0] : undefined);
+        report(
+          `${response.status} match ${id}: could not read it. match_info:\n${summarizeJson(scalars, 2)}\nfirst player:\n${summarizeJson(mine ?? 'none', 2)}`,
+        );
+      }
+    } catch (error) {
+      report(`Match ${id} failed: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+  report('Done.');
 }

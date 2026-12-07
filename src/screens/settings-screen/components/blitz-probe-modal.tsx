@@ -6,8 +6,11 @@ import { WebView } from 'react-native-webview';
 import { Button } from '../../../components/button';
 import { FullScreenModal } from '../../../components/full-screen-modal';
 import { Text } from '../../../components/text';
+import { useBehaviorStore } from '../../../store/behavior-store';
+import { useDeadlockStore } from '../../../store/deadlock-store';
 import {
   applyProbeMessage,
+  type BlitzApiProgress,
   EMPTY_PROBE,
   formatProbeReport,
   getBlitzProfileUrl,
@@ -18,6 +21,7 @@ import {
 } from '../../../utils/blitz-probe-utils';
 import { Colors } from '../../../utils/colors';
 import { DESKTOP_MODE_SCRIPT, DESKTOP_USER_AGENT } from '../../../utils/image-search-utils';
+import { BlitzMatchPreview } from './blitz-match-preview';
 
 interface BlitzProbeModalProps {
   accountId: string;
@@ -32,7 +36,9 @@ export function BlitzProbeModal({ accountId, onClose }: BlitzProbeModalProps) {
   const [desktop, setDesktop] = useState(false);
   const [run, setRun] = useState(0);
   const [copied, setCopied] = useState(false);
-  const [apiReport, setApiReport] = useState<string>();
+  const [api, setApi] = useState<BlitzApiProgress>();
+  const behaviorId = useDeadlockStore(state => state.behaviorId);
+  const behavior = useBehaviorStore(state => state.behaviors.find(b => b.id === behaviorId));
   const [apiBusy, setApiBusy] = useState(false);
 
   const restart = (nextDesktop: boolean) => {
@@ -44,14 +50,22 @@ export function BlitzProbeModal({ accountId, onClose }: BlitzProbeModalProps) {
 
   const copy = async () => {
     const report = formatProbeReport(url, probe);
-    await Clipboard.setStringAsync(apiReport ? `${report}\n\nDirect API test:\n${apiReport}` : report);
+    await Clipboard.setStringAsync(api ? `${report}\n\nDirect API test:\n${api.lines.join('\n')}` : report);
     setCopied(true);
   };
 
   const testApi = async () => {
     setApiBusy(true);
     setCopied(false);
-    setApiReport(await probeBlitzApi(accountId));
+    setApi({ lines: ['Starting…'], matches: [] });
+    try {
+      await probeBlitzApi(accountId, setApi);
+    } catch (error) {
+      setApi(current => ({
+        lines: [...(current?.lines ?? []), `Failed: ${error instanceof Error ? error.message : String(error)}`],
+        matches: current?.matches ?? [],
+      }));
+    }
     setApiBusy(false);
   };
 
@@ -102,13 +116,21 @@ export function BlitzProbeModal({ accountId, onClose }: BlitzProbeModalProps) {
           </Button>
         </View>
         <ScrollView contentContainerStyle={styles.report}>
+          {api ? (
+            <>
+              <Text style={styles.snippet}>{api.lines.join('\n')}</Text>
+              <BlitzMatchPreview
+                behavior={behavior}
+                matches={api.matches}
+              />
+            </>
+          ) : null}
           <Text
             style={styles.line}
           >{`Page text: ${probe.dom ? `${probe.dom.textLength} chars` : 'waiting (up to 12 s)…'}`}</Text>
           {probe.dom ? <Text style={styles.line}>{`Title: ${probe.dom.title}`}</Text> : null}
           {challenge ? <Text style={styles.warn}>Looks like a bot check page.</Text> : null}
           {probe.dom ? <Text style={styles.snippet}>{probe.dom.text.slice(0, 600)}</Text> : null}
-          {apiReport ? <Text style={styles.snippet}>{apiReport}</Text> : null}
           <Text style={styles.line}>{`Network calls seen: ${probe.net.length}`}</Text>
           {probe.net.map((entry, index) => (
             <Text
