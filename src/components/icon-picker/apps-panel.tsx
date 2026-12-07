@@ -1,0 +1,105 @@
+import { Ionicons } from '@expo/vector-icons';
+import React, { useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { AppUsage, type LaunchableApp } from '../../../modules/app-usage';
+import { Colors } from '../../utils/colors';
+import { AppRowIcon } from '../app-picker-modal';
+import { Text, TextInput } from '../text';
+
+interface Props {
+  onUse: (value: string) => void;
+}
+
+/** Pick an installed app's launcher icon as the icon (stored as a file:// image). */
+export function AppsPanel({ onUse }: Props) {
+  const [apps, setApps] = useState<LaunchableApp[] | null>(null);
+  const [query, setQuery] = useState('');
+
+  useEffect(() => {
+    if (!AppUsage?.getLaunchableApps) {
+      setApps([]);
+      return;
+    }
+    AppUsage.getLaunchableApps()
+      .then(list => setApps([...list].sort((a, b) => a.label.localeCompare(b.label))))
+      .catch(() => setApps([]));
+  }, []);
+
+  const rows = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!apps) return [];
+    if (!q) return apps;
+    return apps.filter(app => app.label.toLowerCase().includes(q) || app.packageName.toLowerCase().includes(q));
+  }, [apps, query]);
+
+  const pick = async (app: LaunchableApp) => {
+    const uri = await AppUsage?.getAppIcon?.(app.packageName).catch(() => null);
+    if (uri) onUse(uri);
+  };
+
+  return (
+    <View style={styles.flex}>
+      <View style={styles.searchWrap}>
+        <Ionicons
+          name="search-outline"
+          size={17}
+          color={Colors.text.faint}
+        />
+        <TextInput
+          style={styles.search}
+          placeholder="Search apps"
+          placeholderTextColor={Colors.text.faint}
+          value={query}
+          onChangeText={setQuery}
+        />
+      </View>
+      {apps == null ? (
+        <ActivityIndicator
+          color={Colors.text.faint}
+          style={styles.loading}
+        />
+      ) : (
+        <FlatList
+          data={rows}
+          keyExtractor={app => app.packageName}
+          keyboardShouldPersistTaps="handled"
+          renderItem={({ item }) => (
+            <Pressable
+              style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+              onPress={() => pick(item)}
+            >
+              <AppRowIcon packageName={item.packageName} />
+              <Text
+                style={styles.label}
+                numberOfLines={1}
+              >
+                {item.label}
+              </Text>
+            </Pressable>
+          )}
+          ListEmptyComponent={<Text style={styles.empty}>No apps found</Text>}
+        />
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  searchWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 12,
+    height: 44,
+    marginBottom: 6,
+    borderRadius: 10,
+    backgroundColor: Colors.bg.input,
+  },
+  search: { flex: 1, color: Colors.text.primary, fontSize: 15, paddingVertical: 0 },
+  loading: { paddingVertical: 24 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
+  pressed: { opacity: 0.6 },
+  label: { flex: 1, color: Colors.text.primary, fontSize: 15 },
+  empty: { color: Colors.text.muted, textAlign: 'center', paddingVertical: 24 },
+});

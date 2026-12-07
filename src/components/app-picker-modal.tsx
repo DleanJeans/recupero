@@ -25,7 +25,7 @@ const iconCache = new Map<string, string | null>();
 type Row = { kind: 'header'; title: string } | { kind: 'app'; app: LaunchableApp; usageMs?: number; key: string };
 
 /** The app's icon, loaded when its row scrolls into view. Blank until the icon arrives (or on older builds). */
-function AppRowIcon({ packageName }: { packageName: string }) {
+export function AppRowIcon({ packageName }: { packageName: string }) {
   const [uri, setUri] = useState<string | null>(iconCache.get(packageName) ?? null);
 
   useEffect(() => {

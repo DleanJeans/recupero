@@ -5,18 +5,20 @@ import { Colors } from '../../utils/colors';
 import { parseIcon } from '../../utils/icon-utils';
 import { CueSegmentedControl } from '../cues/cue-segmented-control';
 import { Text } from '../text';
+import { AppsPanel } from './apps-panel';
 import { EmojiGrid } from './emoji-grid';
 import { ImagePanel } from './image-panel';
 import { KitchenPanel } from './kitchen-panel';
 import { StackPanel } from './stack-panel';
 
-type Tab = 'emoji' | 'mix' | 'image';
+type Tab = 'emoji' | 'mix' | 'image' | 'apps';
 type MixMode = 'kitchen' | 'stack';
 
 const TABS: { value: Tab; label: string }[] = [
   { value: 'emoji', label: 'Emoji' },
   { value: 'mix', label: 'Mix' },
   { value: 'image', label: 'Image' },
+  { value: 'apps', label: 'Apps' },
 ];
 
 const MIX_MODES: { value: MixMode; label: string }[] = [
@@ -120,6 +122,7 @@ export function IconPickerSheet({ value, nameHint, onChange, onClose }: Props) {
                 onUse={use}
               />
             )}
+            {tab === 'apps' && <AppsPanel onUse={use} />}
             {tab === 'image' && (
               <ImagePanel
                 value={value}
