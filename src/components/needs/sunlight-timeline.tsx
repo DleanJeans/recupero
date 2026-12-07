@@ -31,12 +31,23 @@ interface SunlightTimelineProps {
   onEdit: (stretch: SunlightStretch) => void;
   /** Add a session in the uncounted gap between two places. */
   onAddGap: (gap: SunlightRange) => void;
+  /** Sunrise to sunset of the shown day; unset when unknown. Gaps are clipped to it. */
+  daylight?: SunlightRange | 'none';
 }
 
 const minutesBetween = (start: number, end: number) => formatSunlightMinutes(Math.floor((end - start) / 60_000));
 
+/** Only the part of a gap while the sun is up can hold a session. */
+function clipGapToDaylight(gap: SunlightRange | undefined, daylight: SunlightRange | 'none' | undefined) {
+  if (!gap || !daylight) return gap;
+  if (daylight === 'none') return undefined;
+  const start = Math.max(gap.start, daylight.start);
+  const end = Math.min(gap.end, daylight.end);
+  return end - start >= 30_000 ? { start, end } : undefined;
+}
+
 /** Today newest first: stays at your places, the sessions outside that counted (with their light dose) and pauses. */
-export function SunlightTimeline({ items, pendingSince, onEdit, onAddGap }: SunlightTimelineProps) {
+export function SunlightTimeline({ items, pendingSince, onEdit, onAddGap, daylight }: SunlightTimelineProps) {
   const places = useCuesStore(state => state.places);
 
   if (items.length === 0 && pendingSince == null) {
@@ -60,7 +71,7 @@ export function SunlightTimeline({ items, pendingSince, onEdit, onAddGap }: Sunl
       {items.map((item, index) => {
         if (item.kind === 'place') {
           const place = places.find(candidate => candidate.id === item.placeId);
-          const gap = getTimelineGapAfter(items, index);
+          const gap = clipGapToDaylight(getTimelineGapAfter(items, index), daylight);
           return (
             <React.Fragment key={`p${item.placeId}${item.start}`}>
               <View style={styles.item}>

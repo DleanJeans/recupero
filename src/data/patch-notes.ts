@@ -217,6 +217,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
         screen: 'Sunlight',
         linkPhrase: 'Sunlight',
       },
+      'Sunlight: "Add session" is hidden when the sun is down and clipped to sunrise/sunset.',
       'Tasks: Edit done time now lets you change the date too.',
       'Saved-for-later pills show how long ago you saved them (like 3d), turning orange then red.',
       'Opening a saved log shows when it was saved, with a Use time button to log at that moment.',

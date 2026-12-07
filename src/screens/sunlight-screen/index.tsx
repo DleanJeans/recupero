@@ -184,6 +184,13 @@ export function SunlightScreen() {
             pendingSince={pendingSince}
             onEdit={setEditing}
             onAddGap={setAdding}
+            daylight={
+              shownDay.polar === 'night'
+                ? 'none'
+                : shownDay.sunrise != null && shownDay.sunset != null
+                  ? { start: shownDay.sunrise, end: shownDay.sunset }
+                  : undefined
+            }
           />
 
           <CueSectionLabel>Past week</CueSectionLabel>
