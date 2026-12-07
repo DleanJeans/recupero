@@ -78,8 +78,9 @@ export const BehaviorList = React.memo(function BehaviorList({
     : null;
   const placeName = placeId ? places.find(p => p.id === placeId)?.name : undefined;
   const placeSort = useMemo(
-    () => (byPlace && placeId ? sortBehaviorsByPlace(behaviors, placeId, now) : undefined),
-    [behaviors, byPlace, now, placeId],
+    // Each behaviour on its own, not its group card, so the one you actually log here shows.
+    () => (byPlace && placeId ? sortBehaviorsByPlace(starBehaviors, placeId, now) : undefined),
+    [byPlace, now, placeId, starBehaviors],
   );
   const placeNotes = useMemo(() => {
     const notes = new Map<string, PlaceLogNoteData>();
