@@ -1,4 +1,4 @@
-import { DEADLOCK_HERO_CODES, DEADLOCK_HERO_NAMES } from '../data/deadlock-heroes';
+import { DEADLOCK_HERO_ALT_CODES, DEADLOCK_HERO_CODES, DEADLOCK_HERO_NAMES } from '../data/deadlock-heroes';
 import type { LogEntry } from '../types/behavior';
 import type { DeadlockMatch, DeadlockMatchDetails, DeadlockMode, SyncedDeadlockMatch } from '../types/deadlock';
 import { getLogEndTimestamp } from './log-utils';
@@ -114,6 +114,17 @@ export const DEADLOCK_CARD_BASE = 'https://assets-bucket.deadlock-api.com/assets
 export function getHeroImageUrl(heroCodes: Record<number, string>, heroId: number, heroName: string): string {
   const code = heroCodes[heroId] ?? DEADLOCK_HERO_CODES[heroId] ?? heroName.toLowerCase().replace(/[^a-z]/g, '');
   return `${DEADLOCK_CARD_BASE}/${code}_card.webp`;
+}
+
+/** Every card URL worth trying for a hero, best guess first, without duplicates. */
+export function getHeroImageUrls(heroCodes: Record<number, string>, heroId: number, heroName: string): string[] {
+  const codes = [
+    DEADLOCK_HERO_CODES[heroId],
+    heroCodes[heroId],
+    ...(DEADLOCK_HERO_ALT_CODES[heroId] ?? []),
+    heroName.toLowerCase().replace(/[^a-z]/g, ''),
+  ].filter((code): code is string => !!code);
+  return [...new Set(codes)].map(code => `${DEADLOCK_CARD_BASE}/${code}_card.webp`);
 }
 
 /** Outline colours of a match: win, loss and unknown result. */

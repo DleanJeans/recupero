@@ -62,8 +62,7 @@ export const DEADLOCK_HERO_CODES: Record<number, string> = {
   2: 'gigawatt',
   3: 'hornet',
   4: 'ghost',
-  6: 'atlas',
-  8: 'forge',
+  8: 'engineer',
   10: 'chrono',
   14: 'astro',
   16: 'nano',
@@ -81,6 +80,26 @@ export const DEADLOCK_HERO_CODES: Record<number, string> = {
   76: 'necro',
   77: 'fencer',
   79: 'familiar',
+  78: 'deadpack',
   80: 'werewolf',
   81: 'unicorn',
+  85: 'chessmaster',
+};
+
+/**
+ * Extra file codes to try, in order, when a hero's card fails to load (the API's class_name, the wiki's
+ * model name and the lower-cased name are tried too). Abrams and Dynamo have no confirmed code yet.
+ */
+export const DEADLOCK_HERO_ALT_CODES: Record<number, string[]> = {
+  4: ['geist', 'ghost'],
+  6: ['abrams', 'bull', 'atlas'],
+  11: ['sumo', 'dynamo'],
+  17: ['archer', 'orion'],
+  65: ['priest'],
+  62: ['operative'],
+  86: ['artist'],
+  87: ['nurse'],
+  2: ['gigawatt_prisoner', 'gigawatt'],
+  69: ['doorman'],
+  79: ['familiar'],
 };

@@ -14,6 +14,7 @@ import {
   fillMatchDetails,
   formatKda,
   getHeroImageUrl,
+  getHeroImageUrls,
   getHeroName,
   getMatchesToRemindAbout,
   getMatchMode,
@@ -208,6 +209,10 @@ describe('hero portraits', () => {
     expect(getHeroImageUrl({}, 18, 'Mo & Krill')).toBe(`${base}/digger_card.webp`);
     expect(getHeroImageUrl({}, 88, 'Baba')).toBe(`${base}/baba_card.webp`);
     expect(getHeroImageUrl({}, 17, 'Grey Talon')).toBe(`${base}/orion_card.webp`);
+    expect(getHeroImageUrls({ 8: 'forge' }, 8, 'McGinnis')[0]).toBe(`${base}/engineer_card.webp`);
+    expect(getHeroImageUrls({}, 78, 'Dead Man Danny')[0]).toBe(`${base}/deadpack_card.webp`);
+    expect(getHeroImageUrls({}, 85, 'Solomon')[0]).toBe(`${base}/chessmaster_card.webp`);
+    expect(getHeroImageUrls({}, 6, 'Abrams')).toContain(`${base}/abrams_card.webp`);
   });
 });
 
