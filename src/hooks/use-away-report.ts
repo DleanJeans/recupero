@@ -7,17 +7,22 @@ import { useSettingsStore } from '../store/settings-store';
 import { useTidinessStore } from '../store/tidiness-store';
 import { useTimerStore } from '../store/timer-store';
 import {
+  type AwayReport,
   type AwaySnapshot,
   buildAwayPreviewReport,
   buildAwayReport,
+  filterLogsUpTo,
   isAwayReportEmpty,
 } from '../utils/away-report-utils';
 import { computeNeedSnapshots } from '../utils/need-level-utils';
 import { getEffectiveXp } from '../utils/xp-utils';
 
-/** Effective XP of every behavior that can decay, and every need level, right now. */
-function readCurrent(now: number) {
-  const { behaviors, categories } = useBehaviorStore.getState();
+/** Effective XP of every behavior that can decay, and every need level, at `now`. A past `now` leaves out
+ *  later logs, check-ins, tidiness marks and timers, so it shows the state as it was then. */
+function readCurrent(now: number, past = false) {
+  const store = useBehaviorStore.getState();
+  const categories = store.categories;
+  const behaviors = past ? filterLogsUpTo(store.behaviors, now) : store.behaviors;
   const { dayCutoffHour, hidePrivate } = useSettingsStore.getState();
   const xp: Record<string, number> = {};
   for (const behavior of behaviors) {
@@ -33,21 +38,21 @@ function readCurrent(now: number) {
       behaviors,
       categories,
       configs: needsState.needs,
-      checkIns: needsState.checkIns,
-      timerBehaviorId: timer.lockedBehaviorId,
-      timerStart: timer.startTimestamp,
-      timerStop: timer.stopTimestamp,
-      parkedTimers: timer.parked,
+      checkIns: past ? needsState.checkIns.filter(entry => entry.ts <= now) : needsState.checkIns,
+      timerBehaviorId: past ? undefined : timer.lockedBehaviorId,
+      timerStart: past ? undefined : timer.startTimestamp,
+      timerStop: past ? undefined : timer.stopTimestamp,
+      parkedTimers: past ? [] : timer.parked,
       tidySpots: tidiness.spots,
-      tidyMarks: tidiness.marks,
+      tidyMarks: past ? tidiness.marks.filter(mark => mark.ts <= now) : tidiness.marks,
     },
     now,
   ).map(need => ({ id: need.id, level: need.level, cravingLine: need.config.cravingLine }));
   return { xp, needs };
 }
 
-function takeSnapshot(now: number): AwaySnapshot {
-  const { xp, needs } = readCurrent(now);
+function takeSnapshot(now: number, past = false): AwaySnapshot {
+  const { xp, needs } = readCurrent(now, past);
   const needLevels: AwaySnapshot['needs'] = {};
   for (const need of needs) if (need.level != null) needLevels[need.id] = need.level;
   return { at: now, xp, needs: needLevels };
@@ -58,8 +63,8 @@ function checkSinceLastOpen() {
   const now = Date.now();
   const store = useAwayStore.getState();
   const { xp, needs } = readCurrent(now);
-  if (store.snapshot && store.report == null) {
-    const report = buildAwayReport(store.snapshot, xp, needs);
+  if (store.snapshot && !store.open) {
+    const report = buildAwayReport(store.snapshot, xp, needs, now);
     if (!isAwayReportEmpty(report)) store.showReport(report);
   }
   store.setSnapshot(takeSnapshot(now));
@@ -70,7 +75,14 @@ export function showAwayPreview() {
   const now = Date.now();
   const { xp, needs } = readCurrent(now);
   const report = buildAwayPreviewReport(xp, needs, now);
-  if (!isAwayReportEmpty(report)) useAwayStore.getState().showReport(report, true);
+  if (!isAwayReportEmpty(report)) useAwayStore.getState().showPreview(report);
+}
+
+/** What dropped over the last `ms`: the state then (rebuilt from logs) against now. */
+export function buildAwayWindowReport(ms: number): AwayReport {
+  const now = Date.now();
+  const { xp, needs } = readCurrent(now);
+  return buildAwayReport(takeSnapshot(now - ms, true), xp, needs, now);
 }
 
 /** Shows the "While you were away" dialog on app open when behaviors or needs decayed since the last open. */

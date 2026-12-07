@@ -5,6 +5,7 @@ import { Button } from '../../../components/button';
 import { StepSlider } from '../../../components/step-slider';
 import { Text } from '../../../components/text';
 import { showAwayPreview } from '../../../hooks/use-away-report';
+import { useAwayStore } from '../../../store/away-store';
 import { useSettingsStore } from '../../../store/settings-store';
 import { formatAwayAnimationSeconds, roundAwayAnimationSeconds } from '../../../utils/away-report-utils';
 import { Colors } from '../../../utils/colors';
@@ -15,6 +16,7 @@ export function AwayAnimationSection() {
   const setPopSeconds = useSettingsStore(s => s.setAwayPopSeconds);
   const barSeconds = useSettingsStore(s => s.awayBarSeconds);
   const setBarSeconds = useSettingsStore(s => s.setAwayBarSeconds);
+  const reopen = useAwayStore(s => s.reopen);
 
   return (
     <View style={styles.section}>
@@ -42,20 +44,46 @@ export function AwayAnimationSection() {
           Pop: each row, rank and need % popping in, and the gap between rows. Bar: XP and need bars draining. Off shows
           it instantly.
         </Text>
-        <Button
-          variant="secondary"
-          style={styles.preview}
-          onPress={showAwayPreview}
-        >
-          <View style={styles.previewInner}>
-            <Ionicons
-              name="play-outline"
-              size={16}
-              color={Colors.text.secondary}
-            />
-            <Text style={styles.previewLabel}>Preview</Text>
-          </View>
-        </Button>
+        <View style={styles.buttons}>
+          <Button
+            variant="secondary"
+            style={styles.button}
+            onPress={reopen}
+          >
+            <View style={styles.buttonInner}>
+              <Ionicons
+                name="refresh-outline"
+                size={16}
+                color={Colors.text.secondary}
+              />
+              <Text
+                style={styles.buttonLabel}
+                numberOfLines={1}
+              >
+                Show again
+              </Text>
+            </View>
+          </Button>
+          <Button
+            variant="secondary"
+            style={styles.button}
+            onPress={showAwayPreview}
+          >
+            <View style={styles.buttonInner}>
+              <Ionicons
+                name="play-outline"
+                size={16}
+                color={Colors.text.secondary}
+              />
+              <Text
+                style={styles.buttonLabel}
+                numberOfLines={1}
+              >
+                Preview
+              </Text>
+            </View>
+          </Button>
+        </View>
       </View>
     </View>
   );
@@ -73,7 +101,8 @@ const styles = StyleSheet.create({
   },
   card: { backgroundColor: Colors.bg.card, borderRadius: 8, padding: 12, gap: 10 },
   hint: { color: Colors.text.faint, fontSize: 12 },
-  preview: { padding: 12, alignItems: 'center' },
-  previewInner: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  previewLabel: { color: Colors.text.secondary, fontSize: 15, fontWeight: '600' },
+  buttons: { flexDirection: 'row', gap: 10 },
+  button: { flex: 1, padding: 12, alignItems: 'center' },
+  buttonInner: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  buttonLabel: { color: Colors.text.secondary, fontSize: 15, fontWeight: '600' },
 });

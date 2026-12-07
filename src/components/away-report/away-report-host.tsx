@@ -8,16 +8,15 @@ interface AwayReportHostProps {
   onOpenNeed: (needId: NeedId) => void;
 }
 
-/** Shows the "While you were away" dialog whenever a report is waiting. */
+/** Shows the "While you were away" dialog while it is open. */
 export function AwayReportHost({ onOpenBehavior, onOpenNeed }: AwayReportHostProps) {
-  const report = useAwayStore(s => s.report);
-  const preview = useAwayStore(s => s.preview);
-  if (!report) return null;
+  const open = useAwayStore(s => s.open);
+  const lastReport = useAwayStore(s => s.lastReport);
+  const previewReport = useAwayStore(s => s.previewReport);
+  if (!open) return null;
   return (
     <AwayReportDialog
-      key={report.since}
-      report={report}
-      preview={preview}
+      key={`${previewReport ? 'preview' : 'real'}:${lastReport?.since ?? 0}`}
       onOpenBehavior={onOpenBehavior}
       onOpenNeed={onOpenNeed}
     />

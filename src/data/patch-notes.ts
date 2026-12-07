@@ -47,6 +47,11 @@ export const PATCH_NOTES: PatchNotesDay[] = [
       'Nutrient values on the log screen are now a compact table, one line each.',
       'The need-filled popup now sits below the header and filters, and names the app or behavior and how long.',
       '"While you were away": need drops now show a % sign, like −8%.',
+      {
+        text: 'Settings has a Show again button for "While you were away", and the dialog has 1h to 1mo tabs.',
+        screen: 'Settings',
+        linkPhrase: 'Settings',
+      },
       'Opening the app shows "While you were away": needs that dropped and behaviors that lost XP or rank.',
       '"While you were away": the faded part of a bar now has rounded ends.',
       {

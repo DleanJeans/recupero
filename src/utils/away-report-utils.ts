@@ -23,6 +23,8 @@ export interface AwayNeedItem {
 
 export interface AwayReport {
   since: number;
+  /** When the report was made (the end of the window). */
+  until: number;
   needs: AwayNeedItem[];
   behaviors: AwayBehaviorItem[];
 }
@@ -48,6 +50,7 @@ export function buildAwayReport(
   snapshot: AwaySnapshot,
   currentXp: Record<string, number>,
   currentNeeds: CurrentNeed[],
+  until: number,
 ): AwayReport {
   const needs: AwayNeedItem[] = [];
   for (const need of currentNeeds) {
@@ -71,7 +74,7 @@ export function buildAwayReport(
     return dropB - dropA || b.from - b.to - (a.from - a.to);
   });
 
-  return { since: snapshot.at, needs, behaviors };
+  return { since: snapshot.at, until, needs, behaviors };
 }
 
 export function isAwayReportEmpty(report: AwayReport): boolean {
@@ -310,6 +313,7 @@ export function buildAwayPreviewReport(
     snapshot,
     Object.fromEntries(behaviors.map(item => [item.behaviorId, item.to])),
     needs.map(item => ({ id: item.needId, level: item.to, cravingLine: item.cravingLine })),
+    now,
   );
 }
 
@@ -344,4 +348,37 @@ export function formatAwayAnimationSeconds(seconds: number): string {
 /** Slider steps of 0.1 s land on float noise (0.30000000000000004); keep one decimal. */
 export function roundAwayAnimationSeconds(seconds: number): number {
   return Math.round(Math.max(0, Math.min(1, seconds)) * 10) / 10;
+}
+
+/** Dialog tabs: since the last open, or a fixed window back from now. */
+export type AwayPeriod = 'last' | '1h' | '6h' | '12h' | '1d' | '3d' | '7d' | '1mo';
+
+const HOUR_MS = 60 * 60 * 1000;
+export const AWAY_PERIOD_MS: Record<Exclude<AwayPeriod, 'last'>, number> = {
+  '1h': HOUR_MS,
+  '6h': 6 * HOUR_MS,
+  '12h': 12 * HOUR_MS,
+  '1d': 24 * HOUR_MS,
+  '3d': 3 * 24 * HOUR_MS,
+  '7d': 7 * 24 * HOUR_MS,
+  '1mo': 30 * 24 * HOUR_MS,
+};
+export const AWAY_WINDOW_PERIODS = Object.keys(AWAY_PERIOD_MS) as Exclude<AwayPeriod, 'last'>[];
+
+/** Compact length for a tab label: "13m", "5h", "2d". */
+export function formatAwayShortDuration(ms: number): string {
+  const minutes = Math.max(1, Math.round(ms / 60_000));
+  if (minutes < 60) return `${minutes}m`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 48) return `${hours}h`;
+  return `${Math.round(hours / 24)}d`;
+}
+
+/** Behaviors and tidiness marks as they were at `at`: later logs, check-ins and marks left out. */
+export function filterLogsUpTo<T extends { logs: { timestamp: number }[] }>(behaviors: T[], at: number): T[] {
+  return behaviors.map(behavior =>
+    behavior.logs.every(log => log.timestamp <= at)
+      ? behavior
+      : { ...behavior, logs: behavior.logs.filter(log => log.timestamp <= at) },
+  );
 }

@@ -1,7 +1,9 @@
 import {
   buildAwayPreviewReport,
   buildAwayReport,
+  filterLogsUpTo,
   formatAwayAnimationSeconds,
+  formatAwayShortDuration,
   formatAwaySince,
   getAwayNewCravingCount,
   getAwayRankDropCount,
@@ -22,11 +24,16 @@ const snapshot = {
 };
 
 describe('buildAwayReport', () => {
-  const report = buildAwayReport(snapshot, { run: 1160, read: 965, gained: 70, same: 300, fresh: 10 }, [
-    { id: 'hunger', level: 18, cravingLine: 30 },
-    { id: 'social', level: 46, cravingLine: 30 },
-    { id: 'comfort', level: 57, cravingLine: 30 },
-  ]);
+  const report = buildAwayReport(
+    snapshot,
+    { run: 1160, read: 965, gained: 70, same: 300, fresh: 10 },
+    [
+      { id: 'hunger', level: 18, cravingLine: 30 },
+      { id: 'social', level: 46, cravingLine: 30 },
+      { id: 'comfort', level: 57, cravingLine: 30 },
+    ],
+    5000,
+  );
 
   it('keeps needs that dropped 5 points or more, biggest drop first', () => {
     expect(report.needs.map(n => n.needId)).toEqual(['hunger', 'social']);
@@ -147,5 +154,23 @@ describe('buildAwayPreviewReport', () => {
     expect(getAwayRankDropCount(report)).toBeGreaterThanOrEqual(3);
     expect(report.behaviors).toHaveLength(4);
     expect(report.needs).toHaveLength(1);
+  });
+});
+
+describe('time tabs', () => {
+  it('labels the last-open tab compactly', () => {
+    expect(formatAwayShortDuration(13 * 60_000)).toBe('13m');
+    expect(formatAwayShortDuration(5 * 3_600_000)).toBe('5h');
+    expect(formatAwayShortDuration(3 * 86_400_000)).toBe('3d');
+  });
+
+  it('drops logs after the window start', () => {
+    const behaviors = [
+      { id: 'a', logs: [{ timestamp: 10 }, { timestamp: 30 }] },
+      { id: 'b', logs: [{ timestamp: 5 }] },
+    ];
+    const past = filterLogsUpTo(behaviors, 20);
+    expect(past[0].logs).toEqual([{ timestamp: 10 }]);
+    expect(past[1]).toBe(behaviors[1]);
   });
 });

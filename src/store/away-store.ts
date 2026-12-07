@@ -7,11 +7,16 @@ interface AwayStore {
   /** XP and need levels when the app last went to the background. */
   snapshot: AwaySnapshot | null;
   setSnapshot: (snapshot: AwaySnapshot) => void;
-  /** "While you were away" dialog on screen. Not persisted. */
-  report: AwayReport | null;
-  /** The report is sample data from the Settings preview. */
-  preview: boolean;
-  showReport: (report: AwayReport, preview?: boolean) => void;
+  /** The last real "since you last opened" report, kept so it can be shown again. */
+  lastReport: AwayReport | null;
+  /** Dialog on screen. Not persisted. */
+  open: boolean;
+  /** Sample report from the Settings preview; tabs are hidden while it shows. */
+  previewReport: AwayReport | null;
+  showReport: (report: AwayReport) => void;
+  showPreview: (report: AwayReport) => void;
+  /** Open the dialog again on the last report (or on a time tab when there is none). */
+  reopen: () => void;
   dismissReport: () => void;
 }
 
@@ -20,15 +25,18 @@ export const useAwayStore = create<AwayStore>()(
     set => ({
       snapshot: null,
       setSnapshot: snapshot => set({ snapshot }),
-      report: null,
-      preview: false,
-      showReport: (report, preview = false) => set({ report, preview }),
-      dismissReport: () => set({ report: null, preview: false }),
+      lastReport: null,
+      open: false,
+      previewReport: null,
+      showReport: report => set({ lastReport: report, open: true, previewReport: null }),
+      showPreview: report => set({ open: true, previewReport: report }),
+      reopen: () => set({ open: true, previewReport: null }),
+      dismissReport: () => set({ open: false, previewReport: null }),
     }),
     {
       name: 'recupero-away',
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: state => ({ snapshot: state.snapshot }),
+      partialize: state => ({ snapshot: state.snapshot, lastReport: state.lastReport }),
     },
   ),
 );
