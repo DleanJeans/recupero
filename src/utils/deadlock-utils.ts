@@ -1,3 +1,4 @@
+import { DEADLOCK_HERO_NAMES } from '../data/deadlock-heroes';
 import type { LogEntry } from '../types/behavior';
 import type { DeadlockMatch, DeadlockMatchDetails, DeadlockMode, SyncedDeadlockMatch } from '../types/deadlock';
 import { getLogEndTimestamp } from './log-utils';
@@ -64,9 +65,9 @@ export function getMatchWon(row: Record<string, unknown>): boolean | undefined {
   return outcome === 1 ? true : outcome === 2 ? false : undefined;
 }
 
-/** The hero's name, or "Hero 64" until the name list has been fetched. */
+/** The hero's name from the fetched list, else the built-in one, else "Hero 64". */
 export function getHeroName(heroNames: Record<number, string>, heroId: number): string {
-  return heroNames[heroId] ?? `Hero ${heroId}`;
+  return heroNames[heroId] ?? DEADLOCK_HERO_NAMES[heroId] ?? `Hero ${heroId}`;
 }
 
 export function formatKda(details: Pick<DeadlockMatchDetails, 'kills' | 'deaths' | 'assists'>): string {

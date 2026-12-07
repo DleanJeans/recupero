@@ -5,6 +5,7 @@ import {
   addSeenMatchIds,
   fillMatchDetails,
   formatKda,
+  getHeroName,
   getMatchesToRemindAbout,
   getMatchMode,
   getMatchWon,
@@ -173,5 +174,13 @@ describe('match details', () => {
     expect(logs[0].deadlock).toMatchObject({ heroId: 66, kills: 5 });
     expect(logs[1]).toBe(done);
     expect(fillMatchDetails(logs, [match(1, 0)])).toBe(logs);
+  });
+});
+
+describe('getHeroName', () => {
+  it('prefers fetched names, then the built-in list, then the id', () => {
+    expect(getHeroName({ 66: 'Fetched' }, 66)).toBe('Fetched');
+    expect(getHeroName({}, 66)).toBe('Victor');
+    expect(getHeroName({}, 9999)).toBe('Hero 9999');
   });
 });

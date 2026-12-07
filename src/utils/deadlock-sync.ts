@@ -1,3 +1,4 @@
+import { DEADLOCK_HERO_NAMES } from '../data/deadlock-heroes';
 import { useBehaviorStore } from '../store/behavior-store';
 import { useCuesStore } from '../store/cues-store';
 import { useDeadlockStore } from '../store/deadlock-store';
@@ -30,10 +31,10 @@ async function remindAboutMatch(match: Parameters<typeof getReminderWaitMin>[0],
   }
 }
 
-/** Looks up hero names when a match has a hero we have no name for. A failure only leaves "Hero 64" style names. */
+/** Looks up hero names when a match has a hero neither the saved nor the built-in list knows. A failure only leaves "Hero 64" style names. */
 async function refreshHeroNames(matches: DeadlockMatch[]): Promise<void> {
   const known = useDeadlockStore.getState().heroNames;
-  if (matches.every(match => known[match.heroId] != null)) return;
+  if (matches.every(match => known[match.heroId] != null || DEADLOCK_HERO_NAMES[match.heroId] != null)) return;
   try {
     useDeadlockStore.getState().setHeroNames({ ...known, ...(await fetchDeadlockHeroNames()) });
   } catch (error) {
