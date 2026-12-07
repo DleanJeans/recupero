@@ -5,7 +5,6 @@ import { Button } from '../../../components/button';
 import { StepSlider } from '../../../components/step-slider';
 import { Text } from '../../../components/text';
 import { showAwayPreview } from '../../../hooks/use-away-report';
-import { useAwayStore } from '../../../store/away-store';
 import { useSettingsStore } from '../../../store/settings-store';
 import { formatAwayAnimationSeconds, roundAwayAnimationSeconds } from '../../../utils/away-report-utils';
 import { Colors } from '../../../utils/colors';
@@ -16,7 +15,6 @@ export function AwayAnimationSection() {
   const setPopSeconds = useSettingsStore(s => s.setAwayPopSeconds);
   const barSeconds = useSettingsStore(s => s.awayBarSeconds);
   const setBarSeconds = useSettingsStore(s => s.setAwayBarSeconds);
-  const reopen = useAwayStore(s => s.reopen);
 
   return (
     <View style={styles.section}>
@@ -45,25 +43,6 @@ export function AwayAnimationSection() {
           it instantly.
         </Text>
         <View style={styles.buttons}>
-          <Button
-            variant="secondary"
-            style={styles.button}
-            onPress={reopen}
-          >
-            <View style={styles.buttonInner}>
-              <Ionicons
-                name="refresh-outline"
-                size={16}
-                color={Colors.text.secondary}
-              />
-              <Text
-                style={styles.buttonLabel}
-                numberOfLines={1}
-              >
-                Show again
-              </Text>
-            </View>
-          </Button>
           <Button
             variant="secondary"
             style={styles.button}

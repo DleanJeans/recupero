@@ -5,6 +5,7 @@ import React, { useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { type UpdateStatus, useCheckUpdate } from '../hooks/use-check-update';
+import { useAwayStore } from '../store/away-store';
 import type { RootStackParamList } from '../types/navigation';
 import { Colors } from '../utils/colors';
 import { Button } from './button';
@@ -19,12 +20,13 @@ const UPDATE_LABELS: Record<UpdateStatus, string> = {
   error: 'Update failed · retry',
 };
 
-/** The header "..." button: opens a dropdown with Check for updates, Patch notes and Settings. */
+/** The header "..." button: opens a dropdown with Check for updates, Patch notes, While you were away and Settings. */
 export function TabHeaderMenu() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const insets = useSafeAreaInsets();
   const [open, setOpen] = useState(false);
   const { status, isUpdatePending, unavailable, busy, run } = useCheckUpdate();
+  const reopenAway = useAwayStore(s => s.reopen);
 
   const go = (screen: 'PatchNotes' | 'Settings') => {
     setOpen(false);
@@ -101,6 +103,27 @@ export function TabHeaderMenu() {
                 numberOfLines={1}
               >
                 Patch notes
+              </Text>
+            </Pressable>
+            <Pressable
+              style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+              onPress={() => {
+                setOpen(false);
+                reopenAway();
+              }}
+              accessibilityRole="menuitem"
+              accessibilityLabel="While you were away"
+            >
+              <Ionicons
+                name="trending-down"
+                size={20}
+                color={Colors.text.primary}
+              />
+              <Text
+                style={styles.label}
+                numberOfLines={1}
+              >
+                While you were away
               </Text>
             </Pressable>
             <Pressable
