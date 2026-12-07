@@ -363,7 +363,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   containerStats: {
-    paddingBottom: 0,
+    paddingBottom: 12,
   },
   navRow: {
     flexDirection: 'row',
