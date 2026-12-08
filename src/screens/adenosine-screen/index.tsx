@@ -2,6 +2,7 @@ import { useNavigation } from '@react-navigation/native';
 import React, { useMemo, useRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { FitbitConnectRow } from '../../components/needs/fitbit-connect-row';
 import { CueSectionLabel } from '../../components/cues/cue-section-label';
 import { NeedLineChart } from '../../components/needs/charts/need-line-chart';
 import { ScreenFrame } from '../../components/screen-frame';
@@ -117,6 +118,7 @@ export function AdenosineScreen() {
           <CueSectionLabel>How it works</CueSectionLabel>
         </View>
         <AdenosineHowItWorks />
+        <FitbitConnectRow />
       </ScrollView>
     </ScreenFrame>
   );

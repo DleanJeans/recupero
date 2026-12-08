@@ -37,6 +37,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-08',
     items: [
+      'Body Energy and Adenosine now have the Fitbit sync row (Sync now) at the bottom, like Brain Energy.',
       "Icon picker's Apps tab now includes Recupero's own icon.",
       'Sub-behavior filter chips now show every full name, with the rank centered.',
       'Log inputs show the last 3 values you logged as chips; tap one to fill it.',

@@ -649,7 +649,7 @@ export function NeedScreen() {
           ) : null}
 
           <NeedRateLearning needId={need.id} />
-          {need.id === 'energy' && <FitbitConnectRow />}
+          {(need.id === 'energy' || need.id === 'body') && <FitbitConnectRow />}
         </ScrollView>
       </KeyboardAvoidingView>
       {rateEdit ? (
