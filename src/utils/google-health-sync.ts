@@ -130,3 +130,27 @@ async function runSync(): Promise<void> {
     error: errors.length > 0 ? errors.join('\n') : undefined,
   });
 }
+
+/**
+ * One-off import of older Fitbit sleep into the sleep behaviour (the regular sync only reads the last
+ * days). Already imported sleeps are skipped. Returns how many were added, or an error message.
+ */
+export async function importOlderHealthSleeps(days: number): Promise<{ added: number } | { error: string }> {
+  const health = useHealthStore.getState();
+  const { sleepBehaviorId } = health;
+  if (!health.tokens || !sleepBehaviorId) return { error: 'Connect Fitbit and pick a sleep behaviour first.' };
+  try {
+    const tokens = await getFreshTokens(health.tokens);
+    if (tokens !== health.tokens) health.setTokens(tokens);
+    const logCount = () => useBehaviorStore.getState().behaviors.find(b => b.id === sleepBehaviorId)?.logs.length ?? 0;
+    const before = logCount();
+    const sleeps = await fetchSleeps(tokens.accessToken, Date.now() - days * 24 * 60 * 60 * 1000, 80);
+    const importedSleepIds = useBehaviorStore
+      .getState()
+      .applyHealthSleeps(sleepBehaviorId, sleeps, useHealthStore.getState().importedSleepIds);
+    useHealthStore.setState({ importedSleepIds });
+    return { added: Math.max(0, logCount() - before) };
+  } catch (error) {
+    return { error: describeError(error) };
+  }
+}

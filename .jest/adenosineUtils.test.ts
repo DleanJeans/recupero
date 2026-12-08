@@ -2,6 +2,7 @@ import type { BehaviorEntry } from '../src/types/behavior';
 import {
   type AdenosineSleep,
   DEFAULT_ADENOSINE_SETTINGS,
+  describeAdenosineData,
   fallAsleep,
   formatAdenosineHours,
   getAdenosineSleeps,
@@ -151,5 +152,19 @@ describe('display', () => {
     expect(getAdenosineTone(11, 16)).toBe('good');
     expect(getAdenosineTone(12, 16)).toBe('low');
     expect(getAdenosineTone(16, 16)).toBe('craving');
+  });
+});
+
+describe('describeAdenosineData', () => {
+  const fmt = (ts: number) => `${(ts - T0) / H}`;
+  it('says what was read and where the count restarts', () => {
+    const state = simulateAdenosine([sleep(0, 8), sleep(100, 108)], settings, T0 + 110 * H);
+    expect(describeAdenosineData(state, fmt)).toBe(
+      'Read 2 sleeps since 0. Count restarts 100, after no sleep logged 8 – 100.',
+    );
+    const plain = simulateAdenosine([sleep(0, 8)], settings, T0 + 10 * H);
+    expect(describeAdenosineData(plain, fmt)).toBe(
+      'Read 1 sleep since 0. Counting from the oldest one (starts at the max).',
+    );
   });
 });

@@ -48,10 +48,16 @@ async function request(
   return json;
 }
 
-async function listDataPoints(accessToken: string, dataType: string, filter: string, pageSize: number) {
+async function listDataPoints(
+  accessToken: string,
+  dataType: string,
+  filter: string,
+  pageSize: number,
+  maxPages = MAX_PAGES,
+) {
   const points: unknown[] = [];
   let pageToken: string | undefined;
-  for (let page = 0; page < MAX_PAGES; page++) {
+  for (let page = 0; page < maxPages; page++) {
     const params: Record<string, string> = { filter, pageSize: String(pageSize) };
     if (pageToken) params.pageToken = pageToken;
     const body = (await request(accessToken, `dataTypes/${dataType}/dataPoints`, params)) as {
@@ -70,8 +76,9 @@ export async function checkGoogleHealthIdentity(accessToken: string): Promise<vo
   await request(accessToken, 'identity');
 }
 
-export async function fetchSleeps(accessToken: string, since: number): Promise<HealthSleep[]> {
-  const points = await listDataPoints(accessToken, 'sleep', getSleepFilter(since), 25);
+/** Sleeps that started after `since`. A long look-back (an import of older sleeps) needs more pages. */
+export async function fetchSleeps(accessToken: string, since: number, maxPages = MAX_PAGES): Promise<HealthSleep[]> {
+  const points = await listDataPoints(accessToken, 'sleep', getSleepFilter(since), 25, maxPages);
   return points.map(parseSleepDataPoint).filter((sleep): sleep is HealthSleep => sleep != null);
 }
 

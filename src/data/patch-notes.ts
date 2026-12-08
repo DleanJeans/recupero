@@ -52,6 +52,11 @@ export const PATCH_NOTES: PatchNotesDay[] = [
         screen: 'Adenosine',
         linkPhrase: 'Adenosine',
       },
+      {
+        text: 'Adenosine shows which sleeps it read, and can import older Fitbit sleep for the window you pick.',
+        screen: 'Adenosine',
+        linkPhrase: 'Adenosine',
+      },
       'Body Energy and Adenosine now have the Fitbit sync row (Sync now) at the bottom, like Brain Energy.',
       "Icon picker's Apps tab now includes Recupero's own icon.",
       'Sub-behavior filter chips now show every full name, with the rank centered.',

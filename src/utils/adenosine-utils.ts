@@ -97,6 +97,12 @@ export interface AdenosineState {
   points: AdenosinePoint[];
   /** Newest first. */
   sleeps: AdenosineSleepResult[];
+  /** Start of the oldest sleep read in the look-back window. */
+  oldestSleepAt?: number;
+  /** Where today's count began: the oldest sleep, or the sleep after the latest unlogged gap (at the max). */
+  countingFrom?: number;
+  /** The latest stretch over MAX_AWAKE_GAP_HOURS with no sleep logged, which restarted the count. */
+  lastGap?: { from: number; to: number };
 }
 
 export type AdenosineTone = 'good' | 'low' | 'craving';
@@ -217,8 +223,13 @@ export function simulateAdenosine(
       points.push({ ts, hours: at(ts) });
   };
   const results: AdenosineSleepResult[] = [];
+  const oldestSleepAt = sleeps[0].start;
+  let countingFrom = oldestSleepAt;
+  let lastGap: AdenosineState['lastGap'];
   for (const sleep of sleeps) {
     if (sleep.start - cursor > MAX_AWAKE_GAP_HOURS * MS_PER_HOUR) {
+      lastGap = { from: cursor, to: sleep.start };
+      countingFrom = sleep.start;
       value = settings.maxHours;
       cursor = sleep.start;
     }
@@ -245,7 +256,13 @@ export function simulateAdenosine(
   // No sleep logged for too long: the level is unknown, but past sleeps still show.
   if (now - cursor > MAX_AWAKE_GAP_HOURS * MS_PER_HOUR) {
     const firstShown = points.findIndex(point => point.ts >= pointsFrom);
-    return { points: firstShown <= 0 ? points : points.slice(firstShown - 1), sleeps: results.reverse() };
+    return {
+      points: firstShown <= 0 ? points : points.slice(firstShown - 1),
+      sleeps: results.reverse(),
+      oldestSleepAt,
+      countingFrom,
+      lastGap: { from: cursor, to: now },
+    };
   }
   addCurvePoints(cursor, now, ts => riseAwake(leftover, (ts - cursor) / MS_PER_HOUR, settings));
   value = riseAwake(value, (now - cursor) / MS_PER_HOUR, settings);
@@ -264,6 +281,9 @@ export function simulateAdenosine(
     sleepToClearMs: hoursOfSleepToClear(value, settings) * MS_PER_HOUR,
     points: shownPoints,
     sleeps: results.reverse(),
+    oldestSleepAt,
+    countingFrom,
+    lastGap,
   };
 }
 
@@ -293,4 +313,20 @@ export function getDayStarts(from: number, to: number): number[] {
     day.setDate(day.getDate() + 1);
   }
   return midnights;
+}
+
+/** What the look-back read, e.g. "Read 84 sleeps since 12 Sep. Count restarts 3 Oct, after no sleep logged 29 Sep – 3 Oct." */
+export function describeAdenosineData(
+  state: Pick<AdenosineState, 'sleeps' | 'oldestSleepAt' | 'countingFrom' | 'lastGap'>,
+  formatDate: (ts: number) => string,
+): string {
+  if (state.oldestSleepAt == null) return 'No sleep logged in this window.';
+  const read = `Read ${state.sleeps.length} sleep${state.sleeps.length === 1 ? '' : 's'} since ${formatDate(state.oldestSleepAt)}.`;
+  if (!state.lastGap) return `${read} Counting from the oldest one (starts at the max).`;
+  return `${read} Count restarts ${formatDate(state.countingFrom ?? state.lastGap.to)}, after no sleep logged ${formatDate(state.lastGap.from)} – ${formatDate(state.lastGap.to)}.`;
+}
+
+/** "Oct 3". */
+export function formatShortDate(ts: number): string {
+  return new Date(ts).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }

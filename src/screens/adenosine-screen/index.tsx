@@ -9,7 +9,7 @@ import { ScreenFrame } from '../../components/screen-frame';
 import { Text } from '../../components/text';
 import { useAdenosine } from '../../hooks/use-adenosine';
 import { useAdenosineStore } from '../../store/adenosine-store';
-import { formatSleepDay, getDayStarts } from '../../utils/adenosine-utils';
+import { describeAdenosineData, formatShortDate, formatSleepDay, getDayStarts } from '../../utils/adenosine-utils';
 import { Colors } from '../../utils/colors';
 import { PANEL_EXTRA_ROWS } from '../../utils/need-utils';
 import { AdenosineHowItWorks } from './components/adenosine-how-it-works';
@@ -117,7 +117,7 @@ export function AdenosineScreen() {
         >
           <CueSectionLabel>How it works</CueSectionLabel>
         </View>
-        <AdenosineHowItWorks />
+        <AdenosineHowItWorks dataNote={describeAdenosineData(adenosine, formatShortDate)} />
         <FitbitConnectRow />
       </ScrollView>
     </ScreenFrame>
