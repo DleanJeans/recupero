@@ -5,6 +5,7 @@ import {
   describeAdenosineData,
   fallAsleep,
   formatAdenosineHours,
+  formatRedSince,
   getAdenosineSleeps,
   getAdenosineTone,
   getCurveCeiling,
@@ -65,6 +66,27 @@ describe('simulateAdenosine (straight line)', () => {
   it('adds a point where buildup hits zero mid-sleep', () => {
     const state = simulateAdenosine([sleep(0, 10)], settings, T0 + 10 * H);
     expect(state.points.some(point => point.hours === 0 && point.ts === T0 + 8 * H)).toBe(true);
+  });
+});
+
+describe('red since', () => {
+  it('goes back past short sleeps that never brought it under the max', () => {
+    // 16h at 23:00, 8h -> 0 at 07:00; red again at 23:00 (T0+24h); 2h naps don't clear it.
+    const state = simulateAdenosine([sleep(0, 8), sleep(30, 32), sleep(40, 42)], settings, T0 + 44 * H);
+    expect(state.hours).toBeGreaterThan(16);
+    expect(state.hitMaxAt).toBe(T0 + 24 * H);
+  });
+
+  it('formats how long ago', () => {
+    const clock = () => '11:00 PM';
+    const length = (ms: number) => `${ms / H}h`;
+    expect(formatRedSince(T0, T0 + 3 * H, clock, length)).toBe('3h ago');
+    expect(formatRedSince(T0, T0 + 51 * H, clock, length)).toBe('Thu 11:00 PM · 51h ago');
+  });
+
+  it('is today when the last sleep brought it under the max', () => {
+    const state = simulateAdenosine([sleep(0, 8), sleep(27, 33)], settings, T0 + 43.5 * H);
+    expect(state.hitMaxAt).toBe(T0 + 42 * H);
   });
 });
 

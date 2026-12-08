@@ -47,12 +47,12 @@ export const ADENOSINE_MAX_HOURS_CHOICES: readonly number[] = [12, 14, 16, 18, 2
 export const ADENOSINE_CLEAR_CHOICES: readonly number[] = [1.5, 2, 2.5, 3];
 /** A sleep shorter than this is a nap. */
 export const NAP_MAX_HOURS = 3;
-export const ADENOSINE_LOOKBACK_CHOICES: ReadonlyArray<{ days: number; label: string }> = [
-  { days: 7, label: '7d' },
-  { days: 30, label: '1mo' },
-  { days: 90, label: '3mo' },
-  { days: 180, label: '6mo' },
-  { days: 365, label: '1y' },
+export const ADENOSINE_LOOKBACK_CHOICES: ReadonlyArray<{ days: number; label: string; title: string }> = [
+  { days: 7, label: '7d', title: 'Last 7 days' },
+  { days: 30, label: '1mo', title: 'Last month' },
+  { days: 90, label: '3mo', title: 'Last 3 months' },
+  { days: 180, label: '6mo', title: 'Last 6 months' },
+  { days: 365, label: '1y', title: 'Last year' },
 ];
 /**
  * Longer than this between logged sleeps means sleep went unlogged, not that you were awake:
@@ -88,7 +88,7 @@ export interface AdenosineState {
   wokeAt?: number;
   /** Buildup left over when you woke up. */
   leftover?: number;
-  /** When buildup reached the max since waking, if it has. */
+  /** When buildup last went over the max and stayed over (through any sleeps too short to bring it down). */
   hitMaxAt?: number;
   /** When it will reach the max if you stay up, if it hasn't yet and ever will. */
   redAt?: number;
@@ -145,6 +145,13 @@ export const PROCESS_S_RISE_HOURS = 18.2;
 export const PROCESS_S_FALL_HOURS = 4.2;
 /** Chart step for the curve, so it draws smooth. */
 const CURVE_STEP_MS = 20 * 60 * 1000;
+/** About how many curve points a chart of the whole look-back gets. */
+const CHART_TARGET_POINTS = 600;
+
+/** Curve point spacing for a chart over `days`: fine for a week, coarser for a year so it stays light. */
+export function getCurveStepMs(days: number): number {
+  return Math.max(CURVE_STEP_MS, (days * 24 * MS_PER_HOUR) / CHART_TARGET_POINTS);
+}
 
 type ModelSettings = Pick<AdenosineSettings, 'model' | 'maxHours' | 'clearPerHour'>;
 
@@ -196,6 +203,7 @@ export function simulateAdenosine(
   now: number,
   /** Chart points before this are left out (the level still counts them), so long look-backs stay light. */
   pointsFrom = Number.NEGATIVE_INFINITY,
+  curveStepMs = CURVE_STEP_MS,
 ): AdenosineState {
   // Overlapping logs (a manual log and a Fitbit one for the same night) count once.
   const sleeps: AdenosineSleep[] = [];
@@ -219,21 +227,31 @@ export function simulateAdenosine(
   // Curve segments get in-between points so the chart bends; straight ones need only their ends.
   const addCurvePoints = (from: number, to: number, at: (ts: number) => number) => {
     if (!curve || to < pointsFrom) return;
-    for (let ts = Math.max(from, pointsFrom - CURVE_STEP_MS) + CURVE_STEP_MS; ts < to; ts += CURVE_STEP_MS)
+    for (let ts = Math.max(from, pointsFrom - curveStepMs) + curveStepMs; ts < to; ts += curveStepMs)
       points.push({ ts, hours: at(ts) });
   };
   const results: AdenosineSleepResult[] = [];
   const oldestSleepAt = sleeps[0].start;
   let countingFrom = oldestSleepAt;
   let lastGap: AdenosineState['lastGap'];
+  // When buildup last went over the max and hasn't dropped below it since (sleep can leave it above).
+  // A count that starts at the max (oldest sleep, after a gap) is over it from that start.
+  let redSince: number | undefined = cursor;
+  const trackAwake = (from: number, start: number, end: number) => {
+    if (from >= settings.maxHours) return;
+    const toMax = hoursAwakeTo(from, settings.maxHours, settings) * MS_PER_HOUR;
+    redSince = start + toMax <= end ? start + toMax : undefined;
+  };
   for (const sleep of sleeps) {
     if (sleep.start - cursor > MAX_AWAKE_GAP_HOURS * MS_PER_HOUR) {
       lastGap = { from: cursor, to: sleep.start };
       countingFrom = sleep.start;
       value = settings.maxHours;
       cursor = sleep.start;
+      redSince = sleep.start;
     }
     const awakeFrom = value;
+    trackAwake(awakeFrom, cursor, sleep.start);
     addCurvePoints(cursor, sleep.start, ts => riseAwake(awakeFrom, (ts - cursor) / MS_PER_HOUR, settings));
     value = riseAwake(value, (sleep.start - cursor) / MS_PER_HOUR, settings);
     points.push({ ts: sleep.start, hours: value });
@@ -243,6 +261,7 @@ export function simulateAdenosine(
     const asleepAt = (ts: number) => (sleep.asleepHours * (ts - sleep.start)) / span;
     addCurvePoints(sleep.start, sleep.end, ts => fallAsleep(before, asleepAt(ts), settings));
     value = fallAsleep(before, sleep.asleepHours, settings);
+    if (value < settings.maxHours) redSince = undefined;
     const cleared = sleep.asleepHours * settings.clearPerHour;
     if (!curve && cleared > before && cleared > 0) {
       points.push({ ts: sleep.start + span * (before / cleared), hours: 0 });
@@ -264,13 +283,13 @@ export function simulateAdenosine(
       lastGap: { from: cursor, to: now },
     };
   }
+  trackAwake(leftover, cursor, now);
   addCurvePoints(cursor, now, ts => riseAwake(leftover, (ts - cursor) / MS_PER_HOUR, settings));
   value = riseAwake(value, (now - cursor) / MS_PER_HOUR, settings);
   if (now > cursor) points.push({ ts: now, hours: value });
   const firstShown = points.findIndex(point => point.ts >= pointsFrom);
   const shownPoints = firstShown <= 0 ? points : points.slice(firstShown - 1);
-  const hitMaxAt =
-    value >= settings.maxHours ? wokeAt + hoursAwakeTo(leftover, settings.maxHours, settings) * MS_PER_HOUR : undefined;
+  const hitMaxAt = value >= settings.maxHours ? (redSince ?? now) : undefined;
   const toMax = hoursAwakeTo(value, settings.maxHours, settings);
   return {
     hours: value,
@@ -329,4 +348,15 @@ export function describeAdenosineData(
 /** "Oct 3". */
 export function formatShortDate(ts: number): string {
   return new Date(ts).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
+
+/** "3h 20m ago", or with the day once it's over 12h back: "Sun 11:40 PM · 2d 3h ago". */
+export function formatRedSince(
+  ts: number,
+  now: number,
+  formatClock: (ts: number) => string,
+  formatLength: (ms: number) => string,
+): string {
+  const ago = `${formatLength(Math.max(60_000, now - ts))} ago`;
+  return now - ts < 12 * MS_PER_HOUR ? ago : `${formatSleepDay(ts)} ${formatClock(ts)} · ${ago}`;
 }

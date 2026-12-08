@@ -9,28 +9,40 @@ import { ScreenFrame } from '../../components/screen-frame';
 import { Text } from '../../components/text';
 import { useAdenosine } from '../../hooks/use-adenosine';
 import { useAdenosineStore } from '../../store/adenosine-store';
-import { describeAdenosineData, formatShortDate, formatSleepDay, getDayStarts } from '../../utils/adenosine-utils';
+import {
+  ADENOSINE_LOOKBACK_CHOICES,
+  describeAdenosineData,
+  formatShortDate,
+  formatSleepDay,
+  getDayStarts,
+} from '../../utils/adenosine-utils';
 import { Colors } from '../../utils/colors';
 import { PANEL_EXTRA_ROWS } from '../../utils/need-utils';
 import { AdenosineHowItWorks } from './components/adenosine-how-it-works';
 import { AdenosineNowCard } from './components/adenosine-now-card';
 import { AdenosineSleepsCard } from './components/adenosine-sleeps-card';
 
-const CHART_DAYS = 3;
 const MS_PER_DAY = 24 * 3_600_000;
 const LABEL_INSET_MS = 3 * 3_600_000;
+/** Up to this look-back the chart names each day and shades each sleep; longer ones get a few dates. */
+const DAY_NAME_MAX_DAYS = 7;
+const SHADE_MAX_DAYS = 30;
+const DATE_LABELS = 4;
 
-/** Adenosine (sleep pressure): buildup now, the last 3 days of buildup vs sleep, recent sleeps, and how it's counted. */
+/** Adenosine (sleep pressure): buildup now, buildup vs sleep over the look-back window, recent sleeps, and how it's counted. */
 export function AdenosineScreen() {
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
   const adenosine = useAdenosine();
   const maxHours = useAdenosineStore(state => state.maxHours);
+  const lookbackDays = useAdenosineStore(state => state.lookbackDays);
+  const chartTitle =
+    ADENOSINE_LOOKBACK_CHOICES.find(choice => choice.days === lookbackDays)?.title ?? `Last ${lookbackDays} days`;
   const scrollRef = useRef<ScrollView>(null);
   const howY = useRef(0);
   const { emoji, label } = PANEL_EXTRA_ROWS.adenosine;
   const { now, points, sleeps } = adenosine;
-  const from = now - CHART_DAYS * MS_PER_DAY;
+  const from = now - lookbackDays * MS_PER_DAY;
 
   const chart = useMemo(() => {
     const shown = points.filter(point => point.ts >= from);
@@ -45,16 +57,26 @@ export function AdenosineScreen() {
     return {
       points: shown.map(point => ({ x: point.ts, y: point.hours })),
       yMax: Math.ceil(top / 4) * 4,
-      shade: sleeps
-        .filter(sleep => sleep.end > from)
-        .map(sleep => ({ from: Math.max(from, sleep.start), to: sleep.end })),
-      // Each day's name at its noon, kept inside the chart for the first and last (part) days.
-      xLabels: getDayStarts(from, now).map(ts => ({
-        x: Math.min(now - LABEL_INSET_MS, Math.max(from + LABEL_INSET_MS, ts + MS_PER_DAY / 2)),
-        label: formatSleepDay(ts),
-      })),
+      // Sleep bands only while they're wide enough to see.
+      shade:
+        lookbackDays <= SHADE_MAX_DAYS
+          ? sleeps
+              .filter(sleep => sleep.end > from)
+              .map(sleep => ({ from: Math.max(from, sleep.start), to: sleep.end }))
+          : undefined,
+      xLabels:
+        lookbackDays <= DAY_NAME_MAX_DAYS
+          ? // Each day's name at its noon, kept inside the chart for the first and last (part) days.
+            getDayStarts(from, now).map(ts => ({
+              x: Math.min(now - LABEL_INSET_MS, Math.max(from + LABEL_INSET_MS, ts + MS_PER_DAY / 2)),
+              label: formatSleepDay(ts),
+            }))
+          : Array.from({ length: DATE_LABELS }, (_, i) => {
+              const x = from + ((now - from) * (i + 0.5)) / DATE_LABELS;
+              return { x, label: formatShortDate(x) };
+            }),
     };
-  }, [points, sleeps, from, now, maxHours]);
+  }, [points, sleeps, from, now, maxHours, lookbackDays]);
 
   return (
     <ScreenFrame onClose={() => navigation.goBack()}>
@@ -88,7 +110,7 @@ export function AdenosineScreen() {
 
         {chart.points.length > 1 && (
           <>
-            <CueSectionLabel>Last 3 days</CueSectionLabel>
+            <CueSectionLabel>{chartTitle}</CueSectionLabel>
             <View style={styles.card}>
               <NeedLineChart
                 xMin={from}

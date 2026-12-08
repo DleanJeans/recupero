@@ -3,14 +3,12 @@ import { useAdenosineStore } from '../store/adenosine-store';
 import { useBehaviorStore } from '../store/behavior-store';
 import { useNeedsStore } from '../store/needs-store';
 import { useTimerStore } from '../store/timer-store';
-import { type AdenosineState, getAdenosineSleeps, simulateAdenosine } from '../utils/adenosine-utils';
+import { type AdenosineState, getAdenosineSleeps, getCurveStepMs, simulateAdenosine } from '../utils/adenosine-utils';
 import { withTimerLogs } from '../utils/need-utils';
 import { getRunningTimers } from './use-need-levels';
 
 const TICK_MS = 60_000;
 const MS_PER_DAY = 24 * 3_600_000;
-/** Chart points are kept for this many days (the screen charts 3). */
-const CHART_POINTS_DAYS = 4;
 
 /** Adenosine buildup now and over the last week, from the sleeps that refill Brain Energy. Refreshed each minute. */
 export function useAdenosine(): AdenosineState & { now: number } {
@@ -48,7 +46,8 @@ export function useAdenosine(): AdenosineState & { now: number } {
         sleeps,
         { model, maxHours, clearPerHour, countNaps },
         now,
-        now - CHART_POINTS_DAYS * MS_PER_DAY,
+        now - lookbackDays * MS_PER_DAY,
+        getCurveStepMs(lookbackDays),
       ),
       now,
     };

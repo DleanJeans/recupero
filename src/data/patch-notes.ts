@@ -58,6 +58,16 @@ export const PATCH_NOTES: PatchNotesDay[] = [
         screen: 'Adenosine',
         linkPhrase: 'Adenosine',
       },
+      {
+        text: 'Adenosine "Hit max (red)" now shows how long ago you first went red, even days back.',
+        screen: 'Adenosine',
+        linkPhrase: 'Adenosine',
+      },
+      {
+        text: 'The Adenosine chart now covers your whole look-back window, not just 3 days.',
+        screen: 'Adenosine',
+        linkPhrase: 'Adenosine chart',
+      },
       'Body Energy and Adenosine now have the Fitbit sync row (Sync now) at the bottom, like Brain Energy.',
       "Icon picker's Apps tab now includes Recupero's own icon.",
       'Sub-behavior filter chips now show every full name, with the rank centered.',

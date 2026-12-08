@@ -7,6 +7,7 @@ import { useAdenosineStore } from '../../../store/adenosine-store';
 import {
   ADENOSINE_AMBER_RATIO,
   formatAdenosineHours,
+  formatRedSince,
   getAdenosineTone,
   MAX_AWAKE_GAP_HOURS,
 } from '../../../utils/adenosine-utils';
@@ -40,7 +41,7 @@ export function AdenosineNowCard({ adenosine }: AdenosineNowCardProps) {
     { label: 'Left over from last sleep', value: formatAdenosineHours(leftover ?? 0) },
     { label: `Awake since ${formatTime(wokeAt)}`, value: `+${formatAdenosineHours((now - wokeAt) / MS_PER_HOUR)}` },
     hitMaxAt != null
-      ? { label: 'Hit max (red) at', value: formatTime(hitMaxAt) }
+      ? { label: 'Hit max (red)', value: formatRedSince(hitMaxAt, now, ts => formatTime(ts), formatDuration) }
       : { label: 'Red at', value: redAt != null ? formatTime(redAt) : '–' },
     {
       label: model === 'curve' ? 'Sleep to feel rested' : 'Sleep to clear it all',
