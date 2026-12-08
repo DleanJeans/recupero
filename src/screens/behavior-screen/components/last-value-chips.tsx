@@ -2,9 +2,10 @@ import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/text';
 import { Colors } from '../../../utils/colors';
+import { formatShortAgo, type RecentFieldValue } from '../../../utils/recent-metadata-values';
 
 interface Props {
-  values: string[];
+  values: RecentFieldValue[];
   current: string;
   onPick: (value: string) => void;
 }
@@ -12,6 +13,7 @@ interface Props {
 /** "Last 35.5 34 36": the values this field had in the latest logs. Tap one to fill the input. */
 export function LastValueChips({ values, current, onPick }: Props) {
   if (values.length === 0) return null;
+  const now = Date.now();
   return (
     <View style={styles.row}>
       <Text
@@ -20,7 +22,7 @@ export function LastValueChips({ values, current, onPick }: Props) {
       >
         Last
       </Text>
-      {values.map(value => {
+      {values.map(({ value, at }) => {
         const selected = value === current;
         return (
           <Pressable
@@ -35,6 +37,7 @@ export function LastValueChips({ values, current, onPick }: Props) {
               numberOfLines={1}
             >
               {value}
+              <Text style={styles.ago}> {formatShortAgo(at, now)}</Text>
             </Text>
           </Pressable>
         );
@@ -56,5 +59,6 @@ const styles = StyleSheet.create({
   },
   chipSelected: { borderColor: Colors.type.desirable },
   chipText: { color: Colors.text.muted, fontSize: 13 },
+  ago: { color: Colors.text.dim, fontSize: 11 },
   chipTextSelected: { color: Colors.type.desirable },
 });

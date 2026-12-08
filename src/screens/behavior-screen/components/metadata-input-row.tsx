@@ -7,6 +7,7 @@ import { Colors } from '../../../utils/colors';
 import type { DailyGoalProgress } from '../../../utils/metadata-calculation-utils';
 import { evaluateDecimalInput, sanitizeDecimalInput } from '../../../utils/metadata-calculation-utils';
 import { getFieldLinkType } from '../../../utils/metadata-link-utils';
+import type { RecentFieldValue } from '../../../utils/recent-metadata-values';
 import { LastValueChips } from './last-value-chips';
 import { LinkMetadataRow } from './link-metadata-row';
 
@@ -26,7 +27,7 @@ interface MetadataInputRowProps {
   /** The log's notes, for the Task picker's suggestion. */
   notes?: string;
   /** Values this field had in the latest logs, newest first. */
-  recentValues?: string[];
+  recentValues?: RecentFieldValue[];
 }
 
 export function MetadataInputRow({

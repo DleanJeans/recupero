@@ -60,7 +60,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
       'Body Energy and Adenosine now have the Fitbit sync row (Sync now) at the bottom, like Brain Energy.',
       "Icon picker's Apps tab now includes Recupero's own icon.",
       'Sub-behavior filter chips now show every full name, with the rank centered.',
-      'Log inputs show the last 3 values you logged as chips; tap one to fill it.',
+      'Log inputs show the last 3 values you logged and how long ago (like 7h or 1d); tap one to fill it.',
       'Meal batch cards now show the full meal name on its own line.',
       'Routines: new "Decays soonest" sort shows behaviors about to lose XP first.',
       'Routines: "Decays soonest" hides behaviors that have no XP or decay.',
