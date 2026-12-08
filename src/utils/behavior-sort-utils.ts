@@ -74,7 +74,7 @@ export function getOverrideXp(
 
 const overrideXpCache = new WeakMap<LogEntry[], Map<string, { xp: number; lostXp: number }>>();
 
-/** Sorts a copy of `behaviors`. Ties go to the most recently logged, then by name. */
+/** Sorts a copy of `behaviors` (Decays soonest also drops ones that cannot decay). Ties go to the most recently logged, then by name. */
 export function sortBehaviorsBy(
   behaviors: BehaviorEntry[],
   sort: Exclude<BehaviorSort, 'recent' | 'mostHere'>,
@@ -86,13 +86,16 @@ export function sortBehaviorsBy(
   if (sort === 'name') return [...behaviors].sort(byName);
 
   if (sort === 'decaySoon') {
+    // Only behaviours that can lose XP: ones with no decay (or XP off) or no XP left are hidden.
     const left = new Map(behaviors.map(b => [b.id, getDaysUntilDecay(b, override, now, dayCutoffHour)]));
-    return [...behaviors].sort(
-      (a, b) =>
-        left.get(a.id)! - left.get(b.id)! ||
-        (b.lastTimestamp ?? -Infinity) - (a.lastTimestamp ?? -Infinity) ||
-        byName(a, b),
-    );
+    return behaviors
+      .filter(b => left.get(b.id)! < NEVER_DECAYS)
+      .sort(
+        (a, b) =>
+          left.get(a.id)! - left.get(b.id)! ||
+          (b.lastTimestamp ?? -Infinity) - (a.lastTimestamp ?? -Infinity) ||
+          byName(a, b),
+      );
   }
 
   const values = new Map(behaviors.map(b => [b.id, getOverrideXp(b, override, now, dayCutoffHour)]));
@@ -107,7 +110,7 @@ export function sortBehaviorsBy(
   );
 }
 
-/** Sorts after every behaviour that can decay: no decay set, or no XP left to lose. */
+/** No decay set, XP off, or no XP left to lose: hidden from the Decays soonest sort. */
 const NEVER_DECAYS = Number.MAX_SAFE_INTEGER;
 
 /** Days until the behaviour's next XP decay under the chosen Decay filter; NEVER_DECAYS when nothing can be lost. */

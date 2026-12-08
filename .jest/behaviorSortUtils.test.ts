@@ -71,15 +71,11 @@ describe('behavior-sort-utils', () => {
 });
 
 describe('Decays soonest sort', () => {
-  it('puts the behaviour closest to its next decay first and ones that cannot decay last', () => {
+  it('puts the behaviour closest to its next decay first and hides ones that cannot decay', () => {
     const soon = behavior('soon', [3, 1.9], { xpEnabled: true, xpDecay: { every: 1, unit: 'days' } });
     const later = behavior('later', [3, 1.2], { xpEnabled: true, xpDecay: { every: 1, unit: 'days' } });
     const none = behavior('none', [1]);
-    expect(sortBehaviorsBy([none, later, soon], 'decaySoon', 'default', NOW).map(b => b.id)).toEqual([
-      'soon',
-      'later',
-      'none',
-    ]);
+    expect(sortBehaviorsBy([none, later, soon], 'decaySoon', 'default', NOW).map(b => b.id)).toEqual(['soon', 'later']);
   });
 
   it('uses the Decay filter for behaviours without their own decay', () => {

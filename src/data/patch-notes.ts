@@ -36,7 +36,10 @@ export interface PatchNotesDay {
 export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-08',
-    items: ['Routines: new "Decays soonest" sort shows behaviors about to lose XP first.'],
+    items: [
+      'Routines: new "Decays soonest" sort shows behaviors about to lose XP first.',
+      'Routines: "Decays soonest" hides behaviors that have no XP or decay.',
+    ],
   },
   {
     date: '2026-12-07',

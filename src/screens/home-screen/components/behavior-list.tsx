@@ -116,14 +116,11 @@ export const BehaviorList = React.memo(function BehaviorList({
           ? [{ title: getBehaviorSortTitle(sort, decayOverride, placeName), data: placeSort.behaviors }]
           : []
         : sort !== 'recent'
-          ? behaviors.length > 0
-            ? [
-                {
-                  title: getBehaviorSortTitle(sort, decayOverride),
-                  data: sortBehaviorsBy(behaviors, sort, decayOverride, now, dayCutoffHour),
-                },
-              ]
-            : []
+          ? (() => {
+              // Decays soonest drops behaviours that cannot decay, so the list can end up empty.
+              const data = sortBehaviorsBy(behaviors, sort, decayOverride, now, dayCutoffHour);
+              return data.length > 0 ? [{ title: getBehaviorSortTitle(sort, decayOverride), data }] : [];
+            })()
           : cooldownSelected || archivedSelected
             ? behaviors.length > 0
               ? [{ title: archivedSelected ? ARCHIVED_FILTER_LABEL : COOLDOWN_FILTER_LABEL, data: behaviors }]
@@ -161,6 +158,8 @@ export const BehaviorList = React.memo(function BehaviorList({
     }
     if (byPlace)
       return `Nothing logged at ${placeName ?? 'this place'} in the last ${PLACE_SORT_WINDOW_DAYS} days.\nLogs made here are tagged with it.`;
+    if (sort === 'decaySoon' && behaviors.length > 0)
+      return 'Nothing about to decay.\nOnly behaviors with XP and decay on show here.';
     if (archivedSelected) return 'No archived behaviors.\nLong-press a behavior to archive it.';
     if (cooldownSelected) return 'No cooldown behaviors yet.\nLog a cooldown-enabled behavior to see it here.';
     if (selectedCategoryId !== null) return 'No behaviors in this category.\nTap + to add one.';
