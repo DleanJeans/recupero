@@ -46,7 +46,7 @@ export function SubFilterChips({ behavior, value, onChange }: Props) {
           <RankPill
             level={allLevel}
             motionEnabled={false}
-            style={styles.pill}
+                style={styles.pill}
           />
         )}
       </Pressable>
@@ -80,7 +80,7 @@ export function SubFilterChips({ behavior, value, onChange }: Props) {
               <RankPill
                 level={level}
                 motionEnabled={false}
-            style={styles.pill}
+                style={styles.pill}
               />
             )}
           </Pressable>
