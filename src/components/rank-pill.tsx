@@ -1,4 +1,4 @@
-import { StyleSheet, View } from 'react-native';
+import { type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
 import { getRank, getRankAccessibilityLabel, getRankColor, isTopRank, RANK_GOLD_TEXT } from '../utils/rank-utils';
 import { GoldShimmer } from './gold-shimmer';
 import { Text } from './text';
@@ -10,17 +10,19 @@ interface RankPillProps {
   size?: RankPillSize;
   /** Off stops the SSS+ shine. */
   motionEnabled?: boolean;
+  /** Extra container style, e.g. { alignSelf: 'center' } to center it in a row. */
+  style?: StyleProp<ViewStyle>;
 }
 
 /** Rank letter (F … SSS+) on a soft tint of its color; SSS+ is a shining gold pill. */
-export function RankPill({ level, size = 'sm', motionEnabled = true }: RankPillProps) {
+export function RankPill({ level, size = 'sm', motionEnabled = true, style }: RankPillProps) {
   const rank = getRank(level);
   const color = getRankColor(level);
   const top = isTopRank(level);
 
   return (
     <View
-      style={[styles.pill, sizeStyles[size].pill, top ? styles.topPill : { backgroundColor: `${color}29` }]}
+      style={[styles.pill, sizeStyles[size].pill, top ? styles.topPill : { backgroundColor: `${color}29` }, style]}
       accessibilityLabel={getRankAccessibilityLabel(level)}
     >
       {top && <GoldShimmer animated={motionEnabled} />}

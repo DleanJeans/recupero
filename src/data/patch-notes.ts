@@ -37,7 +37,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-08',
     items: [
-      'Sub-behavior filter chips now show every full name.',
+      'Sub-behavior filter chips now show every full name, with the rank centered.',
       'Log inputs show the last 3 values you logged as chips; tap one to fill it.',
       'Meal batch cards now show the full meal name on its own line.',
       'Routines: new "Decays soonest" sort shows behaviors about to lose XP first.',

@@ -46,6 +46,7 @@ export function SubFilterChips({ behavior, value, onChange }: Props) {
           <RankPill
             level={allLevel}
             motionEnabled={false}
+            style={styles.pill}
           />
         )}
       </Pressable>
@@ -79,6 +80,7 @@ export function SubFilterChips({ behavior, value, onChange }: Props) {
               <RankPill
                 level={level}
                 motionEnabled={false}
+            style={styles.pill}
               />
             )}
           </Pressable>
@@ -119,6 +121,9 @@ const styles = StyleSheet.create({
   },
   labelOn: {
     color: '#000',
+  },
+  pill: {
+    alignSelf: 'center',
   },
   dot: {
     width: 10,
