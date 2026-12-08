@@ -5,9 +5,12 @@ import { Text } from '../../../components/text';
 import { useAdenosineStore } from '../../../store/adenosine-store';
 import {
   ADENOSINE_CLEAR_CHOICES,
+  ADENOSINE_LOOKBACK_CHOICES,
   ADENOSINE_MAX_HOURS_CHOICES,
   formatAdenosineHours,
+  getCurveCeiling,
   getResearchBuildup,
+  getRestedHours,
   NAP_MAX_HOURS,
 } from '../../../utils/adenosine-utils';
 import { Colors } from '../../../utils/colors';
@@ -19,7 +22,8 @@ const CHART_HOURS = 40;
 /** The counting rule, its settings, and the rule drawn next to the sleep-science curve. */
 export function AdenosineHowItWorks() {
   const settings = useAdenosineStore();
-  const { maxHours, clearPerHour, countNaps, useAsleepTime, enabled, update } = settings;
+  const { model, maxHours, clearPerHour, lookbackDays, countNaps, useAsleepTime, enabled, update } = settings;
+  const curve = model === 'curve';
   const series = useMemo(() => {
     const hours = Array.from({ length: CHART_HOURS + 1 }, (_, h) => h);
     return [
@@ -39,8 +43,36 @@ export function AdenosineHowItWorks() {
     ];
   }, [maxHours]);
   const clearsFull = formatAdenosineHours(maxHours / clearPerHour);
+  const max = formatAdenosineHours(maxHours);
+  const rested = formatAdenosineHours(getRestedHours(settings));
 
-  const rules = [
+  const curveRules = [
+    {
+      badge: '↗',
+      bg: '#3a2f0a',
+      fg: Colors.type.neutral,
+      text: `builds while awake, slower the longer you're up (levels off near ${formatAdenosineHours(getCurveCeiling(maxHours))})`,
+    },
+    {
+      badge: '↘',
+      bg: Colors.typeBtn.desirable,
+      fg: Colors.typeText.desirable,
+      text: `sleep clears it fast at first, then slower: ${clearsFull} takes ${max} down to ${rested} (rested)`,
+    },
+    {
+      badge: rested,
+      bg: Colors.status.info,
+      fg: Colors.text.primary,
+      text: "below this you're rested; more sleep barely lowers it, so wake up",
+    },
+    {
+      badge: max,
+      bg: Colors.typeBtn.undesirable,
+      fg: Colors.typeText.undesirable,
+      text: 'bar is full and red',
+    },
+  ];
+  const lineRules = [
     { badge: '+1h', bg: '#3a2f0a', fg: Colors.type.neutral, text: "for every hour you're awake" },
     {
       badge: `−${formatAdenosineHours(clearPerHour)}`,
@@ -55,6 +87,7 @@ export function AdenosineHowItWorks() {
       text: 'bar is full and red; keeps counting past it',
     },
   ];
+  const rules = curve ? curveRules : lineRules;
 
   return (
     <View style={styles.wrap}>
@@ -79,6 +112,19 @@ export function AdenosineHowItWorks() {
       </View>
 
       <View style={styles.card}>
+        <Text style={styles.settingLabel}>Buildup follows</Text>
+        <View style={styles.choices}>
+          <Choice
+            label="Research curve"
+            active={curve}
+            onPress={() => update({ model: 'curve' })}
+          />
+          <Choice
+            label="Straight line"
+            active={!curve}
+            onPress={() => update({ model: 'linear' })}
+          />
+        </View>
         <Text style={styles.settingLabel}>Red (max) at</Text>
         <View style={styles.choices}>
           {ADENOSINE_MAX_HOURS_CHOICES.map(value => (
@@ -90,14 +136,25 @@ export function AdenosineHowItWorks() {
             />
           ))}
         </View>
-        <Text style={styles.settingLabel}>Cleared per hour of sleep</Text>
+        <Text style={styles.settingLabel}>{curve ? 'Full night (clears the max)' : 'Cleared per hour of sleep'}</Text>
         <View style={styles.choices}>
           {ADENOSINE_CLEAR_CHOICES.map(value => (
             <Choice
               key={value}
-              label={formatAdenosineHours(value)}
+              label={formatAdenosineHours(curve ? maxHours / value : value)}
               active={value === clearPerHour}
               onPress={() => update({ clearPerHour: value })}
+            />
+          ))}
+        </View>
+        <Text style={styles.settingLabel}>Look back for sleeps</Text>
+        <View style={styles.choices}>
+          {ADENOSINE_LOOKBACK_CHOICES.map(choice => (
+            <Choice
+              key={choice.days}
+              label={choice.label}
+              active={choice.days === lookbackDays}
+              onPress={() => update({ lookbackDays: choice.days })}
             />
           ))}
         </View>
@@ -119,7 +176,7 @@ export function AdenosineHowItWorks() {
       </View>
 
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>YOUR RULE VS THE RESEARCH</Text>
+        <Text style={styles.cardTitle}>STRAIGHT LINE VS RESEARCH CURVE</Text>
         <NeedLineChart
           xMin={0}
           xMax={CHART_HOURS}
@@ -134,7 +191,7 @@ export function AdenosineHowItWorks() {
         <View style={styles.legend}>
           <LegendItem
             color={RULE_COLOR}
-            label="Your rule"
+            label="Straight line"
           />
           <LegendItem
             color={RESEARCH_COLOR}

@@ -37,6 +37,16 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-08',
     items: [
+      {
+        text: "Adenosine now follows the sleep-science curve and shows how much sleep gets you rested, so you don't oversleep.",
+        screen: 'Adenosine',
+        linkPhrase: 'Adenosine',
+      },
+      {
+        text: 'Adenosine settings: pick how far back it reads your sleeps (7 days up to 1 year).',
+        screen: 'Adenosine',
+        linkPhrase: 'Adenosine settings',
+      },
       'Body Energy and Adenosine now have the Fitbit sync row (Sync now) at the bottom, like Brain Energy.',
       "Icon picker's Apps tab now includes Recupero's own icon.",
       'Sub-behavior filter chips now show every full name, with the rank centered.',

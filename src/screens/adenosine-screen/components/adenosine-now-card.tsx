@@ -17,7 +17,8 @@ interface AdenosineNowCardProps {
 /** Buildup now as a big number and bar, with what's left from last night and how much sleep clears it. */
 export function AdenosineNowCard({ adenosine }: AdenosineNowCardProps) {
   const maxHours = useAdenosineStore(state => state.maxHours);
-  const { hours, wokeAt, leftover, hitMaxAt, sleepToClearMs, now } = adenosine;
+  const model = useAdenosineStore(state => state.model);
+  const { hours, wokeAt, leftover, hitMaxAt, redAt, sleepToClearMs, now } = adenosine;
   if (hours == null || wokeAt == null) {
     return (
       <View style={styles.card}>
@@ -35,10 +36,15 @@ export function AdenosineNowCard({ adenosine }: AdenosineNowCardProps) {
     { label: `Awake since ${formatTime(wokeAt)}`, value: `+${formatAdenosineHours((now - wokeAt) / MS_PER_HOUR)}` },
     hitMaxAt != null
       ? { label: 'Hit max (red) at', value: formatTime(hitMaxAt) }
-      : { label: 'Red at', value: formatTime(now + (maxHours - hours) * MS_PER_HOUR) },
+      : { label: 'Red at', value: redAt != null ? formatTime(redAt) : '–' },
     {
-      label: 'Sleep to clear it all',
-      value: sleepToClearMs != null && sleepToClearMs >= 60_000 ? formatDuration(sleepToClearMs) : 'Nothing to clear',
+      label: model === 'curve' ? 'Sleep to feel rested' : 'Sleep to clear it all',
+      value:
+        sleepToClearMs != null && sleepToClearMs >= 60_000
+          ? formatDuration(sleepToClearMs)
+          : model === 'curve'
+            ? 'Already rested'
+            : 'Nothing to clear',
       color: Colors.typeText.desirable,
     },
   ];

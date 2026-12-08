@@ -5,16 +5,28 @@ import { getBehaviorRefill } from './need-utils';
 const MS_PER_HOUR = 60 * 60 * 1000;
 
 /**
- * Adenosine (sleep pressure), counted in hours of buildup: +1h per hour awake, minus
- * `clearPerHour` hours per hour asleep. Real adenosine is a concentration (nM) nobody can
- * measure at home, so hours stand in for it. It keeps counting past `maxHours`.
+ * How buildup moves. 'curve' follows Process S of the two-process model of sleep: it rises more
+ * slowly the longer you're awake (levelling off) and sleep clears it fast at first, then slower.
+ * 'linear' is a straight count: +1h per hour awake, minus `clearPerHour` per hour asleep.
+ */
+export type AdenosineModel = 'curve' | 'linear';
+
+/**
+ * Adenosine (sleep pressure), counted in hours of buildup. Real adenosine is a concentration (nM)
+ * nobody can measure at home, so hours awake stand in for it.
  */
 export interface AdenosineSettings {
   enabled: boolean;
+  model: AdenosineModel;
   /** Buildup where the bar is full and red. */
   maxHours: number;
-  /** Hours of buildup one hour of sleep clears (2 = 8h of sleep clears 16h). */
+  /**
+   * Hours of buildup one hour of sleep clears (2 = 8h of sleep clears 16h). On the curve it sets the
+   * rested line instead: where `maxHours / clearPerHour` hours of sleep takes a full day's buildup.
+   */
   clearPerHour: number;
+  /** How far back sleeps are read. The first one starts at a full day's buildup. */
+  lookbackDays: number;
   /** Count sleeps shorter than NAP_MAX_HOURS too. */
   countNaps: boolean;
   /** Use the wearable's time asleep instead of the whole log (time in bed). */
@@ -23,8 +35,10 @@ export interface AdenosineSettings {
 
 export const DEFAULT_ADENOSINE_SETTINGS: AdenosineSettings = {
   enabled: true,
+  model: 'curve',
   maxHours: 16,
   clearPerHour: 2,
+  lookbackDays: 7,
   countNaps: true,
   useAsleepTime: true,
 };
@@ -33,8 +47,13 @@ export const ADENOSINE_MAX_HOURS_CHOICES: readonly number[] = [12, 14, 16, 18, 2
 export const ADENOSINE_CLEAR_CHOICES: readonly number[] = [1.5, 2, 2.5, 3];
 /** A sleep shorter than this is a nap. */
 export const NAP_MAX_HOURS = 3;
-/** How far back sleeps are read. The first one starts at a full day's buildup. */
-export const ADENOSINE_LOOKBACK_MS = 7 * 24 * MS_PER_HOUR;
+export const ADENOSINE_LOOKBACK_CHOICES: ReadonlyArray<{ days: number; label: string }> = [
+  { days: 7, label: '7d' },
+  { days: 30, label: '1m' },
+  { days: 90, label: '3m' },
+  { days: 180, label: '6m' },
+  { days: 365, label: '1y' },
+];
 /** Share of the max where the bar turns amber. */
 export const ADENOSINE_AMBER_RATIO = 0.75;
 
@@ -66,7 +85,9 @@ export interface AdenosineState {
   leftover?: number;
   /** When buildup reached the max since waking, if it has. */
   hitMaxAt?: number;
-  /** Sleep needed to clear all of it. */
+  /** When it will reach the max if you stay up, if it hasn't yet and ever will. */
+  redAt?: number;
+  /** Sleep needed to clear it (on the curve: down to the rested line). */
   sleepToClearMs?: number;
   points: AdenosinePoint[];
   /** Newest first. */
@@ -107,11 +128,63 @@ export function getAdenosineSleeps(
   return sleeps.sort((a, b) => a.start - b.start);
 }
 
+/** Rise time constant of sleep pressure (Process S) in the two-process model of sleep. */
+export const PROCESS_S_RISE_HOURS = 18.2;
+/** Fall time constant of sleep pressure during sleep in the two-process model. */
+export const PROCESS_S_FALL_HOURS = 4.2;
+/** Chart step for the curve, so it draws smooth. */
+const CURVE_STEP_MS = 20 * 60 * 1000;
+
+type ModelSettings = Pick<AdenosineSettings, 'model' | 'maxHours' | 'clearPerHour'>;
+
+/** Level the curve approaches after very long waking, scaled so 0 -> `maxHours` takes `maxHours` awake. */
+export function getCurveCeiling(maxHours: number): number {
+  return maxHours / (1 - Math.exp(-maxHours / PROCESS_S_RISE_HOURS));
+}
+
+/** On the curve: buildup left after a full night (`maxHours / clearPerHour` asleep) from the max. Below it, you're rested. */
+export function getRestedHours(settings: Pick<AdenosineSettings, 'maxHours' | 'clearPerHour'>): number {
+  const fullNight = settings.maxHours / settings.clearPerHour;
+  return settings.maxHours * Math.exp(-fullNight / PROCESS_S_FALL_HOURS);
+}
+
+/** Buildup after `hours` awake, starting from `from`. */
+export function riseAwake(from: number, hours: number, settings: ModelSettings): number {
+  if (settings.model === 'linear') return from + hours;
+  const ceiling = getCurveCeiling(settings.maxHours);
+  // Above the ceiling (e.g. after switching models) it can only settle back toward it.
+  return ceiling - (ceiling - from) * Math.exp(-hours / PROCESS_S_RISE_HOURS);
+}
+
+/** Buildup after `asleepHours` of sleep, starting from `from`. */
+export function fallAsleep(from: number, asleepHours: number, settings: ModelSettings): number {
+  if (settings.model === 'linear') return Math.max(0, from - asleepHours * settings.clearPerHour);
+  return from * Math.exp(-asleepHours / PROCESS_S_FALL_HOURS);
+}
+
+/** Hours awake to go from `from` to `target`. Infinity when the curve never gets there. */
+export function hoursAwakeTo(from: number, target: number, settings: ModelSettings): number {
+  if (target <= from) return 0;
+  if (settings.model === 'linear') return target - from;
+  const ceiling = getCurveCeiling(settings.maxHours);
+  if (target >= ceiling) return Number.POSITIVE_INFINITY;
+  return -PROCESS_S_RISE_HOURS * Math.log((ceiling - target) / (ceiling - from));
+}
+
+/** Hours of sleep that clear `from`: all of it on the line, down to the rested line on the curve. */
+export function hoursOfSleepToClear(from: number, settings: ModelSettings): number {
+  if (settings.model === 'linear') return settings.clearPerHour > 0 ? from / settings.clearPerHour : 0;
+  const rested = getRestedHours(settings);
+  return from > rested ? PROCESS_S_FALL_HOURS * Math.log(from / rested) : 0;
+}
+
 /** Buildup over time from sleeps (oldest first): rises while awake, falls while asleep, never below 0. */
 export function simulateAdenosine(
   input: readonly AdenosineSleep[],
-  settings: Pick<AdenosineSettings, 'maxHours' | 'clearPerHour' | 'countNaps'>,
+  settings: ModelSettings & Pick<AdenosineSettings, 'countNaps'>,
   now: number,
+  /** Chart points before this are left out (the level still counts them), so long look-backs stay light. */
+  pointsFrom = Number.NEGATIVE_INFINITY,
 ): AdenosineState {
   // Overlapping logs (a manual log and a Fitbit one for the same night) count once.
   const sleeps: AdenosineSleep[] = [];
@@ -128,18 +201,31 @@ export function simulateAdenosine(
   }
   if (sleeps.length === 0) return { points: [], sleeps: [] };
 
+  const curve = settings.model === 'curve';
   let value = settings.maxHours;
   let cursor = sleeps[0].start;
   const points: AdenosinePoint[] = [{ ts: cursor, hours: value }];
+  // Curve segments get in-between points so the chart bends; straight ones need only their ends.
+  const addCurvePoints = (from: number, to: number, at: (ts: number) => number) => {
+    if (!curve || to < pointsFrom) return;
+    for (let ts = Math.max(from, pointsFrom - CURVE_STEP_MS) + CURVE_STEP_MS; ts < to; ts += CURVE_STEP_MS)
+      points.push({ ts, hours: at(ts) });
+  };
   const results: AdenosineSleepResult[] = [];
   for (const sleep of sleeps) {
-    value += (sleep.start - cursor) / MS_PER_HOUR;
+    const awakeFrom = value;
+    addCurvePoints(cursor, sleep.start, ts => riseAwake(awakeFrom, (ts - cursor) / MS_PER_HOUR, settings));
+    value = riseAwake(value, (sleep.start - cursor) / MS_PER_HOUR, settings);
     points.push({ ts: sleep.start, hours: value });
     const before = value;
+    const span = sleep.end - sleep.start;
+    // Time asleep is spread evenly over the log (time in bed).
+    const asleepAt = (ts: number) => (sleep.asleepHours * (ts - sleep.start)) / span;
+    addCurvePoints(sleep.start, sleep.end, ts => fallAsleep(before, asleepAt(ts), settings));
+    value = fallAsleep(before, sleep.asleepHours, settings);
     const cleared = sleep.asleepHours * settings.clearPerHour;
-    value = Math.max(0, before - cleared);
-    if (cleared > before && cleared > 0) {
-      points.push({ ts: sleep.start + (sleep.end - sleep.start) * (before / cleared), hours: 0 });
+    if (!curve && cleared > before && cleared > 0) {
+      points.push({ ts: sleep.start + span * (before / cleared), hours: 0 });
     }
     points.push({ ts: sleep.end, hours: value });
     results.push({ ...sleep, before, after: value });
@@ -147,17 +233,22 @@ export function simulateAdenosine(
   }
   const wokeAt = cursor;
   const leftover = value;
-  value += (now - cursor) / MS_PER_HOUR;
+  addCurvePoints(cursor, now, ts => riseAwake(leftover, (ts - cursor) / MS_PER_HOUR, settings));
+  value = riseAwake(value, (now - cursor) / MS_PER_HOUR, settings);
   if (now > cursor) points.push({ ts: now, hours: value });
+  const firstShown = points.findIndex(point => point.ts >= pointsFrom);
+  const shownPoints = firstShown <= 0 ? points : points.slice(firstShown - 1);
   const hitMaxAt =
-    value >= settings.maxHours ? wokeAt + Math.max(0, settings.maxHours - leftover) * MS_PER_HOUR : undefined;
+    value >= settings.maxHours ? wokeAt + hoursAwakeTo(leftover, settings.maxHours, settings) * MS_PER_HOUR : undefined;
+  const toMax = hoursAwakeTo(value, settings.maxHours, settings);
   return {
     hours: value,
     wokeAt,
     leftover,
     hitMaxAt,
-    sleepToClearMs: settings.clearPerHour > 0 ? (value / settings.clearPerHour) * MS_PER_HOUR : undefined,
-    points,
+    redAt: hitMaxAt == null && Number.isFinite(toMax) ? now + toMax * MS_PER_HOUR : undefined,
+    sleepToClearMs: hoursOfSleepToClear(value, settings) * MS_PER_HOUR,
+    points: shownPoints,
     sleeps: results.reverse(),
   };
 }
@@ -168,16 +259,9 @@ export function formatAdenosineHours(hours: number): string {
   return `${Number.isInteger(rounded) ? rounded : rounded.toFixed(1)}h`;
 }
 
-/** Rise time constant of sleep pressure (Process S) in the two-process model of sleep. */
-export const PROCESS_S_RISE_HOURS = 18.2;
-
-/**
- * Sleep pressure after `awakeHours` awake from fully rested, on the research curve (it slows down
- * the longer you're awake), scaled so it matches the straight-line count at `maxHours`.
- */
+/** Sleep pressure after `awakeHours` awake from fully rested, on the research curve. */
 export function getResearchBuildup(awakeHours: number, maxHours: number): number {
-  const scale = maxHours / (1 - Math.exp(-maxHours / PROCESS_S_RISE_HOURS));
-  return scale * (1 - Math.exp(-awakeHours / PROCESS_S_RISE_HOURS));
+  return riseAwake(0, awakeHours, { model: 'curve', maxHours, clearPerHour: 2 });
 }
 
 /** Short weekday of a sleep, e.g. "Fri". */

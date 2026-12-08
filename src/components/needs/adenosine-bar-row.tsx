@@ -9,8 +9,6 @@ import { formatDuration, formatTime } from '../../utils/time-utils';
 import { Text } from '../text';
 import { NEED_TONE_COLORS } from './need-bar-row';
 
-const MS_PER_HOUR = 3_600_000;
-
 interface AdenosineBarRowProps {
   adenosine: ReturnType<typeof useAdenosine>;
   onPress: () => void;
@@ -19,14 +17,18 @@ interface AdenosineBarRowProps {
 /** Adenosine buildup in hours, full and red at the max; a "+Nh" chip shows how far past it. */
 export function AdenosineBarRow({ adenosine, onPress }: AdenosineBarRowProps) {
   const maxHours = useAdenosineStore(state => state.maxHours);
-  const { hours, sleepToClearMs, now } = adenosine;
+  const { hours, sleepToClearMs, redAt } = adenosine;
+  const model = useAdenosineStore(state => state.model);
   const { emoji, label } = PANEL_EXTRA_ROWS.adenosine;
   const tone = hours == null ? undefined : getAdenosineTone(hours, maxHours);
   const color = tone ? NEED_TONE_COLORS[tone] : Colors.text.faint;
   const over = hours != null && hours - maxHours >= 0.25 ? hours - maxHours : 0;
   let detail = 'Log a sleep to start counting';
-  if (hours != null && hours >= maxHours) detail = `${formatDuration(sleepToClearMs ?? 0)} of sleep clears it`;
-  else if (hours != null) detail = `Red at ${formatTime(now + (maxHours - hours) * MS_PER_HOUR)}`;
+  if (hours != null && hours >= maxHours) {
+    const sleep = formatDuration(sleepToClearMs ?? 0);
+    detail = model === 'curve' ? `${sleep} of sleep to feel rested` : `${sleep} of sleep clears it`;
+  } else if (redAt != null) detail = `Red at ${formatTime(redAt)}`;
+  else if (hours != null) detail = 'Rested';
 
   return (
     <Pressable

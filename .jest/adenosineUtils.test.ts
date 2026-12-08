@@ -2,15 +2,22 @@ import type { BehaviorEntry } from '../src/types/behavior';
 import {
   type AdenosineSleep,
   DEFAULT_ADENOSINE_SETTINGS,
+  fallAsleep,
   formatAdenosineHours,
   getAdenosineSleeps,
   getAdenosineTone,
+  getCurveCeiling,
+  getRestedHours,
+  hoursAwakeTo,
+  hoursOfSleepToClear,
+  riseAwake,
   simulateAdenosine,
 } from '../src/utils/adenosine-utils';
 
 const H = 3_600_000;
 const T0 = new Date(2026, 11, 3, 23, 0, 0).getTime();
-const settings = DEFAULT_ADENOSINE_SETTINGS;
+const settings = { ...DEFAULT_ADENOSINE_SETTINGS, model: 'linear' as const };
+const curve = { ...DEFAULT_ADENOSINE_SETTINGS, model: 'curve' as const };
 
 const sleep = (startH: number, endH: number, asleepHours = endH - startH): AdenosineSleep => ({
   start: T0 + startH * H,
@@ -20,7 +27,7 @@ const sleep = (startH: number, endH: number, asleepHours = endH - startH): Adeno
   logId: `${startH}`,
 });
 
-describe('simulateAdenosine', () => {
+describe('simulateAdenosine (straight line)', () => {
   it('has no level without sleep', () => {
     expect(simulateAdenosine([], settings, T0).hours).toBeUndefined();
   });
@@ -57,6 +64,46 @@ describe('simulateAdenosine', () => {
   it('adds a point where buildup hits zero mid-sleep', () => {
     const state = simulateAdenosine([sleep(0, 10)], settings, T0 + 10 * H);
     expect(state.points.some(point => point.hours === 0 && point.ts === T0 + 8 * H)).toBe(true);
+  });
+});
+
+describe('simulateAdenosine (research curve)', () => {
+  it('is the default', () => {
+    expect(DEFAULT_ADENOSINE_SETTINGS.model).toBe('curve');
+  });
+
+  it('builds from 0 to the max in max hours, then slows and levels off', () => {
+    expect(riseAwake(0, 16, curve)).toBeCloseTo(16);
+    expect(riseAwake(0, 40, curve)).toBeLessThan(25);
+    expect(riseAwake(0, 1000, curve)).toBeCloseTo(getCurveCeiling(16));
+  });
+
+  it('a full night from the max lands on the rested line, and extra sleep barely helps', () => {
+    const rested = getRestedHours(curve);
+    expect(fallAsleep(16, 8, curve)).toBeCloseTo(rested);
+    expect(rested).toBeGreaterThan(2);
+    expect(rested).toBeLessThan(3);
+    expect(fallAsleep(16, 8, curve) - fallAsleep(16, 10, curve)).toBeLessThan(1.5);
+  });
+
+  it('asks for less sleep after a shorter day', () => {
+    expect(hoursOfSleepToClear(16, curve)).toBeCloseTo(8);
+    expect(hoursOfSleepToClear(10, curve)).toBeLessThan(6.5);
+    expect(hoursOfSleepToClear(20, curve)).toBeLessThan(9.5);
+    expect(hoursOfSleepToClear(1, curve)).toBe(0);
+  });
+
+  it('round-trips hours awake to a level, and the max is never out of reach', () => {
+    expect(hoursAwakeTo(5, riseAwake(5, 7, curve), curve)).toBeCloseTo(7);
+    expect(hoursAwakeTo(0, 100, curve)).toBe(Number.POSITIVE_INFINITY);
+  });
+
+  it('simulates a night and the day after', () => {
+    const state = simulateAdenosine([sleep(0, 8)], curve, T0 + 18 * H);
+    expect(state.leftover).toBeCloseTo(getRestedHours(curve));
+    expect(state.hours).toBeCloseTo(riseAwake(getRestedHours(curve), 10, curve));
+    expect(state.redAt).toBeGreaterThan(T0 + 18 * H);
+    expect(state.points.length).toBeGreaterThan(20);
   });
 });
 
