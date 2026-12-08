@@ -37,6 +37,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-08',
     items: [
+      'Log screen: the keyboard no longer keeps popping back up, swipe the form to hide it, and typing is smoother.',
       {
         text: "Adenosine now follows the sleep-science curve and shows how much sleep gets you rested, so you don't oversleep.",
         screen: 'Adenosine',

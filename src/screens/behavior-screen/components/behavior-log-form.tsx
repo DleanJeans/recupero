@@ -165,9 +165,11 @@ export function BehaviorLogForm({ form }: Props) {
           style={styles.body}
           contentContainerStyle={styles.bodyContent}
           keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="interactive"
+          // Android ignores "interactive": swiping the form is how the keyboard gets put away.
+          keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}
-          removeClippedSubviews
+          // No removeClippedSubviews: on Android it detaches the focused input as the keyboard resizes the form,
+          // and re-attaching it opens the keyboard again in a loop.
         >
           {subs.length > 0 && (
             <>

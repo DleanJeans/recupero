@@ -8,7 +8,7 @@ import {
 } from '../../../utils/metadata-calculation-utils';
 import { getVisibleMetadataFields } from '../../../utils/metadata-form-utils';
 import { resolveFormulaState } from '../../../utils/metadata-formula-utils';
-import { getRecentFieldValues } from '../../../utils/recent-metadata-values';
+import { getRecentFieldValues, type RecentFieldValue } from '../../../utils/recent-metadata-values';
 import { CalculatedMetadataFields } from './calculated-metadata-fields';
 import { FormulaMetadataRow } from './formula-metadata-row';
 import { MetadataInputRow } from './metadata-input-row';
@@ -63,6 +63,12 @@ export function BehaviorMetadataFields({
     () => resolveFormulaState({ fields, amountField, amountOptedOut, values, typedKeys: typedFormulaKeys }),
     [amountField, amountOptedOut, fields, typedFormulaKeys, values],
   );
+  /** "Last" chips per field. Worked out once per logs change, not on every keystroke. */
+  const recentByField = useMemo(() => {
+    const out: Record<string, RecentFieldValue[]> = {};
+    for (const field of visibleFields) out[field.key] = getRecentFieldValues(behavior.logs, field.key);
+    return out;
+  }, [behavior.logs, visibleFields]);
   const calculatedFields = useMemo(
     () =>
       visibleFields.filter(
@@ -95,7 +101,7 @@ export function BehaviorMetadataFields({
               onBlur={onBlur}
               progress={progressByField?.[field.key]}
               style={styles.fullWidth}
-              recentValues={getRecentFieldValues(behavior.logs, field.key)}
+              recentValues={recentByField[field.key]}
             />
           );
         }
@@ -128,7 +134,7 @@ export function BehaviorMetadataFields({
             progress={progressByField?.[field.key]}
             behaviorId={behavior.id}
             notes={notes}
-            recentValues={getRecentFieldValues(behavior.logs, field.key)}
+            recentValues={recentByField[field.key]}
             style={styles.fullWidth}
           />
         );

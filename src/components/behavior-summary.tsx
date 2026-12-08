@@ -77,7 +77,10 @@ export const BehaviorSummary = React.memo(function BehaviorSummary({
 }: Props) {
   const dayCutoffHour = useSettingsStore(s => s.dayCutoffHour);
   const [tick, setTick] = useState(0);
-  const resolvedNow = now ?? Date.now();
+  // Read the clock only when the behaviour changes or a minute passes, so the XP below isn't worked out
+  // again from every log on unrelated re-renders.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: tick and behavior re-read the clock
+  const resolvedNow = useMemo(() => now ?? Date.now(), [now, tick, behavior]);
 
   // Re-render every minute so "2h ago" / CooldownBar stay current.
   useEffect(() => {

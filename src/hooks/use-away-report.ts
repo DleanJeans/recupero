@@ -51,8 +51,8 @@ function readCurrent(now: number, past = false) {
   return { xp, needs };
 }
 
-function takeSnapshot(now: number, past = false): AwaySnapshot {
-  const { xp, needs } = readCurrent(now, past);
+function takeSnapshot(now: number, past = false, current = readCurrent(now, past)): AwaySnapshot {
+  const { xp, needs } = current;
   const needLevels: AwaySnapshot['needs'] = {};
   for (const need of needs) if (need.level != null) needLevels[need.id] = need.level;
   return { at: now, xp, needs: needLevels };
@@ -62,12 +62,13 @@ function takeSnapshot(now: number, past = false): AwaySnapshot {
 function checkSinceLastOpen() {
   const now = Date.now();
   const store = useAwayStore.getState();
-  const { xp, needs } = readCurrent(now);
+  const current = readCurrent(now);
   if (store.snapshot && !store.open) {
-    const report = buildAwayReport(store.snapshot, xp, needs, now);
+    const report = buildAwayReport(store.snapshot, current.xp, current.needs, now);
     if (!isAwayReportEmpty(report)) store.showReport(report);
   }
-  store.setSnapshot(takeSnapshot(now));
+  // Reuse what was just read: working it out again from every log doubled the time to open the app.
+  store.setSnapshot(takeSnapshot(now, false, current));
 }
 
 /** Settings "Preview": the dialog with sample losses on real behaviors and needs. */
