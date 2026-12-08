@@ -17,8 +17,7 @@ interface Props {
 }
 
 /**
- * All / one chip per sub-behavior above the log list. The picked chip shows its name; the others show only their
- * icon and rank so every chip fits on one line.
+ * All / one chip per sub-behavior above the log list. The chips show their full name; the row scrolls sideways.
  */
 export function SubFilterChips({ behavior, value, onChange }: Props) {
   const dayCutoffHour = useSettingsStore(s => s.dayCutoffHour);
@@ -70,14 +69,12 @@ export function SubFilterChips({ behavior, value, onChange }: Props) {
             ) : (
               <View style={[styles.dot, { backgroundColor: getSubColor(behavior, sub.id) }]} />
             )}
-            {selected && (
-              <Text
-                style={[styles.label, styles.labelOn]}
-                numberOfLines={1}
-              >
-                {sub.name}
-              </Text>
-            )}
+            <Text
+              style={[styles.label, selected && styles.labelOn]}
+              numberOfLines={1}
+            >
+              {sub.name}
+            </Text>
             {level != null && (
               <RankPill
                 level={level}
