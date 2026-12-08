@@ -68,7 +68,15 @@ export function LogRewardPreview({
   return (
     <Animated.View style={[styles.container, isInline && styles.inlineContainer, animate && animatedStyle]}>
       {xp != null &&
-        wrapReward(<Text style={[styles.reward, xpStyle, decayed && styles.decayed]}>+{xp} XP</Text>, !undesirable)}
+        wrapReward(
+          <Text
+            style={[styles.reward, xpStyle, decayed && styles.decayed]}
+            numberOfLines={1}
+          >
+            +{xp} XP
+          </Text>,
+          !undesirable,
+        )}
       {money != null &&
         (showMoneyMultiplier
           ? wrapReward(
@@ -93,6 +101,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   reward: {
+    flexShrink: 0,
     fontSize: 13,
     fontWeight: '700',
     fontVariant: ['tabular-nums'],

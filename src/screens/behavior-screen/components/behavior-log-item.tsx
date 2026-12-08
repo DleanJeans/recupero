@@ -310,12 +310,13 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     alignItems: 'center',
     gap: 8,
+    rowGap: 2,
     minHeight: 24,
   },
   lineBreak: {
     width: '100%',
     height: 0,
-    marginTop: -8,
+    marginTop: -2,
   },
   durationText: {
     color: Colors.text.primary,
@@ -357,8 +358,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   sideContent: {
-    flexShrink: 1,
-    maxWidth: '60%',
+    flexShrink: 0,
     alignItems: 'flex-end',
     gap: 0,
   },
