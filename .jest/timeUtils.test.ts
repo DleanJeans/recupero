@@ -302,9 +302,9 @@ describe('formatElapsed (combined)', () => {
 });
 
 describe('formatDuration', () => {
-  it('returns "Just now" for < 60 seconds', () => {
-    expect(formatDuration(30_000)).toBe('Just now');
-    expect(formatDuration(0)).toBe('Just now');
+  it('returns "0m" for < 60 seconds', () => {
+    expect(formatDuration(30_000)).toBe('0m');
+    expect(formatDuration(0)).toBe('0m');
   });
 
   it('returns "Xm" for < 1 hour', () => {

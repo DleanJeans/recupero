@@ -55,7 +55,7 @@ export function CooldownBar({ behavior, motionEnabled = true, now = Date.now(), 
         />
         <Text style={[styles.pillLabel, { color }]}>
           {showLabel && 'Cooldown: '}
-          {remainingLabel === Label.JUST_NOW ? 'Ready' : `${remainingLabel} left`}
+          {roundedRemainingMs === 0 ? 'Ready' : `${remainingLabel} left`}
         </Text>
       </Pressable>
     );

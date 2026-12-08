@@ -160,7 +160,7 @@ export function isOlderThanYesterday(timestamp: number): boolean {
 
 export function formatDuration(ms: number, showSeconds = false): string {
   const totalSeconds = Math.floor(ms / 1000);
-  if (totalSeconds < 60) return showSeconds ? `${totalSeconds}s` : Label.JUST_NOW;
+  if (totalSeconds < 60) return showSeconds ? `${totalSeconds}s` : `0${Unit.MIN}`;
 
   const minutes = Math.floor(totalSeconds / 60);
   const seconds = totalSeconds % 60;

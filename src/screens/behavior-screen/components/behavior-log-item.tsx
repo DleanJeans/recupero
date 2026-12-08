@@ -131,6 +131,7 @@ export const BehaviorLogItem = React.memo(function BehaviorLogItem({
                 accessibilityLabel="Logged by hand"
               />
             ) : null}
+            {hasSubs ? <View style={styles.lineBreak} /> : null}
             {hasSubs ? (
               <Pressable
                 style={[
@@ -310,6 +311,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     minHeight: 24,
+  },
+  lineBreak: {
+    width: '100%',
+    height: 0,
+    marginTop: -8,
   },
   durationText: {
     color: Colors.text.primary,
