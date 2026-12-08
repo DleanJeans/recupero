@@ -37,6 +37,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-08',
     items: [
+      'Meal batch cards now show the full meal name on its own line.',
       'Routines: new "Decays soonest" sort shows behaviors about to lose XP first.',
       'Routines: "Decays soonest" hides behaviors that have no XP or decay.',
     ],

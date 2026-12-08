@@ -25,34 +25,38 @@ export function MealBatchSummary({ behavior }: { behavior: BehaviorEntry }) {
   const share = status && status.cooked > 0 ? Math.min(1, status.left / status.cooked) : 0;
   const date = cookedAt != null ? buildBatchName('', cookedAt).trim() : '';
   return (
-    <View style={styles.row}>
-      <ToastCountdownRing
-        share={share}
-        size={52}
+    <View style={styles.wrap}>
+      <Text
+        style={styles.name}
+        numberOfLines={2}
       >
-        <BehaviorIcon
-          behavior={behavior}
-          size={24}
-        />
-      </ToastCountdownRing>
-      <View style={styles.text}>
-        <Text
-          style={styles.name}
-          numberOfLines={1}
+        {stripBatchNameDate(behavior.name)}
+        {date ? <Text style={styles.date}>{` ${date}`}</Text> : null}
+      </Text>
+      <View style={styles.row}>
+        <ToastCountdownRing
+          share={share}
+          size={52}
         >
-          {stripBatchNameDate(behavior.name)}
-          {date ? <Text style={styles.date}>{` ${date}`}</Text> : null}
-        </Text>
-        {status && (
-          <Text
-            style={styles.sub}
-            numberOfLines={1}
-          >
-            <Text style={styles.left}>{`${Math.round(share * 100)}% left`}</Text>
-            {` · ${status.left} / ${status.cooked}${unit}`}
-          </Text>
-        )}
-      </View>
+          <BehaviorIcon
+            behavior={behavior}
+            size={24}
+          />
+        </ToastCountdownRing>
+        <View style={styles.text}>
+          {status && (
+            <>
+              <Text
+                style={[styles.sub, styles.left]}
+                numberOfLines={1}
+              >{`${Math.round(share * 100)}% left`}</Text>
+              <Text
+                style={styles.sub}
+                numberOfLines={1}
+              >{`${status.left} / ${status.cooked}${unit}`}</Text>
+            </>
+          )}
+        </View>
       <Pressable
         style={({ pressed }) => [styles.icon, pressed && styles.pressed]}
         onPress={() => setWeighing(true)}
@@ -92,6 +96,7 @@ export function MealBatchSummary({ behavior }: { behavior: BehaviorEntry }) {
           color={Colors.text.light}
         />
       </Pressable>
+      </View>
       {weighing && (
         <BatchLeftoverModal
           behavior={behavior}
@@ -103,11 +108,12 @@ export function MealBatchSummary({ behavior }: { behavior: BehaviorEntry }) {
 }
 
 const styles = StyleSheet.create({
+  wrap: { gap: 8 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   text: { flex: 1, minWidth: 0, marginLeft: 4 },
-  name: { color: Colors.text.primary, fontSize: 17, fontWeight: '700' },
+  name: { color: Colors.text.primary, fontSize: 17, fontWeight: '700', lineHeight: 22 },
   date: { color: Colors.text.faint, fontWeight: '500' },
-  sub: { color: Colors.text.muted, fontSize: 12, marginTop: 2 },
+  sub: { color: Colors.text.muted, fontSize: 12 },
   left: { color: '#4ade80', fontWeight: '600' },
   icon: {
     width: 34,
