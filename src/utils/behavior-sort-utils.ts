@@ -1,9 +1,9 @@
 import type { BehaviorEntry, LogEntry, XpDecayUnit } from '../types/behavior';
-import { getBehaviorXp, getEffectiveXp, operationalDayIndex } from './xp-utils';
+import { getBehaviorXp, getEffectiveXp, getTimeUntilNextDecay, operationalDayIndex } from './xp-utils';
 
 /** Routines > Behaviors list order. 'recent' keeps the Today / Yesterday / … sections. */
 /** 'mostHere' ranks by logs tagged with a saved place (see place-sort-utils). */
-export type BehaviorSort = 'recent' | 'mostHere' | 'mostXp' | 'leastXp' | 'mostDecay' | 'name';
+export type BehaviorSort = 'recent' | 'mostHere' | 'mostXp' | 'leastXp' | 'decaySoon' | 'mostDecay' | 'name';
 /** Decay used to work out XP for sorting. 'default' = each behaviour's own decay setting. */
 export type DecayOverride = 'default' | 'daily' | 'weekly' | 'monthly';
 
@@ -12,6 +12,7 @@ export const BEHAVIOR_SORTS: ReadonlyArray<{ id: BehaviorSort; label: string }> 
   { id: 'mostHere', label: 'Most logged here' },
   { id: 'mostXp', label: 'Most XP' },
   { id: 'leastXp', label: 'Least XP' },
+  { id: 'decaySoon', label: 'Decays soonest' },
   { id: 'mostDecay', label: 'Most lost to decay' },
   { id: 'name', label: 'Name' },
 ];
@@ -84,6 +85,16 @@ export function sortBehaviorsBy(
   const byName = (a: BehaviorEntry, b: BehaviorEntry) => a.name.localeCompare(b.name);
   if (sort === 'name') return [...behaviors].sort(byName);
 
+  if (sort === 'decaySoon') {
+    const left = new Map(behaviors.map(b => [b.id, getDaysUntilDecay(b, override, now, dayCutoffHour)]));
+    return [...behaviors].sort(
+      (a, b) =>
+        left.get(a.id)! - left.get(b.id)! ||
+        (b.lastTimestamp ?? -Infinity) - (a.lastTimestamp ?? -Infinity) ||
+        byName(a, b),
+    );
+  }
+
   const values = new Map(behaviors.map(b => [b.id, getOverrideXp(b, override, now, dayCutoffHour)]));
   const score = (b: BehaviorEntry) => {
     const v = values.get(b.id)!;
@@ -94,6 +105,23 @@ export function sortBehaviorsBy(
   return [...behaviors].sort(
     (a, b) => score(a) - score(b) || (b.lastTimestamp ?? -Infinity) - (a.lastTimestamp ?? -Infinity) || byName(a, b),
   );
+}
+
+/** Sorts after every behaviour that can decay: no decay set, or no XP left to lose. */
+const NEVER_DECAYS = Number.MAX_SAFE_INTEGER;
+
+/** Days until the behaviour's next XP decay under the chosen Decay filter; NEVER_DECAYS when nothing can be lost. */
+export function getDaysUntilDecay(
+  behavior: BehaviorEntry,
+  override: DecayOverride,
+  now: number,
+  dayCutoffHour = 0,
+): number {
+  if (behavior.logs.length === 0) return NEVER_DECAYS;
+  const next = getTimeUntilNextDecay(withDecayOverride(behavior, override), now);
+  if (!next) return NEVER_DECAYS;
+  if (getOverrideXp(behavior, override, now, dayCutoffHour).xp <= 0) return NEVER_DECAYS;
+  return next.daysLeft;
 }
 
 /** Header over the sorted list, e.g. "Most XP · Weekly decay". */

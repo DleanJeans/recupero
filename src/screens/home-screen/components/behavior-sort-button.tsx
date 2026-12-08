@@ -30,6 +30,7 @@ const SORT_ICONS: Record<BehaviorSort, React.ComponentProps<typeof Ionicons>['na
   mostHere: 'location-outline',
   mostXp: 'arrow-down',
   leastXp: 'arrow-up',
+  decaySoon: 'hourglass-outline',
   mostDecay: 'trending-down',
   name: 'text-outline',
 };

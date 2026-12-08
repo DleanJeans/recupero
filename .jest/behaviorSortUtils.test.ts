@@ -1,6 +1,7 @@
 import type { BehaviorEntry, LogEntry } from '../src/types/behavior';
 import {
   getBehaviorSortTitle,
+  getDaysUntilDecay,
   getOverrideXp,
   isDefaultBehaviorSort,
   sortBehaviorsBy,
@@ -66,5 +67,25 @@ describe('behavior-sort-utils', () => {
     expect(getBehaviorSortTitle('name', 'default')).toBe('Name');
     expect(isDefaultBehaviorSort('recent', 'default')).toBe(true);
     expect(isDefaultBehaviorSort('recent', 'daily')).toBe(false);
+  });
+});
+
+describe('Decays soonest sort', () => {
+  it('puts the behaviour closest to its next decay first and ones that cannot decay last', () => {
+    const soon = behavior('soon', [3, 1.9], { xpEnabled: true, xpDecay: { every: 1, unit: 'days' } });
+    const later = behavior('later', [3, 1.2], { xpEnabled: true, xpDecay: { every: 1, unit: 'days' } });
+    const none = behavior('none', [1]);
+    expect(sortBehaviorsBy([none, later, soon], 'decaySoon', 'default', NOW).map(b => b.id)).toEqual([
+      'soon',
+      'later',
+      'none',
+    ]);
+  });
+
+  it('uses the Decay filter for behaviours without their own decay', () => {
+    const a = behavior('a', [5, 0.9]);
+    const b = behavior('b', [5, 0.2]);
+    expect(getDaysUntilDecay(a, 'default', NOW)).toBe(Number.MAX_SAFE_INTEGER);
+    expect(sortBehaviorsBy([b, a], 'decaySoon', 'daily', NOW).map(x => x.id)).toEqual(['a', 'b']);
   });
 });

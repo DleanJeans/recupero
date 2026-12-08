@@ -35,6 +35,10 @@ export interface PatchNotesDay {
  */
 export const PATCH_NOTES: PatchNotesDay[] = [
   {
+    date: '2026-12-08',
+    items: ['Routines: new "Decays soonest" sort shows behaviors about to lose XP first.'],
+  },
+  {
     date: '2026-12-07',
     items: [
       'Routines: fixed the keyboard popping up and down while the Decay filter is on, by making XP decay much faster to work out.',
