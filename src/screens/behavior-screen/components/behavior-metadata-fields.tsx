@@ -8,6 +8,7 @@ import {
 } from '../../../utils/metadata-calculation-utils';
 import { getVisibleMetadataFields } from '../../../utils/metadata-form-utils';
 import { resolveFormulaState } from '../../../utils/metadata-formula-utils';
+import { getRecentFieldValues } from '../../../utils/recent-metadata-values';
 import { CalculatedMetadataFields } from './calculated-metadata-fields';
 import { FormulaMetadataRow } from './formula-metadata-row';
 import { MetadataInputRow } from './metadata-input-row';
@@ -94,6 +95,7 @@ export function BehaviorMetadataFields({
               onBlur={onBlur}
               progress={progressByField?.[field.key]}
               style={styles.fullWidth}
+              recentValues={getRecentFieldValues(behavior.logs, field.key)}
             />
           );
         }
@@ -126,6 +128,7 @@ export function BehaviorMetadataFields({
             progress={progressByField?.[field.key]}
             behaviorId={behavior.id}
             notes={notes}
+            recentValues={getRecentFieldValues(behavior.logs, field.key)}
             style={styles.fullWidth}
           />
         );

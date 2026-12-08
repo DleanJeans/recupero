@@ -7,6 +7,7 @@ import { Colors } from '../../../utils/colors';
 import type { DailyGoalProgress } from '../../../utils/metadata-calculation-utils';
 import { evaluateDecimalInput, sanitizeDecimalInput } from '../../../utils/metadata-calculation-utils';
 import { getFieldLinkType } from '../../../utils/metadata-link-utils';
+import { LastValueChips } from './last-value-chips';
 import { LinkMetadataRow } from './link-metadata-row';
 
 interface MetadataInputRowProps {
@@ -24,6 +25,8 @@ interface MetadataInputRowProps {
   behaviorId?: string;
   /** The log's notes, for the Task picker's suggestion. */
   notes?: string;
+  /** Values this field had in the latest logs, newest first. */
+  recentValues?: string[];
 }
 
 export function MetadataInputRow({
@@ -37,6 +40,7 @@ export function MetadataInputRow({
   style,
   behaviorId,
   notes,
+  recentValues,
 }: MetadataInputRowProps) {
   const linkType = getFieldLinkType(field);
   if (linkType) {
@@ -74,6 +78,13 @@ export function MetadataInputRow({
         returnKeyType="done"
         maxLength={8}
       />
+      {recentValues && (
+        <LastValueChips
+          values={recentValues}
+          current={value}
+          onPick={picked => onChange(prev => ({ ...prev, [field.key]: picked }))}
+        />
+      )}
       {progress && <ProgressIndicator progress={progress} />}
     </View>
   );

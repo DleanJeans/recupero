@@ -16,6 +16,7 @@ import {
   tokenizeStoredFormula,
 } from '../../../utils/metadata-formula-utils';
 import { formatMetadataDisplayNumber } from '../../../utils/metadata-list-display-utils';
+import { LastValueChips } from './last-value-chips';
 import { metadataInputRowStyles, ProgressIndicator } from './metadata-input-row';
 
 interface Props {
@@ -29,6 +30,8 @@ interface Props {
   onBlur: () => void;
   progress?: DailyGoalProgress | null;
   style?: StyleProp<ViewStyle>;
+  /** Values this field had in the latest logs, newest first. Shown in Manual mode. */
+  recentValues?: string[];
 }
 
 /**
@@ -46,6 +49,7 @@ export function FormulaMetadataRow({
   onBlur,
   progress,
   style,
+  recentValues,
 }: Props) {
   const formula = getFieldFormula(field) ?? '';
   const tokens = useMemo(() => tokenizeStoredFormula(formula) ?? [], [formula]);
@@ -177,6 +181,13 @@ export function FormulaMetadataRow({
             = {evaluation.result == null ? '–' : `${formatMetadataDisplayNumber(evaluation.result)}${unit}`}
           </Text>
         </View>
+      )}
+      {typed && recentValues && (
+        <LastValueChips
+          values={recentValues}
+          current={values[field.key] ?? ''}
+          onPick={picked => onChange(prev => ({ ...prev, [field.key]: picked }))}
+        />
       )}
       {!typed && status.text ? (
         <Text style={[styles.status, status.error && styles.statusError]}>{status.text}</Text>
