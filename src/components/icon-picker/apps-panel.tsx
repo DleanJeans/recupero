@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import * as Application from 'expo-application';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { AppUsage, type LaunchableApp } from '../../../modules/app-usage';
@@ -21,7 +22,11 @@ export function AppsPanel({ onUse }: Props) {
       return;
     }
     AppUsage.getLaunchableApps()
-      .then(list => setApps([...list].sort((a, b) => a.label.localeCompare(b.label))))
+      .then(list => {
+        // The native list leaves this app out, so add Recupero itself (its icon loads like any other app's).
+        const own = Application.applicationId ? [{ packageName: Application.applicationId, label: 'Recupero' }] : [];
+        setApps([...own, ...list].sort((a, b) => a.label.localeCompare(b.label)));
+      })
       .catch(() => setApps([]));
   }, []);
 
