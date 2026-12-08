@@ -57,45 +57,45 @@ export function MealBatchSummary({ behavior }: { behavior: BehaviorEntry }) {
             </>
           )}
         </View>
-      <Pressable
-        style={({ pressed }) => [styles.icon, pressed && styles.pressed]}
-        onPress={() => setWeighing(true)}
-        hitSlop={4}
-        accessibilityRole="button"
-        accessibilityLabel={`Weigh leftover of ${behavior.name}`}
-      >
-        <MaterialCommunityIcons
-          name="scale"
-          size={18}
-          color={Colors.text.light}
-        />
-      </Pressable>
-      <Pressable
-        style={({ pressed }) => [styles.icon, pressed && styles.pressed]}
-        onPress={() => navigation.navigate('MealBatchForm', { behaviorId: behavior.id })}
-        hitSlop={4}
-        accessibilityRole="button"
-        accessibilityLabel={`Edit batch ${behavior.name}`}
-      >
-        <Ionicons
-          name="pencil"
-          size={16}
-          color={Colors.text.light}
-        />
-      </Pressable>
-      <Pressable
-        style={({ pressed }) => [styles.icon, pressed && styles.pressed]}
-        onPress={() => confirmFinishBatch(behavior)}
-        hitSlop={4}
-        accessibilityRole="button"
-        accessibilityLabel={`Finish batch ${behavior.name}`}
-      >
-        <Ionicons
-          name="flag-outline"
-          size={17}
-          color={Colors.text.light}
-        />
-      </Pressable>
+        <Pressable
+          style={({ pressed }) => [styles.icon, pressed && styles.pressed]}
+          onPress={() => setWeighing(true)}
+          hitSlop={4}
+          accessibilityRole="button"
+          accessibilityLabel={`Weigh leftover of ${behavior.name}`}
+        >
+          <MaterialCommunityIcons
+            name="scale"
+            size={18}
+            color={Colors.text.light}
+          />
+        </Pressable>
+        <Pressable
+          style={({ pressed }) => [styles.icon, pressed && styles.pressed]}
+          onPress={() => navigation.navigate('MealBatchForm', { behaviorId: behavior.id })}
+          hitSlop={4}
+          accessibilityRole="button"
+          accessibilityLabel={`Edit batch ${behavior.name}`}
+        >
+          <Ionicons
+            name="pencil"
+            size={16}
+            color={Colors.text.light}
+          />
+        </Pressable>
+        <Pressable
+          style={({ pressed }) => [styles.icon, pressed && styles.pressed]}
+          onPress={() => confirmFinishBatch(behavior)}
+          hitSlop={4}
+          accessibilityRole="button"
+          accessibilityLabel={`Finish batch ${behavior.name}`}
+        >
+          <Ionicons
+            name="flag-outline"
+            size={17}
+            color={Colors.text.light}
+          />
+        </Pressable>
       </View>
       {weighing && (
         <BatchLeftoverModal
