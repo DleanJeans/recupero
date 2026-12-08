@@ -4,7 +4,12 @@ import { NEED_TONE_COLORS } from '../../../components/needs/need-bar-row';
 import { Text } from '../../../components/text';
 import type { useAdenosine } from '../../../hooks/use-adenosine';
 import { useAdenosineStore } from '../../../store/adenosine-store';
-import { ADENOSINE_AMBER_RATIO, formatAdenosineHours, getAdenosineTone } from '../../../utils/adenosine-utils';
+import {
+  ADENOSINE_AMBER_RATIO,
+  formatAdenosineHours,
+  getAdenosineTone,
+  MAX_AWAKE_GAP_HOURS,
+} from '../../../utils/adenosine-utils';
 import { Colors } from '../../../utils/colors';
 import { formatDuration, formatTime } from '../../../utils/time-utils';
 
@@ -23,8 +28,8 @@ export function AdenosineNowCard({ adenosine }: AdenosineNowCardProps) {
     return (
       <View style={styles.card}>
         <Text style={styles.empty}>
-          No sleep logged in the last week. Log a sleep (any behaviour that fills Brain Energy by time) to start
-          counting.
+          No sleep logged in the last {MAX_AWAKE_GAP_HOURS / 24} days. Log a sleep (any behaviour that fills Brain
+          Energy by time) to start counting.
         </Text>
       </View>
     );

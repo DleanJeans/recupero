@@ -47,6 +47,11 @@ export const PATCH_NOTES: PatchNotesDay[] = [
         screen: 'Adenosine',
         linkPhrase: 'Adenosine settings',
       },
+      {
+        text: 'Adenosine no longer piles up huge numbers over days with no sleep logged; it starts fresh after a 2-day gap.',
+        screen: 'Adenosine',
+        linkPhrase: 'Adenosine',
+      },
       'Body Energy and Adenosine now have the Fitbit sync row (Sync now) at the bottom, like Brain Energy.',
       "Icon picker's Apps tab now includes Recupero's own icon.",
       'Sub-behavior filter chips now show every full name, with the rank centered.',

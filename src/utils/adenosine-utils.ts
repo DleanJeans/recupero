@@ -49,11 +49,16 @@ export const ADENOSINE_CLEAR_CHOICES: readonly number[] = [1.5, 2, 2.5, 3];
 export const NAP_MAX_HOURS = 3;
 export const ADENOSINE_LOOKBACK_CHOICES: ReadonlyArray<{ days: number; label: string }> = [
   { days: 7, label: '7d' },
-  { days: 30, label: '1m' },
-  { days: 90, label: '3m' },
-  { days: 180, label: '6m' },
+  { days: 30, label: '1mo' },
+  { days: 90, label: '3mo' },
+  { days: 180, label: '6mo' },
   { days: 365, label: '1y' },
 ];
+/**
+ * Longer than this between logged sleeps means sleep went unlogged, not that you were awake:
+ * the next sleep starts at the max again instead of piling up the gap.
+ */
+export const MAX_AWAKE_GAP_HOURS = 48;
 /** Share of the max where the bar turns amber. */
 export const ADENOSINE_AMBER_RATIO = 0.75;
 
@@ -213,6 +218,10 @@ export function simulateAdenosine(
   };
   const results: AdenosineSleepResult[] = [];
   for (const sleep of sleeps) {
+    if (sleep.start - cursor > MAX_AWAKE_GAP_HOURS * MS_PER_HOUR) {
+      value = settings.maxHours;
+      cursor = sleep.start;
+    }
     const awakeFrom = value;
     addCurvePoints(cursor, sleep.start, ts => riseAwake(awakeFrom, (ts - cursor) / MS_PER_HOUR, settings));
     value = riseAwake(value, (sleep.start - cursor) / MS_PER_HOUR, settings);
@@ -233,6 +242,11 @@ export function simulateAdenosine(
   }
   const wokeAt = cursor;
   const leftover = value;
+  // No sleep logged for too long: the level is unknown, but past sleeps still show.
+  if (now - cursor > MAX_AWAKE_GAP_HOURS * MS_PER_HOUR) {
+    const firstShown = points.findIndex(point => point.ts >= pointsFrom);
+    return { points: firstShown <= 0 ? points : points.slice(firstShown - 1), sleeps: results.reverse() };
+  }
   addCurvePoints(cursor, now, ts => riseAwake(leftover, (ts - cursor) / MS_PER_HOUR, settings));
   value = riseAwake(value, (now - cursor) / MS_PER_HOUR, settings);
   if (now > cursor) points.push({ ts: now, hours: value });

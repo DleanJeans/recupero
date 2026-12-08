@@ -67,6 +67,22 @@ describe('simulateAdenosine (straight line)', () => {
   });
 });
 
+describe('unlogged sleep', () => {
+  it('a gap over 2 days restarts at the max instead of piling up', () => {
+    for (const model of ['linear', 'curve'] as const) {
+      const state = simulateAdenosine([sleep(0, 8), sleep(200, 208)], { ...settings, model }, T0 + 210 * H);
+      expect(state.sleeps[0].before).toBeCloseTo(16);
+      expect(state.hours).toBeLessThan(5);
+    }
+  });
+
+  it('has no level when the last sleep is over 2 days old', () => {
+    const state = simulateAdenosine([sleep(0, 8)], settings, T0 + 60 * H);
+    expect(state.hours).toBeUndefined();
+    expect(state.sleeps).toHaveLength(1);
+  });
+});
+
 describe('simulateAdenosine (research curve)', () => {
   it('is the default', () => {
     expect(DEFAULT_ADENOSINE_SETTINGS.model).toBe('curve');
