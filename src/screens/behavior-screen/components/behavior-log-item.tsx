@@ -76,6 +76,18 @@ export const BehaviorLogItem = React.memo(function BehaviorLogItem({
     () => formatCompactTimeRange(log.timestamp, log.endTimestamp, timeFormat === '12h'),
     [log.endTimestamp, log.timestamp, timeFormat],
   );
+  /** Deadlock matches show their date under the time, since matches of many days sit in one list. */
+  const dateText = useMemo(() => {
+    if (!log.deadlock) return undefined;
+    const date = new Date(log.timestamp);
+    const sameYear = date.getFullYear() === new Date().getFullYear();
+    return date.toLocaleDateString('en-US', {
+      weekday: 'short',
+      month: 'short',
+      day: 'numeric',
+      ...(sameYear ? {} : { year: 'numeric' }),
+    });
+  }, [log.deadlock, log.timestamp]);
   const isRange = hasTimedLogRange(log);
   /** Auto-tracked behaviours: the odd hand-made log gets a small pencil. */
   const isManual = (behavior.autoTrackApp != null || behavior.autoTrackSite != null) && log.source == null;
@@ -131,6 +143,8 @@ export const BehaviorLogItem = React.memo(function BehaviorLogItem({
                 accessibilityLabel="Logged by hand"
               />
             ) : null}
+            {dateText ? <View style={styles.lineBreak} /> : null}
+            {dateText ? <Text style={styles.dateLine}>{dateText}</Text> : null}
             {hasSubs ? <View style={styles.lineBreak} /> : null}
             {hasSubs ? (
               <Pressable
@@ -317,6 +331,10 @@ const styles = StyleSheet.create({
     width: '100%',
     height: 0,
     marginTop: -2,
+  },
+  dateLine: {
+    color: Colors.text.muted,
+    fontSize: 13,
   },
   durationText: {
     color: Colors.text.primary,
