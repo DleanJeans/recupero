@@ -61,13 +61,14 @@ export function getPlaceStays(
   indoorPlaces: SavedPlace[],
   since: number,
   now: number,
+  enterDwellMin = 0,
 ): SunlightPlaceStay[] {
   const indoorIds = new Set(indoorPlaces.map(place => place.id));
   const stays: SunlightPlaceStay[] = [];
   let inside = null as string[] | null;
   let current = null as { placeId: string; start: number } | null;
 
-  for (const event of getPresenceEvents(activity, samples, indoorIds)) {
+  for (const event of getPresenceEvents(activity, samples, indoorIds, enterDwellMin, now)) {
     if (event.ts > now) break;
     if (event.kind === 'sample') {
       inside = event.placeId ? [event.placeId] : [];

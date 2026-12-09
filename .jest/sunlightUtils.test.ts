@@ -1,6 +1,7 @@
 import type { CueActivityEvent, SavedPlace } from '../src/types/cue';
 import { getSunTimesForDate } from '../src/utils/sun-utils';
 import {
+  dropBriefEnters,
   EYE_LEVEL_LUX_FACTOR,
   estimateLux,
   formatLuxMinutes,
@@ -745,5 +746,25 @@ describe('getLuxCurve', () => {
     expect(points[0].out).toBe(true);
     expect(points[11].out).toBe(false);
     expect(points[5].lux).toBeGreaterThan(0);
+  });
+});
+
+describe('dropBriefEnters', () => {
+  const ev = (kind: string, placeId: string, ts: number) => ({ kind, placeId, ts });
+  it('removes a drive-by enter together with its leave', () => {
+    expect(dropBriefEnters([ev('enter', 'home', 0), ev('exit', 'home', 30_000)], 2, 10 * 60_000)).toEqual([]);
+  });
+  it('keeps a stay that lasted long enough', () => {
+    const events = [ev('enter', 'home', 0), ev('exit', 'home', 5 * 60_000)];
+    expect(dropBriefEnters(events, 2, 10 * 60_000)).toEqual(events);
+  });
+  it('ignores a still-recent enter until the minimum has passed', () => {
+    const events = [ev('enter', 'home', 0)];
+    expect(dropBriefEnters(events, 2, 60_000)).toEqual([]);
+    expect(dropBriefEnters(events, 2, 3 * 60_000)).toEqual(events);
+  });
+  it('changes nothing at 0 minutes', () => {
+    const events = [ev('enter', 'home', 0), ev('exit', 'home', 1000)];
+    expect(dropBriefEnters(events, 0, 5000)).toEqual(events);
   });
 });

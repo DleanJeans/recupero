@@ -227,17 +227,47 @@ function isContradictedByNextFix(
   return next.placeId != null && next.placeId !== event.placeId && indoorIds.has(next.placeId);
 }
 
+export const DEFAULT_SUNLIGHT_ENTER_DWELL_MIN = 2;
+export const MAX_SUNLIGHT_ENTER_DWELL_MIN = 15;
+
+/**
+ * Drops arrivals that didn't last `dwellMin`: an enter followed by the leave of the same place sooner than that
+ * (driving past) is removed together with that leave, and an enter that hasn't lasted that long yet is ignored
+ * for now, so outdoor time keeps counting until you've really stayed.
+ */
+export function dropBriefEnters<T extends { ts: number; kind: string; placeId?: string }>(
+  events: T[],
+  dwellMin: number,
+  now: number,
+): T[] {
+  if (dwellMin <= 0) return events;
+  const dwellMs = dwellMin * 60_000;
+  const sorted = [...events].sort((a, b) => a.ts - b.ts);
+  const dropped = new Set<T>();
+  sorted.forEach((event, index) => {
+    if (event.kind !== 'enter' || dropped.has(event)) return;
+    const leave = sorted.slice(index + 1).find(next => next.kind === 'exit' && next.placeId === event.placeId);
+    if (leave ? leave.ts - event.ts < dwellMs : now - event.ts < dwellMs) {
+      dropped.add(event);
+      if (leave) dropped.add(leave);
+    }
+  });
+  return sorted.filter(event => !dropped.has(event));
+}
+
 export function getPresenceEvents(
   activity: PlaceEvent[],
   samples: SunlightPresenceSample[],
   indoorIds: Set<string>,
+  enterDwellMin = 0,
+  now = Number.POSITIVE_INFINITY,
 ): PresenceEvent[] {
   const events: PresenceEvent[] = [];
   const placeEvents = activity.filter(
     event => (event.kind === 'enter' || event.kind === 'exit') && event.placeId && indoorIds.has(event.placeId),
   );
   const sortedForCheck = [...samples].sort((a, b) => a.ts - b.ts);
-  for (const event of dropGeofenceBursts(placeEvents)) {
+  for (const event of dropBriefEnters(dropGeofenceBursts(placeEvents), enterDwellMin, now)) {
     if (isContradictedByNextFix(event, sortedForCheck, indoorIds)) continue;
     events.push({ ts: event.ts, kind: event.kind as 'enter' | 'exit', placeId: event.placeId as string });
   }
@@ -322,6 +352,7 @@ export function getSunlightPresence(
   since: number,
   now: number,
   trail?: Array<{ ts: number }>,
+  enterDwellMin = 0,
 ): SunlightPresence {
   const indoorIds = new Set(indoorPlaces.map(place => place.id));
   const placeById = new Map(indoorPlaces.map(place => [place.id, place]));
@@ -358,7 +389,7 @@ export function getSunlightPresence(
     return true;
   };
 
-  for (const event of getPresenceEvents(activity, samples, indoorIds)) {
+  for (const event of getPresenceEvents(activity, samples, indoorIds, enterDwellMin, now)) {
     if (event.ts > now) break;
     const wasOut: boolean = inside != null && inside.size === 0;
     const wasInside: Set<string> | null = inside ? new Set(inside) : null;

@@ -14,11 +14,13 @@ import { sunlightStorage } from '../utils/sunlight-persist';
 import { addTrailPoints } from '../utils/sunlight-timeline-utils';
 import {
   addCalibrationStep,
+  DEFAULT_SUNLIGHT_ENTER_DWELL_MIN,
   DEFAULT_SUNLIGHT_EXIT_EXTRA_M,
   DEFAULT_SUNLIGHT_GOAL_MINUTES,
   getActivePause,
   getFreeSessionStart,
   MAX_MANUAL_SESSIONS,
+  MAX_SUNLIGHT_ENTER_DWELL_MIN,
   MAX_SUNLIGHT_EVENTS,
   MAX_SUNLIGHT_EXIT_EXTRA_M,
   MAX_SUNLIGHT_GOAL_MINUTES,
@@ -40,6 +42,9 @@ export interface SunlightStore {
   /** Ongoing notification counting up while you're outside in daylight (Android). */
   liveNotification: boolean;
   /** Metres beyond a place's own radius you must go before you count as having left it. */
+  /** Minutes you must stay inside a place before arriving there stops the outdoor count (driving past doesn't). */
+  enterDwellMin: number;
+  setEnterDwellMin: (minutes: number) => void;
   exitExtraM: number;
   setExitExtraM: (metres: number) => void;
   /** Lux-meter calibrations, each applying from when it was made onwards (earlier days keep their old factor). */
@@ -109,6 +114,9 @@ export const useSunlightStore = create<SunlightStore>()(
       goalMinutes: DEFAULT_SUNLIGHT_GOAL_MINUTES,
       outdoorPlaceIds: [],
       liveNotification: true,
+      enterDwellMin: DEFAULT_SUNLIGHT_ENTER_DWELL_MIN,
+      setEnterDwellMin: minutes =>
+        set({ enterDwellMin: Math.max(0, Math.min(MAX_SUNLIGHT_ENTER_DWELL_MIN, Math.round(minutes))) }),
       exitExtraM: DEFAULT_SUNLIGHT_EXIT_EXTRA_M,
       setExitExtraM: metres =>
         set({

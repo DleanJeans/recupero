@@ -7,6 +7,7 @@ import { useSunlightStore } from '../../store/sunlight-store';
 import { Colors } from '../../utils/colors';
 import {
   formatSunlightMinutes,
+  MAX_SUNLIGHT_ENTER_DWELL_MIN,
   SUNLIGHT_EXIT_EXTRA_STEP_M,
   SUNLIGHT_GOAL_STEP_MINUTES,
 } from '../../utils/sunlight-utils';
@@ -30,6 +31,8 @@ export function SunlightSettings({ sunlight }: SunlightSettingsProps) {
   const setGoalMinutes = useSunlightStore(state => state.setGoalMinutes);
   const liveNotification = useSunlightStore(state => state.liveNotification);
   const setLiveNotification = useSunlightStore(state => state.setLiveNotification);
+  const enterDwellMin = useSunlightStore(state => state.enterDwellMin);
+  const setEnterDwellMin = useSunlightStore(state => state.setEnterDwellMin);
   const exitExtraM = useSunlightStore(state => state.exitExtraM);
   const setExitExtraM = useSunlightStore(state => state.setExitExtraM);
   const { goalMinutes, luxCalibration, eyeLevelFactor } = sunlight;
@@ -127,6 +130,37 @@ export function SunlightSettings({ sunlight }: SunlightSettingsProps) {
       <SunlightSettingRow label="Tracking log">
         <SunlightTrackingLog />
       </SunlightSettingRow>
+      <SunlightSettingRow
+        label="Stay to count as arrived"
+        control={
+          <View style={styles.stepper}>
+            <Pressable
+              style={({ pressed }) => [styles.stepButton, pressed && styles.pressed]}
+              onPress={() => setEnterDwellMin(enterDwellMin - 1)}
+              hitSlop={6}
+              accessibilityRole="button"
+              accessibilityLabel="Lower minimum stay"
+            >
+              <Text style={styles.stepText}>−</Text>
+            </Pressable>
+            <Text
+              style={styles.goal}
+              numberOfLines={1}
+            >
+              {enterDwellMin === 0 ? 'Instant' : `${enterDwellMin} min`}
+            </Text>
+            <Pressable
+              style={({ pressed }) => [styles.stepButton, pressed && styles.pressed]}
+              onPress={() => setEnterDwellMin(Math.min(MAX_SUNLIGHT_ENTER_DWELL_MIN, enterDwellMin + 1))}
+              hitSlop={6}
+              accessibilityRole="button"
+              accessibilityLabel="Raise minimum stay"
+            >
+              <Text style={styles.stepText}>+</Text>
+            </Pressable>
+          </View>
+        }
+      />
       <SunlightSettingRow
         label="Exit distance"
         last

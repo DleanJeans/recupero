@@ -98,6 +98,7 @@ export function useSunlight(): SunlightSnapshot {
   const goalMinutes = useSunlightStore(state => state.goalMinutes);
   const outdoorPlaceIds = useSunlightStore(state => state.outdoorPlaceIds);
   const exitExtraM = useSunlightStore(state => state.exitExtraM);
+  const enterDwellMin = useSunlightStore(state => state.enterDwellMin);
   const events = useSunlightStore(state => state.events);
   const trail = useSunlightStore(state => state.trail);
   const samples = useSunlightStore(state => state.samples);
@@ -123,9 +124,9 @@ export function useSunlight(): SunlightSnapshot {
     const now = Date.now();
     const weather = calibrateWeather(rawWeather, luxCalibrations, eyeLevelFactors);
     const indoor = getIndoorPlaces(places, outdoorPlaceIds, exitExtraM);
-    const stays = getPlaceStays(events, samples, indoor, trackingSince, now);
+    const stays = getPlaceStays(events, samples, indoor, trackingSince, now, enterDwellMin);
     const presence = backdateOngoingOutside(
-      getSunlightPresence(events, samples, indoor, trackingSince, now, trail),
+      getSunlightPresence(events, samples, indoor, trackingSince, now, trail, enterDwellMin),
       stays,
       now,
     );
@@ -197,6 +198,7 @@ export function useSunlight(): SunlightSnapshot {
     locationAllowed,
     outdoorPlaceIds,
     exitExtraM,
+    enterDwellMin,
     places,
     samples,
     manualSessions,
