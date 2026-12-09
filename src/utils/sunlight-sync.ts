@@ -22,6 +22,27 @@ import {
 
 const MIN_SAMPLE_GAP_MS = 5 * 60_000;
 const SAMPLE_COORD_DECIMALS = 3;
+/** A position this fresh and sharp is as good as a new GPS fix, and arrives instantly. */
+const FRESH_FIX_MAX_AGE_MS = 20_000;
+const FRESH_FIX_MAX_ACCURACY_M = 30;
+const HIGH_FIX_TIMEOUT_MS = 8_000;
+
+/**
+ * The phone's position right now, as fast as possible: a very recent sharp fix if the system has one,
+ * else a GPS fix, falling back to a coarser one if GPS takes too long (so opening Sunlight never hangs).
+ */
+async function getQuickPosition(): Promise<Location.LocationObject> {
+  const recent = await Location.getLastKnownPositionAsync({
+    maxAge: FRESH_FIX_MAX_AGE_MS,
+    requiredAccuracy: FRESH_FIX_MAX_ACCURACY_M,
+  }).catch(() => null);
+  if (recent) return recent;
+  const gps = await Promise.race([
+    Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High }),
+    new Promise<null>(resolve => setTimeout(() => resolve(null), HIGH_FIX_TIMEOUT_MS)),
+  ]);
+  return gps ?? Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+}
 
 /** Checks where the phone is now (only if location is already allowed) and records whether it's at a tracked place. */
 async function samplePresence(now: number, force: boolean): Promise<string | null | undefined> {
@@ -31,7 +52,9 @@ async function samplePresence(now: number, force: boolean): Promise<string | nul
   const { status } = await Location.getForegroundPermissionsAsync();
   if (status !== 'granted') return;
   // GPS, not Wi-Fi/cell: with a 10 m radius a Balanced fix (often 50-100 m off) can't tell home from the street.
-  const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
+  const position = force
+    ? await getQuickPosition()
+    : await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
   const { latitude, longitude, accuracy } = position.coords;
   // A pinned pause ends (and its pin goes) once you're outside the pin's radius.
   if (pause?.pin && hasLeftPausePin(pause.pin, { lat: latitude, lng: longitude }, SUNLIGHT_PIN_RADIUS_M, accuracy))
@@ -125,9 +148,11 @@ async function refreshWeather(now: number): Promise<void> {
 export async function syncSunlight(force = false): Promise<void> {
   if (!useSunlightStore.getState().enabled) return;
   const now = Date.now();
+  // Weather runs alongside, so a slow request never delays noticing where you are.
+  const weather = refreshWeather(now).catch(error => console.warn('Sunlight weather failed', error));
   await samplePresence(now, force).catch(error => console.warn('Sunlight position check failed', error));
-  await refreshWeather(now).catch(error => console.warn('Sunlight weather failed', error));
   syncSunlightNotification();
+  await weather;
 }
 
 /** Beyond this, a fix is too vague to say where the phone really is. */

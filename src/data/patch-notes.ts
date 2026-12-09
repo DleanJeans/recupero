@@ -38,6 +38,11 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2026-12-09',
     items: [
       {
+        text: 'Opening the Sunlight screen now checks your location at once and starts counting if you are outside.',
+        screen: 'Sunlight',
+        linkPhrase: 'Sunlight screen',
+      },
+      {
         text: 'Level-ups now show a dialog with the behavior and its XP bar filling, including app usage while away.',
         screen: 'Settings',
         linkLabel: 'Preview',
