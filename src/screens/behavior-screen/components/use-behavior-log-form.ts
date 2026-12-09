@@ -1,7 +1,7 @@
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Keyboard } from 'react-native';
+import { Alert, Keyboard, Platform, ToastAndroid } from 'react-native';
 import { v4 as uuidv4 } from 'uuid';
 import { type MoneyRewardPreview, REWARD_ANIMATION_MS } from '../../../components/log-reward-preview';
 import { useBehaviorStore } from '../../../store/behavior-store';
@@ -413,12 +413,16 @@ export function useBehaviorLogForm({
 
   const handleCollapseTime = useCallback(() => setTimePickerCollapsed(true), []);
   const handleInputBlur = useCallback(() => {}, []);
+  const showFutureTimeToast = useCallback(() => {
+    if (Platform.OS === 'android') ToastAndroid.show("Time can't be in the future. Set to now.", ToastAndroid.SHORT);
+  }, []);
   const applyStartSeconds = useCallback(
     (nextSeconds: number) => {
+      if (nextSeconds > maxTimeSeconds) showFutureTimeToast();
       const clampedSeconds = Math.min(nextSeconds, maxTimeSeconds);
       setStartSeconds(clampedSeconds);
     },
-    [maxTimeSeconds],
+    [maxTimeSeconds, showFutureTimeToast],
   );
 
   /** "Use time" on a saved log: jump Date and Time to when it was saved; call again to go back to what was set. */
@@ -438,10 +442,11 @@ export function useBehaviorLogForm({
 
   const applyEndSeconds = useCallback(
     (nextSeconds: number) => {
+      if (nextSeconds > maxTimeSeconds) showFutureTimeToast();
       const clampedSeconds = Math.min(nextSeconds, maxTimeSeconds);
       setEndSeconds(clampedSeconds);
     },
-    [maxTimeSeconds],
+    [maxTimeSeconds, showFutureTimeToast],
   );
 
   const startHour = Math.floor(startSeconds / 3600);
