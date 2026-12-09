@@ -3,7 +3,7 @@ import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/text';
 import { Colors } from '../../../utils/colors';
-import { formatTime } from '../../../utils/time-utils';
+import { formatTime, isTime24Hour } from '../../../utils/time-utils';
 import { resolveTimerStart } from '../../../utils/timer-utils';
 
 const IS_ANDROID = process.env.EXPO_OS === 'android';
@@ -22,7 +22,7 @@ export function TimerStartTime({ startTimestamp, onChange }: TimerStartTimeProps
     DateTimePickerAndroid.open({
       value: new Date(startTimestamp),
       mode: 'time',
-      is24Hour: false,
+      is24Hour: isTime24Hour(),
       onChange: (event, date) => {
         if (event.type === 'set') pick(date);
       },

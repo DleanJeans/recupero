@@ -18,6 +18,11 @@ export function formatTime(timestamp: number, hour12?: boolean, showSeconds = fa
   });
 }
 
+/** True when the app's time format setting is 24h, for the native time pickers' `is24Hour`. */
+export function isTime24Hour(): boolean {
+  return useSettingsStore.getState().timeFormat !== '12h';
+}
+
 /** Short length of a session for list rows: "6m", "1h 12m"; "<1m" under a minute. */
 export function formatSessionLength(ms: number): string {
   return ms < 60_000 ? '<1m' : formatDuration(ms);

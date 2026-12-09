@@ -8,7 +8,7 @@ import { useKeyboardVisible } from '../../../hooks/use-keyboard-visible';
 import type { TaskBug, TaskEntry } from '../../../types/task';
 import { Colors } from '../../../utils/colors';
 import { BUG_TAGS, getBugCount, getBugHeat } from '../../../utils/task-bug-utils';
-import { formatTime } from '../../../utils/time-utils';
+import { formatTime, isTime24Hour } from '../../../utils/time-utils';
 
 const IS_ANDROID = process.env.EXPO_OS === 'android';
 
@@ -55,7 +55,7 @@ export function BugLogSheet({ task, onSave, onClose }: BugLogSheetProps) {
         DateTimePickerAndroid.open({
           value: start,
           mode: 'time',
-          is24Hour: false,
+          is24Hour: isTime24Hour(),
           onChange: (timeEvent, time) => {
             if (timeEvent.type !== 'set' || !time) return;
             const picked = new Date(day);

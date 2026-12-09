@@ -4,7 +4,7 @@ import React, { useRef, useState } from 'react';
 import { Modal, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Colors } from '../../utils/colors';
 import { formatUpdateWhen, formatWhenAgo, NEED_UPDATE_WHEN_MINUTES } from '../../utils/need-utils';
-import { formatTime } from '../../utils/time-utils';
+import { formatTime, isTime24Hour } from '../../utils/time-utils';
 import { Text } from '../text';
 
 const IS_ANDROID = process.env.EXPO_OS === 'android';
@@ -44,7 +44,7 @@ export function NeedWhenChip({ value, onChange, now }: NeedWhenChipProps) {
         DateTimePickerAndroid.open({
           value: start,
           mode: 'time',
-          is24Hour: false,
+          is24Hour: isTime24Hour(),
           onChange: (timeEvent, time) => {
             if (timeEvent.type !== 'set' || !time) return;
             const picked = new Date(

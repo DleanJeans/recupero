@@ -3,7 +3,7 @@ import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Colors } from '../../utils/colors';
 import { setTimeOfDay } from '../../utils/sunlight-utils';
-import { formatTime } from '../../utils/time-utils';
+import { formatTime, isTime24Hour } from '../../utils/time-utils';
 import { Text } from '../text';
 
 const IS_ANDROID = process.env.EXPO_OS === 'android';
@@ -23,7 +23,7 @@ export function SunlightTimeField({ label, value, onChange }: SunlightTimeFieldP
     DateTimePickerAndroid.open({
       value: new Date(value),
       mode: 'time',
-      is24Hour: true,
+      is24Hour: isTime24Hour(),
       onChange: (event, date) => {
         if (event.type === 'set') pick(date);
       },

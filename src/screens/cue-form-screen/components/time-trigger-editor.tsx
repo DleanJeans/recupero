@@ -11,6 +11,7 @@ import type { CueTrigger } from '../../../types/cue';
 import { Colors } from '../../../utils/colors';
 import { cueTimeFromDate, dateFromCueTime } from '../../../utils/cue-utils';
 import { DEFAULT_DEADLOCK_REMINDER_DELAY_MIN } from '../../../utils/deadlock-utils';
+import { isTime24Hour } from '../../../utils/time-utils';
 
 type TimeTrigger = Extract<CueTrigger, { type: 'time' }>;
 
@@ -35,7 +36,7 @@ export function TimeTriggerEditor({ value, onChange }: TimeTriggerEditorProps) {
       value: dateFromCueTime(value.at),
       mode: 'time',
       display: 'spinner',
-      is24Hour: true,
+      is24Hour: isTime24Hour(),
       onChange: handleTimeChange,
     });
   };

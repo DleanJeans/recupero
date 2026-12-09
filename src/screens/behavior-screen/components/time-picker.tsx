@@ -2,8 +2,9 @@ import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import React, { memo, useCallback } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/text';
-import { formatClockTime } from '../../../utils/clock-time-utils';
+import { useSettingsStore } from '../../../store/settings-store';
 import { Colors } from '../../../utils/colors';
+import { formatTime, isTime24Hour } from '../../../utils/time-utils';
 
 interface TimePickerProps {
   label: string;
@@ -32,11 +33,12 @@ function TimePickerComponent({
   compact,
   suffix,
 }: TimePickerProps) {
+  useSettingsStore(state => state.timeFormat); // re-render when the format changes
   const handleOpen = useCallback(() => {
     DateTimePickerAndroid.open({
       mode: 'time',
       display: 'clock',
-      is24Hour: true,
+      is24Hour: isTime24Hour(),
       value: new Date(2000, 0, 1, hour, minute),
       onChange: (event, picked) => {
         if (event.type !== 'set' || !picked) return;
@@ -51,14 +53,14 @@ function TimePickerComponent({
       <Pressable
         onPress={handleOpen}
         accessibilityRole="button"
-        accessibilityLabel={`${label} time ${formatClockTime(hour, minute, 0, false)}${suffix ? ', next day' : ''}`}
+        accessibilityLabel={`${label} time ${formatTime(new Date(2000, 0, 1, hour, minute).getTime())}${suffix ? ', next day' : ''}`}
         style={styles.compactBox}
       >
         <Text
           style={styles.compactText}
           numberOfLines={1}
         >
-          {formatClockTime(hour, minute, 0, false)}
+          {formatTime(new Date(2000, 0, 1, hour, minute).getTime())}
           {suffix ? <Text style={styles.suffix}> {suffix}</Text> : null}
         </Text>
       </Pressable>
@@ -80,7 +82,7 @@ function TimePickerComponent({
             adjustsFontSizeToFit
             minimumFontScale={0.7}
           >
-            {formatClockTime(hour, minute, 0, false)}
+            {formatTime(new Date(2000, 0, 1, hour, minute).getTime())}
           </Text>
         </Pressable>
       </View>
