@@ -1,11 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import { useSettingsStore } from '../store/settings-store';
 import type { BehaviorEntry, BehaviorType } from '../types/behavior';
 import { getBehaviorTypeColor } from '../utils/behavior-type-utils';
 import { Colors } from '../utils/colors';
 import { formatDuration, MS_PER_DAY, MS_PER_MINUTE } from '../utils/time-utils';
-import { type DecayUrgency, getDecayUrgency, getTimeUntilNextDecay } from '../utils/xp-utils';
+import { type DecayUrgency, getDecayUrgency, getEffectiveXp, getTimeUntilNextDecay } from '../utils/xp-utils';
 import { StripedProgressBar } from './striped-progress-bar';
 import { Text } from './text';
 
@@ -43,6 +44,7 @@ export function DecayBar({
   lostXp = 0,
 }: Props) {
   const [showLabel, setShowLabel] = useState(false);
+  const dayCutoffHour = useSettingsStore(s => s.dayCutoffHour);
   const decay = getTimeUntilNextDecay(behavior, now);
   if (!decay) return null;
   const { daysLeft, everyDays, unit } = decay;
@@ -57,6 +59,14 @@ export function DecayBar({
   const stripeMotionEnabled = motionEnabled && timeUntilNextDecayMs > STRIPE_ANIMATION_MIN_DURATION_MS;
 
   if (variant === 'pill') {
+    const expanded = labelled || showLabel;
+    // XP that the next decay tick takes away, shown only when the pill is expanded.
+    const nextLossXp = expanded
+      ? Math.round(
+          getEffectiveXp(behavior, now, dayCutoffHour) -
+            getEffectiveXp(behavior, now + timeUntilNextDecayMs + MS_PER_MINUTE, dayCutoffHour),
+        )
+      : 0;
     const pill = (
       <Pressable
         style={[styles.pill, lostXp > 0 && styles.pillLeftHalf, { backgroundColor: `${color}24` }]}
@@ -73,7 +83,9 @@ export function DecayBar({
           style={[styles.pillLabel, { color }]}
           numberOfLines={1}
         >
-          {labelled ? 'Decay in ' : showLabel && 'Decays in '}
+          {expanded ? 'Decays ' : ''}
+          {expanded && nextLossXp > 0 ? `${nextLossXp} XP ` : ''}
+          {expanded ? 'in ' : ''}
           {formatDuration(daysLeft * MS_PER_DAY)}
         </Text>
       </Pressable>
