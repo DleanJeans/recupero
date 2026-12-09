@@ -1,0 +1,198 @@
+import type { BehaviorEntry } from '../types/behavior';
+import { cumulativeXpForLevel, getEffectiveXp, getLevel, xpRequiredForLevel } from './xp-utils';
+
+/** A behavior that reached a higher level, waiting for (or showing in) the level-up dialog. */
+export interface LevelUpEvent {
+  behaviorId: string;
+  /** Effective XP just before the log(s) that leveled it up. */
+  fromXp: number;
+  /** Effective XP right after. */
+  toXp: number;
+  /** When it was noticed. */
+  at: number;
+  /** Noticed on opening the app (logs added while it was closed). */
+  whileAway?: boolean;
+}
+
+/** Last seen level and effective XP of a behavior. */
+export interface LevelSeen {
+  level: number;
+  xp: number;
+}
+
+/** Behaviors that celebrate a level-up: XP on, not archived, not a habit to break. */
+export function canCelebrateLevelUp(behavior: BehaviorEntry, hidePrivate = false): boolean {
+  if (!behavior.xpEnabled || behavior.archivedAt != null) return false;
+  if (behavior.type === 'undesirable') return false;
+  return !(hidePrivate && behavior.private);
+}
+
+interface DetectOptions {
+  now: number;
+  dayCutoffHour: number;
+  hidePrivate?: boolean;
+  /** Behaviors before this change, to start the bar from the XP just before the new logs. */
+  previous?: BehaviorEntry[];
+  /** App open: a level lost to decay is lowered, so regaining it later celebrates again. */
+  rebase?: boolean;
+}
+
+/** Compare each behavior's level with the last seen one. New behaviors are only recorded. */
+export function detectLevelUps(
+  behaviors: BehaviorEntry[],
+  seen: Record<string, LevelSeen>,
+  { now, dayCutoffHour, hidePrivate = false, previous, rebase = false }: DetectOptions,
+): { events: LevelUpEvent[]; seen: Record<string, LevelSeen>; changed: boolean } {
+  const previousById = new Map(previous?.map(b => [b.id, b]));
+  const next: Record<string, LevelSeen> = {};
+  const events: LevelUpEvent[] = [];
+  let changed = false;
+  for (const behavior of behaviors) {
+    if (!canCelebrateLevelUp(behavior, hidePrivate)) continue;
+    const xp = getEffectiveXp(behavior, now, dayCutoffHour);
+    const level = getLevel(xp);
+    const last = seen[behavior.id];
+    if (!last) {
+      next[behavior.id] = { level, xp };
+      changed = true;
+      continue;
+    }
+    if (level > last.level) {
+      const before = previousById.get(behavior.id);
+      const beforeXp = before && before !== behavior ? getEffectiveXp(before, now, dayCutoffHour) : last.xp;
+      events.push({
+        behaviorId: behavior.id,
+        fromXp: Math.max(0, Math.min(beforeXp, xp)),
+        toXp: xp,
+        at: now,
+        whileAway: rebase || undefined,
+      });
+      next[behavior.id] = { level, xp };
+      changed = true;
+      continue;
+    }
+    // Within a session the best level is kept, so editing a log down and up again does not celebrate twice.
+    const keptLevel = rebase ? level : last.level;
+    next[behavior.id] = { level: keptLevel, xp };
+    if (keptLevel !== last.level || xp !== last.xp) changed = true;
+  }
+  if (Object.keys(seen).length !== Object.keys(next).length) changed = true;
+  return { events, seen: next, changed };
+}
+
+/** Add events to the queue. A behavior already waiting (and not on screen) grows to the new XP instead. */
+export function mergeLevelUpEvents(
+  queue: LevelUpEvent[],
+  events: LevelUpEvent[],
+  showingFirst: boolean,
+): LevelUpEvent[] {
+  const out = [...queue];
+  for (const event of events) {
+    const index = out.findIndex((item, i) => item.behaviorId === event.behaviorId && !(showingFirst && i === 0));
+    if (index >= 0) out[index] = { ...out[index], toXp: event.toXp, at: event.at };
+    else out.push(event);
+  }
+  return out;
+}
+
+/** Sample bar for the Settings preview: from 60% through the level below up to `xp` (or just past Lv1). */
+export function getLevelUpPreviewRange(xp: number): { fromXp: number; toXp: number } {
+  const level = getLevel(xp);
+  if (level === 0) return { fromXp: 0, toXp: cumulativeXpForLevel(1) + 8 };
+  const start = cumulativeXpForLevel(level - 1);
+  return { fromXp: Math.round(start + 0.6 * xpRequiredForLevel(level - 1)), toXp: xp };
+}
+
+// --- Animation ---------------------------------------------------------------
+
+/** Wait before the bar starts, so the dialog has faded in. */
+export const LEVEL_UP_START_DELAY = 0.45;
+/** Time to fill one level's part of the bar. */
+export const LEVEL_UP_SEGMENT_SECONDS = 0.9;
+/** Hold after reaching a level, while the rank pill pops. */
+export const LEVEL_UP_POP_SECONDS = 0.4;
+
+interface Segment {
+  level: number;
+  from: number;
+  to: number;
+  /** The bar fills to the next level at the end of this segment. */
+  crosses: boolean;
+}
+
+function buildSegments(fromXp: number, toXp: number): Segment[] {
+  const segments: Segment[] = [];
+  let level = getLevel(fromXp);
+  let xp = fromXp;
+  const endLevel = getLevel(toXp);
+  while (level < endLevel) {
+    const next = cumulativeXpForLevel(level + 1);
+    segments.push({ level, from: xp, to: next, crosses: true });
+    xp = next;
+    level++;
+  }
+  if (toXp > xp || segments.length === 0) segments.push({ level, from: xp, to: toXp, crosses: false });
+  return segments;
+}
+
+function segmentSeconds(segment: Segment): number {
+  // Short top-ups still take a moment; a full level takes the full time.
+  const share = (segment.to - segment.from) / xpRequiredForLevel(segment.level);
+  return LEVEL_UP_SEGMENT_SECONDS * Math.max(0.35, Math.min(1, share));
+}
+
+function easeInOut(x: number): number {
+  return x < 0.5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2;
+}
+
+export interface LevelUpFrame {
+  xp: number;
+  level: number;
+  /** 0-1 progress within `level`. */
+  progress: number;
+  /** Rank pill scale (pops when a level is reached). */
+  pillScale: number;
+  /** Levels reached so far. */
+  levelsGained: number;
+}
+
+/** Total length of the bar animation, in seconds. */
+export function getLevelUpDuration(fromXp: number, toXp: number): number {
+  let total = LEVEL_UP_START_DELAY;
+  for (const segment of buildSegments(fromXp, toXp)) {
+    total += segmentSeconds(segment) + (segment.crosses ? LEVEL_UP_POP_SECONDS : 0);
+  }
+  return total;
+}
+
+/** Bar, level and pill pop at `t` seconds after the dialog opened. */
+export function getLevelUpFrame(fromXp: number, toXp: number, t: number): LevelUpFrame {
+  const segments = buildSegments(fromXp, toXp);
+  let clock = t - LEVEL_UP_START_DELAY;
+  let levelsGained = 0;
+  for (const segment of segments) {
+    const fill = segmentSeconds(segment);
+    const required = xpRequiredForLevel(segment.level);
+    const base = cumulativeXpForLevel(segment.level);
+    if (clock < fill) {
+      const xp = segment.from + (segment.to - segment.from) * easeInOut(Math.max(0, clock) / fill);
+      return { xp, level: segment.level, progress: (xp - base) / required, pillScale: 1, levelsGained };
+    }
+    clock -= fill;
+    if (!segment.crosses) continue;
+    levelsGained++;
+    if (clock < LEVEL_UP_POP_SECONDS) {
+      const pillScale = 1 + 0.45 * Math.sin((Math.PI * clock) / LEVEL_UP_POP_SECONDS);
+      return { xp: segment.to, level: segment.level + 1, progress: 0, pillScale, levelsGained };
+    }
+    clock -= LEVEL_UP_POP_SECONDS;
+  }
+  const level = getLevel(toXp);
+  return {
+    xp: toXp,
+    level,
+    progress: (toXp - cumulativeXpForLevel(level)) / xpRequiredForLevel(level),
+    pillScale: 1,
+    levelsGained: level - getLevel(fromXp),
+  };
+}

@@ -10,6 +10,7 @@ import { AwayReportHost } from './src/components/away-report/away-report-host';
 import { BOTTOM_NAV_HEIGHT, BottomNav, type BottomNavRoute } from './src/components/bottom-nav';
 import { ConfettiOverlay } from './src/components/confetti-overlay';
 import { ImageClearHost } from './src/components/image-clear-host';
+import { LevelUpHost } from './src/components/level-up/level-up-host';
 import { NavFloatingPills } from './src/components/nav-floating-pills';
 import { NeedFillOverlayHost } from './src/components/need-fill-overlay-host';
 import { EffectPromptHost } from './src/components/needs/effect-prompt-host';
@@ -26,6 +27,7 @@ import { useDeadlockSync } from './src/hooks/use-deadlock-sync';
 import { useDeferredBottomNavNavigation } from './src/hooks/use-deferred-bottom-nav-navigation';
 import { useDevHandoffImport } from './src/hooks/use-dev-handoff-import';
 import { useGoogleHealthSync } from './src/hooks/use-google-health-sync';
+import { useLevelUpWatch } from './src/hooks/use-level-up-watch';
 import { useNeedAppOverlayWatches } from './src/hooks/use-need-app-overlay-watches';
 import { useNeedNudges } from './src/hooks/use-need-nudges';
 import { useProjectUnlocks } from './src/hooks/use-project-unlocks';
@@ -76,6 +78,7 @@ import { useCravingsStore } from './src/store/cravings-store';
 import { useCuesStore } from './src/store/cues-store';
 import { useDeadlockStore } from './src/store/deadlock-store';
 import { useHealthStore } from './src/store/health-store';
+import { useLevelUpStore } from './src/store/level-up-store';
 import { useNeedsStore } from './src/store/needs-store';
 import { useProjectsStore } from './src/store/projects-store';
 import { useSettingsStore } from './src/store/settings-store';
@@ -93,6 +96,7 @@ const PERSISTED_STORES = [
   useAdenosineStore,
   useAwayStore,
   useBehaviorStore,
+  useLevelUpStore,
   useCheckInStore,
   useChecklistsStore,
   useCravingsStore,
@@ -160,6 +164,7 @@ export default function App() {
   useDevHandoffImport(storesReady);
   useProjectUnlocks(storesReady);
   useAwayReport(storesReady);
+  useLevelUpWatch(storesReady);
 
   useEffect(() => {
     const checkStoresReady = () => setStoresReady(PERSISTED_STORES.every(store => store.persist.hasHydrated()));
@@ -404,6 +409,11 @@ export default function App() {
             onOpenNeed={needId =>
               navigationRef.isReady() &&
               (needId === 'tidiness' ? navigationRef.navigate('Tidiness') : navigationRef.navigate('Need', { needId }))
+            }
+          />
+          <LevelUpHost
+            onOpenBehavior={behaviorId =>
+              navigationRef.isReady() && navigationRef.navigate('BehaviorLog', { behaviorId })
             }
           />
         </SafeAreaProvider>

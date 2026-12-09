@@ -1,0 +1,120 @@
+import type { BehaviorEntry, LogEntry } from '../src/types/behavior';
+import {
+  detectLevelUps,
+  getLevelUpDuration,
+  getLevelUpFrame,
+  getLevelUpPreviewRange,
+  LEVEL_UP_START_DELAY,
+  mergeLevelUpEvents,
+} from '../src/utils/level-up-utils';
+import { cumulativeXpForLevel, getLevel } from '../src/utils/xp-utils';
+
+const NOW = 1_700_000_000_000;
+
+/** A timed log worth `minutes` XP. */
+function log(id: string, minutes: number): LogEntry {
+  const timestamp = NOW - 60 * 60_000;
+  return { id, timestamp, endTimestamp: timestamp + minutes * 60_000 } as LogEntry;
+}
+
+function behavior(overrides: Partial<BehaviorEntry> = {}): BehaviorEntry {
+  return {
+    id: 'b1',
+    name: 'YouTube',
+    type: 'neutral',
+    categoryId: 'fun',
+    lastTimestamp: null,
+    metadata: {},
+    logs: [],
+    cooldownMinutes: 0,
+    xpEnabled: true,
+    ...overrides,
+  } as BehaviorEntry;
+}
+
+const options = { now: NOW, dayCutoffHour: 0 };
+
+describe('detectLevelUps', () => {
+  it('only records behaviors it has not seen yet', () => {
+    const result = detectLevelUps([behavior({ logs: [log('a', 100)] })], {}, options);
+    expect(result.events).toEqual([]);
+    expect(result.seen.b1.level).toBe(getLevel(100));
+  });
+
+  it('queues a level-up starting from the XP before the new log', () => {
+    const before = behavior({ logs: [log('a', 20)] });
+    const after = behavior({ logs: [log('a', 20), log('b', 30)] });
+    const seen = { b1: { level: getLevel(20), xp: 20 } };
+    const result = detectLevelUps([after], seen, { ...options, previous: [before] });
+    expect(result.events).toEqual([{ behaviorId: 'b1', fromXp: 20, toXp: 50, at: NOW }]);
+    expect(result.seen.b1.level).toBe(getLevel(50));
+  });
+
+  it('uses the saved XP for logs added while the app was closed', () => {
+    const after = behavior({ logs: [log('a', 20), log('b', 30)] });
+    const result = detectLevelUps([after], { b1: { level: 0, xp: 20 } }, { ...options, rebase: true });
+    expect(result.events[0]).toMatchObject({ fromXp: 20, toXp: 50, whileAway: true });
+  });
+
+  it('skips habits to break, archived and XP-off behaviors', () => {
+    const seen = { b1: { level: 0, xp: 0 } };
+    const extras: Partial<BehaviorEntry>[] = [{ type: 'undesirable' }, { archivedAt: 1 }, { xpEnabled: undefined }];
+    for (const extra of extras) {
+      expect(detectLevelUps([behavior({ ...extra, logs: [log('a', 60)] })], seen, options).events).toEqual([]);
+    }
+  });
+
+  it('keeps the best level within a session but lowers it on app open', () => {
+    const now = behavior({ logs: [log('a', 10)] });
+    const seen = { b1: { level: 2, xp: 90 } };
+    expect(detectLevelUps([now], seen, options).seen.b1.level).toBe(2);
+    expect(detectLevelUps([now], seen, { ...options, rebase: true }).seen.b1.level).toBe(0);
+  });
+});
+
+describe('mergeLevelUpEvents', () => {
+  const first = { behaviorId: 'b1', fromXp: 20, toXp: 50, at: 1 };
+  const again = { behaviorId: 'b1', fromXp: 50, toXp: 100, at: 2 };
+
+  it('grows a waiting level-up of the same behavior', () => {
+    expect(mergeLevelUpEvents([first], [again], false)).toEqual([{ ...first, toXp: 100, at: 2 }]);
+  });
+
+  it('adds a new one when the same behavior is already on screen', () => {
+    expect(mergeLevelUpEvents([first], [again], true)).toEqual([first, again]);
+  });
+});
+
+describe('level-up frames', () => {
+  const fromXp = 20;
+  const toXp = cumulativeXpForLevel(2) + 10;
+
+  it('starts at the old XP and ends at the new XP and level', () => {
+    expect(getLevelUpFrame(fromXp, toXp, 0)).toMatchObject({ xp: fromXp, level: 0, levelsGained: 0 });
+    const end = getLevelUpFrame(fromXp, toXp, getLevelUpDuration(fromXp, toXp) + 1);
+    expect(end).toMatchObject({ xp: toXp, level: 2, levelsGained: 2, pillScale: 1 });
+  });
+
+  it('fills each level then pops the new rank with an empty bar', () => {
+    let sawPop = false;
+    for (let t = LEVEL_UP_START_DELAY; t < getLevelUpDuration(fromXp, toXp); t += 0.05) {
+      const frame = getLevelUpFrame(fromXp, toXp, t);
+      expect(frame.progress).toBeGreaterThanOrEqual(0);
+      expect(frame.progress).toBeLessThanOrEqual(1);
+      if (frame.pillScale > 1.2) {
+        sawPop = true;
+        expect(frame.progress).toBe(0);
+      }
+    }
+    expect(sawPop).toBe(true);
+  });
+});
+
+describe('getLevelUpPreviewRange', () => {
+  it('always crosses a level', () => {
+    for (const xp of [0, 10, 200, 5000]) {
+      const { fromXp, toXp } = getLevelUpPreviewRange(xp);
+      expect(getLevel(toXp)).toBeGreaterThan(getLevel(fromXp));
+    }
+  });
+});
