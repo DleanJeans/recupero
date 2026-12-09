@@ -23,6 +23,12 @@ export function isTime24Hour(): boolean {
   return useSettingsStore.getState().timeFormat !== '12h';
 }
 
+/** Splits "4:39 PM" into { clock: "4:39", period: "PM" }; 24h times come back with an empty period. */
+export function splitTimePeriod(formatted: string): { clock: string; period: string } {
+  const match = formatted.match(/^(.*?)\s*([AaPp]\.?[Mm]\.?)$/);
+  return match ? { clock: match[1], period: match[2] } : { clock: formatted, period: '' };
+}
+
 /** Short length of a session for list rows: "6m", "1h 12m"; "<1m" under a minute. */
 export function formatSessionLength(ms: number): string {
   return ms < 60_000 ? '<1m' : formatDuration(ms);

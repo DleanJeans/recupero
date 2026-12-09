@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/text';
 import { useSettingsStore } from '../../../store/settings-store';
 import { Colors } from '../../../utils/colors';
-import { formatTime, isTime24Hour } from '../../../utils/time-utils';
+import { formatTime, isTime24Hour, splitTimePeriod } from '../../../utils/time-utils';
 
 interface TimePickerProps {
   label: string;
@@ -48,19 +48,25 @@ function TimePickerComponent({
     });
   }, [hour, minute, maxHour, maxMinute, onTimeChange]);
 
+  const formatted = formatTime(new Date(2000, 0, 1, hour, minute).getTime());
+  const { clock, period } = splitTimePeriod(formatted);
+
   if (compact) {
     return (
       <Pressable
         onPress={handleOpen}
         accessibilityRole="button"
-        accessibilityLabel={`${label} time ${formatTime(new Date(2000, 0, 1, hour, minute).getTime())}${suffix ? ', next day' : ''}`}
+        accessibilityLabel={`${label} time ${formatted}${suffix ? ', next day' : ''}`}
         style={styles.compactBox}
       >
         <Text
           style={styles.compactText}
           numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.7}
         >
-          {formatTime(new Date(2000, 0, 1, hour, minute).getTime())}
+          {clock}
+          {period ? <Text style={styles.period}> {period}</Text> : null}
           {suffix ? <Text style={styles.suffix}> {suffix}</Text> : null}
         </Text>
       </Pressable>
@@ -118,6 +124,11 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
+  },
+  period: {
+    color: Colors.text.light,
+    fontSize: 12,
+    fontWeight: '700',
   },
   suffix: {
     color: Colors.text.light,

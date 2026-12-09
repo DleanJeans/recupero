@@ -36,7 +36,10 @@ export interface PatchNotesDay {
 export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-09',
-    items: ['Clock time pickers now follow your 12h/24h time format setting.'],
+    items: [
+      'Clock time pickers now follow your 12h/24h time format setting.',
+      'Log screen time boxes now show AM/PM as small gray text so the time is no longer cut off.',
+    ],
   },
   {
     date: '2026-12-08',
