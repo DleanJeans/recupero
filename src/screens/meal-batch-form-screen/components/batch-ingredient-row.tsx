@@ -101,6 +101,18 @@ export function BatchIngredientRow({
           />
         </Button>
       )}
+      <Button
+        variant="icon"
+        style={styles.tight}
+        onPress={onRemove}
+        accessibilityLabel={`Remove ${name}`}
+      >
+        <Ionicons
+          name="close"
+          size={19}
+          color={Colors.text.muted}
+        />
+      </Button>
       {editing && (
         <>
           <Button
@@ -125,18 +137,6 @@ export function BatchIngredientRow({
           >
             <Ionicons
               name="chevron-down"
-              size={19}
-              color={Colors.text.muted}
-            />
-          </Button>
-          <Button
-            variant="icon"
-            style={styles.tight}
-            onPress={onRemove}
-            accessibilityLabel={`Remove ${name}`}
-          >
-            <Ionicons
-              name="close"
               size={19}
               color={Colors.text.muted}
             />
