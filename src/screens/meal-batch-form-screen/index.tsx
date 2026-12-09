@@ -334,6 +334,11 @@ export function MealBatchFormScreen() {
     return useBehaviorStore.getState().behaviors.at(-1)?.id;
   };
 
+  const createBaseBehavior = (baseName: string): string | undefined => {
+    useBehaviorStore.getState().addBehavior(baseName, 'desirable');
+    return useBehaviorStore.getState().behaviors.at(-1)?.id;
+  };
+
   const addIngredients = (ids: string[]) => {
     setPickerOpen(false);
     setRows(current => [
@@ -907,6 +912,7 @@ export function MealBatchFormScreen() {
         visible={basePickerOpen}
         excludeIds={[]}
         onClose={() => setBasePickerOpen(false)}
+        onCreate={createBaseBehavior}
         onPick={id => {
           setBasePickerOpen(false);
           setBaseBehaviorId(id);
