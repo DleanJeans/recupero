@@ -41,7 +41,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
       'Sunlight settings: set how long you must stay inside a place before it stops the outdoor count, so driving past is ignored.',
       'Sunlight settings: set the exit distance, and the map now shows separate enter and exit circles.',
       'Cook a meal: you can now create a new behaviour from the search box when picking what to track.',
-      'Cook a meal: ingredients now have an X button to remove them anytime.
+      'Cook a meal: ingredients now have an X button to remove them anytime.',
       'Cook a meal: add the same ingredient twice, or pick a log of it (e.g. bought) to use.',
       'Cook a meal: ingredient logs picked this way stop counting macros in daily totals.',
       'Cook a meal: a second cooking timer on the same day no longer counts as the last time.',
