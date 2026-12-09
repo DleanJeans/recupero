@@ -7,7 +7,7 @@ import {
   LEVEL_UP_START_DELAY,
   mergeLevelUpEvents,
 } from '../src/utils/level-up-utils';
-import { cumulativeXpForLevel, getLevel } from '../src/utils/xp-utils';
+import { cumulativeXpForLevel, getLevel, getLevelProgress, getXpToNextLevel } from '../src/utils/xp-utils';
 
 const NOW = 1_700_000_000_000;
 
@@ -116,5 +116,14 @@ describe('getLevelUpPreviewRange', () => {
       const { fromXp, toXp } = getLevelUpPreviewRange(xp);
       expect(getLevel(toXp)).toBeGreaterThan(getLevel(fromXp));
     }
+  });
+});
+
+describe('top rank (SSS+)', () => {
+  it('keeps the bar full and never levels up past Lv9', () => {
+    const xp = cumulativeXpForLevel(9) + 3;
+    expect(getLevelProgress(xp)).toBe(1);
+    expect(getXpToNextLevel(xp)).toBe(0);
+    expect(getLevelProgress(cumulativeXpForLevel(12) + 1)).toBe(1);
   });
 });

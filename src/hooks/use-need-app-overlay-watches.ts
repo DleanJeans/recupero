@@ -5,7 +5,7 @@ import { useBehaviorStore } from '../store/behavior-store';
 import { useSettingsStore } from '../store/settings-store';
 import { addSubBehaviorWatches, getNeedAppOverlayWatches } from '../utils/need-app-overlay-utils';
 import { getRank } from '../utils/rank-utils';
-import { getEffectiveXp, getLevel, getLevelXp, xpRequiredForLevel } from '../utils/xp-utils';
+import { getEffectiveXp, getLevelXp, getRankLevel, xpRequiredForLevel } from '../utils/xp-utils';
 import { useNeedLevels } from './use-need-levels';
 
 /** The app's own URL scheme (the preview build has its own), for links the overlay opens. */
@@ -29,7 +29,7 @@ export function useNeedAppOverlayWatches(enabled: boolean) {
       behaviors,
       view => {
         const xp = getEffectiveXp(view, now, dayCutoffHour);
-        const level = getLevel(xp);
+        const level = getRankLevel(xp);
         return { text: getRank(level), inLevel: getLevelXp(xp), forLevel: xpRequiredForLevel(level) };
       },
       id => `${appScheme()}://behavior-log/${id}`,

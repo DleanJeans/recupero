@@ -422,21 +422,32 @@ export function getLevel(xp: number): number {
   return n;
 }
 
-/** Progress within the current level (0–1). */
+/** Level of the top rank (SSS+). From here on the XP bar stays full and there are no more level-ups. */
+export const MAX_RANK_LEVEL = 9;
+
+/** getLevel capped at the top rank's level: what ranks, XP bars and level-ups go by. */
+export function getRankLevel(xp: number): number {
+  return Math.min(MAX_RANK_LEVEL, getLevel(xp));
+}
+
+/** Progress within the current level (0–1); always 1 at the top rank. */
 export function getLevelProgress(xp: number): number {
   const level = getLevel(xp);
+  if (level >= MAX_RANK_LEVEL) return 1;
   const earnedInLevel = xp - cumulativeXpForLevel(level);
   return earnedInLevel / xpRequiredForLevel(level);
 }
 
-/** XP earned within the current level. */
+/** XP earned within the current level; a full level's worth at the top rank. */
 export function getLevelXp(xp: number): number {
   const level = getLevel(xp);
+  if (level >= MAX_RANK_LEVEL) return xpRequiredForLevel(MAX_RANK_LEVEL);
   return xp - cumulativeXpForLevel(level);
 }
 
-/** XP remaining until the next level. */
+/** XP remaining until the next level; 0 at the top rank. */
 export function getXpToNextLevel(xp: number): number {
   const level = getLevel(xp);
+  if (level >= MAX_RANK_LEVEL) return 0;
   return xpRequiredForLevel(level) - (xp - cumulativeXpForLevel(level));
 }

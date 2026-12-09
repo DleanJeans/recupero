@@ -1,5 +1,5 @@
 import type { NeedId } from '../types/need';
-import { cumulativeXpForLevel, getLevel, getLevelProgress } from './xp-utils';
+import { cumulativeXpForLevel, getLevelProgress, getRankLevel, MAX_RANK_LEVEL } from './xp-utils';
 
 /** Effective XP of each behavior and level of each need, saved when the app goes to the background. */
 export interface AwaySnapshot {
@@ -69,8 +69,8 @@ export function buildAwayReport(
     if (from - to > XP_EPSILON) behaviors.push({ behaviorId, from, to });
   }
   behaviors.sort((a, b) => {
-    const dropA = getLevel(a.from) > getLevel(a.to) ? 1 : 0;
-    const dropB = getLevel(b.from) > getLevel(b.to) ? 1 : 0;
+    const dropA = getRankLevel(a.from) > getRankLevel(a.to) ? 1 : 0;
+    const dropB = getRankLevel(b.from) > getRankLevel(b.to) ? 1 : 0;
     return dropB - dropA || b.from - b.to - (a.from - a.to);
   });
 
@@ -82,7 +82,7 @@ export function isAwayReportEmpty(report: AwayReport): boolean {
 }
 
 export function getAwayRankDropCount(report: AwayReport): number {
-  return report.behaviors.filter(item => getLevel(item.from) > getLevel(item.to)).length;
+  return report.behaviors.filter(item => getRankLevel(item.from) > getRankLevel(item.to)).length;
 }
 
 export function getAwayNewCravingCount(report: AwayReport): number {
@@ -124,8 +124,8 @@ type DrainStep = { kind: 'drain'; from: number; to: number; duration: number } |
 
 /** Bar steps for a behavior: drain to each rank boundary, pop the lower rank's pill, then drain to the new XP. */
 function getBehaviorSteps(item: AwayBehaviorItem, barSeconds: number): DrainStep[] {
-  const fromLevel = getLevel(item.from);
-  const toLevel = getLevel(item.to);
+  const fromLevel = getRankLevel(item.from);
+  const toLevel = getRankLevel(item.to);
   if (fromLevel === toLevel) return [{ kind: 'drain', from: item.from, to: item.to, duration: barSeconds }];
   const steps: DrainStep[] = [];
   let xp = item.from;
@@ -160,7 +160,7 @@ export function getBehaviorRowFrame(
   popSeconds: number,
   barSeconds: number,
 ): BehaviorRowFrame {
-  const fromLevel = getLevel(item.from);
+  const fromLevel = getRankLevel(item.from);
   let xp = item.from;
   let level = fromLevel;
   let pillScale = 1;
@@ -191,12 +191,12 @@ export function getBehaviorRowFrame(
   }
   if (done) {
     xp = item.to;
-    level = getLevel(item.to);
+    level = getRankLevel(item.to);
   }
   // At a boundary the bar is empty before the pop and full after it.
   const levelStart = cumulativeXpForLevel(level);
   const levelSpan = cumulativeXpForLevel(level + 1) - levelStart;
-  const progress = clamp01((xp - levelStart) / levelSpan);
+  const progress = level >= MAX_RANK_LEVEL ? 1 : clamp01((xp - levelStart) / levelSpan);
   const ghostEnd = level === fromLevel ? Math.max(progress, getLevelProgress(item.from)) : 1;
   return {
     opacity: popOpacity(t, popSeconds),
@@ -294,7 +294,7 @@ export function buildAwayPreviewReport(
     .slice(0, 8);
   const behaviors = ids.map(([behaviorId, to], index) => {
     // The first three drop a rank: start just above the next level's line.
-    const from = index < 3 ? cumulativeXpForLevel(getLevel(to) + 1) + 4 : to + 8 + index * 4;
+    const from = index < 3 ? cumulativeXpForLevel(getRankLevel(to) + 1) + 4 : to + 8 + index * 4;
     return { behaviorId, from, to };
   });
   const needs = currentNeeds
@@ -324,7 +324,7 @@ export function getAwayRowEnd(levelsDropped: number, popSeconds: number, barSeco
 }
 
 export function getLevelsDropped(item: AwayBehaviorItem): number {
-  return Math.max(0, getLevel(item.from) - getLevel(item.to));
+  return Math.max(0, getRankLevel(item.from) - getRankLevel(item.to));
 }
 
 const SHORT_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];

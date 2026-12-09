@@ -7,7 +7,7 @@ import type { BehaviorEntry } from '../../types/behavior';
 import { Colors } from '../../utils/colors';
 import { getLevelUpDuration, getLevelUpFrame, type LevelUpEvent } from '../../utils/level-up-utils';
 import { getRankColor } from '../../utils/rank-utils';
-import { cumulativeXpForLevel, getLevel, xpRequiredForLevel } from '../../utils/xp-utils';
+import { cumulativeXpForLevel, getRankLevel, MAX_RANK_LEVEL, xpRequiredForLevel } from '../../utils/xp-utils';
 import { BehaviorIcon } from '../behavior-icon';
 import { Button } from '../button';
 import { RankFill } from '../rank-fill';
@@ -53,10 +53,10 @@ export function LevelUpDialog({ event, behavior, remaining, onNext, onOpen }: Le
 
   const t = reduceMotion ? duration : clock;
   const frame = getLevelUpFrame(event.fromXp, event.toXp, t);
-  const fromLevel = getLevel(event.fromXp);
+  const fromLevel = getRankLevel(event.fromXp);
   const color = getRankColor(frame.level);
   const required = xpRequiredForLevel(frame.level);
-  const inLevel = Math.round(frame.xp - cumulativeXpForLevel(frame.level));
+  const inLevel = frame.level >= MAX_RANK_LEVEL ? required : Math.round(frame.xp - cumulativeXpForLevel(frame.level));
   const gained = Math.round(frame.xp - event.fromXp);
 
   return (

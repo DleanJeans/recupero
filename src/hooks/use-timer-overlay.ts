@@ -9,7 +9,7 @@ import { getIconImageUrl, iconText, parseIcon } from '../utils/icon-utils';
 import { NEED_INFO } from '../utils/need-utils';
 import { getRank, getRankColor } from '../utils/rank-utils';
 import { getRunningOverlayTimers } from '../utils/timer-overlay-utils';
-import { getEffectiveXp, getLevel, getLevelXp, xpRequiredForLevel } from '../utils/xp-utils';
+import { getEffectiveXp, getLevelXp, getRankLevel, xpRequiredForLevel } from '../utils/xp-utils';
 import { useNeedLevels } from './use-need-levels';
 
 /**
@@ -54,7 +54,7 @@ export function useTimerOverlay(enabled: boolean) {
             icon: iconText(behavior.icon) || undefined,
             tracksApp: behavior.autoTrackApp || fillsNeed ? true : undefined,
             appPackage: behavior.autoTrackApp?.packageName,
-            level: xp == null ? undefined : { inLevel: getLevelXp(xp), forLevel: xpRequiredForLevel(getLevel(xp)) },
+            level: xp == null ? undefined : { inLevel: getLevelXp(xp), forLevel: xpRequiredForLevel(getRankLevel(xp)) },
           };
         },
         // Every need this behavior fills, so a behavior that fills several shows one row each.
@@ -77,7 +77,7 @@ export function useTimerOverlay(enabled: boolean) {
         (id, taskId) => {
           const behavior = byId.get(id);
           const xp = behavior?.xpEnabled ? getEffectiveXp(behavior, now, dayCutoffHour) : undefined;
-          const level = xp == null ? undefined : getLevel(xp);
+          const level = xp == null ? undefined : getRankLevel(xp);
           const color = level == null ? undefined : getRankColor(level);
           const icon = taskId ? tasks?.find(t => t.id === taskId)?.icon : undefined;
           if (icon) {

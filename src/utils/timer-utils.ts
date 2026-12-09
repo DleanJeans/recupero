@@ -1,7 +1,7 @@
 import type { BehaviorEntry, LogEntry } from '../types/behavior';
 import { toDateString } from './date-utils';
 import { getLogDurationMs, hasTimedLogRange } from './log-utils';
-import { cumulativeXpForLevel, getLevel, xpRequiredForLevel } from './xp-utils';
+import { cumulativeXpForLevel, getRankLevel, MAX_RANK_LEVEL, xpRequiredForLevel } from './xp-utils';
 
 /** Pausing sooner than this after starting (e.g. a double tap) saves no log. */
 export const MIN_TIMER_SEGMENT_MS = 5_000;
@@ -28,11 +28,12 @@ export interface TimerLevelProgress {
  */
 export function getTimerLevelProgress(baseXp: number, sessionXp: number): TimerLevelProgress {
   const totalXp = Math.max(0, baseXp) + Math.max(0, sessionXp);
-  const level = getLevel(totalXp);
+  const level = getRankLevel(totalXp);
   const levelStart = cumulativeXpForLevel(level);
   const xpForLevel = xpRequiredForLevel(level);
-  const xpInLevel = totalXp - levelStart;
-  const before = Math.max(0, Math.min(1, (baseXp - levelStart) / xpForLevel));
+  const top = level >= MAX_RANK_LEVEL;
+  const xpInLevel = top ? xpForLevel : totalXp - levelStart;
+  const before = top ? 1 : Math.max(0, Math.min(1, (baseXp - levelStart) / xpForLevel));
   const now = Math.max(0, Math.min(1, xpInLevel / xpForLevel));
   return { level, before, now, xpInLevel, xpForLevel, minutesToNext: Math.max(0, Math.ceil(xpForLevel - xpInLevel)) };
 }

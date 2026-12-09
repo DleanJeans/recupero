@@ -1,5 +1,5 @@
 import type { BehaviorEntry } from '../types/behavior';
-import { cumulativeXpForLevel, getEffectiveXp, getLevel, xpRequiredForLevel } from './xp-utils';
+import { cumulativeXpForLevel, getEffectiveXp, getRankLevel, MAX_RANK_LEVEL, xpRequiredForLevel } from './xp-utils';
 
 /** A behavior that reached a higher level, waiting for (or showing in) the level-up dialog. */
 export interface LevelUpEvent {
@@ -50,7 +50,7 @@ export function detectLevelUps(
   for (const behavior of behaviors) {
     if (!canCelebrateLevelUp(behavior, hidePrivate)) continue;
     const xp = getEffectiveXp(behavior, now, dayCutoffHour);
-    const level = getLevel(xp);
+    const level = getRankLevel(xp);
     const last = seen[behavior.id];
     if (!last) {
       next[behavior.id] = { level, xp };
@@ -97,7 +97,7 @@ export function mergeLevelUpEvents(
 
 /** Sample bar for the Settings preview: from 60% through the level below up to `xp` (or just past Lv1). */
 export function getLevelUpPreviewRange(xp: number): { fromXp: number; toXp: number } {
-  const level = getLevel(xp);
+  const level = getRankLevel(xp);
   if (level === 0) return { fromXp: 0, toXp: cumulativeXpForLevel(1) + 8 };
   const start = cumulativeXpForLevel(level - 1);
   return { fromXp: Math.round(start + 0.6 * xpRequiredForLevel(level - 1)), toXp: xp };
@@ -122,16 +122,17 @@ interface Segment {
 
 function buildSegments(fromXp: number, toXp: number): Segment[] {
   const segments: Segment[] = [];
-  let level = getLevel(fromXp);
+  let level = getRankLevel(fromXp);
   let xp = fromXp;
-  const endLevel = getLevel(toXp);
+  const endLevel = getRankLevel(toXp);
   while (level < endLevel) {
     const next = cumulativeXpForLevel(level + 1);
     segments.push({ level, from: xp, to: next, crosses: true });
     xp = next;
     level++;
   }
-  if (toXp > xp || segments.length === 0) segments.push({ level, from: xp, to: toXp, crosses: false });
+  if (level < MAX_RANK_LEVEL && (toXp > xp || segments.length === 0))
+    segments.push({ level, from: xp, to: toXp, crosses: false });
   return segments;
 }
 
@@ -183,16 +184,17 @@ export function getLevelUpFrame(fromXp: number, toXp: number, t: number): LevelU
     levelsGained++;
     if (clock < LEVEL_UP_POP_SECONDS) {
       const pillScale = 1 + 0.45 * Math.sin((Math.PI * clock) / LEVEL_UP_POP_SECONDS);
-      return { xp: segment.to, level: segment.level + 1, progress: 0, pillScale, levelsGained };
+      const reached = segment.level + 1;
+      return { xp: segment.to, level: reached, progress: reached >= MAX_RANK_LEVEL ? 1 : 0, pillScale, levelsGained };
     }
     clock -= LEVEL_UP_POP_SECONDS;
   }
-  const level = getLevel(toXp);
+  const level = getRankLevel(toXp);
   return {
     xp: toXp,
     level,
-    progress: (toXp - cumulativeXpForLevel(level)) / xpRequiredForLevel(level),
+    progress: level >= MAX_RANK_LEVEL ? 1 : (toXp - cumulativeXpForLevel(level)) / xpRequiredForLevel(level),
     pillScale: 1,
-    levelsGained: level - getLevel(fromXp),
+    levelsGained: level - getRankLevel(fromXp),
   };
 }
