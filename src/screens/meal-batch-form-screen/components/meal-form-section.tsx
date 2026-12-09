@@ -33,7 +33,10 @@ export function MealFormSection({
 }: MealFormSectionProps) {
   if (layout === 'tabs') {
     return (
-      <View style={styles.section}>
+      <View
+        key="tabs"
+        style={styles.section}
+      >
         <View style={styles.labelRow}>
           <CueSectionLabel>{title}</CueSectionLabel>
           {actions ? <View style={styles.actions}>{actions}</View> : null}
@@ -44,7 +47,10 @@ export function MealFormSection({
     );
   }
   return (
-    <View style={styles.card}>
+    <View
+      key="fold"
+      style={styles.card}
+    >
       <Pressable
         style={styles.header}
         onPress={onToggle}
@@ -79,7 +85,7 @@ export function MealFormSection({
 }
 
 const styles = StyleSheet.create({
-  section: { gap: 8 },
+  section: { gap: 8, borderWidth: 0 },
   labelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 24 },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 16, flexShrink: 0 },
   card: {
