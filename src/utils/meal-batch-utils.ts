@@ -183,15 +183,27 @@ export function syncBatchIngredientLogs(
   const batchBehavior = behaviors.find(behavior => behavior.id === batchBehaviorId);
   const batch = batchBehavior?.batch;
   if (!batch) return behaviors;
+  const linkedLogIds = new Set(batch.ingredients.flatMap(ingredient => (ingredient.logId ? [ingredient.logId] : [])));
   const amounts = new Map<string, number>();
   for (const ingredient of batch.ingredients) {
+    if (ingredient.logId) continue;
     amounts.set(ingredient.behaviorId, (amounts.get(ingredient.behaviorId) ?? 0) + ingredient.amount);
   }
   return behaviors.map(behavior => {
-    const kept = behavior.logs.filter(log => log.batchBehaviorId !== batchBehaviorId);
+    let changed = false;
+    // Existing logs picked as ingredients are marked (and unmarked when dropped from the batch).
+    const marked = behavior.logs.map(log => {
+      const wanted = linkedLogIds.has(log.id) ? batchBehaviorId : undefined;
+      if (log.usedInBatchId === wanted || (wanted == null && log.usedInBatchId !== batchBehaviorId)) return log;
+      changed = true;
+      const { usedInBatchId: _old, ...rest } = log;
+      return wanted ? { ...rest, usedInBatchId: wanted } : rest;
+    });
+    const kept = marked.filter(log => log.batchBehaviorId !== batchBehaviorId);
     const amount = amounts.get(behavior.id);
     if (amount == null || behavior.id === batchBehaviorId) {
-      return kept.length === behavior.logs.length ? behavior : { ...behavior, logs: kept };
+      if (kept.length === behavior.logs.length && !changed) return behavior;
+      return { ...behavior, logs: kept };
     }
     const amountField = getBehaviorAmountField(behavior, getBehaviorMetadataFields(behavior, categories));
     const log = {

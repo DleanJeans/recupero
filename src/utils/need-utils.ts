@@ -340,7 +340,7 @@ export function getRefillEvent(
   source: NeedMetadataSource | undefined,
 ): NeedEvent | undefined {
   // Ingredient logs of a meal batch never fill a need; the batch's own portions do.
-  if (log.batchBehaviorId) return undefined;
+  if (log.batchBehaviorId || log.usedInBatchId) return undefined;
   const fromMetadata = source ? getSourceValue(source, log.metadata) : undefined;
   if (source && fromMetadata != null && source.fullAmount > 0) {
     return {
@@ -461,7 +461,7 @@ export function getNeedEvents(
     const effect = config.effects?.[behavior.id];
     if (!effect) continue;
     for (const log of behavior.logs) {
-      if (log.id === TIMER_PREVIEW_LOG_ID || log.batchBehaviorId) continue;
+      if (log.id === TIMER_PREVIEW_LOG_ID || log.batchBehaviorId || log.usedInBatchId) continue;
       if ((log.endTimestamp ?? log.timestamp) < since) continue;
       events.push(getEffectEvent(behavior.id, log, effect));
     }

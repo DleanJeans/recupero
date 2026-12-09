@@ -223,6 +223,13 @@ interface GetDailyGoalProgressParams {
   categoryBehaviors?: BehaviorEntry[];
 }
 
+/** False for the calculated values (base amount, per-100 rates such as macros) of a log picked as an ingredient of a
+ *  meal batch: the batch's portions carry them once eaten. Typed values such as spending still count. */
+export function isLogFieldCounted(log: LogEntry, field: MetadataField): boolean {
+  if (!log.usedInBatchId) return true;
+  return getMetadataFieldCalculation(field) === 'manual';
+}
+
 /** Sum a metadata field's value across all logs on `dateStr` for the given
  *  behavior, optionally skipping the log being edited so the caller can show
  *  "current" as everything-but-this-log. Non-numeric or missing values are
@@ -233,11 +240,13 @@ function sumFieldOnDate(
   fieldKey: string,
   dayCutoffHour: number,
   editLogId?: string,
+  field?: MetadataField,
 ): number {
   let total = 0;
   for (const log of getLogsForDate(behavior, dateStr, dayCutoffHour)) {
     if (editLogId != null && log.id === editLogId) continue;
     if (log.batchBehaviorId) continue;
+    if (field && !isLogFieldCounted(log, field)) continue;
     const value = log.metadata?.[fieldKey];
     if (typeof value === 'number' && Number.isFinite(value)) total += value;
   }
@@ -252,10 +261,11 @@ function sumFieldOnDateAcrossBehaviors(
   fieldKey: string,
   dayCutoffHour: number,
   editLogId?: string,
+  field?: MetadataField,
 ): number {
   let total = 0;
   for (const behavior of behaviors) {
-    total += sumFieldOnDate(behavior, dateStr, fieldKey, dayCutoffHour, editLogId);
+    total += sumFieldOnDate(behavior, dateStr, fieldKey, dayCutoffHour, editLogId, field);
   }
   return total;
 }
@@ -279,8 +289,8 @@ export function getDailyGoalProgress({
 
   const current =
     categoryBehaviors != null
-      ? sumFieldOnDateAcrossBehaviors(categoryBehaviors, dateStr, field.key, dayCutoffHour, editLogId)
-      : sumFieldOnDate(behavior, dateStr, field.key, dayCutoffHour, editLogId);
+      ? sumFieldOnDateAcrossBehaviors(categoryBehaviors, dateStr, field.key, dayCutoffHour, editLogId, field)
+      : sumFieldOnDate(behavior, dateStr, field.key, dayCutoffHour, editLogId, field);
   const contribution = newValue != null && Number.isFinite(newValue) && newValue > 0 ? newValue : 0;
   const after = current + contribution;
   const deltaPercent = Math.round(((after - current) / goal) * 100);

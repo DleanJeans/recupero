@@ -1,6 +1,7 @@
 import type { BehaviorEntry, Category, LogEntry } from '../types/behavior';
 import { operationalDayDiff, toDateString, yesterday } from './date-utils';
 import { getLogEndTimestamp } from './log-utils';
+import { isLogFieldCounted } from './metadata-calculation-utils';
 import { roundTo2 } from './number-utils';
 import { Group } from './strings';
 
@@ -125,7 +126,7 @@ export function getDailyMetadataTotals(
       if (logDate !== dateStr) continue;
       for (const field of fields) {
         const val = log.metadata[field.key];
-        if (typeof val === 'number') {
+        if (typeof val === 'number' && isLogFieldCounted(log, field)) {
           totals[field.key] = (totals[field.key] ?? 0) + val;
         }
       }
@@ -169,7 +170,7 @@ export function getDailyMetadataContributions(
 
     for (const field of fields) {
       const val = entry.log.metadata[field.key];
-      if (typeof val !== 'number') continue;
+      if (typeof val !== 'number' || !isLogFieldCounted(entry.log, field)) continue;
 
       contributions.push({
         categoryId: category.id,
@@ -220,7 +221,7 @@ export function getAllDailyMetadataTotals(
       if (logDate !== dateStr) continue;
       for (const field of fields) {
         const val = log.metadata[field.key];
-        if (typeof val === 'number') {
+        if (typeof val === 'number' && isLogFieldCounted(log, field)) {
           const key = field.key;
           categoryTotals.set(key, (categoryTotals.get(key) ?? 0) + val);
         }

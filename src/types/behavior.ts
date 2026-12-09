@@ -52,6 +52,9 @@ export interface LogEntry {
   /** Set on logs made for an ingredient when its meal batch was cooked: the id of the batch behaviour. They never
    *  fill needs or add to daily totals, and editing one opens the batch's log instead. */
   batchBehaviorId?: string;
+  /** Set on an existing log (e.g. a purchase) that was picked as an ingredient of a meal batch: the batch's id.
+   *  Its calculated values (macros) stop counting towards daily totals, since the batch's portions carry them. */
+  usedInBatchId?: string;
   /** Set on a log of a meal batch made from one of its weighed portions (`MealBatch.portions`): the portion's id. */
   batchPortionId?: string;
   /** Set on the cooking-time log of a meal's base behaviour (e.g. Chicken Soup): the id of the batch it made. */
@@ -72,6 +75,8 @@ export interface MealBatchIngredient {
   /** Name when cooked, kept so the batch still reads right after the ingredient is renamed or deleted. */
   name: string;
   amount: number;
+  /** An existing log of the ingredient (e.g. when it was bought) this ingredient was taken from. */
+  logId?: string;
 }
 
 /** One weighed portion of a cooked batch. */

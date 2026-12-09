@@ -62,6 +62,7 @@ import { StackBehaviorPickerModal } from '../behavior-screen/components/stack-be
 import { AddBehaviorFab } from '../home-screen/components/add-behavior-fab';
 import { BatchIngredientRow } from './components/batch-ingredient-row';
 import { CookRaceBar } from './components/cook-race-bar';
+import { IngredientLogPickerModal } from './components/ingredient-log-picker-modal';
 import { MacroPickerModal } from './components/macro-picker-modal';
 import { MacroSummary } from './components/macro-summary';
 import { MealFormSection } from './components/meal-form-section';
@@ -105,6 +106,7 @@ export function MealBatchFormScreen() {
           key: uuidv4(),
           behaviorId: ingredient.behaviorId,
           amountText: String(ingredient.amount),
+          logId: ingredient.logId,
         }))
       : (initial?.rows ?? []),
   );
@@ -145,6 +147,8 @@ export function MealBatchFormScreen() {
   const nameInputRef = useRef<RNTextInput>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [basePickerOpen, setBasePickerOpen] = useState(false);
+  const [logPickerRowKey, setLogPickerRowKey] = useState<string>();
+  const dayCutoffHour = useSettingsStore(state => state.dayCutoffHour);
   const baseBehavior = baseBehaviorId ? behaviors.find(behavior => behavior.id === baseBehaviorId) : undefined;
   /** Start of the base behaviour's running timer, if it has one. */
   const baseStart = useTimerStore(state => {
@@ -184,8 +188,8 @@ export function MealBatchFormScreen() {
     return timed?.endTimestamp != null ? { start: timed.timestamp, end: timed.endTimestamp, fromLog: true } : undefined;
   }, [baseStart, baseStop, now, baseBehavior, existing?.id]);
   const baseRace = useMemo(
-    () => (baseSession ? getCookRaceStats(baseBehavior?.logs ?? [], baseSession.start) : {}),
-    [baseSession, baseBehavior],
+    () => (baseSession ? getCookRaceStats(baseBehavior?.logs ?? [], baseSession.start, dayCutoffHour) : {}),
+    [baseSession, baseBehavior, dayCutoffHour],
   );
 
   useEffect(() => {
@@ -298,10 +302,12 @@ export function MealBatchFormScreen() {
   const amountField = amountSource ? getBehaviorAmountField(amountSource, fields) : undefined;
   const unit = amountField?.unit ?? '';
 
+  const logPickerRow = rows.find(row => row.key === logPickerRowKey);
+
   const inputs = rows.flatMap(row => {
     const behavior = behaviors.find(candidate => candidate.id === row.behaviorId);
     const amount = parseDecimalInput(row.amountText);
-    return behavior && amount != null ? [{ behavior, amount }] : [];
+    return behavior && amount != null ? [{ behavior, amount, logId: row.logId }] : [];
   });
   const rawTotal = Math.round(inputs.reduce((sum, input) => sum + input.amount, 0) * 100) / 100;
   const weighedPortions = portionRows.flatMap(row => {
@@ -341,12 +347,7 @@ export function MealBatchFormScreen() {
 
   const addIngredients = (ids: string[]) => {
     setPickerOpen(false);
-    setRows(current => [
-      ...current,
-      ...ids
-        .filter(id => !current.some(row => row.behaviorId === id))
-        .map(id => ({ key: uuidv4(), behaviorId: id, amountText: '' })),
-    ]);
+    setRows(current => [...current, ...ids.map(id => ({ key: uuidv4(), behaviorId: id, amountText: '' }))]);
   };
 
   const describeIngredient = (behavior: BehaviorEntry, amountText: string): { text: string; warn: boolean } => {
@@ -391,7 +392,12 @@ export function MealBatchFormScreen() {
     const defaultMetadata: Record<string, number> = { ...rates };
     if (suggestedPortion != null) defaultMetadata[amountField.key] = suggestedPortion;
     const batch = {
-      ingredients: inputs.map(({ behavior, amount }) => ({ behaviorId: behavior.id, name: behavior.name, amount })),
+      ingredients: inputs.map(({ behavior, amount, logId }) => ({
+        behaviorId: behavior.id,
+        name: behavior.name,
+        amount,
+        ...(logId ? { logId } : {}),
+      })),
       cookedAmount: cooked,
       plannedPortions: portions != null && portions > 0 ? portions : undefined,
       portions: weighedPortions.length > 0 ? weighedPortions : undefined,
@@ -674,6 +680,8 @@ export function MealBatchFormScreen() {
                   onOpenDetails={
                     behavior ? () => navigation.navigate('BehaviorForm', { behaviorId: behavior.id }) : undefined
                   }
+                  onPickLog={behavior && behavior.logs.length > 0 ? () => setLogPickerRowKey(row.key) : undefined}
+                  logLinked={row.logId != null}
                 />
               );
             })}
@@ -871,7 +879,7 @@ export function MealBatchFormScreen() {
 
       <StackBehaviorPickerModal
         visible={pickerOpen}
-        excludeIds={rows.map(row => row.behaviorId)}
+        excludeIds={[]}
         onClose={() => setPickerOpen(false)}
         onPickMany={addIngredients}
         onCreate={createIngredient}
@@ -893,6 +901,23 @@ export function MealBatchFormScreen() {
       >
         <RunningTimerPill onPress={() => navigation.navigate('Timer')} />
       </View>
+      <IngredientLogPickerModal
+        behavior={logPickerRow ? behaviors.find(candidate => candidate.id === logPickerRow.behaviorId) : undefined}
+        selectedLogId={logPickerRow?.logId}
+        onClose={() => setLogPickerRowKey(undefined)}
+        onSelect={(log, logAmount) => {
+          setRows(current =>
+            current.map(item => {
+              if (item.key !== logPickerRowKey) return item;
+              if (!log) return { ...item, logId: undefined };
+              const amountText =
+                item.amountText.trim() === '' && logAmount != null ? String(logAmount) : item.amountText;
+              return { ...item, logId: log.id, amountText };
+            }),
+          );
+          setLogPickerRowKey(undefined);
+        }}
+      />
       <PastMealPickerModal
         visible={pastOpen}
         onSelect={usePastMeal}

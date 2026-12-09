@@ -80,7 +80,7 @@ export function getIntakeByDay(
     const behaviorSource = getSourceForBehavior(source, behavior);
     if (!behaviorSource) continue;
     for (const log of behavior.logs) {
-      if (log.batchBehaviorId) continue;
+      if (log.batchBehaviorId || log.usedInBatchId) continue;
       const kcal = getSourceValue(behaviorSource, log.metadata);
       const key = dayOf(log.timestamp);
       if (kcal != null && totals.has(key)) totals.set(key, (totals.get(key) ?? 0) + kcal);

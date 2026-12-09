@@ -7,15 +7,22 @@ const log = (timestamp: number, minutes?: number) => ({
   metadata: {},
 });
 
+const DAY = 86400000;
+
 describe('cook race utils', () => {
   it('takes the last and best timed session before now', () => {
-    const stats = getCookRaceStats([log(1000, 50), log(2000, 40), log(3000), log(9000, 10)], 5000);
+    const stats = getCookRaceStats([log(DAY, 50), log(2 * DAY, 40), log(3 * DAY), log(9 * DAY, 10)], 5 * DAY);
     expect(stats.lastMs).toBe(40 * 60000);
     expect(stats.bestMs).toBe(40 * 60000);
   });
 
+  it('ignores earlier sessions on the same day', () => {
+    const stats = getCookRaceStats([log(DAY, 50), log(2 * DAY + 3600000, 5)], 2 * DAY + 7200000);
+    expect(stats.lastMs).toBe(50 * 60000);
+  });
+
   it('is empty without timed sessions', () => {
-    expect(getCookRaceStats([log(1000)], 5000)).toEqual({});
+    expect(getCookRaceStats([log(DAY)], 5 * DAY)).toEqual({});
   });
 
   it('computes progress', () => {

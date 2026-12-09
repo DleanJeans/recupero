@@ -3,7 +3,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import type { DraftStep } from '../utils/recipe-step-utils';
 
-export type DraftIngredient = { key: string; behaviorId: string; amountText: string };
+export type DraftIngredient = { key: string; behaviorId: string; amountText: string; logId?: string };
 export type DraftPortion = { id: string; amountText: string; done?: boolean };
 
 /** What was typed on the "Cook a meal" screen but not created yet. */

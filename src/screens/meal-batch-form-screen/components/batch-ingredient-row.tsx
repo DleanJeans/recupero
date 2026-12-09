@@ -23,6 +23,10 @@ interface BatchIngredientRowProps {
   onRemove: () => void;
   /** Press and hold on the icon or name: opens the ingredient's Behavior Details. */
   onOpenDetails?: () => void;
+  /** Opens the list of the ingredient's logs to take it from. Undefined hides the button. */
+  onPickLog?: () => void;
+  /** An existing log is linked to this ingredient. */
+  logLinked?: boolean;
 }
 
 /** One ingredient on a single row inside the Ingredients card. */
@@ -40,6 +44,8 @@ export function BatchIngredientRow({
   onMove,
   onRemove,
   onOpenDetails,
+  onPickLog,
+  logLinked = false,
 }: BatchIngredientRowProps) {
   return (
     <View style={[styles.row, !isLast && styles.divider]}>
@@ -81,6 +87,20 @@ export function BatchIngredientRow({
         />
         {unit ? <Text style={styles.unit}>{unit}</Text> : null}
       </View>
+      {onPickLog && (
+        <Button
+          variant="icon"
+          style={styles.tight}
+          onPress={onPickLog}
+          accessibilityLabel={`Use a logged ${name}`}
+        >
+          <Ionicons
+            name={logLinked ? 'receipt' : 'receipt-outline'}
+            size={18}
+            color={logLinked ? Colors.type.desirable : Colors.text.muted}
+          />
+        </Button>
+      )}
       {editing && (
         <>
           <Button

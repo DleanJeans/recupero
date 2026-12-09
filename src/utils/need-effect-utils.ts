@@ -35,7 +35,7 @@ export function findEffectCandidates(
     if (behavior.categoryId && config.categoryRefills?.[behavior.categoryId]) continue;
     let latest: EffectCandidate | undefined;
     for (const log of behavior.logs) {
-      if (log.id === TIMER_PREVIEW_LOG_ID || log.batchBehaviorId) continue;
+      if (log.id === TIMER_PREVIEW_LOG_ID || log.batchBehaviorId || log.usedInBatchId) continue;
       const endTs = log.endTimestamp ?? log.timestamp;
       if (endTs > ts || ts - endTs > EFFECT_WINDOW_MS) continue;
       if (!latest || endTs > latest.endTs) latest = { behaviorId: behavior.id, logId: log.id, endTs };
