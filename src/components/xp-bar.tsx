@@ -86,7 +86,9 @@ function StaticXPBar({ values, label, levelWidth }: StaticXPBarProps) {
             motionEnabled={false}
           />
         </View>
-        <Text style={styles.value}>{values.totalXp ?? `${values.currentXp}/${values.levelXp}`}</Text>
+        <Text style={styles.value}>
+          {values.totalXp != null ? `${values.totalXp} XP` : `${values.currentXp}/${values.levelXp}`}
+        </Text>
       </View>
     </View>
   );
@@ -156,7 +158,9 @@ function AnimatedXPBar({ xp, values, label, animateNumbers, levelWidth }: Animat
           />
           <Animated.View style={[styles.glow, { backgroundColor: getRankColor(values.level) }, glowStyle]} />
         </View>
-        <Text style={styles.value}>{values.totalXp ?? `${displayedCurrentXp}/${displayedLevelXp}`}</Text>
+        <Text style={styles.value}>
+          {values.totalXp != null ? `${values.totalXp} XP` : `${displayedCurrentXp}/${displayedLevelXp}`}
+        </Text>
       </View>
     </View>
   );

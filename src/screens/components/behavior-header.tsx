@@ -350,7 +350,12 @@ function XpChip({ xp }: { xp: number }) {
           style={{ width: `${getLevelProgress(xp) * 100}%` }}
         />
       </View>
-      <Text style={styles.chipText}>{level >= MAX_RANK_LEVEL ? Math.round(xp) : `${currentXp}/${levelXp}`}</Text>
+      <Text
+        style={styles.chipText}
+        numberOfLines={1}
+      >
+        {level >= MAX_RANK_LEVEL ? `${Math.round(xp)} XP` : `${currentXp}/${levelXp}`}
+      </Text>
     </View>
   );
 }
