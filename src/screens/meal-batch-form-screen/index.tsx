@@ -28,7 +28,7 @@ import type { BehaviorEntry } from '../../types/behavior';
 import type { RootStackParamList } from '../../types/navigation';
 import { Colors } from '../../utils/colors';
 import { getCookBatchCategoryIds } from '../../utils/cook-batch-utils';
-import { getCookRaceStats } from '../../utils/cook-race-utils';
+import { getCookRaceStats, getCookSessionTotals } from '../../utils/cook-race-utils';
 import {
   buildBatchName,
   formatMacroLine,
@@ -62,6 +62,7 @@ import { StackBehaviorPickerModal } from '../behavior-screen/components/stack-be
 import { AddBehaviorFab } from '../home-screen/components/add-behavior-fab';
 import { BatchIngredientRow } from './components/batch-ingredient-row';
 import { CookRaceBar } from './components/cook-race-bar';
+import { CookSessionList } from './components/cook-session-list';
 import { IngredientLogPickerModal } from './components/ingredient-log-picker-modal';
 import { MacroPickerModal } from './components/macro-picker-modal';
 import { MacroSummary } from './components/macro-summary';
@@ -187,6 +188,16 @@ export function MealBatchFormScreen() {
       )[0];
     return timed?.endTimestamp != null ? { start: timed.timestamp, end: timed.endTimestamp, fromLog: true } : undefined;
   }, [baseStart, baseStop, now, baseBehavior, existing?.id]);
+  const baseTotals = useMemo(
+    () =>
+      getCookSessionTotals(baseBehavior?.logs ?? [], {
+        batchId: existing?.id,
+        cookTimestamp: baseSession?.start ?? existing?.batch?.cookedAt ?? now,
+        dayCutoffHour,
+        liveMs: baseSession && !baseSession.fromLog ? baseSession.end - baseSession.start : 0,
+      }),
+    [baseBehavior, baseSession, existing?.id, existing?.batch?.cookedAt, dayCutoffHour, now],
+  );
   const baseRace = useMemo(
     () => (baseSession ? getCookRaceStats(baseBehavior?.logs ?? [], baseSession.start, dayCutoffHour) : {}),
     [baseSession, baseBehavior, dayCutoffHour],
@@ -600,6 +611,11 @@ export function MealBatchFormScreen() {
                   running={baseRunning}
                 />
               )}
+              <CookSessionList
+                logs={baseBehavior.logs}
+                totals={baseTotals}
+                batchId={existing?.id}
+              />
             </View>
           ) : (
             <Pressable

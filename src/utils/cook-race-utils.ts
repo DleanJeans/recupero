@@ -33,3 +33,31 @@ export function getCookRaceStats(logs: LogEntry[], before: number, dayCutoffHour
 export function getRaceProgress(elapsedMs: number, lastMs: number): number {
   return lastMs > 0 ? elapsedMs / lastMs : 0;
 }
+
+export interface CookSessionTotals {
+  /** Time of this cook's sessions: the meal's own logs, or logs on the same day as `cookDay`. */
+  thisCookMs: number;
+  /** Time of every timed log of the behaviour. */
+  allMs: number;
+}
+
+/** Total cooking time of a dish's behaviour. `liveMs` is a timer that is not logged yet and counts for this cook. */
+export function getCookSessionTotals(
+  logs: LogEntry[],
+  options: { batchId?: string; cookTimestamp: number; dayCutoffHour?: number; liveMs?: number },
+): CookSessionTotals {
+  const day = toDateString(new Date(options.cookTimestamp), options.dayCutoffHour ?? 0);
+  let thisCookMs = options.liveMs ?? 0;
+  let allMs = options.liveMs ?? 0;
+  for (const log of logs) {
+    const ms = getDurationMs(log);
+    if (ms == null) continue;
+    allMs += ms;
+    const sameCook =
+      options.batchId != null
+        ? log.cookBatchId === options.batchId
+        : log.cookBatchId == null && toDateString(new Date(log.timestamp), options.dayCutoffHour ?? 0) === day;
+    if (sameCook) thisCookMs += ms;
+  }
+  return { thisCookMs, allMs };
+}

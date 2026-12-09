@@ -37,11 +37,12 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-09',
     items: [
-      "Behavior log: picking a start or end time in the future now shows a toast and sets it to now.",
+      'Behavior log: picking a start or end time in the future now shows a toast and sets it to now.',
       'Behavior log: switching a Manual value to Formula now fills Before with it (unless Before is already set).',
       'Sunlight settings: set how long you must stay inside a place before it stops the outdoor count, so driving past is ignored.',
       'Sunlight settings: set the exit distance, and the map now shows separate enter and exit circles.',
       'Cook a meal: you can now create a new behaviour from the search box when picking what to track.',
+      "Cook a meal: Cooked as now lists all its logs with this cook's total time.",
       'Cook a meal: switching between Fold and Tabs no longer leaves the ingredients blank.',
       'Cook a meal: swipe an ingredient left to remove it (asks to confirm).',
       'Cook a meal: using less of a logged ingredient turns its log into Before - After, so After shows what is left.',

@@ -1,4 +1,4 @@
-import { getCookRaceStats, getRaceProgress } from '../src/utils/cook-race-utils';
+import { getCookRaceStats, getCookSessionTotals, getRaceProgress } from '../src/utils/cook-race-utils';
 
 const log = (timestamp: number, minutes?: number) => ({
   id: String(timestamp),
@@ -28,5 +28,14 @@ describe('cook race utils', () => {
   it('computes progress', () => {
     expect(getRaceProgress(30, 60)).toBe(0.5);
     expect(getRaceProgress(30, 0)).toBe(0);
+  });
+
+  it('totals this cook (same day) and all timed logs', () => {
+    const totals = getCookSessionTotals([log(DAY, 50), log(2 * DAY, 10), log(2 * DAY + 3600000, 5)], {
+      cookTimestamp: 2 * DAY + 7200000,
+      liveMs: 60000,
+    });
+    expect(totals.thisCookMs).toBe(16 * 60000);
+    expect(totals.allMs).toBe(66 * 60000);
   });
 });
