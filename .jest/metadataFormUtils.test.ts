@@ -77,6 +77,13 @@ describe('stacked behaviours use the same metadata rules as the main log', () =>
     expect(setFormulaFieldTyped(next, [weight], 'w', false).typedKeys).toEqual([]);
   });
 
+  it('switching to Formula copies the typed value into an empty Before only', () => {
+    const typed = { typedKeys: ['w'], values: { w: '300' } };
+    expect(setFormulaFieldTyped(typed, [weight], 'w', false).values).toEqual({ w: '300', b: '300' });
+    const edited = { typedKeys: ['w'], values: { w: '300', b: '120' } };
+    expect(setFormulaFieldTyped(edited, [weight], 'w', false).values).toEqual({ w: '300', b: '120' });
+  });
+
   it('follows the behaviour Base unit and hides amount fields when opted out', () => {
     const volumeBehavior = behavior({ metadataAmountFieldKey: 'v' });
     expect(getBehaviorFormFields(volumeBehavior, fields).fields.find(f => f.key === 'b')?.unit).toBe('ml');

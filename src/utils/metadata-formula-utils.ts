@@ -399,8 +399,14 @@ export function setFormulaFieldTyped(
       ? state.typedKeys
       : [...state.typedKeys, key]
     : state.typedKeys.filter(item => item !== key);
-  if (!typed) return { typedKeys, values: state.values };
   const field = formulaFields.find(item => item.key === key);
+  if (!typed) {
+    // The typed value becomes the formula's first field (Before), unless that was already filled in.
+    const typedValue = state.values[key]?.trim() ?? '';
+    const firstKey = getFormulaFieldKeys(field ? getFieldFormula(field) : undefined)[0];
+    if (!typedValue || !firstKey || state.values[firstKey]?.trim()) return { typedKeys, values: state.values };
+    return { typedKeys, values: { ...state.values, [firstKey]: typedValue } };
+  }
   const result = field ? evaluateFormula(getFieldFormula(field) ?? '', state.values).result : undefined;
   return { typedKeys, values: result == null ? state.values : { ...state.values, [key]: String(result) } };
 }

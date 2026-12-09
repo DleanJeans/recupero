@@ -37,6 +37,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-09',
     items: [
+      'Behavior log: switching a Manual value to Formula now fills Before with it (unless Before is already set).',
       'Sunlight settings: set how long you must stay inside a place before it stops the outdoor count, so driving past is ignored.',
       'Sunlight settings: set the exit distance, and the map now shows separate enter and exit circles.',
       'Cook a meal: you can now create a new behaviour from the search box when picking what to track.',
