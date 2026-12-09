@@ -14,6 +14,8 @@ interface TimePickerProps {
   maxHour: number;
   maxMinute: number;
   maxSecond?: number;
+  /** Pass the picked time through unclamped so the caller can warn about it. */
+  passThroughOverMax?: boolean;
   showSeconds?: boolean;
   /** Called with the picked time of day in seconds. */
   onTimeChange: (totalSeconds: number) => void;
@@ -29,6 +31,7 @@ function TimePickerComponent({
   minute,
   maxHour,
   maxMinute,
+  passThroughOverMax,
   onTimeChange,
   compact,
   suffix,
@@ -43,10 +46,10 @@ function TimePickerComponent({
       onChange: (event, picked) => {
         if (event.type !== 'set' || !picked) return;
         const total = picked.getHours() * 3600 + picked.getMinutes() * 60;
-        onTimeChange(Math.min(total, maxHour * 3600 + maxMinute * 60));
+        onTimeChange(passThroughOverMax ? total : Math.min(total, maxHour * 3600 + maxMinute * 60));
       },
     });
-  }, [hour, minute, maxHour, maxMinute, onTimeChange]);
+  }, [hour, minute, maxHour, maxMinute, onTimeChange, passThroughOverMax]);
 
   const formatted = formatTime(new Date(2000, 0, 1, hour, minute).getTime());
   const { clock, period } = splitTimePeriod(formatted);

@@ -750,6 +750,7 @@ export function useBehaviorLogForm({
             ? maxTimeSeconds % 60
             : 59,
         showSeconds,
+        passThroughOverMax: true,
         onTimeChange: applySeconds,
       }),
     [maxTimeSeconds, showSeconds],
