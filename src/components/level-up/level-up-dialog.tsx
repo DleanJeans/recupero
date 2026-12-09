@@ -132,7 +132,9 @@ export function LevelUpDialog({ event, behavior, remaining, onNext, onOpen }: Le
               style={styles.xp}
               numberOfLines={1}
             >
-              {inLevel.toLocaleString()}/{required.toLocaleString()} XP
+              {frame.level >= MAX_RANK_LEVEL
+                ? `${Math.round(frame.xp).toLocaleString()} XP`
+                : `${inLevel.toLocaleString()}/${required.toLocaleString()} XP`}
             </Text>
           </View>
           <View style={styles.buttons}>

@@ -10,7 +10,7 @@ import Animated, {
 import { useAnimatedXPNumbers } from '../hooks/use-animated-xp-numbers';
 import { Colors } from '../utils/colors';
 import { getRankColor } from '../utils/rank-utils';
-import { getLevel, getLevelProgress, getLevelXp, getXpToNextLevel } from '../utils/xp-utils';
+import { getLevel, getLevelProgress, getLevelXp, getXpToNextLevel, MAX_RANK_LEVEL } from '../utils/xp-utils';
 import { RankFill } from './rank-fill';
 import { RankPill } from './rank-pill';
 import { Text } from './text';
@@ -25,6 +25,8 @@ interface XPBarProps {
 }
 
 interface XPBarValues {
+  /** Whole XP, shown instead of "x/y" at the top rank. */
+  totalXp: number | null;
   level: number;
   progress: number;
   currentXp: number;
@@ -37,7 +39,7 @@ export function XPBar({ xp, label, animateNumbers = false, motionEnabled = true,
   const currentXp = getLevelXp(xp);
   const nextXp = getXpToNextLevel(xp);
   const levelXp = currentXp + nextXp;
-  const values = { level, progress, currentXp, levelXp };
+  const values = { totalXp: level >= MAX_RANK_LEVEL ? Math.round(xp) : null, level, progress, currentXp, levelXp };
 
   if (!motionEnabled) {
     return (
@@ -84,9 +86,7 @@ function StaticXPBar({ values, label, levelWidth }: StaticXPBarProps) {
             motionEnabled={false}
           />
         </View>
-        <Text style={styles.value}>
-          {values.currentXp}/{values.levelXp}
-        </Text>
+        <Text style={styles.value}>{values.totalXp ?? `${values.currentXp}/${values.levelXp}`}</Text>
       </View>
     </View>
   );
@@ -156,9 +156,7 @@ function AnimatedXPBar({ xp, values, label, animateNumbers, levelWidth }: Animat
           />
           <Animated.View style={[styles.glow, { backgroundColor: getRankColor(values.level) }, glowStyle]} />
         </View>
-        <Text style={styles.value}>
-          {displayedCurrentXp}/{displayedLevelXp}
-        </Text>
+        <Text style={styles.value}>{values.totalXp ?? `${displayedCurrentXp}/${displayedLevelXp}`}</Text>
       </View>
     </View>
   );

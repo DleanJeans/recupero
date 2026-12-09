@@ -38,6 +38,7 @@ import {
   getLevelXp,
   getLogXp,
   getXpToNextLevel,
+  MAX_RANK_LEVEL,
 } from '../../utils/xp-utils';
 
 const CARD_LAYOUT = LinearTransition.duration(220);
@@ -337,7 +338,7 @@ function XpChip({ xp }: { xp: number }) {
   return (
     <View
       style={styles.chip}
-      accessibilityLabel={`${getRankAccessibilityLabel(level)}, ${currentXp} of ${levelXp} XP`}
+      accessibilityLabel={`${getRankAccessibilityLabel(level)}, ${level >= MAX_RANK_LEVEL ? `${Math.round(xp)} XP` : `${currentXp} of ${levelXp} XP`}`}
     >
       <RankPill
         level={level}
@@ -349,9 +350,7 @@ function XpChip({ xp }: { xp: number }) {
           style={{ width: `${getLevelProgress(xp) * 100}%` }}
         />
       </View>
-      <Text style={styles.chipText}>
-        {currentXp}/{levelXp}
-      </Text>
+      <Text style={styles.chipText}>{level >= MAX_RANK_LEVEL ? Math.round(xp) : `${currentXp}/${levelXp}`}</Text>
     </View>
   );
 }
