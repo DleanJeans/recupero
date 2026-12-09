@@ -95,6 +95,7 @@ export function LevelUpDialog({ event, behavior, remaining, onNext, onOpen }: Le
             <RankPill
               level={fromLevel}
               size="md"
+              style={{ alignSelf: 'center' }}
             />
             <Ionicons
               name="arrow-forward"
