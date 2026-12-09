@@ -31,6 +31,7 @@ export function syncSunlightNotification(): void {
     enabled,
     liveNotification,
     outdoorPlaceIds,
+    exitExtraM,
     trail,
     events,
     deletedRanges,
@@ -49,7 +50,7 @@ export function syncSunlightNotification(): void {
   let plan = null;
   // A manual session has its own light level, which the notification's weather curve doesn't know about.
   if (enabled && liveNotification && !getRunningManualSession(manualSessions, now)) {
-    const indoor = getIndoorPlaces(places, outdoorPlaceIds);
+    const indoor = getIndoorPlaces(places, outdoorPlaceIds, exitExtraM);
     const stays = getPlaceStays(events, samples, indoor, trackingSince, now);
     const presence = backdateOngoingOutside(
       getSunlightPresence(events, samples, indoor, trackingSince, now, trail),

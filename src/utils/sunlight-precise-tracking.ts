@@ -27,10 +27,10 @@ async function handleLocations(locations: Location.LocationObject[]): Promise<vo
   void noteSunlightTaskRun('precise', AppState.currentState);
   await waitForHydration(useSunlightStore);
   await waitForHydration(useCuesStore);
-  const { enabled, preciseTracking, outdoorPlaceIds, samples } = useSunlightStore.getState();
+  const { enabled, preciseTracking, outdoorPlaceIds, exitExtraM, samples } = useSunlightStore.getState();
   if (!enabled || !preciseTracking) return;
   const places = useCuesStore.getState().places;
-  const indoor = getIndoorPlaces(places, outdoorPlaceIds);
+  const indoor = getIndoorPlaces(places, outdoorPlaceIds, exitExtraM);
   const describe = ({ coords }: Location.LocationObject) =>
     describeSunlightFix(indoor, { lat: coords.latitude, lng: coords.longitude }, coords.accuracy);
   const isNew = (location: Location.LocationObject) => {

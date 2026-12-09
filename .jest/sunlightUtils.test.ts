@@ -158,7 +158,9 @@ describe('getOutdoorRanges', () => {
   it('leaves need a bigger radius than arriving', () => {
     const [tiny, big] = getIndoorPlaces([place('a', { radiusM: 10 }), place('b', { radiusM: 80 })], []);
     expect(tiny.radiusM).toBe(60);
-    expect(big.radiusM).toBe(160);
+    expect(big.radiusM).toBe(130);
+    const [padded] = getIndoorPlaces([place('a', { radiusM: 10 })], [], 20);
+    expect(padded.radiusM).toBe(30);
     expect(getSunlightRegionPlaceId('sunlight:home#exit')).toBe('home');
     expect(isClearlyInsidePlace(20, 50)).toBe(true);
     expect(isClearlyInsidePlace(40, 50)).toBe(false);

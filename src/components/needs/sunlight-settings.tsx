@@ -5,7 +5,11 @@ import type { SunlightSnapshot } from '../../hooks/use-sunlight';
 import { useCuesStore } from '../../store/cues-store';
 import { useSunlightStore } from '../../store/sunlight-store';
 import { Colors } from '../../utils/colors';
-import { formatSunlightMinutes, SUNLIGHT_GOAL_STEP_MINUTES } from '../../utils/sunlight-utils';
+import {
+  formatSunlightMinutes,
+  SUNLIGHT_EXIT_EXTRA_STEP_M,
+  SUNLIGHT_GOAL_STEP_MINUTES,
+} from '../../utils/sunlight-utils';
 import { AppIcon } from '../app-icon';
 import { Text } from '../text';
 import { SUNLIGHT_COLOR } from './sunlight-bar-row';
@@ -26,6 +30,8 @@ export function SunlightSettings({ sunlight }: SunlightSettingsProps) {
   const setGoalMinutes = useSunlightStore(state => state.setGoalMinutes);
   const liveNotification = useSunlightStore(state => state.liveNotification);
   const setLiveNotification = useSunlightStore(state => state.setLiveNotification);
+  const exitExtraM = useSunlightStore(state => state.exitExtraM);
+  const setExitExtraM = useSunlightStore(state => state.setExitExtraM);
   const { goalMinutes, luxCalibration, eyeLevelFactor } = sunlight;
   const outdoorNames = places.filter(place => outdoorPlaceIds.includes(place.id)).map(place => place.name);
 
@@ -118,12 +124,39 @@ export function SunlightSettings({ sunlight }: SunlightSettingsProps) {
           </View>
         </SunlightSettingRow>
       )}
-      <SunlightSettingRow
-        label="Tracking log"
-        last
-      >
+      <SunlightSettingRow label="Tracking log">
         <SunlightTrackingLog />
       </SunlightSettingRow>
+      <SunlightSettingRow
+        label="Exit distance"
+        last
+        control={
+          <View style={styles.stepper}>
+            <Pressable
+              style={({ pressed }) => [styles.stepButton, pressed && styles.pressed]}
+              onPress={() => setExitExtraM(exitExtraM - SUNLIGHT_EXIT_EXTRA_STEP_M)}
+              hitSlop={6}
+              accessibilityRole="button"
+              accessibilityLabel="Lower exit distance"
+            >
+              <Text style={styles.stepText}>−</Text>
+            </Pressable>
+            <Text
+              style={styles.goal}
+              numberOfLines={1}
+            >{`+${exitExtraM} m`}</Text>
+            <Pressable
+              style={({ pressed }) => [styles.stepButton, pressed && styles.pressed]}
+              onPress={() => setExitExtraM(exitExtraM + SUNLIGHT_EXIT_EXTRA_STEP_M)}
+              hitSlop={6}
+              accessibilityRole="button"
+              accessibilityLabel="Raise exit distance"
+            >
+              <Text style={styles.stepText}>+</Text>
+            </Pressable>
+          </View>
+        }
+      />
     </View>
   );
 }
@@ -156,7 +189,7 @@ const styles = StyleSheet.create({
     color: SUNLIGHT_COLOR,
     fontSize: 14,
     fontWeight: '700',
-    minWidth: 52,
+    minWidth: 60,
     textAlign: 'center',
   },
   hint: {

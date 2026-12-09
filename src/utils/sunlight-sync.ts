@@ -25,7 +25,7 @@ const SAMPLE_COORD_DECIMALS = 3;
 
 /** Checks where the phone is now (only if location is already allowed) and records whether it's at a tracked place. */
 async function samplePresence(now: number, force: boolean): Promise<string | null | undefined> {
-  const { samples, outdoorPlaceIds, addSample, pause, resumeSunlight } = useSunlightStore.getState();
+  const { samples, outdoorPlaceIds, exitExtraM, addSample, pause, resumeSunlight } = useSunlightStore.getState();
   const last = samples[samples.length - 1];
   if (!force && last && now - last.ts < MIN_SAMPLE_GAP_MS) return;
   const { status } = await Location.getForegroundPermissionsAsync();
@@ -37,7 +37,7 @@ async function samplePresence(now: number, force: boolean): Promise<string | nul
   if (pause?.pin && hasLeftPausePin(pause.pin, { lat: latitude, lng: longitude }, SUNLIGHT_PIN_RADIUS_M, accuracy))
     resumeSunlight();
   // Judge by the fix's centre (the blue dot), not its accuracy circle, so being down the street counts as out.
-  const indoor = getIndoorPlaces(useCuesStore.getState().places, outdoorPlaceIds);
+  const indoor = getIndoorPlaces(useCuesStore.getState().places, outdoorPlaceIds, exitExtraM);
   const fix = describeSunlightFix(indoor, { lat: latitude, lng: longitude }, accuracy);
   if (!isUsableSunlightFix(fix, accuracy)) return undefined;
   addSample({
@@ -75,8 +75,8 @@ export async function confirmSunlightExit(placeId: string): Promise<boolean> {
   try {
     const { status } = await Location.getForegroundPermissionsAsync();
     if (status !== 'granted') return true;
-    const { outdoorPlaceIds, addSample } = useSunlightStore.getState();
-    const indoor = getIndoorPlaces(useCuesStore.getState().places, outdoorPlaceIds);
+    const { outdoorPlaceIds, exitExtraM, addSample } = useSunlightStore.getState();
+    const indoor = getIndoorPlaces(useCuesStore.getState().places, outdoorPlaceIds, exitExtraM);
     const place = indoor.find(candidate => candidate.id === placeId);
     if (!place) return true;
     const position = await Promise.race([

@@ -37,6 +37,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-09',
     items: [
+      'Sunlight settings: set the exit distance, and the map now shows separate enter and exit circles.',
       'Cook a meal: you can now create a new behaviour from the search box when picking what to track.',
       'Clock time pickers now follow your 12h/24h time format setting.',
       'Log screen time boxes now show AM/PM as small gray text so the time is no longer cut off.',

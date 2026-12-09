@@ -57,22 +57,29 @@ export interface PresenceEvent {
 }
 
 /** Leaving needs this much more than arriving: indoor GPS/Wi-Fi jitter (tens of metres) flapped Home at night. */
-const EXIT_EXTRA_M = 50;
+export const DEFAULT_SUNLIGHT_EXIT_EXTRA_M = 50;
+export const MIN_SUNLIGHT_EXIT_EXTRA_M = 0;
+export const MAX_SUNLIGHT_EXIT_EXTRA_M = 200;
+export const SUNLIGHT_EXIT_EXTRA_STEP_M = 10;
 
-/** Radius you must go beyond to count as having left a place with this (user-set, "arrive") radius. */
-export function getSunlightExitRadius(radiusM: number): number {
-  return Math.max(radiusM + EXIT_EXTRA_M, radiusM * 2);
+/** Radius you must go beyond to count as having left a place: its own "arrive" radius plus the exit padding. */
+export function getSunlightExitRadius(radiusM: number, exitExtraM = DEFAULT_SUNLIGHT_EXIT_EXTRA_M): number {
+  return radiusM + exitExtraM;
 }
 
 /**
  * Saved places that count as indoors: every place except the ones marked as outdoors (e.g. a park). Their
  * radius is the larger "leave" radius, so wobbling near the edge never reads as having left.
  */
-export function getIndoorPlaces(places: SavedPlace[], outdoorPlaceIds: string[]): SavedPlace[] {
+export function getIndoorPlaces(
+  places: SavedPlace[],
+  outdoorPlaceIds: string[],
+  exitExtraM = DEFAULT_SUNLIGHT_EXIT_EXTRA_M,
+): SavedPlace[] {
   const outdoor = new Set(outdoorPlaceIds);
   return places
     .filter(place => !outdoor.has(place.id))
-    .map(place => ({ ...place, radiusM: getSunlightExitRadius(place.radiusM) }));
+    .map(place => ({ ...place, radiusM: getSunlightExitRadius(place.radiusM, exitExtraM) }));
 }
 
 /** A fix this deep inside a place (within half its radius) can't be the edge noise of a real departure. */
@@ -94,6 +101,7 @@ export function getSunlightGeofenceRegions(
   enabled: boolean,
   places: SavedPlace[],
   outdoorPlaceIds: string[],
+  exitExtraM = DEFAULT_SUNLIGHT_EXIT_EXTRA_M,
 ): ReminderGeofenceRegion[] {
   if (!enabled) return [];
   return places
@@ -111,7 +119,7 @@ export function getSunlightGeofenceRegions(
         identifier: `${SUNLIGHT_REGION_PREFIX}${place.id}${SUNLIGHT_EXIT_SUFFIX}`,
         latitude: place.lat,
         longitude: place.lng,
-        radius: getSunlightExitRadius(place.radiusM),
+        radius: getSunlightExitRadius(place.radiusM, exitExtraM),
         notifyOnEnter: false,
         notifyOnExit: true,
       },

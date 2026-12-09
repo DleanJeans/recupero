@@ -14,14 +14,17 @@ import { sunlightStorage } from '../utils/sunlight-persist';
 import { addTrailPoints } from '../utils/sunlight-timeline-utils';
 import {
   addCalibrationStep,
+  DEFAULT_SUNLIGHT_EXIT_EXTRA_M,
   DEFAULT_SUNLIGHT_GOAL_MINUTES,
   getActivePause,
   getFreeSessionStart,
   MAX_MANUAL_SESSIONS,
   MAX_SUNLIGHT_EVENTS,
+  MAX_SUNLIGHT_EXIT_EXTRA_M,
   MAX_SUNLIGHT_GOAL_MINUTES,
   MAX_SUNLIGHT_PAUSES,
   MAX_SUNLIGHT_SAMPLES,
+  MIN_SUNLIGHT_EXIT_EXTRA_M,
   MIN_SUNLIGHT_GOAL_MINUTES,
   mergeSunlightHistory,
   type SunlightHistory,
@@ -36,6 +39,9 @@ export interface SunlightStore {
   outdoorPlaceIds: string[];
   /** Ongoing notification counting up while you're outside in daylight (Android). */
   liveNotification: boolean;
+  /** Metres beyond a place's own radius you must go before you count as having left it. */
+  exitExtraM: number;
+  setExitExtraM: (metres: number) => void;
   /** Lux-meter calibrations, each applying from when it was made onwards (earlier days keep their old factor). */
   luxCalibrations: SunlightCalibrationStep[];
   /** Calibrate from now on; 1 resets to the plain estimate. */
@@ -103,6 +109,11 @@ export const useSunlightStore = create<SunlightStore>()(
       goalMinutes: DEFAULT_SUNLIGHT_GOAL_MINUTES,
       outdoorPlaceIds: [],
       liveNotification: true,
+      exitExtraM: DEFAULT_SUNLIGHT_EXIT_EXTRA_M,
+      setExitExtraM: metres =>
+        set({
+          exitExtraM: Math.max(MIN_SUNLIGHT_EXIT_EXTRA_M, Math.min(MAX_SUNLIGHT_EXIT_EXTRA_M, Math.round(metres))),
+        }),
       luxCalibrations: [],
       setLuxCalibration: factor =>
         set(state => ({ luxCalibrations: addCalibrationStep(state.luxCalibrations, Date.now(), factor) })),

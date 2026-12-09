@@ -48,6 +48,7 @@ export function SunlightPlacesMapView({
   const mapRef = useRef<MapView>(null);
   const places = useCuesStore(state => state.places);
   const outdoorPlaceIds = useSunlightStore(state => state.outdoorPlaceIds);
+  const exitExtraM = useSunlightStore(state => state.exitExtraM);
   const samples = useSunlightStore(state => state.samples);
   const [here, setHere] = useState<GeoPoint | null>(null);
   const fallback = useMemo(() => getSunReferencePoint(samples, places), [samples, places]);
@@ -107,18 +108,43 @@ export function SunlightPlacesMapView({
           const coordinate = { latitude: place.lat, longitude: place.lng };
           return (
             <React.Fragment key={place.id}>
-              <Circle
-                center={coordinate}
-                radius={outdoor ? place.radiusM : getSunlightExitRadius(place.radiusM)}
-                fillColor={`${color}30`}
-                strokeColor={color}
-                strokeWidth={2}
-              />
+              {outdoor ? (
+                <Circle
+                  center={coordinate}
+                  radius={place.radiusM}
+                  fillColor={`${color}30`}
+                  strokeColor={color}
+                  strokeWidth={2}
+                />
+              ) : (
+                <>
+                  <Circle
+                    center={coordinate}
+                    radius={getSunlightExitRadius(place.radiusM, exitExtraM)}
+                    fillColor={`${color}18`}
+                    strokeColor={color}
+                    strokeWidth={2}
+                    lineDashPattern={[8, 6]}
+                  />
+                  <Circle
+                    center={coordinate}
+                    radius={place.radiusM}
+                    fillColor={`${color}50`}
+                    strokeColor={color}
+                    strokeWidth={2}
+                    zIndex={1}
+                  />
+                </>
+              )}
               <PlaceMarker
                 coordinate={coordinate}
                 icon={getPlaceEmoji(place)}
                 title={place.name}
-                description={outdoor ? 'Counts as outside' : `Paused within ${getSunlightExitRadius(place.radiusM)} m`}
+                description={
+                  outdoor
+                    ? 'Counts as outside'
+                    : `Enter at ${place.radiusM} m, exit at ${getSunlightExitRadius(place.radiusM, exitExtraM)} m`
+                }
                 color={color}
               />
             </React.Fragment>
@@ -143,7 +169,7 @@ export function SunlightPlacesMapView({
       >
         <Text style={styles.legendText}>
           <Text style={{ color: INDOOR_COLOR }}>● </Text>
-          Paused inside
+          Enter (solid) / exit (dashed)
           {outdoorPlaceIds.length > 0 ? (
             <>
               <Text style={{ color: OUTDOOR_COLOR }}>{'   ● '}</Text>

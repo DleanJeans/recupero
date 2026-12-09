@@ -26,6 +26,7 @@ export interface SunlightTimeline {
 export function useSunlightTimeline(sunlight: SunlightSnapshot, dayStart?: number): SunlightTimeline {
   const places = useCuesStore(state => state.places);
   const outdoorPlaceIds = useSunlightStore(state => state.outdoorPlaceIds);
+  const exitExtraM = useSunlightStore(state => state.exitExtraM);
   const events = useSunlightStore(state => state.events);
   const samples = useSunlightStore(state => state.samples);
   const trail = useSunlightStore(state => state.trail);
@@ -39,7 +40,7 @@ export function useSunlightTimeline(sunlight: SunlightSnapshot, dayStart?: numbe
     const isToday = day.dayStart === sunlight.today.dayStart;
     // A past day ends at midnight; nothing on it is still going.
     const end = isToday ? now : Math.min(now, addLocalDays(day.dayStart, 1));
-    const indoor = getIndoorPlaces(places, outdoorPlaceIds);
+    const indoor = getIndoorPlaces(places, outdoorPlaceIds, exitExtraM);
     const stays = getPlaceStays(events, samples, indoor, Math.max(trackingSince, day.dayStart), end);
     const items = getSunlightTimeline({
       dayStart: day.dayStart,
@@ -58,5 +59,18 @@ export function useSunlightTimeline(sunlight: SunlightSnapshot, dayStart?: numbe
       stretches: day.stretches,
     });
     return { items, path };
-  }, [places, outdoorPlaceIds, events, samples, trail, pause, pauses, trackingSince, day, sunlight.today, now]);
+  }, [
+    places,
+    outdoorPlaceIds,
+    exitExtraM,
+    events,
+    samples,
+    trail,
+    pause,
+    pauses,
+    trackingSince,
+    day,
+    sunlight.today,
+    now,
+  ]);
 }
