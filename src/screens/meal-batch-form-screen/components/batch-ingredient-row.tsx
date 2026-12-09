@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
-import React from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import React, { useRef } from 'react';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import ReanimatedSwipeable, { type SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
 import { AppIcon } from '../../../components/app-icon';
 import { Button } from '../../../components/button';
 import { Text, TextInput } from '../../../components/text';
@@ -47,108 +48,128 @@ export function BatchIngredientRow({
   onPickLog,
   logLinked = false,
 }: BatchIngredientRowProps) {
+  const swipeRef = useRef<SwipeableMethods>(null);
+  const confirmRemove = () =>
+    Alert.alert(`Remove ${name}?`, 'It is taken out of this meal.', [
+      { text: 'Cancel', style: 'cancel', onPress: () => swipeRef.current?.close() },
+      { text: 'Remove', style: 'destructive', onPress: onRemove },
+    ]);
   return (
-    <View style={[styles.row, !isLast && styles.divider]}>
-      <Pressable
-        style={styles.details}
-        onLongPress={onOpenDetails}
-        accessibilityRole="button"
-        accessibilityLabel={`${name}, hold to open details`}
-      >
-        <AppIcon
-          value={icon}
-          size={24}
-          fallback="🍽️"
-        />
-        <View style={styles.text}>
-          <Text
-            style={styles.name}
-            numberOfLines={1}
-          >
-            {name}
-          </Text>
-          <Text
-            style={[styles.subtitle, warn && styles.warn]}
-            numberOfLines={1}
-          >
-            {subtitle}
-          </Text>
-        </View>
-      </Pressable>
-      <View style={styles.amountBox}>
-        <TextInput
-          style={styles.amount}
-          value={amountText}
-          onChangeText={onChangeAmount}
-          keyboardType="decimal-pad"
-          placeholder="0"
-          placeholderTextColor={Colors.text.faint}
-          selectTextOnFocus
-        />
-        {unit ? <Text style={styles.unit}>{unit}</Text> : null}
-      </View>
-      {onPickLog && (
-        <Button
-          variant="icon"
-          style={styles.tight}
-          onPress={onPickLog}
-          accessibilityLabel={`Use a logged ${name}`}
-        >
+    <ReanimatedSwipeable
+      ref={swipeRef}
+      friction={2}
+      overshootLeft={false}
+      overshootRight={false}
+      renderRightActions={() => (
+        <View style={styles.swipeAction}>
           <Ionicons
-            name={logLinked ? 'receipt' : 'receipt-outline'}
-            size={18}
-            color={logLinked ? Colors.type.desirable : Colors.text.muted}
+            name="trash-outline"
+            size={20}
+            color={Colors.text.primary}
           />
-        </Button>
+        </View>
       )}
-      <Button
-        variant="icon"
-        style={styles.tight}
-        onPress={onRemove}
-        accessibilityLabel={`Remove ${name}`}
-      >
-        <Ionicons
-          name="close"
-          size={19}
-          color={Colors.text.muted}
-        />
-      </Button>
-      {editing && (
-        <>
+      onSwipeableOpen={confirmRemove}
+    >
+      <View style={[styles.row, !isLast && styles.divider]}>
+        <Pressable
+          style={styles.details}
+          onLongPress={onOpenDetails}
+          accessibilityRole="button"
+          accessibilityLabel={`${name}, hold to open details`}
+        >
+          <AppIcon
+            value={icon}
+            size={24}
+            fallback="🍽️"
+          />
+          <View style={styles.text}>
+            <Text
+              style={styles.name}
+              numberOfLines={1}
+            >
+              {name}
+            </Text>
+            <Text
+              style={[styles.subtitle, warn && styles.warn]}
+              numberOfLines={1}
+            >
+              {subtitle}
+            </Text>
+          </View>
+        </Pressable>
+        <View style={styles.amountBox}>
+          <TextInput
+            style={styles.amount}
+            value={amountText}
+            onChangeText={onChangeAmount}
+            keyboardType="decimal-pad"
+            placeholder="0"
+            placeholderTextColor={Colors.text.faint}
+            selectTextOnFocus
+          />
+          {unit ? <Text style={styles.unit}>{unit}</Text> : null}
+        </View>
+        {onPickLog && (
           <Button
             variant="icon"
             style={styles.tight}
-            onPress={() => onMove(-1)}
-            disabled={isFirst}
-            accessibilityLabel={`Move ${name} up`}
+            onPress={onPickLog}
+            accessibilityLabel={`Use a logged ${name}`}
           >
             <Ionicons
-              name="chevron-up"
-              size={19}
-              color={Colors.text.muted}
+              name={logLinked ? 'receipt' : 'receipt-outline'}
+              size={18}
+              color={logLinked ? Colors.type.desirable : Colors.text.muted}
             />
           </Button>
-          <Button
-            variant="icon"
-            style={styles.tight}
-            onPress={() => onMove(1)}
-            disabled={isLast}
-            accessibilityLabel={`Move ${name} down`}
-          >
-            <Ionicons
-              name="chevron-down"
-              size={19}
-              color={Colors.text.muted}
-            />
-          </Button>
-        </>
-      )}
-    </View>
+        )}
+        {editing && (
+          <>
+            <Button
+              variant="icon"
+              style={styles.tight}
+              onPress={() => onMove(-1)}
+              disabled={isFirst}
+              accessibilityLabel={`Move ${name} up`}
+            >
+              <Ionicons
+                name="chevron-up"
+                size={19}
+                color={Colors.text.muted}
+              />
+            </Button>
+            <Button
+              variant="icon"
+              style={styles.tight}
+              onPress={() => onMove(1)}
+              disabled={isLast}
+              accessibilityLabel={`Move ${name} down`}
+            >
+              <Ionicons
+                name="chevron-down"
+                size={19}
+                color={Colors.text.muted}
+              />
+            </Button>
+          </>
+        )}
+      </View>
+    </ReanimatedSwipeable>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6, paddingHorizontal: 10, minHeight: 50 },
+  swipeAction: { width: 72, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.cooldown.red },
+  row: {
+    backgroundColor: Colors.bg.card,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    minHeight: 50,
+  },
   divider: { borderBottomWidth: 1, borderBottomColor: Colors.border.default },
   details: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minWidth: 0 },
   text: { flex: 1, minWidth: 0 },

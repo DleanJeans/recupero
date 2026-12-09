@@ -1,4 +1,4 @@
-import type { BehaviorEntry, Category, MealBatch, MetadataField } from '../types/behavior';
+import type { BehaviorEntry, Category, LogEntry, MealBatch, MetadataField } from '../types/behavior';
 import {
   DEFAULT_METADATA_RATE_BASIS,
   getBehaviorAmountField,
@@ -6,6 +6,12 @@ import {
   getCalculatedMetadataFields,
   getMetadataRateBasis,
 } from './metadata-calculation-utils';
+import {
+  evaluateFormula,
+  getFieldFormula,
+  isLogFormulaValueTyped,
+  tokenizeStoredFormula,
+} from './metadata-formula-utils';
 
 export interface BatchIngredientInput {
   behavior: BehaviorEntry;
@@ -170,6 +176,41 @@ export function getLeftoverAdjustment(
 }
 
 /**
+ * A logged ingredient (e.g. 500 g bought) used at a different amount (200 g): the log's amount field becomes a
+ * Formula "Before - After" with Before = the old amount and the new amount as the result, so After works out to
+ * what is left (300 g). Logs whose amount field has no "{a} - {b}" formula only get the new amount.
+ */
+export function applyIngredientAmountToLog(log: LogEntry, amountField: MetadataField, amount: number): LogEntry {
+  const old = log.metadata?.[amountField.key];
+  if (typeof old !== 'number' || Math.abs(old - amount) < 1e-9) return log;
+  const formula = getFieldFormula(amountField);
+  const tokens = formula ? tokenizeStoredFormula(formula) : undefined;
+  const keys =
+    tokens?.length === 3 &&
+    tokens[0].type === 'field' &&
+    tokens[1].type === 'operator' &&
+    tokens[1].operator === '-' &&
+    tokens[2].type === 'field'
+      ? [tokens[0].key, tokens[2].key]
+      : undefined;
+  const metadata = { ...log.metadata, [amountField.key]: amount };
+  if (formula && keys) {
+    const [beforeKey, afterKey] = keys;
+    const beforeSaved = log.metadata?.[beforeKey];
+    const inFormulaMode = typeof beforeSaved === 'number' && !isLogFormulaValueTyped(amountField, log.metadata);
+    const before = inFormulaMode ? beforeSaved : old;
+    const after = round(before - amount, 4);
+    if (after >= 0) {
+      metadata[beforeKey] = before;
+      metadata[afterKey] = after;
+      if (evaluateFormula(formula, metadata).result == null)
+        return { ...log, metadata: { ...log.metadata, [amountField.key]: amount } };
+    }
+  }
+  return { ...log, metadata, editedAt: Date.now() };
+}
+
+/**
  * Gives every ingredient of a batch one log (at the cooked time) that points back to the batch behaviour, replacing
  * the ones made earlier for it. They carry only the raw amount weighed, so they never fill needs or add macros
  * (the portions of the batch carry those). Safe to run repeatedly. Ingredients that no longer exist are skipped.
@@ -184,6 +225,11 @@ export function syncBatchIngredientLogs(
   const batch = batchBehavior?.batch;
   if (!batch) return behaviors;
   const linkedLogIds = new Set(batch.ingredients.flatMap(ingredient => (ingredient.logId ? [ingredient.logId] : [])));
+  const linkedAmounts = new Map<string, number>();
+  for (const ingredient of batch.ingredients) {
+    if (ingredient.logId)
+      linkedAmounts.set(ingredient.logId, (linkedAmounts.get(ingredient.logId) ?? 0) + ingredient.amount);
+  }
   const amounts = new Map<string, number>();
   for (const ingredient of batch.ingredients) {
     if (ingredient.logId) continue;
@@ -192,7 +238,17 @@ export function syncBatchIngredientLogs(
   return behaviors.map(behavior => {
     let changed = false;
     // Existing logs picked as ingredients are marked (and unmarked when dropped from the batch).
-    const marked = behavior.logs.map(log => {
+    const marked = behavior.logs.map(original => {
+      const linkedAmount = linkedAmounts.get(original.id);
+      const amountKeyField =
+        linkedAmount != null
+          ? getBehaviorAmountField(behavior, getBehaviorMetadataFields(behavior, categories))
+          : undefined;
+      const log =
+        linkedAmount != null && amountKeyField
+          ? applyIngredientAmountToLog(original, amountKeyField, linkedAmount)
+          : original;
+      if (log !== original) changed = true;
       const wanted = linkedLogIds.has(log.id) ? batchBehaviorId : undefined;
       if (log.usedInBatchId === wanted || (wanted == null && log.usedInBatchId !== batchBehaviorId)) return log;
       changed = true;
