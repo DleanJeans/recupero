@@ -1,0 +1,329 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import {
+  collection,
+  doc,
+  getCountFromServer,
+  getDocs,
+  limit,
+  orderBy,
+  type QueryConstraint,
+  type QueryDocumentSnapshot,
+  query,
+  serverTimestamp,
+  startAfter,
+  Timestamp,
+  where,
+  writeBatch,
+} from 'firebase/firestore';
+import { AppState } from 'react-native';
+import { useAdenosineStore } from '../store/adenosine-store';
+import { useBehaviorStore } from '../store/behavior-store';
+import { useCheckInStore } from '../store/checkin-store';
+import { useChecklistsStore } from '../store/checklists-store';
+import { type SyncProgress, type SyncResult, useCloudSyncStore } from '../store/cloud-sync-store';
+import { useCravingsStore } from '../store/cravings-store';
+import { useCuesStore } from '../store/cues-store';
+import { useNeedsStore } from '../store/needs-store';
+import { usePeopleStore } from '../store/people-store';
+import { useProjectsStore } from '../store/projects-store';
+import { useSettingsStore } from '../store/settings-store';
+import { useShopStore } from '../store/shop-store';
+import { useSunlightStore } from '../store/sunlight-store';
+import { useTidinessStore } from '../store/tidiness-store';
+import { canSignIn, onCloudUser, signInWithGoogle, signOutCloud } from './cloud-auth';
+import {
+  applyToStore,
+  localRecords,
+  planSync,
+  type RemoteRecord,
+  recordDocId,
+  SYNCED_KEYS,
+  type SyncRecord,
+} from './cloud-sync-records';
+import { CHANGE_DELAY_MS, shouldSyncOnAppState } from './cloud-sync-schedule';
+import { firestore } from './firebase-app';
+
+/** What this device last synced, kept on this device only */
+export const SYNC_STATE_KEY = 'recupero-cloud-sync-state';
+/** Pulls ask again for this much before the last pull, in case a write landed with an earlier server time */
+const PULL_OVERLAP_MS = 60_000;
+const PAGE_SIZE = 500;
+const BATCH_OPS = 200;
+const BATCH_BYTES = 1_000_000;
+/** Firestore keeps up to 1 MiB in a document */
+const MAX_RECORD_CHARS = 900_000;
+
+interface PersistedStore {
+  getState: () => object;
+  persist: {
+    getOptions: () => { name?: string; version?: number; partialize?: (state: never) => unknown };
+    rehydrate: () => Promise<void> | void;
+  };
+}
+
+/** The synced stores by storage key (cloud-sync-records.ts SYNCED_STORES lists what each splits) */
+const STORES: Record<string, PersistedStore> = {
+  'recupero-behaviors': useBehaviorStore,
+  'recupero-cues': useCuesStore,
+  'recupero-cravings': useCravingsStore,
+  'recupero-needs': useNeedsStore,
+  'recupero-people': usePeopleStore,
+  'recupero-tidiness': useTidinessStore,
+  'recupero-shop': useShopStore,
+  'recupero-checklists': useChecklistsStore,
+  'recupero-projects': useProjectsStore,
+  'recupero-settings': useSettingsStore,
+  'recupero-adenosine': useAdenosineStore,
+  'recupero-checkin': useCheckInStore,
+  'recupero-sunlight': useSunlightStore,
+};
+
+interface SyncState {
+  uid: string;
+  /** The newest server time pulled, in ms */
+  cursor: number;
+  /** Each record's hash as of the last sync, by document id */
+  hashes: Record<string, string>;
+  lastSyncAt: number | null;
+}
+
+/** A store's data as zustand saves it ({ state, version }), from memory so it's never behind */
+function storedText(store: PersistedStore): string {
+  const options = store.persist.getOptions();
+  const state = options.partialize ? options.partialize(store.getState() as never) : store.getState();
+  return JSON.stringify({ state, version: options.version ?? 0 });
+}
+
+async function readState(uid: string): Promise<SyncState> {
+  try {
+    const json = await AsyncStorage.getItem(SYNC_STATE_KEY);
+    const state = json ? (JSON.parse(json) as SyncState) : null;
+    // Another account's hashes say nothing about this one's cloud
+    if (state?.uid === uid) return state;
+  } catch {
+    // Start over
+  }
+  return { uid, cursor: 0, hashes: {}, lastSyncAt: null };
+}
+
+const setProgress = (progress: SyncProgress | null) => useCloudSyncStore.setState({ progress });
+
+const recordsCollection = (uid: string) => collection(firestore(), 'users', uid, 'records');
+
+async function pull(uid: string, cursor: number): Promise<{ records: RemoteRecord[]; cursor: number }> {
+  const records: RemoteRecord[] = [];
+  let newest = cursor;
+  let last: QueryDocumentSnapshot | null = null;
+  const since = Timestamp.fromMillis(Math.max(0, cursor - PULL_OVERLAP_MS));
+  let total = 0;
+  try {
+    total = (await getCountFromServer(query(recordsCollection(uid), where('serverAt', '>', since)))).data().count;
+  } catch {
+    // Unknown: the bar shows what's downloaded so far
+  }
+  let fetched = 0;
+  if (total > 0) setProgress({ phase: 'downloading', done: 0, total });
+  for (;;) {
+    const parts: QueryConstraint[] = [
+      where('serverAt', '>', since),
+      orderBy('serverAt'),
+      ...(last ? [startAfter(last)] : []),
+      limit(PAGE_SIZE),
+    ];
+    const page = await getDocs(query(recordsCollection(uid), ...parts));
+    for (const d of page.docs) {
+      const v = d.data();
+      const serverAt = v.serverAt instanceof Timestamp ? v.serverAt.toMillis() : 0;
+      newest = Math.max(newest, serverAt);
+      if (v.kind !== 'item' && v.kind !== 'rest') continue;
+      records.push({ kind: v.kind, id: String(v.id), data: v.deleted ? null : String(v.data), serverAt });
+    }
+    fetched += page.docs.length;
+    if (total > 0) setProgress({ phase: 'downloading', done: Math.min(fetched, total), total });
+    if (page.docs.length < PAGE_SIZE) break;
+    last = page.docs[page.docs.length - 1];
+  }
+  return { records, cursor: newest };
+}
+
+async function push(uid: string, records: SyncRecord[]): Promise<number> {
+  const db = firestore();
+  let sent = 0;
+  let batch = writeBatch(db);
+  let ops = 0;
+  let bytes = 0;
+  const sendable = records.filter(r => (r.data?.length ?? 0) <= MAX_RECORD_CHARS);
+  const weight = (r: SyncRecord) => (r.data?.length ?? 0) + 100;
+  const total = sendable.reduce((sum, r) => sum + weight(r), 0);
+  let uploaded = 0;
+  let pending = 0;
+  if (sendable.length > 0) setProgress({ phase: 'uploading', done: 0, total });
+  const commit = async () => {
+    if (ops === 0) return;
+    await batch.commit();
+    sent += ops;
+    uploaded += pending;
+    pending = 0;
+    setProgress({ phase: 'uploading', done: uploaded, total });
+    batch = writeBatch(db);
+    ops = 0;
+    bytes = 0;
+  };
+  for (const r of records) {
+    const size = r.data?.length ?? 0;
+    if (size > MAX_RECORD_CHARS) {
+      console.warn(`Cloud sync: ${r.id} is too big to sync (${size} characters)`);
+      continue;
+    }
+    if (ops >= BATCH_OPS || bytes + size > BATCH_BYTES) await commit();
+    batch.set(doc(db, 'users', uid, 'records', recordDocId(r)), {
+      kind: r.kind,
+      id: r.id,
+      data: r.data,
+      deleted: r.data === null,
+      updatedAt: Date.now(),
+      serverAt: serverTimestamp(),
+    });
+    ops++;
+    bytes += size;
+    pending += weight(r);
+  }
+  await commit();
+  return sent;
+}
+
+let applying = false;
+
+/** Puts records from the cloud (or merged) into the stores they belong to */
+async function applyRecords(records: SyncRecord[]): Promise<void> {
+  applying = true;
+  try {
+    for (const [key, store] of Object.entries(STORES)) {
+      const next = applyToStore(key, storedText(store), records);
+      if (next === null) continue;
+      await AsyncStorage.setItem(key, next);
+      // Reads the store back from storage, running its migrations when the cloud's copy is older
+      await store.persist.rehydrate();
+    }
+  } finally {
+    applying = false;
+  }
+}
+
+function readLocalRecords(): SyncRecord[] {
+  const stored: Record<string, string | null> = {};
+  for (const key of SYNCED_KEYS) stored[key] = STORES[key] ? storedText(STORES[key]) : null;
+  return localRecords(stored);
+}
+
+let running: Promise<SyncResult | null> | null = null;
+let again = false;
+
+/** Sends this device's changes to the cloud and takes the cloud's, merging what both changed */
+export function syncNow(): Promise<SyncResult | null> {
+  if (running) {
+    again = true;
+    return running;
+  }
+  running = (async () => {
+    let result: SyncResult | null = null;
+    do {
+      again = false;
+      result = await syncOnce();
+    } while (again);
+    return result;
+  })().finally(() => {
+    running = null;
+  });
+  return running;
+}
+
+let dirty = false;
+
+async function syncOnce(): Promise<SyncResult | null> {
+  const user = useCloudSyncStore.getState().user;
+  if (!user) return null;
+  useCloudSyncStore.setState({ syncing: true, error: null, progress: { phase: 'checking', done: 0, total: 0 } });
+  try {
+    dirty = false;
+    const state = await readState(user.uid);
+    const pulled = await pull(user.uid, state.cursor);
+    const plan = planSync(readLocalRecords(), pulled.records, state.hashes);
+    if (plan.apply.length > 0) await applyRecords(plan.apply);
+    const sent = await push(user.uid, plan.push);
+    const now = Date.now();
+    const next: SyncState = { uid: user.uid, cursor: pulled.cursor, hashes: plan.hashes, lastSyncAt: now };
+    await AsyncStorage.setItem(SYNC_STATE_KEY, JSON.stringify(next));
+    const result = { received: plan.apply.length, sent };
+    useCloudSyncStore.setState({ syncing: false, progress: null, lastSyncAt: now, lastResult: result });
+    return result;
+  } catch (e) {
+    console.warn('Cloud sync failed', e);
+    // What wasn't sent goes with the next sync
+    dirty = true;
+    useCloudSyncStore.setState({
+      syncing: false,
+      progress: null,
+      error: e instanceof Error ? e.message : String(e),
+    });
+    return null;
+  }
+}
+
+let changeTimer: ReturnType<typeof setTimeout> | null = null;
+
+/** Syncs a little after a change (a log, a task done, a setting), once changes stop coming */
+function syncSoon() {
+  dirty = true;
+  if (!useCloudSyncStore.getState().user) return;
+  if (changeTimer) clearTimeout(changeTimer);
+  changeTimer = setTimeout(() => {
+    changeTimer = null;
+    void syncNow();
+  }, CHANGE_DELAY_MS);
+}
+
+let started = false;
+
+/** Starts syncing whenever someone is signed in: on sign-in, after changes, and when the app comes back or goes away */
+export function startCloudSync(): void {
+  if (started) return;
+  started = true;
+  if (!canSignIn) {
+    useCloudSyncStore.setState({ authReady: true });
+    return;
+  }
+  void AsyncStorage.getItem(SYNC_STATE_KEY)
+    .then(json => {
+      const saved = json ? (JSON.parse(json) as SyncState) : null;
+      if (saved) useCloudSyncStore.setState({ lastSyncAt: saved.lastSyncAt });
+    })
+    .catch(() => {});
+  onCloudUser(user => {
+    useCloudSyncStore.setState({ user, authReady: true });
+    if (user) void syncNow();
+  });
+  for (const store of Object.values(STORES) as unknown as { subscribe: (listener: () => void) => void }[]) {
+    store.subscribe(() => {
+      if (!applying) syncSoon();
+    });
+  }
+  AppState.addEventListener('change', appState => {
+    const { user, lastSyncAt } = useCloudSyncStore.getState();
+    if (!user || !shouldSyncOnAppState(appState, { dirty, lastSyncAt, now: Date.now() })) return;
+    if (changeTimer) clearTimeout(changeTimer);
+    changeTimer = null;
+    void syncNow();
+  });
+}
+
+export async function signIn(): Promise<void> {
+  const user = await signInWithGoogle();
+  if (user) useCloudSyncStore.setState({ user, authReady: true });
+}
+
+/** Signs out, keeping this device's data; the next sign-in merges with the cloud again */
+export async function signOut(): Promise<void> {
+  await signOutCloud();
+  useCloudSyncStore.setState({ user: null, lastSyncAt: null, lastResult: null, error: null });
+}

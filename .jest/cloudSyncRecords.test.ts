@@ -1,0 +1,188 @@
+import {
+  applyToStore,
+  docId,
+  hashText,
+  joinStore,
+  localRecords,
+  mergeValues,
+  parseDocId,
+  planSync,
+  recordDocId,
+  type SyncRecord,
+  splitStore,
+} from '../src/utils/cloud-sync-records';
+import { shouldSyncOnAppState } from '../src/utils/cloud-sync-schedule';
+import { describeSyncStatus } from '../src/utils/cloud-sync-status';
+
+const KEY = 'recupero-behaviors';
+
+const stored = (state: Record<string, unknown>, version = 8) => JSON.stringify({ state, version });
+
+const behavior = (id: string, logs: { id: string; timestamp: number }[] = [], name = id) => ({ id, name, logs });
+
+const hashesOf = (records: SyncRecord[]) => Object.fromEntries(records.map(r => [recordDocId(r), hashText(r.data)]));
+
+describe('splitStore / joinStore', () => {
+  it('cuts a store into one record per behavior and task plus a rest record, and puts it back the same', () => {
+    const text = stored({
+      behaviors: [behavior('b1'), behavior('b2')],
+      tasks: [{ id: 't1', title: 'Laundry' }],
+      categories: [],
+    });
+    const records = splitStore(KEY, text);
+    expect(records.map(r => `${r.kind}:${r.id}`)).toEqual([
+      'item:recupero-behaviors/behaviors/b1',
+      'item:recupero-behaviors/behaviors/b2',
+      'item:recupero-behaviors/tasks/t1',
+      'rest:recupero-behaviors',
+    ]);
+    expect(JSON.parse(joinStore(records) ?? '')).toEqual(JSON.parse(text));
+  });
+
+  it('keeps a store without split lists (settings) as one rest record', () => {
+    const records = splitStore('recupero-settings', stored({ timeFormat: '12h' }, 1));
+    expect(records).toHaveLength(1);
+    expect(records[0].kind).toBe('rest');
+  });
+
+  it('keeps a list whole when an item has no id', () => {
+    const records = splitStore('recupero-cravings', stored({ cravings: [{ at: 1 }] }));
+    expect(records).toHaveLength(1);
+    expect(JSON.parse(records[0].data ?? '').state.cravings).toEqual([{ at: 1 }]);
+  });
+
+  it('puts items the order does not know yet at the end', () => {
+    const records = splitStore(KEY, stored({ behaviors: [behavior('b1')] }));
+    records.push({ kind: 'item', id: `${KEY}/behaviors/b9`, data: JSON.stringify(behavior('b9')) });
+    const joined = JSON.parse(joinStore(records) ?? '');
+    expect(joined.state.behaviors.map((b: { id: string }) => b.id)).toEqual(['b1', 'b9']);
+  });
+});
+
+describe('doc ids', () => {
+  it('turns slashes into %2F and back', () => {
+    const id = docId('item', 'recupero-cues/places/a/b%c');
+    expect(id).not.toContain('/');
+    expect(parseDocId(id)).toEqual({ kind: 'item', id: 'recupero-cues/places/a/b%c' });
+  });
+});
+
+describe('mergeValues', () => {
+  it('keeps the logs added on both devices to the same behavior', () => {
+    const local = behavior(
+      'b1',
+      [
+        { id: 'l1', timestamp: 1 },
+        { id: 'l2', timestamp: 2 },
+      ],
+      'Walk',
+    );
+    const remote = behavior(
+      'b1',
+      [
+        { id: 'l1', timestamp: 1 },
+        { id: 'l3', timestamp: 3 },
+      ],
+      'Walk outside',
+    );
+    const merged = mergeValues(local, remote) as ReturnType<typeof behavior>;
+    expect(merged.logs.map(l => l.id)).toEqual(['l1', 'l2', 'l3']);
+    // Anything else: this device's
+    expect(merged.name).toBe('Walk');
+  });
+});
+
+describe('planSync', () => {
+  it('sends everything on the first sync when the cloud is empty', () => {
+    const local = localRecords({ [KEY]: stored({ behaviors: [behavior('b1')] }) });
+    const plan = planSync(local, [], {});
+    expect(plan.apply).toEqual([]);
+    expect(plan.push).toHaveLength(local.length);
+  });
+
+  it("takes the cloud's settings on a device's first sync, keeping both devices' behaviors", () => {
+    const phone = localRecords({
+      [KEY]: stored({ behaviors: [behavior('b1')] }),
+      'recupero-settings': stored({ timeFormat: '12h' }, 1),
+    });
+    const web = localRecords({
+      [KEY]: stored({ behaviors: [behavior('w1')] }),
+      'recupero-settings': stored({ timeFormat: '24h' }, 1),
+    });
+    const plan = planSync(web, phone, {});
+    const settings = applyToStore('recupero-settings', stored({ timeFormat: '24h' }, 1), plan.apply);
+    expect(JSON.parse(settings ?? '').state.timeFormat).toBe('12h');
+    const behaviors = applyToStore(KEY, stored({ behaviors: [behavior('w1')] }), plan.apply);
+    expect(
+      JSON.parse(behaviors ?? '')
+        .state.behaviors.map((b: { id: string }) => b.id)
+        .sort(),
+    ).toEqual(['b1', 'w1']);
+    // The merged rest record (and the web's own behavior) go up
+    expect(plan.push.map(r => r.id)).toEqual(expect.arrayContaining([`${KEY}/behaviors/w1`, KEY]));
+  });
+
+  it('sends only what changed since the last sync', () => {
+    const before = localRecords({ [KEY]: stored({ behaviors: [behavior('b1'), behavior('b2')] }) });
+    const after = localRecords({
+      [KEY]: stored({ behaviors: [behavior('b1', [{ id: 'l1', timestamp: 5 }]), behavior('b2')] }),
+    });
+    const plan = planSync(after, [], hashesOf(before));
+    expect(plan.push.map(r => r.id)).toEqual([`${KEY}/behaviors/b1`]);
+  });
+
+  it("takes the cloud's change to a record this device didn't touch", () => {
+    const before = localRecords({ [KEY]: stored({ behaviors: [behavior('b1')] }) });
+    const remote = localRecords({ [KEY]: stored({ behaviors: [behavior('b1', [], 'Run')] }) }).filter(
+      r => r.kind === 'item',
+    );
+    const plan = planSync(before, remote, hashesOf(before));
+    expect(plan.apply).toEqual(remote);
+    expect(plan.push).toEqual([]);
+  });
+
+  it('sends a delete for a behavior removed here', () => {
+    const before = localRecords({ [KEY]: stored({ behaviors: [behavior('b1'), behavior('b2')] }) });
+    const after = localRecords({ [KEY]: stored({ behaviors: [behavior('b1')] }) });
+    const plan = planSync(after, [], hashesOf(before));
+    expect(plan.push).toEqual(
+      expect.arrayContaining([
+        { kind: 'item', id: `${KEY}/behaviors/b2`, data: null },
+        expect.objectContaining({ kind: 'rest', id: KEY }),
+      ]),
+    );
+  });
+
+  it('applying a deleted behavior removes it from the store', () => {
+    const text = stored({ behaviors: [behavior('b1'), behavior('b2')] });
+    const next = applyToStore(KEY, text, [{ kind: 'item', id: `${KEY}/behaviors/b2`, data: null }]);
+    expect(JSON.parse(next ?? '').state.behaviors.map((b: { id: string }) => b.id)).toEqual(['b1']);
+  });
+});
+
+describe('shouldSyncOnAppState', () => {
+  const now = 1_000_000_000;
+  it('sends waiting changes when the app goes away', () => {
+    expect(shouldSyncOnAppState('background', { dirty: true, lastSyncAt: now, now })).toBe(true);
+    expect(shouldSyncOnAppState('background', { dirty: false, lastSyncAt: now, now })).toBe(false);
+  });
+  it('syncs on coming back only after 5 minutes', () => {
+    expect(shouldSyncOnAppState('active', { dirty: false, lastSyncAt: now - 60_000, now })).toBe(false);
+    expect(shouldSyncOnAppState('active', { dirty: false, lastSyncAt: now - 6 * 60_000, now })).toBe(true);
+  });
+});
+
+describe('describeSyncStatus', () => {
+  const base = { syncing: false, progress: null, lastSyncAt: null, lastResult: null, error: null };
+  const clock = () => '3:42 PM';
+  it('shows progress, errors and the last sync', () => {
+    expect(
+      describeSyncStatus({ ...base, syncing: true, progress: { phase: 'downloading', done: 1, total: 4 } }, clock),
+    ).toBe('Downloading 25%');
+    expect(describeSyncStatus({ ...base, error: 'offline' }, clock)).toBe('Sync failed: offline');
+    expect(describeSyncStatus({ ...base, lastSyncAt: 1, lastResult: { received: 2, sent: 0 } }, clock)).toBe(
+      'Synced at 3:42 PM · 2 in, 0 out',
+    );
+    expect(describeSyncStatus(base, clock)).toBe('Not synced yet');
+  });
+});

@@ -1,0 +1,284 @@
+/**
+ * Cloud sync works on records, the same way as Lyricsionary's. Each synced store (a zustand `persist` key
+ * in AsyncStorage) is cut into records: one per item of its big lists (each behavior, task, cue, mood log,
+ * person...) and one "rest" record with everything else and the order of those lists. A record changed
+ * here since the last sync is one whose text no longer has the hash the last sync saw, so a sync sends
+ * only what changed and a log added on the phone doesn't clash with a task edited on the web.
+ */
+
+export type RecordKind = 'item' | 'rest';
+
+export interface SyncRecord {
+  kind: RecordKind;
+  /** 'rest': the storage key. 'item': `<storage key>/<list>/<item id>` */
+  id: string;
+  /** The record's JSON text, null for a deleted one */
+  data: string | null;
+}
+
+/** A record as the cloud has it */
+export interface RemoteRecord extends SyncRecord {
+  /** When the cloud got it, in ms, to ask only for what changed since */
+  serverAt: number;
+}
+
+/**
+ * The stores that sync, by storage key, with the lists that sync item by item (every item has a string
+ * `id`). What's only about this device stays out: running timers, the away report, level-up popups,
+ * drafts, patch note ticks, Google Health and Deadlock sign-ins (their logs sync as behavior logs).
+ */
+export const SYNCED_STORES: Record<string, readonly string[]> = {
+  'recupero-behaviors': ['behaviors', 'tasks', 'categories'],
+  'recupero-cues': ['cues', 'places', 'moodLogs', 'bodyLogs', 'activity', 'customMoods', 'customSensations'],
+  'recupero-cravings': ['cravings'],
+  'recupero-needs': ['checkIns', 'customNeeds'],
+  'recupero-people': ['people', 'contacts'],
+  'recupero-tidiness': ['rooms', 'spots', 'marks'],
+  'recupero-shop': ['items', 'purchases'],
+  'recupero-checklists': ['checklists'],
+  'recupero-projects': ['projects'],
+  'recupero-settings': [],
+  'recupero-adenosine': [],
+  'recupero-checkin': [],
+  'recupero-sunlight': [],
+};
+
+export const SYNCED_KEYS = Object.keys(SYNCED_STORES);
+
+/** The rest record of a store: its state without the split lists, the order of those lists, and its version */
+interface RestData {
+  version?: number;
+  state: Record<string, unknown>;
+  order: Record<string, string[]>;
+}
+
+type Item = { id: string } & Record<string, unknown>;
+
+const isItem = (value: unknown): value is Item =>
+  typeof value === 'object' && value !== null && typeof (value as { id?: unknown }).id === 'string';
+
+const itemId = (key: string, list: string, id: string) => `${key}/${list}/${id}`;
+
+/** Firestore document ids can't have a slash */
+export const docId = (kind: RecordKind, id: string) => `${kind}~${id.replace(/%/g, '%25').replace(/\//g, '%2F')}`;
+export const recordDocId = (r: SyncRecord) => docId(r.kind, r.id);
+export const parseDocId = (doc: string): { kind: RecordKind; id: string } => {
+  const [kind, ...rest] = doc.split('~');
+  return { kind: kind as RecordKind, id: rest.join('~').replace(/%2F/g, '/').replace(/%25/g, '%') };
+};
+
+/** A short hash of a record's text (FNV-1a), to tell whether it changed since the last sync */
+export function hashText(text: string | null): string {
+  if (text === null) return 'deleted';
+  let h1 = 0x811c9dc5;
+  let h2 = 0x01000193;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 0x01000193);
+    h2 = Math.imul(h2 ^ c, 0x5bd1e995);
+  }
+  return `${(h1 >>> 0).toString(36)}${(h2 >>> 0).toString(36)}:${text.length}`;
+}
+
+/** Cuts one store's stored text (zustand's `{ state, version }`) into its records */
+export function splitStore(key: string, stored: string | null): SyncRecord[] {
+  if (stored === null) return [];
+  let parsed: { state?: Record<string, unknown>; version?: number };
+  try {
+    parsed = JSON.parse(stored);
+  } catch {
+    return [];
+  }
+  const state = { ...(parsed.state ?? {}) };
+  const order: Record<string, string[]> = {};
+  const records: SyncRecord[] = [];
+  for (const list of SYNCED_STORES[key] ?? []) {
+    const items = state[list];
+    // A list with an item without an id stays whole in the rest record
+    if (!Array.isArray(items) || !items.every(isItem)) continue;
+    delete state[list];
+    order[list] = items.map(item => item.id);
+    for (const item of items)
+      records.push({ kind: 'item', id: itemId(key, list, item.id), data: JSON.stringify(item) });
+  }
+  const rest: RestData = { version: parsed.version, state, order };
+  records.push({ kind: 'rest', id: key, data: JSON.stringify(rest) });
+  return records;
+}
+
+/** Every record this device has, from the stored text of each synced store */
+export function localRecords(stored: Record<string, string | null>): SyncRecord[] {
+  return Object.entries(stored).flatMap(([key, value]) => splitStore(key, value));
+}
+
+/** Which store a record belongs to */
+export const recordStoreKey = (r: SyncRecord) => (r.kind === 'rest' ? r.id : r.id.split('/')[0]);
+
+/**
+ * Puts a store's records back together into zustand's stored text. Lists follow the order in the rest
+ * record; items it doesn't name yet (added on another device since) go at the end.
+ */
+export function joinStore(records: SyncRecord[]): string | null {
+  const restRecord = records.find(r => r.kind === 'rest' && r.data !== null);
+  if (!restRecord?.data) return null;
+  const rest = JSON.parse(restRecord.data) as RestData;
+  const state: Record<string, unknown> = { ...rest.state };
+  const lists = new Map<string, Map<string, Item>>();
+  for (const r of records) {
+    if (r.kind !== 'item' || r.data === null) continue;
+    const [, list] = r.id.split('/');
+    const item = JSON.parse(r.data) as Item;
+    if (!lists.has(list)) lists.set(list, new Map());
+    lists.get(list)?.set(item.id, item);
+  }
+  const listNames = new Set([...Object.keys(rest.order ?? {}), ...lists.keys()]);
+  for (const list of listNames) {
+    const byId = lists.get(list) ?? new Map<string, Item>();
+    const ordered: Item[] = [];
+    for (const id of rest.order?.[list] ?? []) {
+      const item = byId.get(id);
+      if (item) {
+        ordered.push(item);
+        byId.delete(id);
+      }
+    }
+    state[list] = [...ordered, ...byId.values()];
+  }
+  return JSON.stringify({ state, version: rest.version });
+}
+
+/**
+ * Two versions of the same value, both changed since the last sync: this device's, with any list of
+ * items with ids taken as the items of both (an item in both merged the same way). A log added on each
+ * device keeps both logs; for anything else, this device's value wins.
+ */
+export function mergeValues(local: unknown, remote: unknown): unknown {
+  if (Array.isArray(local) && Array.isArray(remote) && local.every(isItem) && remote.every(isItem)) {
+    const remoteById = new Map(remote.map(item => [item.id, item]));
+    const merged: unknown[] = local.map(item => {
+      const other = remoteById.get(item.id);
+      remoteById.delete(item.id);
+      return other ? mergeValues(item, other) : item;
+    });
+    return [...merged, ...remoteById.values()];
+  }
+  if (
+    typeof local === 'object' &&
+    local !== null &&
+    !Array.isArray(local) &&
+    typeof remote === 'object' &&
+    remote !== null &&
+    !Array.isArray(remote)
+  ) {
+    const merged: Record<string, unknown> = { ...(local as Record<string, unknown>) };
+    for (const [key, value] of Object.entries(remote as Record<string, unknown>)) {
+      merged[key] = key in merged ? mergeValues(merged[key], value) : value;
+    }
+    return merged;
+  }
+  return local;
+}
+
+/**
+ * The record to keep when both this device and the cloud changed it since the last sync. On a device's
+ * first sync the cloud's settings win (a new web tab's defaults shouldn't replace the phone's settings);
+ * lists still keep the items of both.
+ */
+export function mergeRecord(local: SyncRecord, remote: SyncRecord, preferRemote = false): SyncRecord {
+  // An edit beats a delete
+  if (local.data === null) return remote;
+  if (remote.data === null) return local;
+  try {
+    const [mine, theirs] = [JSON.parse(local.data), JSON.parse(remote.data)];
+    const merged = (preferRemote ? mergeValues(theirs, mine) : mergeValues(mine, theirs)) as Record<string, unknown>;
+    if (local.kind === 'rest') {
+      // The older of the two store versions, so the app migrates the merge from it
+      merged.version = Math.min((mine as RestData).version ?? 0, (theirs as RestData).version ?? 0);
+      // Each list's order: the winning side's, then items only the other side has
+      const [first, second] = (preferRemote ? [theirs, mine] : [mine, theirs]) as RestData[];
+      const order: Record<string, string[]> = { ...second.order, ...first.order };
+      for (const [list, ids] of Object.entries(second.order ?? {})) {
+        const seen = new Set(order[list]);
+        order[list] = [...order[list], ...ids.filter(id => !seen.has(id))];
+      }
+      merged.order = order;
+    }
+    return { ...local, data: JSON.stringify(merged) };
+  } catch {
+    return local;
+  }
+}
+
+export interface SyncPlan {
+  /** Records to change on this device, to the cloud's or a merge */
+  apply: SyncRecord[];
+  /** Records to send to the cloud: changed here, merged, or deleted here (data null) */
+  push: SyncRecord[];
+  /** The hash of every record once the sync is done, by document id */
+  hashes: Record<string, string>;
+}
+
+/**
+ * What one sync does, from this device's records, what the cloud changed since the last pull, and the
+ * hashes the last sync saw. With no hashes (the first sync on a device) every record counts as changed
+ * here, so whatever both sides have is merged and nothing is lost. (Lyricsionary's planSync.)
+ */
+export function planSync(local: SyncRecord[], remote: SyncRecord[], lastHashes: Record<string, string>): SyncPlan {
+  const localById = new Map(local.map(r => [recordDocId(r), r]));
+  const hashes: Record<string, string> = { ...lastHashes };
+  const apply: SyncRecord[] = [];
+  const final = new Map(localById);
+  // Records the cloud already has as they are, which don't need sending
+  const settled = new Set<string>();
+  // A device that never synced takes the cloud's side in a clash
+  const firstSync = Object.keys(lastHashes).length === 0;
+
+  for (const r of remote) {
+    const id = recordDocId(r);
+    const remoteHash = hashText(r.data);
+    const mine = localById.get(id) ?? { kind: r.kind, id: r.id, data: null };
+    const myHash = hashText(mine.data);
+    if (myHash === remoteHash) {
+      settled.add(id);
+      hashes[id] = remoteHash;
+      continue;
+    }
+    const changedHere = (lastHashes[id] ?? 'deleted') !== myHash;
+    const keep = changedHere ? mergeRecord(mine, r, firstSync) : r;
+    if (hashText(keep.data) !== myHash) {
+      apply.push(keep);
+      if (keep.data === null) final.delete(id);
+      else final.set(id, keep);
+    }
+    if (hashText(keep.data) === remoteHash) {
+      settled.add(id);
+      hashes[id] = remoteHash;
+    }
+  }
+
+  const push: SyncRecord[] = [];
+  for (const [id, r] of final) {
+    const hash = hashText(r.data);
+    if (!settled.has(id) && hashes[id] !== hash) push.push(r);
+    hashes[id] = hash;
+  }
+  // Deleted here since the last sync
+  for (const id of Object.keys(lastHashes)) {
+    if (final.has(id) || settled.has(id) || lastHashes[id] === 'deleted') continue;
+    push.push({ ...parseDocId(id), data: null });
+    hashes[id] = 'deleted';
+  }
+  return { apply, push, hashes };
+}
+
+/**
+ * A store's stored text after a sync: this device's records with the changes the sync applies. Null when
+ * the sync left the store as it was.
+ */
+export function applyToStore(key: string, stored: string | null, changes: SyncRecord[]): string | null {
+  const mine = changes.filter(r => recordStoreKey(r) === key);
+  if (mine.length === 0) return null;
+  const byId = new Map(splitStore(key, stored).map(r => [recordDocId(r), r]));
+  for (const r of mine) byId.set(recordDocId(r), r);
+  return joinStore([...byId.values()]);
+}

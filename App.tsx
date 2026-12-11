@@ -2,7 +2,7 @@ import { type LinkingOptions, NavigationContainer, useNavigationContainerRef } f
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import 'expo-dev-client';
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { initialWindowMetrics, SafeAreaProvider } from 'react-native-safe-area-context';
@@ -87,6 +87,7 @@ import { useSunlightStore } from './src/store/sunlight-store';
 import { useTidinessStore } from './src/store/tidiness-store';
 import { useTimerStore } from './src/store/timer-store';
 import type { RootStackParamList } from './src/types/navigation';
+import { startCloudSync } from './src/utils/cloud-sync';
 import { Colors } from './src/utils/colors';
 import { consumeOpenPatchNotesFlag } from './src/utils/update-utils';
 
@@ -150,18 +151,21 @@ export default function App() {
   const navigationRef = useNavigationContainerRef<RootStackParamList>();
   const [activeRouteName, setActiveRouteName] = useState<string | undefined>();
   const { pendingRouteName, deferNavigation, completeNavigation } = useDeferredBottomNavNavigation<BottomNavRoute>();
-  useAppUsageSync(storesReady);
-  useTimerOverlay(storesReady);
-  useNeedAppOverlayWatches(storesReady);
-  useAppTimerAutoStop(storesReady);
-  useGoogleHealthSync(storesReady);
-  useDeadlockSync(storesReady);
+  // What only the phone can do (app usage, overlays, location, Google Health, Deadlock, chat logs) stays
+  // off on the web: it would log the same things twice once the phone's logs sync in
+  const phoneReady = storesReady && Platform.OS !== 'web';
+  useAppUsageSync(phoneReady);
+  useTimerOverlay(phoneReady);
+  useNeedAppOverlayWatches(phoneReady);
+  useAppTimerAutoStop(phoneReady);
+  useGoogleHealthSync(phoneReady);
+  useDeadlockSync(phoneReady);
   useReminderEngine(storesReady, navigationRef);
   useNeedNudges(storesReady, navigationRef);
-  useChatAutoLog(storesReady);
+  useChatAutoLog(phoneReady);
   useCheckInNudges(storesReady, navigationRef);
-  useSunlightTracking(storesReady);
-  useDevHandoffImport(storesReady);
+  useSunlightTracking(phoneReady);
+  useDevHandoffImport(phoneReady);
   useProjectUnlocks(storesReady);
   useAwayReport(storesReady);
   useLevelUpWatch(storesReady);
@@ -172,6 +176,11 @@ export default function App() {
     checkStoresReady();
     return () => unsubscribers.forEach(unsubscribe => unsubscribe());
   }, []);
+
+  // Syncs with the cloud once the saved data is loaded, when signed in
+  useEffect(() => {
+    if (storesReady) startCloudSync();
+  }, [storesReady]);
 
   const syncActiveRoute = useCallback(() => {
     const routeName = navigationRef.getCurrentRoute()?.name;

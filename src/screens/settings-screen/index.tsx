@@ -7,6 +7,7 @@ import { Colors } from '../../utils/colors';
 import { AppLogMergeGap } from './components/app-log-merge-gap';
 import { AppVersionSection } from './components/app-version-section';
 import { AwayAnimationSection } from './components/away-animation-section';
+import { CloudSyncSection } from './components/cloud-sync-section';
 import { CookBatchSection } from './components/cook-batch-section';
 import { DataTransferSection } from './components/data-transfer-section';
 import { DayCutoffPicker } from './components/day-cutoff-picker';
@@ -32,6 +33,7 @@ export function SettingsScreen() {
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
       >
+        <CloudSyncSection />
         <TimeFormatPicker />
         <DayCutoffPicker />
         <AppLogMergeGap />
