@@ -2,9 +2,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useMemo } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppIcon } from '../../../components/app-icon';
+import { AppModal } from '../../../components/app-modal';
 import { BehaviorIcon } from '../../../components/behavior-icon';
 import { Button } from '../../../components/button';
 import { Text } from '../../../components/text';
@@ -72,7 +73,7 @@ export function SpotSheet({ state, roomName, onEdit, onClose }: SpotSheetProps) 
   };
 
   return (
-    <Modal
+    <AppModal
       visible
       transparent
       animationType="slide"
@@ -237,7 +238,7 @@ export function SpotSheet({ state, roomName, onEdit, onClose }: SpotSheetProps) 
           </ScrollView>
         </View>
       </View>
-    </Modal>
+    </AppModal>
   );
 }
 

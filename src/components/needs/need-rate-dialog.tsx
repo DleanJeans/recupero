@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useKeyboardVisible } from '../../hooks/use-keyboard-visible';
 import { Colors } from '../../utils/colors';
 import { parseDecimalInput } from '../../utils/metadata-calculation-utils';
 import { formatDecayPerHour, formatEmptyHours } from '../../utils/need-utils';
+import { AppModal } from '../app-modal';
 import { Button } from '../button';
 import { Text, TextInput } from '../text';
 
@@ -43,7 +44,7 @@ export function NeedRateDialog({ emptyHours, onSubmit, onClose }: NeedRateDialog
   };
 
   return (
-    <Modal
+    <AppModal
       visible
       transparent
       animationType="fade"
@@ -128,7 +129,7 @@ export function NeedRateDialog({ emptyHours, onSubmit, onClose }: NeedRateDialog
           </View>
         </View>
       </View>
-    </Modal>
+    </AppModal>
   );
 }
 

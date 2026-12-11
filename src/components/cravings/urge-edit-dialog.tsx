@@ -1,5 +1,5 @@
 import React from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { CopingUrgeItem } from '../../hooks/use-coping-urges';
 import { useNeedLevels } from '../../hooks/use-need-levels';
@@ -7,6 +7,7 @@ import { useCravingsStore } from '../../store/cravings-store';
 import { Colors } from '../../utils/colors';
 import { NEED_INFO } from '../../utils/need-utils';
 import { formatFullIn, getLearnedFullInHours, toUrgeLevel } from '../../utils/urge-utils';
+import { AppModal } from '../app-modal';
 import { BehaviorIcon } from '../behavior-icon';
 import { Button } from '../button';
 import { Text } from '../text';
@@ -32,7 +33,7 @@ export function UrgeEditDialog({ item, onLogNow, onClose }: UrgeEditDialogProps)
   const update = (patch: Parameters<typeof updateUrge>[1]) => updateUrge(urge.behaviorId, patch);
 
   return (
-    <Modal
+    <AppModal
       visible
       transparent
       animationType="fade"
@@ -152,7 +153,7 @@ export function UrgeEditDialog({ item, onLogNow, onClose }: UrgeEditDialogProps)
           </View>
         </View>
       </View>
-    </Modal>
+    </AppModal>
   );
 }
 

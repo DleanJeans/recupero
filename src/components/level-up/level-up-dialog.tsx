@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
-import { AccessibilityInfo, Modal, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 import ConfettiCannon from 'react-native-confetti-cannon';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { BehaviorEntry } from '../../types/behavior';
@@ -8,6 +8,7 @@ import { Colors } from '../../utils/colors';
 import { getLevelUpDuration, getLevelUpFrame, type LevelUpEvent } from '../../utils/level-up-utils';
 import { getRankColor } from '../../utils/rank-utils';
 import { cumulativeXpForLevel, getRankLevel, MAX_RANK_LEVEL, xpRequiredForLevel } from '../../utils/xp-utils';
+import { AppModal } from '../app-modal';
 import { BehaviorIcon } from '../behavior-icon';
 import { Button } from '../button';
 import { RankFill } from '../rank-fill';
@@ -60,7 +61,7 @@ export function LevelUpDialog({ event, behavior, remaining, onNext, onOpen }: Le
   const gained = Math.round(frame.xp - event.fromXp);
 
   return (
-    <Modal
+    <AppModal
       visible
       transparent
       animationType="fade"
@@ -170,7 +171,7 @@ export function LevelUpDialog({ event, behavior, remaining, onNext, onOpen }: Le
           </View>
         )}
       </View>
-    </Modal>
+    </AppModal>
   );
 }
 

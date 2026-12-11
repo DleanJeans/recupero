@@ -1,7 +1,8 @@
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import React, { useState } from 'react';
-import { Modal, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AppModal } from '../../../components/app-modal';
 import { Button } from '../../../components/button';
 import { Text } from '../../../components/text';
 import { useKeyboardVisible } from '../../../hooks/use-keyboard-visible';
@@ -77,7 +78,7 @@ export function BugLogSheet({ task, onSave, onClose }: BugLogSheetProps) {
   };
 
   return (
-    <Modal
+    <AppModal
       visible
       transparent
       animationType="fade"
@@ -189,7 +190,7 @@ export function BugLogSheet({ task, onSave, onClose }: BugLogSheetProps) {
           </View>
         </View>
       </View>
-    </Modal>
+    </AppModal>
   );
 }
 

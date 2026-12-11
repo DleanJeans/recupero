@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AppModal } from '../../../components/app-modal';
 import { SheetOption } from '../../../components/behavior-action-sheet';
 import { MergeLogsPicker } from '../../../components/merge-logs-picker';
 import { EffectEditDialog } from '../../../components/needs/effect-edit-dialog';
@@ -72,7 +73,7 @@ export function BehaviorMoreSheet({
   }
 
   return (
-    <Modal
+    <AppModal
       visible
       transparent
       animationType="fade"
@@ -134,7 +135,7 @@ export function BehaviorMoreSheet({
           />
         </View>
       </View>
-    </Modal>
+    </AppModal>
   );
 }
 

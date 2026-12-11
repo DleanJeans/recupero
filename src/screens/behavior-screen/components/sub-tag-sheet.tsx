@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppIcon } from '../../../components/app-icon';
+import { AppModal } from '../../../components/app-modal';
 import { Text } from '../../../components/text';
 import { useBehaviorStore } from '../../../store/behavior-store';
 import { useSettingsStore } from '../../../store/settings-store';
@@ -51,7 +52,7 @@ export function SubTagSheet({ behavior, log, onClose, startSplit, onSplit }: Pro
   const share = end == null ? 0.5 : (at - log.timestamp) / (end - log.timestamp);
 
   return (
-    <Modal
+    <AppModal
       transparent
       visible
       animationType="fade"
@@ -185,7 +186,7 @@ export function SubTagSheet({ behavior, log, onClose, startSplit, onSplit }: Pro
           </>
         )}
       </View>
-    </Modal>
+    </AppModal>
   );
 }
 

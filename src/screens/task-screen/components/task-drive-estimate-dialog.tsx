@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AppModal } from '../../../components/app-modal';
 import { Button } from '../../../components/button';
 import { Text } from '../../../components/text';
 import { Colors } from '../../../utils/colors';
@@ -34,7 +35,7 @@ export function TaskDriveEstimateDialog({
   const step = (delta: number) => setValue(current => Math.max(1, Math.min(MAX_ESTIMATE_MIN, current + delta)));
 
   return (
-    <Modal
+    <AppModal
       visible
       transparent
       animationType="fade"
@@ -122,7 +123,7 @@ export function TaskDriveEstimateDialog({
           </View>
         </View>
       </View>
-    </Modal>
+    </AppModal>
   );
 }
 

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { AppModal } from '../../../components/app-modal';
 import { Button } from '../../../components/button';
 import { EmojiPicker } from '../../../components/emoji-picker';
 import { Text, TextInput } from '../../../components/text';
@@ -76,7 +77,7 @@ export function CustomNeedModal({ visible, needId, onClose, onAdded }: CustomNee
   };
 
   return (
-    <Modal
+    <AppModal
       visible={visible}
       transparent
       animationType="fade"
@@ -164,7 +165,7 @@ export function CustomNeedModal({ visible, needId, onClose, onAdded }: CustomNee
           </View>
         </View>
       </View>
-    </Modal>
+    </AppModal>
   );
 }
 

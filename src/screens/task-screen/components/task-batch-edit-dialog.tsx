@@ -1,9 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useMemo, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { LaunchableApp } from '../../../../modules/app-usage';
 import { AppIcon } from '../../../components/app-icon';
+import { AppModal } from '../../../components/app-modal';
 import { AppPickerModal } from '../../../components/app-picker-modal';
 import { BehaviorIcon } from '../../../components/behavior-icon';
 import { Button } from '../../../components/button';
@@ -129,7 +130,7 @@ export function TaskBatchEditDialog({ tasks, behaviors, places, onApply, onCance
   };
 
   return (
-    <Modal
+    <AppModal
       visible
       transparent
       animationType="fade"
@@ -362,7 +363,7 @@ export function TaskBatchEditDialog({ tasks, behaviors, places, onApply, onCance
           onClose={() => setPicker(undefined)}
         />
       )}
-    </Modal>
+    </AppModal>
   );
 }
 

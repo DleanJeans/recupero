@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useMemo } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AppModal } from '../../../components/app-modal';
 import { Button } from '../../../components/button';
 import { Text } from '../../../components/text';
 import type { TaskEntry } from '../../../types/task';
@@ -41,7 +42,7 @@ export function BugHistorySheet({ task, onClose, onLogBug, onRemoveBug }: BugHis
   const heatPercent = Math.round(getBugHeatFill(getBugHeat(task.bugs, now)) * 100);
 
   return (
-    <Modal
+    <AppModal
       visible
       transparent
       animationType="fade"
@@ -129,7 +130,7 @@ export function BugHistorySheet({ task, onClose, onLogBug, onRemoveBug }: BugHis
           </Button>
         </View>
       </View>
-    </Modal>
+    </AppModal>
   );
 }
 

@@ -1,10 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useMemo, useState } from 'react';
-import { FlatList, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { useKeyboardVisible } from '../hooks/use-keyboard-visible';
 import { Colors } from '../utils/colors';
 import type { IconValue } from '../utils/icon-utils';
 import { AppIcon } from './app-icon';
+import { AppModal } from './app-modal';
 import { Text, TextInput } from './text';
 
 export interface LinkPickerItem {
@@ -59,7 +60,7 @@ export function LinkPickerModal({
   };
 
   return (
-    <Modal
+    <AppModal
       visible
       transparent
       animationType="fade"
@@ -151,7 +152,7 @@ export function LinkPickerModal({
           />
         </View>
       </View>
-    </Modal>
+    </AppModal>
   );
 }
 

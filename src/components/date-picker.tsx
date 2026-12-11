@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { parseISO } from 'date-fns';
 import React, { useCallback, useState } from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import type { CalendarProps } from 'react-native-calendars';
 import { Calendar } from 'react-native-calendars';
 import { useSettingsStore } from '../store/settings-store';
@@ -9,6 +9,7 @@ import type { CalendarDayMetrics, CalendarDayMetricType } from '../utils/calenda
 import { Colors } from '../utils/colors';
 import { describeDay, formatDateDisplay } from '../utils/date-utils';
 import { Label } from '../utils/strings';
+import { AppModal } from './app-modal';
 import { CalendarMetricDay } from './calendar-metric-day';
 import { Text } from './text';
 
@@ -95,7 +96,7 @@ export function DatePicker({
         </Pressable>
       )}
 
-      <Modal
+      <AppModal
         visible={open}
         transparent
         animationType="fade"
@@ -136,7 +137,7 @@ export function DatePicker({
             />
           </View>
         </View>
-      </Modal>
+      </AppModal>
     </>
   );
 }

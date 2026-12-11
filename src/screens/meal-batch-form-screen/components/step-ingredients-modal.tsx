@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { AppIcon } from '../../../components/app-icon';
+import { AppModal } from '../../../components/app-modal';
 import { Button } from '../../../components/button';
 import { Text } from '../../../components/text';
 import { Colors } from '../../../utils/colors';
@@ -29,7 +30,7 @@ export function StepIngredientsModal({ visible, options, selectedIds, onConfirm,
     if (visible) setChosen(selectedIds);
   }, [visible]);
   return (
-    <Modal
+    <AppModal
       visible={visible}
       transparent
       animationType="fade"
@@ -96,7 +97,7 @@ export function StepIngredientsModal({ visible, options, selectedIds, onConfirm,
           </View>
         </Pressable>
       </Pressable>
-    </Modal>
+    </AppModal>
   );
 }
 

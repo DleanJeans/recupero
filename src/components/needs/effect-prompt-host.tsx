@@ -1,5 +1,5 @@
 import React from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useBehaviorStore } from '../../store/behavior-store';
 import { useEffectPromptStore } from '../../store/effect-prompt-store';
@@ -7,6 +7,7 @@ import { useNeedsStore } from '../../store/needs-store';
 import { Colors } from '../../utils/colors';
 import { addEffectSample, formatEffect } from '../../utils/need-effect-utils';
 import { NEED_INFO } from '../../utils/need-utils';
+import { AppModal } from '../app-modal';
 import { Button } from '../button';
 import { Text } from '../text';
 
@@ -52,7 +53,7 @@ export function EffectPromptHost() {
   };
 
   return (
-    <Modal
+    <AppModal
       visible
       transparent
       animationType="fade"
@@ -96,7 +97,7 @@ export function EffectPromptHost() {
           <Text style={styles.note}>Yes saves it as an effect on that behaviour and warns you next time.</Text>
         </View>
       </View>
-    </Modal>
+    </AppModal>
   );
 }
 

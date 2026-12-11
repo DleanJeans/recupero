@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AppModal } from '../../../components/app-modal';
 import { BehaviorIcon } from '../../../components/behavior-icon';
 import { Text } from '../../../components/text';
 import { useBehaviorStore } from '../../../store/behavior-store';
@@ -23,7 +24,7 @@ export function PastMealPickerModal({ visible, onSelect, onClose }: PastMealPick
     [behaviors],
   );
   return (
-    <Modal
+    <AppModal
       visible={visible}
       transparent
       animationType="slide"
@@ -70,7 +71,7 @@ export function PastMealPickerModal({ visible, onSelect, onClose }: PastMealPick
           </ScrollView>
         </Pressable>
       </Pressable>
-    </Modal>
+    </AppModal>
   );
 }
 

@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNeedsStore } from '../../store/needs-store';
 import type { NeedEffect, NeedId } from '../../types/need';
 import { Colors } from '../../utils/colors';
 import { formatEffect } from '../../utils/need-effect-utils';
 import { NEED_IDS, NEED_INFO } from '../../utils/need-utils';
+import { AppModal } from '../app-modal';
 import { Button } from '../button';
 import { Text } from '../text';
 
@@ -51,7 +52,7 @@ export function EffectEditDialog({ behaviorId, behaviorName, needId: initialNeed
   };
 
   return (
-    <Modal
+    <AppModal
       visible
       transparent
       animationType="fade"
@@ -168,7 +169,7 @@ export function EffectEditDialog({ behaviorId, behaviorName, needId: initialNeed
           </View>
         </View>
       </View>
-    </Modal>
+    </AppModal>
   );
 }
 

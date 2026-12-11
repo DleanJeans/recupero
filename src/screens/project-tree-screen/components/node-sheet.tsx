@@ -1,9 +1,10 @@
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppIcon } from '../../../components/app-icon';
+import { AppModal } from '../../../components/app-modal';
 import { Button } from '../../../components/button';
 import { ProgressRing } from '../../../components/progress-ring';
 import { Text } from '../../../components/text';
@@ -100,7 +101,7 @@ export function NodeSheet({ project, node, context, onClose }: NodeSheetProps) {
   }
 
   return (
-    <Modal
+    <AppModal
       visible
       transparent
       animationType="slide"
@@ -239,7 +240,7 @@ export function NodeSheet({ project, node, context, onClose }: NodeSheetProps) {
           </Button>
         </View>
       </View>
-    </Modal>
+    </AppModal>
   );
 }
 

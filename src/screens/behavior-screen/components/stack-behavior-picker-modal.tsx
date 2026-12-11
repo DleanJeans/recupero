@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useMemo, useState } from 'react';
-import { FlatList, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { AppModal } from '../../../components/app-modal';
 import { BehaviorIcon } from '../../../components/behavior-icon';
 import { Button } from '../../../components/button';
 import { Text, TextInput } from '../../../components/text';
@@ -113,7 +114,7 @@ export function StackBehaviorPickerModal({
   };
 
   return (
-    <Modal
+    <AppModal
       visible={visible}
       transparent
       animationType="fade"
@@ -206,7 +207,7 @@ export function StackBehaviorPickerModal({
           )}
         </View>
       </View>
-    </Modal>
+    </AppModal>
   );
 }
 

@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useKeyboardVisible } from '../../hooks/use-keyboard-visible';
 import { Colors } from '../../utils/colors';
 import { parseDecimalInput } from '../../utils/metadata-calculation-utils';
+import { AppModal } from '../app-modal';
 import { Button } from '../button';
 import { Text, TextInput } from '../text';
 import { FillRateFields } from './fill-rate-fields';
@@ -50,7 +51,7 @@ export function NeedAmountDialog({
   const valid = value != null && value >= min && value <= max;
 
   return (
-    <Modal
+    <AppModal
       visible
       transparent
       animationType="fade"
@@ -106,7 +107,7 @@ export function NeedAmountDialog({
           </View>
         </View>
       </View>
-    </Modal>
+    </AppModal>
   );
 }
 

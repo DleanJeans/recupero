@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { Pressable, ScrollView, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AppModal } from '../../../components/app-modal';
 import { Text } from '../../../components/text';
 import { useBehaviorStore } from '../../../store/behavior-store';
 import type { BehaviorEntry, LogEntry } from '../../../types/behavior';
@@ -58,7 +59,7 @@ export function IngredientLogPickerModal({
   };
 
   return (
-    <Modal
+    <AppModal
       visible={behavior != null}
       transparent
       animationType="slide"
@@ -109,7 +110,7 @@ export function IngredientLogPickerModal({
           </ScrollView>
         </Pressable>
       </Pressable>
-    </Modal>
+    </AppModal>
   );
 }
 

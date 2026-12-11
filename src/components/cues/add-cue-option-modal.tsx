@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useCustomCueOptions } from '../../hooks/use-custom-cue-options';
 import { useKeyboardVisible } from '../../hooks/use-keyboard-visible';
 import { useCuesStore } from '../../store/cues-store';
@@ -11,6 +11,7 @@ import {
   isCueOptionLabelTaken,
 } from '../../utils/cue-utils';
 import { findEmojiByKeyword } from '../../utils/emoji-data';
+import { AppModal } from '../app-modal';
 import { Button } from '../button';
 import { EmojiPicker } from '../emoji-picker';
 import { Text, TextInput } from '../text';
@@ -62,7 +63,7 @@ export function AddCueOptionModal({ kind, onClose, onAdded }: AddCueOptionModalP
   };
 
   return (
-    <Modal
+    <AppModal
       visible={kind != null}
       transparent
       animationType="fade"
@@ -112,7 +113,7 @@ export function AddCueOptionModal({ kind, onClose, onAdded }: AddCueOptionModalP
           </View>
         </View>
       </View>
-    </Modal>
+    </AppModal>
   );
 }
 

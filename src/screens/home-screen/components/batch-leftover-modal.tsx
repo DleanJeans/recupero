@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { AppModal } from '../../../components/app-modal';
 import { Button } from '../../../components/button';
 import { Text, TextInput } from '../../../components/text';
 import { useKeyboardVisible } from '../../../hooks/use-keyboard-visible';
@@ -38,7 +39,7 @@ export function BatchLeftoverModal({ behavior, onClose }: BatchLeftoverModalProp
   };
 
   return (
-    <Modal
+    <AppModal
       visible
       transparent
       animationType="fade"
@@ -81,7 +82,7 @@ export function BatchLeftoverModal({ behavior, onClose }: BatchLeftoverModalProp
           </View>
         </View>
       </View>
-    </Modal>
+    </AppModal>
   );
 }
 

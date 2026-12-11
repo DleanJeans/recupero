@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AppModal } from '../../../components/app-modal';
 import { Text } from '../../../components/text';
 import { useProjectsStore } from '../../../store/projects-store';
 import type { Project, TreeDirection } from '../../../types/project';
@@ -30,7 +31,7 @@ export function LayoutSheet({ project, onClose }: LayoutSheetProps) {
   const horizontal = direction === 'right' || direction === 'left';
 
   return (
-    <Modal
+    <AppModal
       visible
       transparent
       animationType="slide"
@@ -141,7 +142,7 @@ export function LayoutSheet({ project, onClose }: LayoutSheetProps) {
           </Pressable>
         )}
       </View>
-    </Modal>
+    </AppModal>
   );
 }
 

@@ -1,9 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { type ReactNode, useState } from 'react';
-import { Keyboard, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Keyboard, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppUsage, type LaunchableApp } from '../../../../modules/app-usage';
 import { AppIcon } from '../../../components/app-icon';
+import { AppModal } from '../../../components/app-modal';
 import { AppPickerModal } from '../../../components/app-picker-modal';
 import { BehaviorIcon } from '../../../components/behavior-icon';
 import { Button } from '../../../components/button';
@@ -97,7 +98,7 @@ export function TaskEditorDialog({
   const timedTarget = app?.label ?? selectedBehavior?.name;
 
   return (
-    <Modal
+    <AppModal
       visible
       transparent
       animationType="fade"
@@ -364,7 +365,7 @@ export function TaskEditorDialog({
           onClose={() => setPicker(undefined)}
         />
       )}
-    </Modal>
+    </AppModal>
   );
 }
 

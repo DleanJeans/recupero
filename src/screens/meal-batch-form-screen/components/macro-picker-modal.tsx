@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { Pressable, ScrollView, StyleSheet } from 'react-native';
+import { AppModal } from '../../../components/app-modal';
 import { Text } from '../../../components/text';
 import type { MetadataField } from '../../../types/behavior';
 import { Colors } from '../../../utils/colors';
@@ -16,7 +17,7 @@ interface MacroPickerModalProps {
 /** Dropdown-style list for choosing which macro the ingredient rows show. */
 export function MacroPickerModal({ visible, fields, selectedKey, onSelect, onClose }: MacroPickerModalProps) {
   return (
-    <Modal
+    <AppModal
       visible={visible}
       transparent
       animationType="fade"
@@ -59,7 +60,7 @@ export function MacroPickerModal({ visible, fields, selectedKey, onSelect, onClo
           </ScrollView>
         </Pressable>
       </Pressable>
-    </Modal>
+    </AppModal>
   );
 }
 

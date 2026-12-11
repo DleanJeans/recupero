@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useCallback, useState } from 'react';
-import { Alert, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useBehaviorActionSheetStore } from '../store/behavior-action-sheet-store';
 import { useBehaviorStore } from '../store/behavior-store';
@@ -11,6 +11,7 @@ import type { RootStackParamList } from '../types/navigation';
 import { isArchived } from '../utils/archive-utils';
 import { Colors } from '../utils/colors';
 import { confirmFinishBatch } from '../utils/finish-batch';
+import { AppModal } from './app-modal';
 import { BehaviorIcon } from './behavior-icon';
 import { MergeLogsPicker } from './merge-logs-picker';
 import { Text } from './text';
@@ -90,7 +91,7 @@ export function BehaviorActionSheet({ showSelect = false }: BehaviorActionSheetP
     .join(' · ');
 
   return (
-    <Modal
+    <AppModal
       visible
       transparent
       animationType="fade"
@@ -163,7 +164,7 @@ export function BehaviorActionSheet({ showSelect = false }: BehaviorActionSheetP
           />
         </View>
       </View>
-    </Modal>
+    </AppModal>
   );
 }
 

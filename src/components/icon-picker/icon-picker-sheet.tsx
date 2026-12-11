@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { Modal, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors } from '../../utils/colors';
 import { parseIcon } from '../../utils/icon-utils';
+import { AppModal } from '../app-modal';
 import { CueSegmentedControl } from '../cues/cue-segmented-control';
 import { Text } from '../text';
 import { AppsPanel } from './apps-panel';
@@ -54,7 +55,7 @@ export function IconPickerSheet({ value, nameHint, onChange, onClose }: Props) {
   };
 
   return (
-    <Modal
+    <AppModal
       visible
       transparent
       animationType="slide"
@@ -133,7 +134,7 @@ export function IconPickerSheet({ value, nameHint, onChange, onClose }: Props) {
           </View>
         </View>
       </View>
-    </Modal>
+    </AppModal>
   );
 }
 

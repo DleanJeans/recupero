@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useKeyboardVisible } from '../hooks/use-keyboard-visible';
 import { Colors } from '../utils/colors';
+import { AppModal } from './app-modal';
 import { Button } from './button';
 import { Text, TextInput } from './text';
 
@@ -31,7 +32,7 @@ export function RenameBehaviorModal({ visible, currentName, onClose, onSave }: R
   };
 
   return (
-    <Modal
+    <AppModal
       visible={visible}
       transparent
       animationType="fade"
@@ -73,7 +74,7 @@ export function RenameBehaviorModal({ visible, currentName, onClose, onSave }: R
           </View>
         </View>
       </View>
-    </Modal>
+    </AppModal>
   );
 }
 

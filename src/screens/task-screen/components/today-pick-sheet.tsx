@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AppModal } from '../../../components/app-modal';
 import { Button } from '../../../components/button';
 import { Text } from '../../../components/text';
 import type { TaskEntry, TaskList } from '../../../types/task';
@@ -33,7 +34,7 @@ export function TodayPickSheet({ candidates, onToggle, onClose }: TodayPickSheet
   const full = pickedCount >= TODAY_FOCUS_LIMIT;
 
   return (
-    <Modal
+    <AppModal
       visible
       transparent
       animationType="fade"
@@ -107,7 +108,7 @@ export function TodayPickSheet({ candidates, onToggle, onClose }: TodayPickSheet
           </Button>
         </View>
       </View>
-    </Modal>
+    </AppModal>
   );
 }
 

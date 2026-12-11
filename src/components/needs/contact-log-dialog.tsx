@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TimePicker } from '../../screens/behavior-screen/components/time-picker';
 import type { ContactKind } from '../../types/person';
@@ -8,6 +8,7 @@ import { toDateString } from '../../utils/date-utils';
 import { formatEndDateLabel, getTimeOfDaySeconds, getTimeRangeDurationMs } from '../../utils/log-utils';
 import { CONTACT_AMOUNTS, CONTACT_EMOJIS, CONTACT_LABELS, getContactTimes } from '../../utils/people-utils';
 import { formatDuration } from '../../utils/time-utils';
+import { AppModal } from '../app-modal';
 import { Button } from '../button';
 import { DatePicker } from '../date-picker';
 import { Text } from '../text';
@@ -67,7 +68,7 @@ export function ContactLogDialog({
   );
 
   return (
-    <Modal
+    <AppModal
       visible
       transparent
       animationType="fade"
@@ -134,7 +135,7 @@ export function ContactLogDialog({
           </View>
         </View>
       </View>
-    </Modal>
+    </AppModal>
   );
 }
 

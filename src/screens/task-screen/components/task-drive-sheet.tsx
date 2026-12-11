@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useMemo, useState } from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AppModal } from '../../../components/app-modal';
 import { Button } from '../../../components/button';
 import { Text } from '../../../components/text';
 import { useBehaviorStore } from '../../../store/behavior-store';
@@ -47,7 +48,7 @@ export function TaskDriveSheet({ task, placeName, onClose }: TaskDriveSheetProps
   const invalid = start >= end;
 
   return (
-    <Modal
+    <AppModal
       visible
       transparent
       animationType="fade"
@@ -95,7 +96,7 @@ export function TaskDriveSheet({ task, placeName, onClose }: TaskDriveSheetProps
           </Button>
         </View>
       </View>
-    </Modal>
+    </AppModal>
   );
 }
 

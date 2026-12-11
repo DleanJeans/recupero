@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useKeyboardVisible } from '../../hooks/use-keyboard-visible';
 import type { EnergyProfile, EnergySex } from '../../types/need';
 import { ACTIVITY_LEVELS, DEFAULT_ENERGY_PROFILE, getBmr, getDailyBurn } from '../../utils/calorie-balance-utils';
 import { Colors } from '../../utils/colors';
 import { parseDecimalInput } from '../../utils/metadata-calculation-utils';
+import { AppModal } from '../app-modal';
 import { Button } from '../button';
 import { Text, TextInput } from '../text';
 
@@ -64,7 +65,7 @@ export function EnergyProfileDialog({ initial, onSave, onClose }: EnergyProfileD
   const preview = profile ? Math.round(hasFixed ? getDailyBurn(profile) : getBmr(profile) * activity) : undefined;
 
   return (
-    <Modal
+    <AppModal
       visible
       transparent
       animationType="fade"
@@ -174,7 +175,7 @@ export function EnergyProfileDialog({ initial, onSave, onClose }: EnergyProfileD
           </View>
         </View>
       </View>
-    </Modal>
+    </AppModal>
   );
 }
 

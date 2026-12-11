@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import React, { useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppUsage } from '../../../modules/app-usage';
 import { useKeyboardVisible } from '../../hooks/use-keyboard-visible';
@@ -26,6 +26,7 @@ import {
   parseBirthdayInput,
   toBirthday,
 } from '../../utils/people-utils';
+import { AppModal } from '../app-modal';
 import { Button } from '../button';
 import { EmojiPicker } from '../emoji-picker';
 import { Text, TextInput } from '../text';
@@ -139,7 +140,7 @@ export function PersonDialog({ person, now, onClose }: PersonDialogProps) {
   };
 
   return (
-    <Modal
+    <AppModal
       visible
       transparent
       animationType="fade"
@@ -402,7 +403,7 @@ export function PersonDialog({ person, now, onClose }: PersonDialogProps) {
           onClose={() => setPickingPic(false)}
         />
       ) : null}
-    </Modal>
+    </AppModal>
   );
 }
 

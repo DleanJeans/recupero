@@ -1,6 +1,7 @@
 import React from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AppModal } from '../../../components/app-modal';
 import { PendingLogsStrip } from '../../../components/pending-logs-strip';
 import { Colors } from '../../../utils/colors';
 
@@ -13,7 +14,7 @@ interface SavedMoreSheetProps {
 export function SavedMoreSheet({ visible, onClose }: SavedMoreSheetProps) {
   const insets = useSafeAreaInsets();
   return (
-    <Modal
+    <AppModal
       visible={visible}
       transparent
       animationType="fade"
@@ -29,7 +30,7 @@ export function SavedMoreSheet({ visible, onClose }: SavedMoreSheetProps) {
           <PendingLogsStrip />
         </Pressable>
       </Pressable>
-    </Modal>
+    </AppModal>
   );
 }
 

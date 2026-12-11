@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Alert, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AppModal } from '../../../components/app-modal';
 import { Button } from '../../../components/button';
 import { EmojiPicker } from '../../../components/emoji-picker';
 import { Text, TextInput } from '../../../components/text';
@@ -58,7 +59,7 @@ export function RoomDialog({ roomId, onSaved, onClose }: RoomDialogProps) {
   };
 
   return (
-    <Modal
+    <AppModal
       visible
       transparent
       animationType="fade"
@@ -118,7 +119,7 @@ export function RoomDialog({ roomId, onSaved, onClose }: RoomDialogProps) {
           </View>
         </View>
       </View>
-    </Modal>
+    </AppModal>
   );
 }
 

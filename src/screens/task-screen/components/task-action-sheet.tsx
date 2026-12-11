@@ -1,6 +1,7 @@
 import React from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AppModal } from '../../../components/app-modal';
 import { SheetOption } from '../../../components/behavior-action-sheet';
 import { Text } from '../../../components/text';
 import type { TaskEntry, TaskList } from '../../../types/task';
@@ -65,7 +66,7 @@ export function TaskActionSheet({
   const moveTargets = (Object.keys(MOVE_OPTIONS) as TaskList[]).filter(target => target !== list);
 
   return (
-    <Modal
+    <AppModal
       visible
       transparent
       animationType="fade"
@@ -165,7 +166,7 @@ export function TaskActionSheet({
           />
         </View>
       </View>
-    </Modal>
+    </AppModal>
   );
 }
 

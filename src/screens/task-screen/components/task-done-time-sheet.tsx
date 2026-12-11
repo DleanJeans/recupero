@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useMemo, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AppModal } from '../../../components/app-modal';
 import { Button } from '../../../components/button';
 import { Text } from '../../../components/text';
 import { useBehaviorStore } from '../../../store/behavior-store';
@@ -82,7 +83,7 @@ export function TaskDoneTimeSheet({ task, behavior, dateStr, onClose }: TaskDone
   };
 
   return (
-    <Modal
+    <AppModal
       visible
       transparent
       animationType="fade"
@@ -162,7 +163,7 @@ export function TaskDoneTimeSheet({ task, behavior, dateStr, onClose }: TaskDone
           )}
         </View>
       </View>
-    </Modal>
+    </AppModal>
   );
 }
 

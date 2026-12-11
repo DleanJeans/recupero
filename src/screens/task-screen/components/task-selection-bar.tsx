@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AppModal } from '../../../components/app-modal';
 import { SheetOption } from '../../../components/behavior-action-sheet';
 import { Button } from '../../../components/button';
 import { Text } from '../../../components/text';
@@ -60,7 +61,7 @@ export function TaskSelectionBar({ count, onCancel, onEdit, onMove }: TaskSelect
         </Button>
       </View>
       {moveOpen && (
-        <Modal
+        <AppModal
           visible
           transparent
           animationType="fade"
@@ -87,7 +88,7 @@ export function TaskSelectionBar({ count, onCancel, onEdit, onMove }: TaskSelect
               ))}
             </View>
           </View>
-        </Modal>
+        </AppModal>
       )}
     </>
   );

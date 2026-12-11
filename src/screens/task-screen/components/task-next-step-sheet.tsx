@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useMemo, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AppModal } from '../../../components/app-modal';
 import { Text, TextInput } from '../../../components/text';
 import { useKeyboardVisible } from '../../../hooks/use-keyboard-visible';
 import { useBehaviorStore } from '../../../store/behavior-store';
@@ -41,7 +42,7 @@ export function TaskNextStepSheet({ taskId, onPick, onClose }: TaskNextStepSheet
   }, [allTasks, taskId, query]);
 
   return (
-    <Modal
+    <AppModal
       visible
       transparent
       animationType="fade"
@@ -123,7 +124,7 @@ export function TaskNextStepSheet({ taskId, onPick, onClose }: TaskNextStepSheet
           </ScrollView>
         </View>
       </View>
-    </Modal>
+    </AppModal>
   );
 }
 

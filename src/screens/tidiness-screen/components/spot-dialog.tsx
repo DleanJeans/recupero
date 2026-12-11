@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Alert, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AppModal } from '../../../components/app-modal';
 import { Button } from '../../../components/button';
 import { CueBehaviorPicker } from '../../../components/cues/cue-behavior-picker';
 import { EmojiPicker } from '../../../components/emoji-picker';
@@ -91,7 +92,7 @@ export function SpotDialog({ spotId, defaultRoomId, onClose }: SpotDialogProps) 
   };
 
   return (
-    <Modal
+    <AppModal
       visible
       transparent
       animationType="fade"
@@ -240,7 +241,7 @@ export function SpotDialog({ spotId, defaultRoomId, onClose }: SpotDialogProps) 
           </View>
         </FullScreenModal>
       )}
-    </Modal>
+    </AppModal>
   );
 }
 

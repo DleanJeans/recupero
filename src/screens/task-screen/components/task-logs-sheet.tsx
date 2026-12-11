@@ -1,8 +1,9 @@
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useMemo } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AppModal } from '../../../components/app-modal';
 import { BehaviorIcon } from '../../../components/behavior-icon';
 import { Text } from '../../../components/text';
 import { useBehaviorStore } from '../../../store/behavior-store';
@@ -34,7 +35,7 @@ export function TaskLogsSheet({ task, onClose }: TaskLogsSheetProps) {
   );
 
   return (
-    <Modal
+    <AppModal
       visible
       transparent
       animationType="fade"
@@ -103,7 +104,7 @@ export function TaskLogsSheet({ task, onClose }: TaskLogsSheetProps) {
           </ScrollView>
         </View>
       </View>
-    </Modal>
+    </AppModal>
   );
 }
 

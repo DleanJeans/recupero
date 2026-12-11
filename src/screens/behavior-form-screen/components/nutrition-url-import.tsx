@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { AppModal } from '../../../components/app-modal';
 import { Button } from '../../../components/button';
 import { IconTile } from '../../../components/icon-tile';
 import { Text, TextInput } from '../../../components/text';
@@ -142,7 +143,7 @@ export function NutritionUrlImport({
         />
       )}
       {iconOffer && (
-        <Modal
+        <AppModal
           transparent
           animationType="fade"
           statusBarTranslucent
@@ -189,7 +190,7 @@ export function NutritionUrlImport({
               </View>
             </View>
           </View>
-        </Modal>
+        </AppModal>
       )}
       {status && <Text style={[styles.status, status.isError && styles.statusError]}>{status.message}</Text>}
     </View>
