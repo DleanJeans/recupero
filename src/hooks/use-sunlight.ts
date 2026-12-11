@@ -67,6 +67,8 @@ export interface SunlightSnapshot {
   /** Detection paused by hand and not yet resumed, if any. */
   pause?: SunlightPause;
   hasPlaces: boolean;
+  /** Indoor places you're inside now (their exit radius), per the position checks and geofences. */
+  insidePlaceIds: string[];
   now: number;
 }
 
@@ -184,6 +186,7 @@ export function useSunlight(): SunlightSnapshot {
       point,
       weather,
       hasPlaces: indoor.length > 0,
+      insidePlaceIds: presence.insidePlaceIds ?? [],
       now,
     };
     // tick re-reads the clock each minute.

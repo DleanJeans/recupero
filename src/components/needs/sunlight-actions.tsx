@@ -9,6 +9,7 @@ import { checkSunlightPlaceNow } from '../../utils/sunlight-sync';
 import { formatLux, formatPauseUntil, formatSunlightMinutes } from '../../utils/sunlight-utils';
 import { formatTime } from '../../utils/time-utils';
 import { Text } from '../text';
+import { SunlightAlreadyOutsideCard } from './sunlight-already-outside-card';
 import { SUNLIGHT_COLOR } from './sunlight-bar-row';
 import { SunlightManualSession } from './sunlight-manual-session';
 import { SunlightPauseCard } from './sunlight-pause';
@@ -136,6 +137,9 @@ export function SunlightActions({ sunlight }: SunlightActionsProps) {
         <Text style={styles.hint}>
           Following you about every second, even with the screen off. Uses more battery, so stop it once you're back.
         </Text>
+      )}
+      {outsideMode && !pause && !manualSession && (
+        <SunlightAlreadyOutsideCard insidePlaceIds={sunlight.insidePlaceIds} />
       )}
       {panel === 'pause' && !pause && <SunlightPauseCard />}
       {panel === 'manual' && !manualSession && <SunlightManualSession />}

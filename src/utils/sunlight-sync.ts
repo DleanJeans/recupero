@@ -5,6 +5,7 @@ import type { SavedPlace } from '../types/cue';
 import { distanceMeters } from './geofence-utils';
 import { syncSunlightNotification } from './sunlight-notification';
 import {
+  applyAlreadyOutside,
   describeSunlightFix,
   getIndoorPlaces,
   getSunReferencePoint,
@@ -61,7 +62,15 @@ async function samplePresence(now: number, force: boolean): Promise<string | nul
     resumeSunlight();
   // Judge by the fix's centre (the blue dot), not its accuracy circle, so being down the street counts as out.
   const indoor = getIndoorPlaces(useCuesStore.getState().places, outdoorPlaceIds, exitExtraM);
-  const fix = describeSunlightFix(indoor, { lat: latitude, lng: longitude }, accuracy);
+  const point = { lat: latitude, lng: longitude };
+  const { fix, ended } = applyAlreadyOutside(
+    describeSunlightFix(indoor, point, accuracy),
+    point,
+    indoor,
+    useSunlightStore.getState().alreadyOutside,
+    exitExtraM,
+  );
+  if (ended) useSunlightStore.setState({ alreadyOutside: null });
   if (!isUsableSunlightFix(fix, accuracy)) return undefined;
   addSample({
     ts: position.timestamp || now,

@@ -12,6 +12,7 @@ import { noteSunlightTaskRun } from './sunlight-persist';
 import { rehydrateSunlight } from './sunlight-sync';
 import { shouldRecordTrailPoint } from './sunlight-timeline-utils';
 import {
+  applyAlreadyOutside,
   describeSunlightFix,
   getIndoorPlaces,
   isUsableSunlightFix,
@@ -31,8 +32,20 @@ async function handleLocations(locations: Location.LocationObject[]): Promise<vo
   if (!enabled || !preciseTracking) return;
   const places = useCuesStore.getState().places;
   const indoor = getIndoorPlaces(places, outdoorPlaceIds, exitExtraM);
-  const describe = ({ coords }: Location.LocationObject) =>
-    describeSunlightFix(indoor, { lat: coords.latitude, lng: coords.longitude }, coords.accuracy);
+  const alreadyOutside = useSunlightStore.getState().alreadyOutside;
+  let alreadyOutsideEnded = false;
+  const describe = ({ coords }: Location.LocationObject) => {
+    const point = { lat: coords.latitude, lng: coords.longitude };
+    const result = applyAlreadyOutside(
+      describeSunlightFix(indoor, point, coords.accuracy),
+      point,
+      indoor,
+      alreadyOutside,
+      exitExtraM,
+    );
+    if (result.ended) alreadyOutsideEnded = true;
+    return result.fix;
+  };
   const isNew = (location: Location.LocationObject) => {
     const fix = describe(location);
     if (!isUsableSunlightFix(fix, location.coords.accuracy)) return false;
@@ -55,7 +68,10 @@ async function handleLocations(locations: Location.LocationObject[]): Promise<vo
     }
     return points;
   };
-  if (!locations.some(isNew) && trailPoints(useSunlightStore.getState().trail.at(-1)).length === 0) return;
+  const hasNewSample = locations.some(isNew);
+  const newTrailPoints = trailPoints(useSunlightStore.getState().trail.at(-1));
+  if (alreadyOutsideEnded) useSunlightStore.setState({ alreadyOutside: null });
+  if (!hasNewSample && newTrailPoints.length === 0) return;
   // Another copy of the app (a background geofence event) may have saved since; build on that.
   await rehydrateSunlight();
   useSunlightStore.getState().addTrailPoints(trailPoints(useSunlightStore.getState().trail.at(-1)));
