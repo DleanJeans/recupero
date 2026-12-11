@@ -7,9 +7,11 @@ import {
   getCravingAlternatives,
   getCravingOutcomeLabel,
   getCravingWeekStats,
+  getLongestRideMs,
   getPeakUrge,
   getRecentCravings,
-  getRideRemainingMs,
+  getRideElapsedMs,
+  isPastRidePeak,
   searchAlternativeBehaviors,
 } from '../src/utils/craving-utils';
 
@@ -49,10 +51,30 @@ describe('craving utils', () => {
     expect(getActiveCraving([makeCraving('done', { outcome: 'gaveIn' })])).toBeUndefined();
   });
 
-  it('counts the ride down and stops at zero', () => {
+  it('counts the ride up like a stopwatch and stops when the craving ends', () => {
     const craving = makeCraving('c', { startedAt: 0, rideMs: 600_000 });
-    expect(getRideRemainingMs(craving, 60_000)).toBe(540_000);
-    expect(getRideRemainingMs(craving, 700_000)).toBe(0);
+    expect(getRideElapsedMs(craving, 60_000)).toBe(60_000);
+    expect(getRideElapsedMs(craving, 725_000)).toBe(725_000);
+    expect(getRideElapsedMs({ ...craving, outcome: 'resisted', endedAt: 300_000 }, 900_000)).toBe(300_000);
+  });
+
+  it('is past the usual peak once the ride reaches its ring length', () => {
+    const craving = makeCraving('c', { startedAt: 0, rideMs: 600_000 });
+    expect(isPastRidePeak(craving, 599_000)).toBe(false);
+    expect(isPastRidePeak(craving, 600_000)).toBe(true);
+  });
+
+  it('finds the longest ride that did not end in giving in', () => {
+    const cravings = [
+      makeCraving('short', { startedAt: 0, endedAt: 300_000, outcome: 'resisted' }),
+      makeCraving('long', { startedAt: 0, endedAt: 860_000, outcome: 'redirected' }),
+      makeCraving('lost', { startedAt: 0, endedAt: 2_000_000, outcome: 'gaveIn' }),
+      makeCraving('open', { startedAt: 0 }),
+      makeCraving('other', { behaviorId: 'walk', startedAt: 0, endedAt: 3_000_000, outcome: 'resisted' }),
+    ];
+    expect(getLongestRideMs(cravings, 'youtube')).toBe(860_000);
+    expect(getLongestRideMs(cravings, 'youtube', 'long')).toBe(300_000);
+    expect(getLongestRideMs([], 'youtube')).toBeUndefined();
   });
 
   it('reports the strongest urge', () => {

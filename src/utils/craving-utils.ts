@@ -1,7 +1,7 @@
 import type { BehaviorEntry, BehaviorType } from '../types/behavior';
 import type { CravingLog, CravingOutcome, UrgeLevel } from '../types/craving';
 
-/** Cravings usually peak and fade within 10 to 15 minutes, so a ride lasts 10 minutes. */
+/** Cravings usually peak and fade within 10 to 15 minutes, so the stopwatch ring fills over 10 minutes. */
 export const DEFAULT_RIDE_MS = 10 * 60_000;
 
 const WEEK_MS = 7 * 24 * 60 * 60_000;
@@ -41,8 +41,26 @@ export function getActiveCraving(cravings: CravingLog[]): CravingLog | undefined
   );
 }
 
-export function getRideRemainingMs(craving: CravingLog, now = Date.now()): number {
-  return Math.max(0, craving.startedAt + craving.rideMs - now);
+/** How long the craving has been ridden so far, or how long it lasted once it ended. */
+export function getRideElapsedMs(craving: CravingLog, now = Date.now()): number {
+  return Math.max(0, (craving.endedAt ?? now) - craving.startedAt);
+}
+
+/** Whether the stopwatch has passed the point where cravings usually fade (the ring is full). */
+export function isPastRidePeak(craving: CravingLog, now = Date.now()): boolean {
+  return getRideElapsedMs(craving, now) >= craving.rideMs;
+}
+
+/** Longest craving for this behaviour that ended without giving in, leaving out `excludeId`. */
+export function getLongestRideMs(cravings: CravingLog[], behaviorId: string, excludeId?: string): number | undefined {
+  let longest: number | undefined;
+  for (const craving of cravings) {
+    if (craving.behaviorId !== behaviorId || craving.id === excludeId) continue;
+    if (craving.outcome == null || craving.outcome === 'gaveIn' || craving.endedAt == null) continue;
+    const ms = getRideElapsedMs(craving);
+    if (longest == null || ms > longest) longest = ms;
+  }
+  return longest;
 }
 
 export function getLatestUrge(craving: CravingLog): UrgeLevel | undefined {

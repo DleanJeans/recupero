@@ -31,7 +31,7 @@ import {
   getCravingWeekStats,
   getPeakUrge,
   getRecentCravings,
-  getRideRemainingMs,
+  getRideElapsedMs,
   isCravingLost,
 } from '../../utils/craving-utils';
 import { formatStopwatchDuration } from '../../utils/stopwatch-utils';
@@ -137,12 +137,11 @@ export function CravingsScreen() {
             <CueSectionLabel>Riding out</CueSectionLabel>
             {unfinished.map(craving => {
               const behavior = behaviorById.get(craving.behaviorId) as BehaviorEntry;
-              const remaining = getRideRemainingMs(craving, now);
               return (
                 <BehaviorRow
                   key={craving.id}
                   behavior={behavior}
-                  detail={remaining > 0 ? `${formatStopwatchDuration(remaining)} left` : 'Time is up · say how it went'}
+                  detail={`Riding out · ${formatStopwatchDuration(getRideElapsedMs(craving, now))}`}
                   active
                   onPress={() => ride(craving.behaviorId, craving.id)}
                 />

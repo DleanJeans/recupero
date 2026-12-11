@@ -19,9 +19,16 @@ import type { CueRef } from '../../types/cue';
 import type { RootStackParamList } from '../../types/navigation';
 import { Colors } from '../../utils/colors';
 import { getCravingTone } from '../../utils/craving-tone';
-import { getCravingWeekStats, getLatestUrge, getRideRemainingMs } from '../../utils/craving-utils';
+import {
+  getCravingWeekStats,
+  getLatestUrge,
+  getLongestRideMs,
+  getRideElapsedMs,
+  isPastRidePeak,
+} from '../../utils/craving-utils';
+import { formatStopwatchDuration } from '../../utils/stopwatch-utils';
 import { CravingAlternatives } from './components/craving-alternatives';
-import { RideCountdown } from './components/ride-countdown';
+import { RideStopwatch } from './components/ride-stopwatch';
 import { UrgeScale } from './components/urge-scale';
 
 export function RideItOutScreen() {
@@ -68,10 +75,12 @@ export function RideItOutScreen() {
   }
 
   const { rateUrge, setCravingCues, endCraving, discardCraving } = useCravingsStore.getState();
-  const remainingMs = getRideRemainingMs(craving, now);
+  const elapsedMs = getRideElapsedMs(craving, now);
+  const pastPeak = isPastRidePeak(craving, now);
   const latestUrge = getLatestUrge(craving);
   const cues = craving.cues ?? [];
   const tone = getCravingTone(behavior.type);
+  const longestMs = tone.doingIsGood ? undefined : getLongestRideMs(cravings, behaviorId, craving.id);
 
   const toggleCue = (ref: CueRef) =>
     setCravingCues(craving.id, cues.includes(ref) ? cues.filter(cue => cue !== ref) : [...cues, ref]);
@@ -107,6 +116,8 @@ export function RideItOutScreen() {
 
   if (craving.outcome != null) {
     const stats = getCravingWeekStats(cravings, [behavior], Date.now(), behaviorId);
+    const rodeIt = craving.outcome !== 'gaveIn';
+    const isRecord = rodeIt && !tone.doingIsGood && longestMs != null && elapsedMs > longestMs;
     return (
       <SafeAreaView style={styles.container}>
         <View style={styles.header}>
@@ -120,6 +131,8 @@ export function RideItOutScreen() {
             color={tone.doingIsGood ? Colors.text.muted : Colors.type.desirable}
           />
           <Text style={styles.doneTitle}>{tone.passedTitle}</Text>
+          <Text style={styles.doneTime}>{formatStopwatchDuration(elapsedMs)}</Text>
+          {isRecord && <Text style={styles.doneRecord}>New longest ride for {behavior.name}</Text>}
           <Text style={styles.doneText}>
             {tone.doingIsGood ? 'Let pass this week' : `${behavior.name} cravings beaten this week`}: {stats.beaten}
             {stats.gaveIn ? ` · gave in ${stats.gaveIn}` : ''}
@@ -171,10 +184,11 @@ export function RideItOutScreen() {
         keyboardShouldPersistTaps="handled"
       >
         <Text style={[styles.toneTitle, { color: tone.accent }]}>{tone.title}</Text>
-        <RideCountdown
+        <RideStopwatch
           craving={craving}
-          remainingMs={remainingMs}
+          elapsedMs={elapsedMs}
           tone={tone}
+          longestMs={longestMs}
         />
 
         <View style={styles.section}>
@@ -229,17 +243,17 @@ export function RideItOutScreen() {
                 onPress={() => endCraving(craving.id, 'resisted')}
                 style={styles.action}
               >
-                {remainingMs === 0 ? tone.passLabelTimeUp : tone.passLabel}
+                {pastPeak ? tone.passLabelTimeUp : tone.passLabel}
               </Button>
             </>
           ) : (
             <>
               <Button
-                variant={remainingMs === 0 ? 'primary' : 'secondary'}
+                variant={pastPeak ? 'primary' : 'secondary'}
                 onPress={() => endCraving(craving.id, 'resisted')}
                 style={styles.action}
               >
-                {remainingMs === 0 ? tone.passLabelTimeUp : tone.passLabel}
+                {pastPeak ? tone.passLabelTimeUp : tone.passLabel}
               </Button>
               <Button
                 variant="secondary"
@@ -277,6 +291,8 @@ const styles = StyleSheet.create({
   toneTitle: { fontSize: 13, fontWeight: '700', letterSpacing: 0.6, textTransform: 'uppercase', paddingHorizontal: 4 },
   done: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 24 },
   doneTitle: { color: Colors.text.primary, fontSize: 24, fontWeight: '700' },
+  doneTime: { color: Colors.text.primary, fontSize: 30, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  doneRecord: { color: Colors.type.desirable, fontSize: 14, fontWeight: '600' },
   doneText: { color: Colors.text.muted, fontSize: 14, textAlign: 'center' },
   doneButton: { alignSelf: 'stretch', marginTop: 12 },
 });

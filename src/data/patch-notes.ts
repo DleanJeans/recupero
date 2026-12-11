@@ -36,7 +36,14 @@ export interface PatchNotesDay {
 export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-12',
-    items: ["A cooked pot now shows inside its dish's card on Routines, with what's left and Log a portion."],
+    items: [
+      {
+        text: 'Ride it out now counts up like a stopwatch, with your longest ride to beat. Start one from Cravings.',
+        screen: 'Cravings',
+        linkPhrase: 'Cravings',
+      },
+      "A cooked pot now shows inside its dish's card on Routines, with what's left and Log a portion.",
+    ],
   },
   {
     date: '2026-12-11',
