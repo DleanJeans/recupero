@@ -29,6 +29,7 @@ import {
   MIN_SUNLIGHT_EXIT_EXTRA_M,
   MIN_SUNLIGHT_GOAL_MINUTES,
   mergeSunlightHistory,
+  type SunlightAlreadyOutside,
   type SunlightHistory,
 } from '../utils/sunlight-utils';
 
@@ -67,6 +68,12 @@ export interface SunlightStore {
   /** Outside Mode's fine positions for the path on the map. */
   trail: SunlightTrailPoint[];
   addTrailPoints: (points: SunlightTrailPoint[]) => void;
+  /** "Already outside" is on (null = off): counts you as out while still inside a place's exit radius. */
+  alreadyOutside: SunlightAlreadyOutside | null;
+  /** Starts counting you as outside right now. */
+  startAlreadyOutside: (placeIds: string[]) => void;
+  /** Ends it; the outside count stops now and the time so far is kept. */
+  stopAlreadyOutside: () => void;
   events: SunlightGeofenceEvent[];
   /** Stretches outside the user deleted (e.g. misfires from a small radius); cut out of the counted time. */
   deletedRanges: SunlightRange[];
@@ -239,6 +246,22 @@ export const useSunlightStore = create<SunlightStore>()(
             ? state.outdoorPlaceIds.filter(id => id !== placeId)
             : [...state.outdoorPlaceIds, placeId],
         })),
+      alreadyOutside: null,
+      startAlreadyOutside: placeIds =>
+        set(state => {
+          const ts = Date.now();
+          return {
+            alreadyOutside: { since: ts, placeIds },
+            samples: [...state.samples, { ts, placeId: null }].slice(-MAX_SUNLIGHT_SAMPLES),
+          };
+        }),
+      stopAlreadyOutside: () =>
+        set(state => {
+          const override = state.alreadyOutside;
+          if (!override) return state;
+          const samples = [...state.samples, { ts: Date.now(), placeId: override.placeIds[0] ?? null }];
+          return { alreadyOutside: null, samples: samples.slice(-MAX_SUNLIGHT_SAMPLES) };
+        }),
       addEvent: event => set(state => ({ events: [...state.events, event].slice(-MAX_SUNLIGHT_EVENTS) })),
       addSample: sample => set(state => ({ samples: [...state.samples, sample].slice(-MAX_SUNLIGHT_SAMPLES) })),
       setWeather: weather => set({ weather }),

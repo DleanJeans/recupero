@@ -35,6 +35,16 @@ export interface PatchNotesDay {
  */
 export const PATCH_NOTES: PatchNotesDay[] = [
   {
+    date: '2026-12-11',
+    items: [
+      {
+        text: 'Sunlight: with Outside Mode on, an Already outside button starts counting you as outside while you are still near home.',
+        screen: 'Sunlight',
+        linkPhrase: 'Sunlight',
+      },
+    ],
+  },
+  {
     date: '2026-12-09',
     items: [
       {
