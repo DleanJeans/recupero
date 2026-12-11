@@ -28,7 +28,12 @@ jobs:
           expo-token: ${{ secrets.EXPO_TOKEN }}
 
       - name: Export web
-        run: npx expo export --platform web
+        env:
+          EXPO_PUBLIC_WEB_BUILD_ID: ${{ github.sha }}
+        run: |
+          npx expo export --platform web
+          # Settings > Check for updates compares the running build with this id
+          echo '{"id":"${{ github.sha }}"}' > dist/build-id.json
 
       - name: Deploy
         run: |
