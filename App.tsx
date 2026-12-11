@@ -24,6 +24,7 @@ import { useAppUsageSync } from './src/hooks/use-app-usage-sync';
 import { useAwayReport } from './src/hooks/use-away-report';
 import { useChatAutoLog } from './src/hooks/use-chat-auto-log';
 import { useCheckInNudges } from './src/hooks/use-checkin-nudges';
+import { useCravingAutoEnd } from './src/hooks/use-craving-auto-end';
 import { useDeadlockSync } from './src/hooks/use-deadlock-sync';
 import { useDeferredBottomNavNavigation } from './src/hooks/use-deferred-bottom-nav-navigation';
 import { useDevHandoffImport } from './src/hooks/use-dev-handoff-import';
@@ -178,6 +179,7 @@ export default function App() {
   useProjectUnlocks(storesReady);
   useAwayReport(storesReady);
   useLevelUpWatch(storesReady);
+  useCravingAutoEnd(storesReady);
 
   useEffect(() => {
     const checkStoresReady = () => setStoresReady(PERSISTED_STORES.every(store => store.persist.hasHydrated()));

@@ -78,6 +78,34 @@ export function shouldOfferLogOnOutcomeChange(from: CravingOutcome | undefined, 
   return to === 'gaveIn' && from !== 'gaveIn';
 }
 
+/** Start of the first log at or after `from`, if any: where a craving for this behaviour ended by doing it. */
+export function getFirstLogAtOrAfter(logs: Array<{ timestamp: number }>, from: number): number | undefined {
+  let first: number | undefined;
+  for (const log of logs) {
+    if (log.timestamp >= from && (first == null || log.timestamp < first)) first = log.timestamp;
+  }
+  return first;
+}
+
+/**
+ * Cravings still being ridden out whose behaviour has been logged since they started (e.g. an auto-logged
+ * game): they end there as "gave in" / "did it", so the stopwatch doesn't keep counting for days.
+ */
+export function getCravingAutoEnds(
+  cravings: CravingLog[],
+  behaviors: BehaviorEntry[],
+): Array<{ id: string; endedAt: number }> {
+  const byId = new Map(behaviors.map(behavior => [behavior.id, behavior]));
+  const ends: Array<{ id: string; endedAt: number }> = [];
+  for (const craving of cravings) {
+    if (craving.outcome != null) continue;
+    const behavior = byId.get(craving.behaviorId);
+    const endedAt = behavior ? getFirstLogAtOrAfter(behavior.logs, craving.startedAt) : undefined;
+    if (endedAt != null) ends.push({ id: craving.id, endedAt });
+  }
+  return ends;
+}
+
 /** Longest craving for this behaviour that ended without giving in, leaving out `excludeId`. */
 export function getLongestRideMs(cravings: CravingLog[], behaviorId: string, excludeId?: string): number | undefined {
   let longest: number | undefined;

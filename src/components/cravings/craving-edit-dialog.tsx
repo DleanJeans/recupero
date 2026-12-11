@@ -10,15 +10,16 @@ import { getCravingTone } from '../../utils/craving-tone';
 import {
   getCravingOutcomeChoices,
   getCravingTimeError,
+  getFirstLogAtOrAfter,
   shouldOfferLogOnOutcomeChange,
 } from '../../utils/craving-utils';
+import { formatDateTimeLabel } from '../../utils/date-time-input-utils';
 import { formatStopwatchDuration } from '../../utils/stopwatch-utils';
-import { setTimeOfDay } from '../../utils/sunlight-utils';
 import { formatTime } from '../../utils/time-utils';
 import { BehaviorIcon } from '../behavior-icon';
 import { CheckboxRow } from '../checkbox-row';
+import { DateTimeButton } from '../date-time-button';
 import { Text } from '../text';
-import { TimeOfDayButton } from '../time-of-day-button';
 
 interface CravingEditDialogProps {
   craving: CravingLog;
@@ -42,6 +43,8 @@ export function CravingEditDialog({ craving, behavior, redirectName, onClose }: 
   const error = getCravingTimeError(start, end, Date.now());
   const offerLog = shouldOfferLogOnOutcomeChange(craving.outcome, outcome);
   const choices = getCravingOutcomeChoices(craving, behavior.type);
+  // The behaviour's first log after the start: most likely when the craving really ended (e.g. an auto-logged game).
+  const nextLog = getFirstLogAtOrAfter(behavior.logs, start);
 
   const save = () => {
     if (error) return;
@@ -90,23 +93,38 @@ export function CravingEditDialog({ craving, behavior, redirectName, onClose }: 
 
             <View style={styles.field}>
               <Text style={styles.label}>Started</Text>
-              <TimeOfDayButton
+              <DateTimeButton
                 value={start}
-                onPick={(h, m) => setStart(setTimeOfDay(start, h, m))}
-                accessibilityLabel={`Started at ${formatTime(start)}. Change`}
+                onChange={setStart}
+                accessibilityLabel={`Started ${formatDateTimeLabel(start)}. Change`}
               />
             </View>
             <View style={styles.field}>
               <Text style={styles.label}>Ended</Text>
-              <TimeOfDayButton
+              <DateTimeButton
                 value={end}
-                onPick={(h, m) => setEnd(setTimeOfDay(end, h, m))}
-                accessibilityLabel={`Ended at ${formatTime(end)}. Change`}
+                onChange={setEnd}
+                accessibilityLabel={`Ended ${formatDateTimeLabel(end)}. Change`}
               />
             </View>
             <Text style={[styles.duration, error != null && styles.error]}>
               {error ?? `Lasted ${formatStopwatchDuration(end - start)}`}
             </Text>
+            {nextLog != null && nextLog !== end && (
+              <Pressable
+                style={({ pressed }) => [styles.suggest, pressed && styles.pressed]}
+                onPress={() => {
+                  setEnd(nextLog);
+                  setOutcome('gaveIn');
+                  setAlsoLog(false);
+                }}
+                accessibilityRole="button"
+              >
+                <Text style={styles.suggestText}>
+                  End at your next {behavior.name} log: {formatDateTimeLabel(nextLog)}
+                </Text>
+              </Pressable>
+            )}
 
             <View style={styles.choices}>
               {choices.map(choice => {
@@ -184,6 +202,8 @@ const styles = StyleSheet.create({
   title: { flex: 1, color: Colors.text.primary, fontSize: 17, fontWeight: '700' },
   field: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   label: { color: Colors.text.secondary, fontSize: 14 },
+  suggest: { backgroundColor: Colors.bg.input, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 9 },
+  suggestText: { color: Colors.text.secondary, fontSize: 13, fontWeight: '600' },
   duration: { color: Colors.text.muted, fontSize: 12 },
   error: { color: Colors.status.dangerLight },
   choices: { flexDirection: 'row', gap: 6, marginTop: 4 },

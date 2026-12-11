@@ -7,10 +7,13 @@ jest.mock('uuid', () => ({ v4: () => 'id' }));
 import { useCravingsStore } from '../src/store/cravings-store';
 import type { CravingLog } from '../src/types/craving';
 import {
+  getCravingAutoEnds,
   getCravingOutcomeChoices,
   getCravingTimeError,
+  getFirstLogAtOrAfter,
   shouldOfferLogOnOutcomeChange,
 } from '../src/utils/craving-utils';
+import { fromDateTimeLocalValue, toDateTimeLocalValue } from '../src/utils/date-time-input-utils';
 
 const craving = (overrides: Partial<CravingLog> = {}): CravingLog => ({
   id: 'c',
@@ -71,5 +74,41 @@ describe('editing a craving', () => {
     expect(shouldOfferLogOnOutcomeChange('redirected', 'gaveIn')).toBe(true);
     expect(shouldOfferLogOnOutcomeChange('gaveIn', 'gaveIn')).toBe(false);
     expect(shouldOfferLogOnOutcomeChange('gaveIn', 'resisted')).toBe(false);
+  });
+});
+
+describe('ending a craving at the next log', () => {
+  const behavior = (id: string, stamps: number[]) =>
+    ({
+      id,
+      name: id,
+      type: 'undesirable',
+      lastTimestamp: null,
+      metadata: {},
+      logs: stamps.map(timestamp => ({ timestamp })),
+    }) as never;
+
+  it('finds the first log at or after the start', () => {
+    expect(getFirstLogAtOrAfter([{ timestamp: 50 }, { timestamp: 900 }, { timestamp: 400 }], 100)).toBe(400);
+    expect(getFirstLogAtOrAfter([{ timestamp: 50 }], 100)).toBeUndefined();
+  });
+
+  it('ends only running cravings whose behaviour was logged since they started', () => {
+    const cravings = [
+      craving({ id: 'running', behaviorId: 'deadlock', startedAt: 1_000, outcome: undefined, endedAt: undefined }),
+      craving({ id: 'quiet', behaviorId: 'walk', startedAt: 1_000, outcome: undefined, endedAt: undefined }),
+      craving({ id: 'ended', behaviorId: 'deadlock', startedAt: 1_000 }),
+    ];
+    const behaviors = [behavior('deadlock', [500, 5_000, 9_000]), behavior('walk', [200])];
+    expect(getCravingAutoEnds(cravings, behaviors)).toEqual([{ id: 'running', endedAt: 5_000 }]);
+  });
+});
+
+describe('web date-time input', () => {
+  it('round-trips a local date and time', () => {
+    const ts = new Date(2026, 11, 11, 21, 41).getTime();
+    expect(toDateTimeLocalValue(ts)).toBe('2026-12-11T21:41');
+    expect(fromDateTimeLocalValue('2026-12-11T21:41')).toBe(ts);
+    expect(fromDateTimeLocalValue('')).toBeUndefined();
   });
 });

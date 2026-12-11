@@ -20,6 +20,7 @@ import type { RootStackParamList } from '../../types/navigation';
 import { Colors } from '../../utils/colors';
 import { getCravingTone } from '../../utils/craving-tone';
 import {
+  getCravingOutcomeLabel,
   getCravingWeekStats,
   getLatestUrge,
   getLongestRideMs,
@@ -127,11 +128,13 @@ export function RideItOutScreen() {
         </View>
         <View style={styles.done}>
           <Ionicons
-            name={tone.doingIsGood ? 'leaf-outline' : 'checkmark-circle'}
+            name={!rodeIt ? 'flag-outline' : tone.doingIsGood ? 'leaf-outline' : 'checkmark-circle'}
             size={64}
-            color={tone.doingIsGood ? Colors.text.muted : Colors.type.desirable}
+            color={!rodeIt ? tone.accent : tone.doingIsGood ? Colors.text.muted : Colors.type.desirable}
           />
-          <Text style={styles.doneTitle}>{tone.passedTitle}</Text>
+          <Text style={styles.doneTitle}>
+            {rodeIt ? tone.passedTitle : getCravingOutcomeLabel(craving.outcome, behavior.type)}
+          </Text>
           <Text style={styles.doneTime}>{formatStopwatchDuration(elapsedMs)}</Text>
           {isRecord && <Text style={styles.doneRecord}>New longest ride for {behavior.name}</Text>}
           <Text style={styles.doneText}>
