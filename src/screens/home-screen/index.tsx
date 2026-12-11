@@ -10,6 +10,7 @@ import { useAfterInteractionsFlag } from '../../hooks/use-after-interactions-fla
 import { useBackGuard } from '../../hooks/use-back-guard';
 import { useDeferredCategorySelection } from '../../hooks/use-deferred-category-selection';
 import { useFabCollapse } from '../../hooks/use-fab-collapse';
+import { useNavLayout } from '../../hooks/use-nav-layout';
 import { useBehaviorStore } from '../../store/behavior-store';
 import { useChecklistSelectionStore } from '../../store/checklist-selection-store';
 import { useScreenUiStore } from '../../store/screen-ui-store';
@@ -27,11 +28,14 @@ import { CategoryXPBar } from './components/category-xp-bar';
 import { ChecklistSelectionBar } from './components/checklist-selection-bar';
 import { ChecklistStrip } from './components/checklist-strip';
 import { DockingPills } from './components/docking-pills';
+import { HeaderAddButton } from './components/header-add-button';
+import { HeaderSearchField } from './components/header-search-field';
 import { HomeHeader } from './components/home-header';
 import { HomeSearchBar } from './components/home-search-bar';
 import { HomeTimeline } from './components/home-timeline';
 import { SavedLogFabs } from './components/saved-log-fabs';
 import { SearchFab } from './components/search-fab';
+import { SearchToggleButton } from './components/search-toggle-button';
 
 export function HomeScreen() {
   useBackGuard();
@@ -47,6 +51,10 @@ export function HomeScreen() {
   const setHomeSelectedCategoryId = useScreenUiStore(s => s.setHomeSelectedCategoryId);
   const homeTab = useScreenUiStore(s => s.homeTab);
   const selecting = useChecklistSelectionStore(s => s.active);
+  const navLayout = useNavLayout();
+  // Wide windows move Search and Add behavior from the bottom into the header
+  const wide = navLayout !== 'bottom';
+  const searchField = navLayout === 'sidebar';
   const [bottomBarHeight, setBottomBarHeight] = useState(0);
   const { collapsed: fabCollapsed, onScroll: onListScroll } = useFabCollapse();
   const {
@@ -137,6 +145,47 @@ export function HomeScreen() {
   const showCookBatch = shouldShowCookBatchButton(selectedCategoryId, categories, cookBatchCategoryIds);
   const motionEnabled = useAfterInteractionsFlag([behaviors, isSearching, searchQuery]);
 
+  const closeSearch = () => {
+    setSearchQuery('');
+    setIsSearching(false);
+  };
+  const openAddBehavior = () =>
+    navigation.navigate('BehaviorForm', {
+      defaultCategoryId: addBehaviorDefaultCategoryId,
+      defaultName:
+        isSearching && searchQuery.trim() && listedBehaviors.length === 0 ? capitalizeFirst(searchQuery) : undefined,
+    });
+  const headerSearch = searchField ? (
+    <HeaderSearchField
+      value={searchQuery}
+      onChangeText={text => {
+        setSearchQuery(text);
+        setIsSearching(text.length > 0);
+      }}
+      onClear={closeSearch}
+    />
+  ) : undefined;
+  const headerActions = wide ? (
+    <>
+      {!searchField && (
+        <SearchToggleButton
+          active={isSearching}
+          onPress={() => (isSearching ? closeSearch() : setIsSearching(true))}
+        />
+      )}
+      <HeaderAddButton
+        label={searchField ? 'Add behavior' : 'Add'}
+        onPress={openAddBehavior}
+      />
+    </>
+  ) : undefined;
+  const homeHeader = (
+    <HomeHeader
+      search={headerSearch}
+      actions={headerActions}
+    />
+  );
+
   if (homeTab === 'timeline' && !selecting) {
     return (
       <SafeAreaView
@@ -154,7 +203,7 @@ export function HomeScreen() {
       style={styles.container}
       edges={['top', 'left', 'right']}
     >
-      {selecting ? <ChecklistSelectionBar /> : <HomeHeader />}
+      {selecting ? <ChecklistSelectionBar /> : homeHeader}
 
       {!selecting && !isSearching && !archivedSelected && (
         <FoldAway folded={fabCollapsed}>
@@ -162,14 +211,11 @@ export function HomeScreen() {
         </FoldAway>
       )}
 
-      {selecting ? null : isSearching ? (
+      {selecting || searchField ? null : isSearching ? (
         <HomeSearchBar
           value={searchQuery}
           onChangeText={setSearchQuery}
-          onClose={() => {
-            setSearchQuery('');
-            setIsSearching(false);
-          }}
+          onClose={closeSearch}
         />
       ) : null}
 
@@ -221,17 +267,10 @@ export function HomeScreen() {
           docked={fabCollapsed}
           onTimerPress={() => navigation.navigate('Timer')}
         />
-        {!selecting && (
+        {!selecting && !wide && (
           <SearchFab
             active={isSearching}
-            onPress={() => {
-              if (isSearching) {
-                setSearchQuery('');
-                setIsSearching(false);
-              } else {
-                setIsSearching(true);
-              }
-            }}
+            onPress={() => (isSearching ? closeSearch() : setIsSearching(true))}
           />
         )}
         {!selecting && <SavedLogFabs collapsed={fabCollapsed} />}
@@ -245,18 +284,10 @@ export function HomeScreen() {
             onPress={() => navigation.navigate('MealBatchForm')}
           />
         )}
-        {!selecting && (
+        {!selecting && !wide && (
           <AddBehaviorFab
             collapsed={fabCollapsed}
-            onPress={() =>
-              navigation.navigate('BehaviorForm', {
-                defaultCategoryId: addBehaviorDefaultCategoryId,
-                defaultName:
-                  isSearching && searchQuery.trim() && listedBehaviors.length === 0
-                    ? capitalizeFirst(searchQuery)
-                    : undefined,
-              })
-            }
+            onPress={openAddBehavior}
           />
         )}
       </View>

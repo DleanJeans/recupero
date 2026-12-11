@@ -10,10 +10,33 @@ interface TabHeaderProps {
   titleContent?: React.ReactNode;
   /** Screen-specific icon buttons, shown before the menu. */
   actions?: React.ReactNode;
+  /** Centred in the header between the title and the actions, e.g. the Routines search field on wide windows. */
+  center?: React.ReactNode;
 }
 
 /** Shared header of the five bottom-nav tabs: title, optional actions, balance and the "..." menu in the same spot. */
-export function TabHeader({ title, titleContent, actions }: TabHeaderProps) {
+export function TabHeader({ title, titleContent, actions, center }: TabHeaderProps) {
+  if (center) {
+    // Equal-width sides keep the centre item in the middle of the header
+    return (
+      <View style={styles.header}>
+        <View style={styles.side}>
+          <View
+            style={styles.titleContent}
+            accessibilityLabel={title}
+          >
+            {titleContent ?? <ScreenTitle style={styles.title}>{title}</ScreenTitle>}
+          </View>
+        </View>
+        <View style={styles.center}>{center}</View>
+        <View style={[styles.side, styles.sideEnd]}>
+          {actions}
+          <MoneyBalance />
+          <TabHeaderMenu />
+        </View>
+      </View>
+    );
+  }
   return (
     <View style={styles.header}>
       {titleContent ? (
@@ -42,6 +65,21 @@ const styles = StyleSheet.create({
     paddingTop: 8,
     paddingBottom: 8,
     gap: 6,
+  },
+  side: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  sideEnd: {
+    justifyContent: 'flex-end',
+  },
+  center: {
+    width: 420,
+    flexShrink: 1,
+    minWidth: 200,
+    marginHorizontal: 12,
   },
   titleContent: {
     flex: 1,

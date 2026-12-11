@@ -8,11 +8,18 @@ import { UpdateReadyPill } from './update-ready-pill';
 const GAP_ABOVE_NAV = 8;
 
 /** Update/timer pills hovering a small gap above the bottom nav, with nothing behind them. Routines has its own (see home-screen). */
-export function NavFloatingPills({ onTimerPress }: { onTimerPress: () => void }) {
+export function NavFloatingPills({
+  onTimerPress,
+  navHeight = BOTTOM_NAV_HEIGHT,
+}: {
+  onTimerPress: () => void;
+  /** Height of the bottom tab bar under the pills; 0 when the tabs sit in the side rail. */
+  navHeight?: number;
+}) {
   const insets = useSafeAreaInsets();
   return (
     <View
-      style={[styles.container, { bottom: BOTTOM_NAV_HEIGHT + insets.bottom + GAP_ABOVE_NAV }]}
+      style={[styles.container, { bottom: navHeight + insets.bottom + GAP_ABOVE_NAV }]}
       pointerEvents="box-none"
     >
       <UpdateReadyPill />

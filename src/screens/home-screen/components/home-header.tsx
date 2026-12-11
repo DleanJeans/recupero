@@ -4,10 +4,18 @@ import { useScreenUiStore } from '../../../store/screen-ui-store';
 import { BehaviorSortButton } from './behavior-sort-button';
 import { HomeTabs } from './home-tabs';
 
+interface HomeHeaderProps {
+  /** Wide windows: the search field, centred in the header. */
+  search?: React.ReactNode;
+  /** Wide windows: search toggle and Add behavior, shown on the Behaviors tab next to the sort button. */
+  actions?: React.ReactNode;
+}
+
 /** Routines header: the Behaviors / Timeline tabs sit where the title would be, to save a row. */
-export function HomeHeader() {
+export function HomeHeader({ search, actions }: HomeHeaderProps) {
   const homeTab = useScreenUiStore(s => s.homeTab);
   const setHomeTab = useScreenUiStore(s => s.setHomeTab);
+  const onBehaviors = homeTab === 'behaviors';
   return (
     <TabHeader
       title="Routines"
@@ -17,7 +25,15 @@ export function HomeHeader() {
           onChange={setHomeTab}
         />
       }
-      actions={homeTab === 'behaviors' ? <BehaviorSortButton /> : undefined}
+      center={onBehaviors ? search : undefined}
+      actions={
+        onBehaviors ? (
+          <>
+            {actions}
+            <BehaviorSortButton />
+          </>
+        ) : undefined
+      }
     />
   );
 }

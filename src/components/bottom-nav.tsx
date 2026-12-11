@@ -39,15 +39,19 @@ interface BottomNavProps {
   onNavigate: (route: BottomNavRoute) => void;
 }
 
-export function BottomNav({ activeRoute, onNavigate }: BottomNavProps) {
-  const insets = useSafeAreaInsets();
+function useUncompletedTaskCount() {
   const dayCutoffHour = useSettingsStore(s => s.dayCutoffHour);
   const tasks = useBehaviorStore(s => s.tasks);
   const behaviors = useBehaviorStore(s => s.behaviors);
   const behaviorById = useMemo(() => new Map(behaviors.map(behavior => [behavior.id, behavior])), [behaviors]);
-  const [barWidth, setBarWidth] = useState(0);
   const todayStr = toDateString(new Date(), dayCutoffHour);
-  const uncompletedTaskCount = getUncompletedTaskCountForDate(tasks, todayStr, dayCutoffHour, behaviorById);
+  return getUncompletedTaskCountForDate(tasks, todayStr, dayCutoffHour, behaviorById);
+}
+
+export function BottomNav({ activeRoute, onNavigate }: BottomNavProps) {
+  const insets = useSafeAreaInsets();
+  const [barWidth, setBarWidth] = useState(0);
+  const uncompletedTaskCount = useUncompletedTaskCount();
   const activeIndex = Math.max(
     0,
     ITEMS.findIndex(item => item.route === activeRoute),
@@ -126,6 +130,126 @@ export function BottomNav({ activeRoute, onNavigate }: BottomNavProps) {
 }
 
 const getOutlineIcon = (name: IoniconName) => (name + '-outline') as IoniconName;
+
+interface SideNavProps extends BottomNavProps {
+  /** true: labelled sidebar (desktop). false: icon-only rail (landscape, small windows). */
+  labels: boolean;
+}
+
+/** The five tabs as a column on the left, for wide and landscape windows (see nav-layout-utils). */
+export function SideNav({ activeRoute, onNavigate, labels }: SideNavProps) {
+  const insets = useSafeAreaInsets();
+  const uncompletedTaskCount = useUncompletedTaskCount();
+  return (
+    <View
+      style={[
+        sideStyles.wrap,
+        labels ? sideStyles.wrapLabels : sideStyles.wrapRail,
+        { paddingTop: insets.top + 14, paddingLeft: insets.left + 10, paddingBottom: insets.bottom + 14 },
+      ]}
+    >
+      {labels && <Text style={sideStyles.brand}>Recupero</Text>}
+      {ITEMS.map(item => {
+        const active = activeRoute === item.route;
+        const showTaskBadge = item.route === 'Tasks' && uncompletedTaskCount > 0;
+        return (
+          <Pressable
+            key={item.route}
+            style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
+              sideStyles.item,
+              !labels && sideStyles.itemRail,
+              hovered && !active && sideStyles.itemHover,
+              active && sideStyles.itemActive,
+              pressed && styles.pressed,
+            ]}
+            onPress={() => {
+              if (!active) onNavigate(item.route);
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={showTaskBadge ? `${item.label}, ${uncompletedTaskCount} uncompleted tasks` : item.label}
+            // Hover tooltip on the web for the icon-only rail
+            {...(!labels ? { title: item.label } : null)}
+          >
+            <View style={styles.iconWrap}>
+              <Ionicons
+                name={active ? item.icon : getOutlineIcon(item.icon)}
+                size={21}
+                color={active ? Colors.text.primary : Colors.text.muted}
+              />
+              {showTaskBadge && !labels && (
+                <Badge
+                  count={uncompletedTaskCount}
+                  style={styles.badge}
+                />
+              )}
+            </View>
+            {labels && (
+              <Text
+                style={[sideStyles.label, active && styles.labelActive]}
+                numberOfLines={1}
+              >
+                {item.label}
+              </Text>
+            )}
+            {labels && showTaskBadge && <Badge count={uncompletedTaskCount} />}
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+const SIDEBAR_WIDTH = 232;
+const RAIL_WIDTH = 68;
+
+const sideStyles = StyleSheet.create({
+  wrap: {
+    backgroundColor: Colors.bg.darker,
+    borderRightWidth: 1,
+    borderRightColor: Colors.bg.input,
+    paddingRight: 10,
+    gap: 4,
+  },
+  wrapLabels: {
+    width: SIDEBAR_WIDTH,
+  },
+  wrapRail: {
+    width: RAIL_WIDTH,
+  },
+  brand: {
+    color: Colors.text.primary,
+    fontSize: 18,
+    fontWeight: '800',
+    letterSpacing: -0.3,
+    paddingHorizontal: 10,
+    paddingTop: 4,
+    paddingBottom: 14,
+  },
+  item: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    height: 44,
+    paddingHorizontal: 8,
+    borderRadius: 10,
+  },
+  itemRail: {
+    justifyContent: 'center',
+    paddingHorizontal: 0,
+  },
+  itemHover: {
+    backgroundColor: Colors.bg.card,
+  },
+  itemActive: {
+    backgroundColor: Colors.bg.input,
+  },
+  label: {
+    flex: 1,
+    color: Colors.text.muted,
+    fontSize: 14,
+    fontWeight: '600',
+  },
+});
 
 const styles = StyleSheet.create({
   wrap: {
