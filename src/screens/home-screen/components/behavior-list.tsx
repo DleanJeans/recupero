@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { type NativeScrollEvent, type NativeSyntheticEvent, SectionList, StyleSheet } from 'react-native';
+import { type NativeScrollEvent, type NativeSyntheticEvent, SectionList, StyleSheet, View } from 'react-native';
 import type { PlaceLogNoteData } from '../../../components/place-log-note';
 import { Text } from '../../../components/text';
 import { useDetectHerePlace } from '../../../hooks/use-detect-here-place';
+import { useIsWide, useMeasuredWidth } from '../../../hooks/use-wide-layout';
 import { useBehaviorStore } from '../../../store/behavior-store';
 import { useCuesStore } from '../../../store/cues-store';
 import { useScreenUiStore } from '../../../store/screen-ui-store';
@@ -24,11 +25,15 @@ import {
   sortBehaviorsByPlace,
 } from '../../../utils/place-sort-utils';
 import { Label } from '../../../utils/strings';
+import { BEHAVIOR_CARD_MIN, chunk, gridColumns } from '../../../utils/wide-layout-utils';
 import { BehaviorCard } from './behavior-card';
 import { SectionHeader } from './section-header';
 import { SortedSectionHeader } from './sorted-section-header';
 
 const HOUR_MS = 60 * 60 * 1000;
+/** Grid on wide windows: outer margin and gap between cards. */
+const GRID_SIDE = 16;
+const GRID_GAP = 11;
 
 interface BehaviorListProps {
   behaviors: BehaviorEntry[];
@@ -112,6 +117,11 @@ export const BehaviorList = React.memo(function BehaviorList({
     return notes;
   }, [categories, placeSort]);
 
+  const wide = useIsWide();
+  const [listWidth, onListLayout] = useMeasuredWidth();
+  // Wide windows lay cards out in a grid; phone portrait keeps one column (16px side margins, 11px gaps)
+  const columns = wide ? gridColumns(listWidth - GRID_SIDE * 2, BEHAVIOR_CARD_MIN, GRID_GAP) : 1;
+
   const sections = useMemo(
     () =>
       byPlace
@@ -141,6 +151,11 @@ export const BehaviorList = React.memo(function BehaviorList({
       placeSort,
       sort,
     ],
+  );
+  const gridSections = useMemo(
+    () =>
+      columns > 1 ? sections.map(section => ({ ...section, data: chunk(section.data, columns) })) : null,
+    [columns, sections],
   );
   const todayStr = useMemo(() => toDateString(new Date(now), dayCutoffHour), [dayCutoffHour, now]);
   const yesterdayStr = useMemo(() => toDateString(yesterday(new Date(now), dayCutoffHour)), [dayCutoffHour, now]);
@@ -203,6 +218,49 @@ export const BehaviorList = React.memo(function BehaviorList({
       sorted,
     ],
   );
+  const renderGridRow = useCallback(
+    ({ item, index, section }: { item: BehaviorEntry[]; index: number; section: { title: string } }) => (
+      <View style={styles.gridRow}>
+        {Array.from({ length: columns }, (_, i) => {
+          const behavior = item[i];
+          if (!behavior)
+            return (
+              <View
+                key={`empty-${i}`}
+                style={styles.gridCell}
+              />
+            );
+          return (
+            <BehaviorCard
+              key={behavior.id}
+              style={styles.gridCell}
+              behavior={behavior}
+              showCategory={selectedCategoryId === null || cooldownSelected || archivedSelected}
+              dateStr={sorted ? undefined : dateForSection(section.title)}
+              motionEnabled={motionEnabled}
+              now={now}
+              sortRank={sorted ? index * columns + i + 1 : undefined}
+              placeNote={byPlace ? placeNotes.get(behavior.id) : undefined}
+              batches={batchesByBaseId.get(behavior.id)}
+            />
+          );
+        })}
+      </View>
+    ),
+    [
+      archivedSelected,
+      batchesByBaseId,
+      byPlace,
+      columns,
+      cooldownSelected,
+      dateForSection,
+      motionEnabled,
+      now,
+      placeNotes,
+      selectedCategoryId,
+      sorted,
+    ],
+  );
   const renderSectionHeader = useCallback(
     ({ section }: { section: { title: string } }) =>
       sorted ? (
@@ -217,8 +275,27 @@ export const BehaviorList = React.memo(function BehaviorList({
     [sorted, starBehaviors, tasks],
   );
 
+  if (gridSections) {
+    return (
+      <SectionList
+        key={`grid-${columns}`}
+        onLayout={onListLayout}
+        sections={gridSections}
+        keyExtractor={row => row.map(b => b.id).join('|')}
+        renderItem={renderGridRow}
+        renderSectionHeader={renderSectionHeader}
+        ListEmptyComponent={listEmptyComponent}
+        contentContainerStyle={contentContainerStyle}
+        onScroll={onScroll}
+        scrollEventThrottle={32}
+      />
+    );
+  }
+
   return (
     <SectionList
+      key="list"
+      onLayout={onListLayout}
       sections={sections}
       keyExtractor={item => item.id}
       renderItem={renderItem}
@@ -233,6 +310,16 @@ export const BehaviorList = React.memo(function BehaviorList({
 });
 
 const styles = StyleSheet.create({
+  gridRow: {
+    flexDirection: 'row',
+    paddingHorizontal: GRID_SIDE,
+    gap: GRID_GAP,
+  },
+  gridCell: {
+    flex: 1,
+    flexBasis: 0,
+    marginHorizontal: 0,
+  },
   emptyContainer: {
     flex: 1,
     justifyContent: 'center',

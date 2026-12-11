@@ -6,8 +6,11 @@ import { formatTime } from '../../../utils/time-utils';
 
 const NOW_COLOR = '#4a9eff';
 
-/** The "Now" node at the end of the Routines timeline, with the current time in the time column. */
-export function HomeTimelineNow({ now, first }: { now: number; first: boolean }) {
+/**
+ * The "Now" node at the end of the Routines timeline, with the current time in the time column.
+ * Flipped (newest first), it sits on top and the line runs down from it instead.
+ */
+export function HomeTimelineNow({ now, first, flipped = false }: { now: number; first: boolean; flipped?: boolean }) {
   return (
     <View style={styles.row}>
       <Text
@@ -17,9 +20,9 @@ export function HomeTimelineNow({ now, first }: { now: number; first: boolean })
         {formatTime(now, false)}
       </Text>
       <View style={styles.rail}>
-        <View style={[styles.line, first && styles.lineHidden]} />
+        <View style={flipped ? styles.spacer : [styles.line, first && styles.lineHidden]} />
         <View style={styles.dot} />
-        <View style={styles.spacer} />
+        <View style={flipped ? [styles.line, first && styles.lineHidden] : styles.spacer} />
       </View>
       <Text
         style={styles.label}

@@ -1,0 +1,39 @@
+import { chunk, gridColumns, isTwoPane, orderTimeline } from '../src/utils/wide-layout-utils';
+
+describe('gridColumns', () => {
+  it('keeps one column on phone widths', () => {
+    expect(gridColumns(358, 320, 11)).toBe(1);
+  });
+  it('fits as many columns as the minimum width allows', () => {
+    expect(gridColumns(651, 320, 11)).toBe(2);
+    expect(gridColumns(1300, 320, 11)).toBe(3);
+  });
+  it('caps columns and handles bad input', () => {
+    expect(gridColumns(10000, 100, 0, 4)).toBe(4);
+    expect(gridColumns(0, 320)).toBe(1);
+    expect(gridColumns(Number.NaN, 320)).toBe(1);
+  });
+});
+
+describe('chunk', () => {
+  it('splits into rows with a shorter last row', () => {
+    expect(chunk([1, 2, 3, 4, 5], 2)).toEqual([[1, 2], [3, 4], [5]]);
+    expect(chunk([], 3)).toEqual([]);
+  });
+});
+
+describe('isTwoPane', () => {
+  it('splits only from 900px', () => {
+    expect(isTwoPane(899)).toBe(false);
+    expect(isTwoPane(900)).toBe(true);
+  });
+});
+
+describe('orderTimeline', () => {
+  it('flips to newest first without changing the input', () => {
+    const items = [1, 2, 3];
+    expect(orderTimeline(items, true)).toEqual([3, 2, 1]);
+    expect(orderTimeline(items, false)).toEqual([1, 2, 3]);
+    expect(items).toEqual([1, 2, 3]);
+  });
+});

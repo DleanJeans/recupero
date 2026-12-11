@@ -3,6 +3,7 @@ import { TabHeader } from '../../../components/tab-header';
 import { useScreenUiStore } from '../../../store/screen-ui-store';
 import { BehaviorSortButton } from './behavior-sort-button';
 import { HomeTabs } from './home-tabs';
+import { TimelineFlipButton } from './timeline-flip-button';
 
 interface HomeHeaderProps {
   /** Wide windows: the search field, centred in the header. */
@@ -32,7 +33,9 @@ export function HomeHeader({ search, actions }: HomeHeaderProps) {
             {actions}
             <BehaviorSortButton />
           </>
-        ) : undefined
+        ) : (
+          <TimelineFlipButton />
+        )
       }
     />
   );

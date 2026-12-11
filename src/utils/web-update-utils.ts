@@ -1,3 +1,6 @@
+// Jest's tsconfig has no Node types; Expo inlines process.env.EXPO_PUBLIC_* at build time.
+declare const process: { env: Record<string, string | undefined> };
+
 /** Id of the web build the page is running, inlined by `expo export` (the commit SHA set in the Web workflow). Empty outside deploys. */
 export const RUNNING_WEB_BUILD_ID = process.env.EXPO_PUBLIC_WEB_BUILD_ID ?? '';
 

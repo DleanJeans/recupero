@@ -1,7 +1,15 @@
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useCallback, useRef } from 'react';
-import { type GestureResponderEvent, type LayoutChangeEvent, Pressable, StyleSheet, View } from 'react-native';
+import {
+  type GestureResponderEvent,
+  type LayoutChangeEvent,
+  Pressable,
+  type StyleProp,
+  StyleSheet,
+  View,
+  type ViewStyle,
+} from 'react-native';
 import { BehaviorSummary } from '../../../components/behavior-summary';
 import type { PlaceLogNoteData } from '../../../components/place-log-note';
 import { Text } from '../../../components/text';
@@ -36,6 +44,8 @@ interface Props {
   placeNote?: PlaceLogNoteData;
   /** Open meal batches cooked as this behaviour, shown inside its card (see `nestMealBatches`). */
   batches?: BehaviorEntry[];
+  /** Extra card style, e.g. grid cells on wide windows. */
+  style?: StyleProp<ViewStyle>;
 }
 
 export const BehaviorCard = React.memo(function BehaviorCard({
@@ -47,6 +57,7 @@ export const BehaviorCard = React.memo(function BehaviorCard({
   sortRank,
   placeNote,
   batches,
+  style,
 }: Props) {
   const navigation = useNavigation<NavProp>();
   const pressableRef = useRef<View>(null);
@@ -117,7 +128,7 @@ export const BehaviorCard = React.memo(function BehaviorCard({
   const selected = selecting && selectionIndex >= 0;
 
   return (
-    <View style={[styles.card, selected && styles.selectedCard]}>
+    <View style={[styles.card, selected && styles.selectedCard, style]}>
       <View
         pointerEvents="none"
         style={[styles.accent, { backgroundColor: accentColor }]}

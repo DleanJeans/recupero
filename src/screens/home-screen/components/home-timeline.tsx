@@ -1,25 +1,33 @@
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ScrollView, StyleSheet } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '../../../components/text';
+import { wideContentStyle } from '../../../components/wide-container';
+import { useIsWide } from '../../../hooks/use-wide-layout';
 import { useBehaviorStore } from '../../../store/behavior-store';
 import { useSettingsStore } from '../../../store/settings-store';
 import type { RootStackParamList } from '../../../types/navigation';
 import { Colors } from '../../../utils/colors';
 import { toDateString } from '../../../utils/date-utils';
 import { getTodayTimelineEntries } from '../../../utils/home-timeline-utils';
+import { NARROW_CONTENT_MAX, orderTimeline } from '../../../utils/wide-layout-utils';
 import { HomeTimelineNow } from './home-timeline-now';
 import { HomeTimelineRow } from './home-timeline-row';
 
-/** Routines Timeline tab: today's logs oldest to newest, each a node with its time. Tap one to edit it. */
+/**
+ * Routines Timeline tab: today's logs oldest to newest, each a node with its time. Tap one to edit it.
+ * Flipped from the header, Now sits on top and logs run newest to oldest. Wide windows centre a capped column.
+ */
 export function HomeTimeline() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const insets = useSafeAreaInsets();
   const behaviors = useBehaviorStore(s => s.behaviors);
   const hidePrivate = useSettingsStore(s => s.hidePrivate);
   const dayCutoffHour = useSettingsStore(s => s.dayCutoffHour);
+  const newestFirst = useSettingsStore(s => s.timelineNewestFirst);
+  const wide = useIsWide();
   const scrollRef = useRef<ScrollView>(null);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -30,6 +38,7 @@ export function HomeTimeline() {
     () => getTodayTimelineEntries(behaviors, toDateString(new Date(), dayCutoffHour), dayCutoffHour, hidePrivate),
     [behaviors, dayCutoffHour, hidePrivate],
   );
+  const ordered = useMemo(() => orderTimeline(entries, newestFirst), [entries, newestFirst]);
   const handleEdit = useCallback(
     (behaviorId: string, logId: string) => {
       navigation.navigate('BehaviorLog', { behaviorId, initialMode: 'log', logId });
@@ -37,28 +46,40 @@ export function HomeTimeline() {
     [navigation],
   );
 
+  const nowNode = (
+    <HomeTimelineNow
+      now={now}
+      first={entries.length === 0}
+      flipped={newestFirst}
+    />
+  );
+
   return (
     <ScrollView
       ref={scrollRef}
-      onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: false })}
+      onContentSizeChange={() =>
+        newestFirst
+          ? scrollRef.current?.scrollTo({ y: 0, animated: false })
+          : scrollRef.current?.scrollToEnd({ animated: false })
+      }
       style={styles.scroll}
-      contentContainerStyle={{ paddingTop: 8, paddingBottom: 24 + insets.bottom }}
+      contentContainerStyle={[{ paddingTop: 8, paddingBottom: 24 + insets.bottom }, wideContentStyle(wide, NARROW_CONTENT_MAX)]}
       showsVerticalScrollIndicator={false}
     >
+      {newestFirst && nowNode}
       {entries.length === 0 && <Text style={styles.empty}>Nothing logged today yet.</Text>}
-      {entries.map((entry, index) => (
-        <HomeTimelineRow
-          key={entry.log.id}
-          entry={entry}
-          first={index === 0}
-          last={false}
-          onEdit={handleEdit}
-        />
-      ))}
-      <HomeTimelineNow
-        now={now}
-        first={entries.length === 0}
-      />
+      <View>
+        {ordered.map((entry, index) => (
+          <HomeTimelineRow
+            key={entry.log.id}
+            entry={entry}
+            first={!newestFirst && index === 0}
+            last={newestFirst && index === ordered.length - 1}
+            onEdit={handleEdit}
+          />
+        ))}
+      </View>
+      {!newestFirst && nowNode}
     </ScrollView>
   );
 }

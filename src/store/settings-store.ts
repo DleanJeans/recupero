@@ -64,6 +64,9 @@ interface SettingsStore {
   /** "While you were away" dialog: seconds the XP and need bars take to drain. 0 = instant. */
   awayBarSeconds: number;
   setAwayBarSeconds: (v: number) => void;
+  /** Routines Timeline: Now on top and older logs below (flipped), instead of oldest first. */
+  timelineNewestFirst: boolean;
+  setTimelineNewestFirst: (v: boolean) => void;
 }
 
 export const useSettingsStore = create<SettingsStore>()(
@@ -90,6 +93,7 @@ export const useSettingsStore = create<SettingsStore>()(
       reminderToastPosition: DEFAULT_TOAST_POSITION,
       awayPopSeconds: DEFAULT_AWAY_POP_SECONDS,
       awayBarSeconds: DEFAULT_AWAY_BAR_SECONDS,
+      timelineNewestFirst: false,
       setTimeFormat: format => set({ timeFormat: format }),
       setDayCutoffHour: hour => set({ dayCutoffHour: normalizeDayCutoffHour(hour) }),
       setHidePrivate: v => set({ hidePrivate: v }),
@@ -109,6 +113,7 @@ export const useSettingsStore = create<SettingsStore>()(
       setReminderToastPosition: v => set({ reminderToastPosition: v }),
       setAwayPopSeconds: v => set({ awayPopSeconds: v }),
       setAwayBarSeconds: v => set({ awayBarSeconds: v }),
+      setTimelineNewestFirst: v => set({ timelineNewestFirst: v }),
     }),
     {
       name: 'recupero-settings',
