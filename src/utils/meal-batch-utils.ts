@@ -1,4 +1,5 @@
 import type { BehaviorEntry, Category, LogEntry, MealBatch, MetadataField } from '../types/behavior';
+import { isArchived } from './archive-utils';
 import {
   DEFAULT_METADATA_RATE_BASIS,
   getBehaviorAmountField,
@@ -300,4 +301,33 @@ export function formatMacroLine(
 /** For a list of portion sizes, whether each one ends a run of equal sizes (the macro line shows only there). */
 export function getPortionRunEnds(amounts: (number | undefined)[]): boolean[] {
   return amounts.map((amount, index) => amount != null && amounts[index + 1] !== amount);
+}
+
+export interface NestedMealBatches {
+  /** The list without the batches that are shown inside their dish's card. */
+  behaviors: BehaviorEntry[];
+  /** Open batches by the id of the dish they were cooked as, newest first. */
+  batchesByBaseId: Map<string, BehaviorEntry[]>;
+}
+
+/** Open meal batches whose dish (`batch.baseBehaviorId`) is in the same list move inside that dish's card. Batches
+ *  whose dish is not listed (another category, a search, deleted) keep a card of their own. */
+export function nestMealBatches(behaviors: BehaviorEntry[]): NestedMealBatches {
+  const batchesByBaseId = new Map<string, BehaviorEntry[]>();
+  const listedIds = new Set(behaviors.map(behavior => behavior.id));
+  const nestedIds = new Set<string>();
+  for (const behavior of behaviors) {
+    const baseId = behavior.batch?.baseBehaviorId;
+    if (!baseId || baseId === behavior.id || !listedIds.has(baseId)) continue;
+    if (behavior.batch?.finishedAt != null || isArchived(behavior)) continue;
+    const list = batchesByBaseId.get(baseId);
+    if (list) list.push(behavior);
+    else batchesByBaseId.set(baseId, [behavior]);
+    nestedIds.add(behavior.id);
+  }
+  if (nestedIds.size === 0) return { behaviors, batchesByBaseId };
+  for (const list of batchesByBaseId.values()) {
+    list.sort((a, b) => (b.batch?.cookedAt ?? 0) - (a.batch?.cookedAt ?? 0));
+  }
+  return { behaviors: behaviors.filter(behavior => !nestedIds.has(behavior.id)), batchesByBaseId };
 }

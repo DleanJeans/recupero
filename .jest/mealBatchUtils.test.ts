@@ -9,6 +9,7 @@ import {
   getPortionValues,
   getSuggestedPortionAmount,
   getWaterChangeText,
+  nestMealBatches,
   stripBatchNameDate,
   sumBatchTotals,
   syncBatchIngredientLogs,
@@ -144,4 +145,46 @@ describe('portion macro helpers', () => {
     ];
     expect(formatMacroLine(fields, { k: 404.6, p: 35.64 })).toBe('405 kcal · 35.6 P');
   });
+});
+
+describe('nestMealBatches', () => {
+  const soup = food('soup', 50, 3);
+  const batch = (
+    id: string,
+    cookedAt: number,
+    extra: Partial<BehaviorEntry['batch']> = {},
+    more: Partial<BehaviorEntry> = {},
+  ) =>
+    food(id, 50, 3, undefined, {
+      batch: { ingredients: [], cookedAmount: 1000, cookedAt, baseBehaviorId: 'soup', ...extra },
+      ...more,
+    });
+
+  it('moves open batches into their dish, newest first', () => {
+    const older = batch('pot1', 1);
+    const newer = batch('pot2', 2);
+    const { behaviors, batchesByBaseId } = nestMealBatches([older, soup, newer, chicken()]);
+    expect(behaviors.map(b => b.id)).toEqual(['soup', 'chicken']);
+    expect(batchesByBaseId.get('soup')?.map(b => b.id)).toEqual(['pot2', 'pot1']);
+  });
+
+  it('keeps a batch as its own card when its dish is not listed', () => {
+    const pot = batch('pot1', 1);
+    const { behaviors, batchesByBaseId } = nestMealBatches([pot, chicken()]);
+    expect(behaviors).toEqual([pot, expect.objectContaining({ id: 'chicken' })]);
+    expect(batchesByBaseId.size).toBe(0);
+  });
+
+  it('leaves finished, archived and dish-less batches alone', () => {
+    const finished = batch('pot1', 1, { finishedAt: 5 });
+    const archived = batch('pot2', 1, {}, { archivedAt: 5 });
+    const loose = batch('pot3', 1, { baseBehaviorId: undefined });
+    const { behaviors, batchesByBaseId } = nestMealBatches([soup, finished, archived, loose]);
+    expect(behaviors.map(b => b.id)).toEqual(['soup', 'pot1', 'pot2', 'pot3']);
+    expect(batchesByBaseId.size).toBe(0);
+  });
+
+  function chicken() {
+    return food('chicken', 120, 22.5);
+  }
 });

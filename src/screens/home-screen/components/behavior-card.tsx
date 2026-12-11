@@ -16,6 +16,7 @@ import { Colors } from '../../../utils/colors';
 import { formatCompactDate } from '../../../utils/time-utils';
 import { MealBatchSummary } from './meal-batch-summary';
 import { MealPortionChips } from './meal-portion-chips';
+import { NestedMealBatches } from './nested-meal-batches';
 
 type NavProp = NativeStackNavigationProp<RootStackParamList>;
 type Mode = 'details' | 'log';
@@ -33,6 +34,8 @@ interface Props {
   sortRank?: number;
   /** Count and last values at the place, while sorted by Most logged here. */
   placeNote?: PlaceLogNoteData;
+  /** Open meal batches cooked as this behaviour, shown inside its card (see `nestMealBatches`). */
+  batches?: BehaviorEntry[];
 }
 
 export const BehaviorCard = React.memo(function BehaviorCard({
@@ -43,6 +46,7 @@ export const BehaviorCard = React.memo(function BehaviorCard({
   now,
   sortRank,
   placeNote,
+  batches,
 }: Props) {
   const navigation = useNavigation<NavProp>();
   const pressableRef = useRef<View>(null);
@@ -163,6 +167,7 @@ export const BehaviorCard = React.memo(function BehaviorCard({
           )}
         </Pressable>
         {behavior.batch && !archived && <MealPortionChips behavior={behavior} />}
+        {batches && batches.length > 0 && !archived && !selecting && <NestedMealBatches batches={batches} />}
         {archived && (
           <View style={styles.archivedFooter}>
             <Text style={styles.archivedLabel}>Archived {formatCompactDate(behavior.archivedAt ?? Date.now())}</Text>

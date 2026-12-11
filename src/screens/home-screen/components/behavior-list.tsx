@@ -15,6 +15,7 @@ import { groupBehaviorsByRecency } from '../../../utils/behavior-utils';
 import { Colors } from '../../../utils/colors';
 import { COOLDOWN_FILTER_LABEL, isCooldownCategoryFilterId } from '../../../utils/cooldown-filter';
 import { toDateString, yesterday } from '../../../utils/date-utils';
+import { nestMealBatches } from '../../../utils/meal-batch-utils';
 import {
   formatLogValuesShort,
   PLACE_SORT_WINDOW_DAYS,
@@ -43,8 +44,8 @@ interface BehaviorListProps {
 }
 
 export const BehaviorList = React.memo(function BehaviorList({
-  behaviors,
-  starBehaviors = behaviors,
+  behaviors: allBehaviors,
+  starBehaviors = allBehaviors,
   tasks,
   selectedCategoryId,
   searchQuery,
@@ -55,6 +56,8 @@ export const BehaviorList = React.memo(function BehaviorList({
   const dayCutoffHour = useSettingsStore(s => s.dayCutoffHour);
   const [now, setNow] = useState(() => Date.now());
   const cooldownSelected = isCooldownCategoryFilterId(selectedCategoryId);
+  // A cooked pot shows inside its dish's card instead of a card of its own.
+  const { behaviors, batchesByBaseId } = useMemo(() => nestMealBatches(allBehaviors), [allBehaviors]);
   const archivedSelected = isArchivedCategoryFilterId(selectedCategoryId);
 
   useEffect(() => {
@@ -184,10 +187,12 @@ export const BehaviorList = React.memo(function BehaviorList({
         now={now}
         sortRank={sorted ? index + 1 : undefined}
         placeNote={byPlace ? placeNotes.get(item.id) : undefined}
+        batches={batchesByBaseId.get(item.id)}
       />
     ),
     [
       archivedSelected,
+      batchesByBaseId,
       byPlace,
       cooldownSelected,
       dateForSection,

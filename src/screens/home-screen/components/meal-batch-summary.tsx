@@ -14,8 +14,10 @@ import { confirmFinishBatch } from '../../../utils/finish-batch';
 import { buildBatchName, getBatchStatus, stripBatchNameDate } from '../../../utils/meal-batch-utils';
 import { BatchLeftoverModal } from './batch-leftover-modal';
 
-/** Top of a meal batch's card: a ring of how much of the pot is left, the name, and Weigh / Edit / Finish. */
-export function MealBatchSummary({ behavior }: { behavior: BehaviorEntry }) {
+/** Top of a meal batch's card: a ring of how much of the pot is left, the name, and Weigh / Edit / Finish.
+ *  `nested`: shown inside its dish's card, so the dish's name and picture are already above it. The ring shows the
+ *  share left and the text names the batch by its cooking date. */
+export function MealBatchSummary({ behavior, nested = false }: { behavior: BehaviorEntry; nested?: boolean }) {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const categories = useBehaviorStore(state => state.categories);
   const [weighing, setWeighing] = useState(false);
@@ -24,32 +26,56 @@ export function MealBatchSummary({ behavior }: { behavior: BehaviorEntry }) {
   const unit = status?.unit ? ` ${status.unit}` : '';
   const share = status && status.cooked > 0 ? Math.min(1, status.left / status.cooked) : 0;
   const date = cookedAt != null ? buildBatchName('', cookedAt).trim() : '';
+  const percent = `${Math.round(share * 100)}%`;
   return (
     <View style={styles.wrap}>
-      <Text
-        style={styles.name}
-        numberOfLines={2}
-      >
-        {stripBatchNameDate(behavior.name)}
-        {date ? <Text style={styles.date}>{` ${date}`}</Text> : null}
-      </Text>
+      {!nested && (
+        <Text
+          style={styles.name}
+          numberOfLines={2}
+        >
+          {stripBatchNameDate(behavior.name)}
+          {date ? <Text style={styles.date}>{` ${date}`}</Text> : null}
+        </Text>
+      )}
       <View style={styles.row}>
         <ToastCountdownRing
           share={share}
           size={52}
         >
-          <BehaviorIcon
-            behavior={behavior}
-            size={24}
-          />
+          {nested ? (
+            <Text style={styles.percent}>{percent}</Text>
+          ) : (
+            <BehaviorIcon
+              behavior={behavior}
+              size={24}
+            />
+          )}
         </ToastCountdownRing>
         <View style={styles.text}>
-          {status && (
+          {status && nested && (
+            <>
+              <Text
+                style={styles.batchDate}
+                numberOfLines={1}
+              >
+                {date ? `${date.replace(/^· /, '')} batch` : 'Batch'}
+              </Text>
+              <Text
+                style={styles.sub}
+                numberOfLines={1}
+              >
+                <Text style={styles.left}>{status.left}</Text>
+                {` / ${status.cooked}${unit} left`}
+              </Text>
+            </>
+          )}
+          {status && !nested && (
             <>
               <Text
                 style={[styles.sub, styles.left]}
                 numberOfLines={1}
-              >{`${Math.round(share * 100)}% left`}</Text>
+              >{`${percent} left`}</Text>
               <Text
                 style={styles.sub}
                 numberOfLines={1}
@@ -115,6 +141,8 @@ const styles = StyleSheet.create({
   date: { color: Colors.text.faint, fontWeight: '500' },
   sub: { color: Colors.text.muted, fontSize: 12 },
   left: { color: '#4ade80', fontWeight: '600' },
+  percent: { color: '#4ade80', fontSize: 12, fontWeight: '700' },
+  batchDate: { color: Colors.text.light, fontSize: 13, fontWeight: '600' },
   icon: {
     width: 34,
     height: 34,

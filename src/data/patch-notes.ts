@@ -35,6 +35,10 @@ export interface PatchNotesDay {
  */
 export const PATCH_NOTES: PatchNotesDay[] = [
   {
+    date: '2026-12-12',
+    items: ["A cooked pot now shows inside its dish's card on Routines, with what's left and Log a portion."],
+  },
+  {
     date: '2026-12-11',
     items: [
       'App icons and pictures with a replaced background now sync, so they show in the browser version too.',
