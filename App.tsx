@@ -90,6 +90,7 @@ import { useTimerStore } from './src/store/timer-store';
 import type { RootStackParamList } from './src/types/navigation';
 import { startCloudSync } from './src/utils/cloud-sync';
 import { Colors } from './src/utils/colors';
+import { formatDocumentTitle } from './src/utils/document-title-utils';
 import { consumeOpenPatchNotesFlag } from './src/utils/update-utils';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -222,6 +223,7 @@ export default function App() {
           <NavigationContainer
             ref={navigationRef}
             linking={linking}
+            documentTitle={{ formatter: (_options, route) => formatDocumentTitle(route?.name) }}
             onReady={syncActiveRoute}
             onStateChange={syncActiveRoute}
           >
