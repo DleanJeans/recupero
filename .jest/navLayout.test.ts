@@ -1,4 +1,12 @@
-import { getNavLayout, isSearchShortcut } from '../src/utils/nav-layout-utils';
+import {
+  dragSidebarWidth,
+  getNavLayout,
+  isSearchShortcut,
+  RAIL_WIDTH,
+  SIDEBAR_DEFAULT_WIDTH,
+  settleSidebarWidth,
+  sidebarShowsLabels,
+} from '../src/utils/nav-layout-utils';
 
 describe('getNavLayout', () => {
   it('keeps the bottom tab bar on phones in portrait', () => {
@@ -34,5 +42,26 @@ describe('isSearchShortcut', () => {
     expect(isSearchShortcut({ key: 'a' }, 'BODY', false)).toBe(false);
     expect(isSearchShortcut({ key: '/', ctrlKey: true }, 'BODY', false)).toBe(false);
     expect(isSearchShortcut({ key: '/', metaKey: true }, 'BODY', false)).toBe(false);
+  });
+});
+
+describe('sidebar resizing', () => {
+  it('follows the drag between the rail and the max width', () => {
+    expect(dragSidebarWidth(232, 40)).toBe(272);
+    expect(dragSidebarWidth(232, -500)).toBe(RAIL_WIDTH);
+    expect(dragSidebarWidth(232, 500)).toBe(360);
+  });
+  it('snaps to the icon rail when dragged narrow', () => {
+    expect(settleSidebarWidth(100)).toBe(RAIL_WIDTH);
+    expect(sidebarShowsLabels(RAIL_WIDTH)).toBe(false);
+  });
+  it('keeps a labelled sidebar at least wide enough for its labels', () => {
+    expect(settleSidebarWidth(150)).toBe(180);
+    expect(settleSidebarWidth(250.6)).toBe(251);
+    expect(settleSidebarWidth(999)).toBe(360);
+    expect(sidebarShowsLabels(180)).toBe(true);
+  });
+  it('falls back to the default for a broken saved value', () => {
+    expect(settleSidebarWidth(Number('abc'))).toBe(SIDEBAR_DEFAULT_WIDTH);
   });
 });

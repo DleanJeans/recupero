@@ -33,6 +33,7 @@ import { useNeedAppOverlayWatches } from './src/hooks/use-need-app-overlay-watch
 import { useNeedNudges } from './src/hooks/use-need-nudges';
 import { useProjectUnlocks } from './src/hooks/use-project-unlocks';
 import { useReminderEngine } from './src/hooks/use-reminder-engine';
+import { useSidebarWidth } from './src/hooks/use-sidebar-width';
 import { useSunlightTracking } from './src/hooks/use-sunlight-tracking';
 import { useTimerOverlay } from './src/hooks/use-timer-overlay';
 import { AdenosineScreen } from './src/screens/adenosine-screen';
@@ -91,6 +92,7 @@ import type { RootStackParamList } from './src/types/navigation';
 import { startCloudSync } from './src/utils/cloud-sync';
 import { Colors } from './src/utils/colors';
 import { formatDocumentTitle } from './src/utils/document-title-utils';
+import { RAIL_WIDTH } from './src/utils/nav-layout-utils';
 import { consumeOpenPatchNotesFlag } from './src/utils/update-utils';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -154,6 +156,7 @@ export default function App() {
   const [activeRouteName, setActiveRouteName] = useState<string | undefined>();
   const { pendingRouteName, deferNavigation, completeNavigation } = useDeferredBottomNavNavigation<BottomNavRoute>();
   const navLayout = useNavLayout();
+  const [sidebarWidth, setSidebarWidth] = useSidebarWidth();
   // What only the phone can do (app usage, overlays, location, Google Health, Deadlock, chat logs) stays
   // off on the web: it would log the same things twice once the phone's logs sync in
   const phoneReady = storesReady && Platform.OS !== 'web';
@@ -233,7 +236,8 @@ export default function App() {
                   <SideNav
                     activeRoute={activeRouteName as BottomNavRoute}
                     onNavigate={handleBottomNavNavigate}
-                    labels={navLayout === 'sidebar'}
+                    width={navLayout === 'sidebar' ? sidebarWidth : RAIL_WIDTH}
+                    onResize={navLayout === 'sidebar' ? setSidebarWidth : undefined}
                   />
                 )}
                 <View style={styles.navigator}>

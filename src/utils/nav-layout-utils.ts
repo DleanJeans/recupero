@@ -26,3 +26,27 @@ export function isSearchShortcut(
   const tag = targetTagName?.toUpperCase();
   return tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT';
 }
+
+export const RAIL_WIDTH = 68;
+export const SIDEBAR_DEFAULT_WIDTH = 232;
+export const SIDEBAR_MIN_LABEL_WIDTH = 180;
+export const SIDEBAR_MAX_WIDTH = 360;
+/** Dragged narrower than this, the sidebar snaps to the icon-only rail. */
+export const SIDEBAR_SNAP_WIDTH = 130;
+
+/** Width the sidebar settles at after a drag: the icon rail, or a labelled width within bounds. */
+export function settleSidebarWidth(width: number): number {
+  if (!Number.isFinite(width)) return SIDEBAR_DEFAULT_WIDTH;
+  if (width < SIDEBAR_SNAP_WIDTH) return RAIL_WIDTH;
+  return Math.round(Math.min(SIDEBAR_MAX_WIDTH, Math.max(SIDEBAR_MIN_LABEL_WIDTH, width)));
+}
+
+/** Width shown while the edge is being dragged: follows the pointer, but stays between the rail and the max. */
+export function dragSidebarWidth(startWidth: number, dx: number): number {
+  return Math.min(SIDEBAR_MAX_WIDTH, Math.max(RAIL_WIDTH, startWidth + dx));
+}
+
+/** Labels show once the sidebar is wide enough to hold them. */
+export function sidebarShowsLabels(width: number): boolean {
+  return width >= SIDEBAR_SNAP_WIDTH;
+}

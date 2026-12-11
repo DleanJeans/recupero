@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { PanResponder, Platform, Pressable, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useBehaviorStore } from '../store/behavior-store';
@@ -8,6 +8,7 @@ import { useSettingsStore } from '../store/settings-store';
 import type { RootStackParamList } from '../types/navigation';
 import { Colors } from '../utils/colors';
 import { toDateString } from '../utils/date-utils';
+import { dragSidebarWidth, sidebarShowsLabels } from '../utils/nav-layout-utils';
 import { getUncompletedTaskCountForDate } from '../utils/task-utils';
 import { Badge } from './badge';
 import { Text } from './text';
@@ -132,23 +133,54 @@ export function BottomNav({ activeRoute, onNavigate }: BottomNavProps) {
 const getOutlineIcon = (name: IoniconName) => (name + '-outline') as IoniconName;
 
 interface SideNavProps extends BottomNavProps {
-  /** true: labelled sidebar (desktop). false: icon-only rail (landscape, small windows). */
-  labels: boolean;
+  width: number;
+  /** Makes the right edge draggable; called with the width where the drag ended. */
+  onResize?: (width: number) => void;
 }
 
 /** The five tabs as a column on the left, for wide and landscape windows (see nav-layout-utils). */
-export function SideNav({ activeRoute, onNavigate, labels }: SideNavProps) {
+export function SideNav({ activeRoute, onNavigate, width, onResize }: SideNavProps) {
   const insets = useSafeAreaInsets();
   const uncompletedTaskCount = useUncompletedTaskCount();
+  const [dragWidth, setDragWidth] = useState<number | null>(null);
+  const shownWidth = dragWidth ?? width;
+  const labels = sidebarShowsLabels(shownWidth);
+  const widthRef = useRef(width);
+  widthRef.current = width;
+  const onResizeRef = useRef(onResize);
+  onResizeRef.current = onResize;
+  const edgeResponder = useMemo(
+    () =>
+      PanResponder.create({
+        onStartShouldSetPanResponder: () => true,
+        onMoveShouldSetPanResponder: () => true,
+        onPanResponderTerminationRequest: () => false,
+        onPanResponderGrant: () => setDragWidth(widthRef.current),
+        onPanResponderMove: (_, gesture) => setDragWidth(dragSidebarWidth(widthRef.current, gesture.dx)),
+        onPanResponderRelease: (_, gesture) => {
+          setDragWidth(null);
+          onResizeRef.current?.(dragSidebarWidth(widthRef.current, gesture.dx));
+        },
+        onPanResponderTerminate: () => setDragWidth(null),
+      }),
+    [],
+  );
   return (
     <View
       style={[
         sideStyles.wrap,
-        labels ? sideStyles.wrapLabels : sideStyles.wrapRail,
+        { width: shownWidth },
         { paddingTop: insets.top + 14, paddingLeft: insets.left + 10, paddingBottom: insets.bottom + 14 },
       ]}
     >
-      {labels && <Text style={sideStyles.brand}>Recupero</Text>}
+      {labels && (
+        <Text
+          style={sideStyles.brand}
+          numberOfLines={1}
+        >
+          Recupero
+        </Text>
+      )}
       {ITEMS.map(item => {
         const active = activeRoute === item.route;
         const showTaskBadge = item.route === 'Tasks' && uncompletedTaskCount > 0;
@@ -195,26 +227,42 @@ export function SideNav({ activeRoute, onNavigate, labels }: SideNavProps) {
           </Pressable>
         );
       })}
+      {onResize && (
+        <View
+          {...edgeResponder.panHandlers}
+          style={[sideStyles.edge, dragWidth != null && sideStyles.edgeDragging]}
+          accessibilityLabel="Drag to resize the sidebar"
+        />
+      )}
     </View>
   );
 }
 
-const SIDEBAR_WIDTH = 232;
-const RAIL_WIDTH = 68;
-
 const sideStyles = StyleSheet.create({
   wrap: {
+    position: 'relative',
+    zIndex: 1,
     backgroundColor: Colors.bg.darker,
     borderRightWidth: 1,
     borderRightColor: Colors.bg.input,
     paddingRight: 10,
     gap: 4,
   },
-  wrapLabels: {
-    width: SIDEBAR_WIDTH,
+  // Invisible strip over the right border; shows a line while dragging
+  edge: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    right: -4,
+    width: 8,
+    zIndex: 2,
+    ...(Platform.OS === 'web' ? ({ cursor: 'col-resize' } as object) : null),
   },
-  wrapRail: {
-    width: RAIL_WIDTH,
+  edgeDragging: {
+    borderRightWidth: 2,
+    borderRightColor: Colors.text.muted,
+    right: -1,
+    width: 4,
   },
   brand: {
     color: Colors.text.primary,

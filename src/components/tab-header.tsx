@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { MoneyBalance } from './money-balance';
 import { ScreenTitle } from './screen-title';
 import { TabHeaderMenu } from './tab-header-menu';
@@ -71,6 +71,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
+    // Never squeeze the title or actions; the centre item shrinks instead (web flex min-width)
+    ...(Platform.OS === 'web' ? ({ minWidth: 'auto', flexShrink: 0 } as object) : null),
   },
   sideEnd: {
     justifyContent: 'flex-end',
