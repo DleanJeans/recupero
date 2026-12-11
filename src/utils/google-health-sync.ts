@@ -4,7 +4,7 @@ import { useHealthStore } from '../store/health-store';
 import type { HealthSleep } from '../types/health';
 import { toDateString } from './date-utils';
 import { checkGoogleHealthIdentity, fetchAzmDays, fetchSleeps, GoogleHealthError } from './google-health-api';
-import { getFreshTokens, revokeGoogleHealth, signInToGoogleHealth } from './google-health-auth';
+import { type GoogleSignIn, getFreshTokens, revokeGoogleHealth, signInToGoogle } from './google-health-auth';
 import { getFreshWakeSleep, getHealthSyncStart, HEALTH_AUTO_SYNC_GAP_MS, mergeAzmDays } from './google-health-utils';
 import { presentReminderNotification } from './reminder-notifications';
 import { getWakeupReminders } from './reminder-utils';
@@ -23,18 +23,44 @@ function describeError(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-/** Signs in, checks the account is linked, then syncs. Returns an error message, or undefined on success/cancel. */
+/**
+ * Signs in, checks the account is linked, then syncs. The same sign-in also turns on Cloud sync when it's
+ * off. Returns an error message, or undefined on success/cancel.
+ */
 export async function connectGoogleHealth(): Promise<string | undefined> {
+  let signIn: GoogleSignIn | undefined;
   try {
-    const tokens = await signInToGoogleHealth();
-    if (!tokens) return undefined;
-    await checkGoogleHealthIdentity(tokens.accessToken);
-    useHealthStore.getState().setTokens(tokens);
+    signIn = await signInToGoogle();
+    if (!signIn) return undefined;
+    await checkGoogleHealthIdentity(signIn.tokens.accessToken);
+    useHealthStore.getState().setTokens(signIn.tokens);
   } catch (error) {
     return describeError(error);
   }
+  if (signIn.idToken) onGoogleSignIn?.(signIn.idToken);
   await syncGoogleHealth({ force: true });
   return useHealthStore.getState().lastError;
+}
+
+/** Cloud sync's hook for a Google Health sign-in's ID token (set by cloud-sync.ts, to avoid an import cycle) */
+let onGoogleSignIn: ((idToken: string) => void) | undefined;
+export function setGoogleSignInListener(listener: (idToken: string) => void): void {
+  onGoogleSignIn = listener;
+}
+
+/**
+ * Takes the Google Health tokens from a Cloud sync sign-in when Google Health isn't connected yet. Quietly
+ * does nothing when the account isn't linked to Fitbit or Health access was unticked on Google's screen.
+ */
+export async function adoptGoogleHealthTokens(tokens: GoogleSignIn['tokens']): Promise<void> {
+  if (useHealthStore.getState().tokens) return;
+  try {
+    await checkGoogleHealthIdentity(tokens.accessToken);
+  } catch {
+    return;
+  }
+  useHealthStore.getState().setTokens(tokens);
+  await syncGoogleHealth({ force: true });
 }
 
 export async function disconnectGoogleHealth(): Promise<void> {

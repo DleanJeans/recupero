@@ -1,7 +1,7 @@
 import { AuthRequest, exchangeCodeAsync, ResponseType, refreshAsync, revokeAsync } from 'expo-auth-session';
 import Constants from 'expo-constants';
 import type { HealthTokens } from '../types/health';
-import { GOOGLE_AUTH_DISCOVERY, GOOGLE_HEALTH_SCOPES, getGoogleRedirectScheme } from './google-health-utils';
+import { GOOGLE_AUTH_DISCOVERY, GOOGLE_SIGN_IN_SCOPES, getGoogleRedirectScheme } from './google-health-utils';
 
 /** Refresh this long before the access token expires so a request doesn't race the expiry. */
 const EXPIRY_MARGIN_MS = 60_000;
@@ -27,15 +27,24 @@ function toTokens(response: { accessToken: string; refreshToken?: string; expire
   return tokens;
 }
 
-/** Opens Google sign-in in a Custom Tab (PKCE, no client secret). Undefined when the user cancels. */
-export async function signInToGoogleHealth(): Promise<HealthTokens | undefined> {
+/** What one Google sign-in gives: Google Health tokens, and the ID token Cloud sync signs in to Firebase with */
+export interface GoogleSignIn {
+  tokens: HealthTokens;
+  idToken?: string;
+}
+
+/**
+ * Opens Google sign-in in a Custom Tab (PKCE, no client secret), asking for Google Health and who you are.
+ * Undefined when the user cancels.
+ */
+export async function signInToGoogle(): Promise<GoogleSignIn | undefined> {
   const clientId = getGoogleHealthClientId();
   if (!clientId) throw new Error('Google Health is not set up in this build.');
   const redirectUri = getRedirectUri(clientId);
   const request = new AuthRequest({
     clientId,
     redirectUri,
-    scopes: GOOGLE_HEALTH_SCOPES,
+    scopes: GOOGLE_SIGN_IN_SCOPES,
     responseType: ResponseType.Code,
     usePKCE: true,
     // Offline access + consent so Google returns a refresh token every time.
@@ -55,7 +64,7 @@ export async function signInToGoogleHealth(): Promise<HealthTokens | undefined> 
     },
     GOOGLE_AUTH_DISCOVERY,
   );
-  return toTokens(response);
+  return { tokens: toTokens(response), idToken: response.idToken };
 }
 
 /** The saved tokens if still fresh, else refreshed ones. Throws when the refresh token no longer works. */

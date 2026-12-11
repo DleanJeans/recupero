@@ -2,6 +2,8 @@ import type { LogEntry } from '../src/types/behavior';
 import type { HealthSleep } from '../src/types/health';
 import {
   filterBehaviorsByName,
+  GOOGLE_HEALTH_SCOPES,
+  GOOGLE_SIGN_IN_SCOPES,
   getAzmGoalDaysThisWeek,
   getAzmRollUpBody,
   getAzmWeekTotal,
@@ -277,5 +279,14 @@ describe('getFreshWakeSleep', () => {
   it('ignores naps and old sleeps', () => {
     expect(getFreshWakeSleep([sleep('nap', 0.5, 60)], [], now)).toBeUndefined();
     expect(getFreshWakeSleep([sleep('old', 6, 420)], [], now)).toBeUndefined();
+  });
+});
+
+describe('GOOGLE_SIGN_IN_SCOPES', () => {
+  it('asks for who you are and Google Health in one sign-in, so Cloud sync and Health connect together', () => {
+    expect(GOOGLE_SIGN_IN_SCOPES).toEqual(
+      expect.arrayContaining(['openid', 'email', 'profile', ...GOOGLE_HEALTH_SCOPES]),
+    );
+    expect(new Set(GOOGLE_SIGN_IN_SCOPES).size).toBe(GOOGLE_SIGN_IN_SCOPES.length);
   });
 });

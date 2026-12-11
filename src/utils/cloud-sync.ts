@@ -30,7 +30,7 @@ import { useSettingsStore } from '../store/settings-store';
 import { useShopStore } from '../store/shop-store';
 import { useSunlightStore } from '../store/sunlight-store';
 import { useTidinessStore } from '../store/tidiness-store';
-import { canSignIn, onCloudUser, signInWithGoogle, signOutCloud } from './cloud-auth';
+import { canSignIn, onCloudUser, signInWithGoogle, signInWithIdToken, signOutCloud } from './cloud-auth';
 import {
   applyToStore,
   localRecords,
@@ -42,6 +42,7 @@ import {
 } from './cloud-sync-records';
 import { CHANGE_DELAY_MS, shouldSyncOnAppState } from './cloud-sync-schedule';
 import { firestore } from './firebase-app';
+import { setGoogleSignInListener } from './google-health-sync';
 
 /** What this device last synced, kept on this device only */
 export const SYNC_STATE_KEY = 'recupero-cloud-sync-state';
@@ -299,6 +300,13 @@ export function startCloudSync(): void {
       if (saved) useCloudSyncStore.setState({ lastSyncAt: saved.lastSyncAt });
     })
     .catch(() => {});
+  // Connecting Google Health on the phone signs in to Cloud sync too, when it's off
+  setGoogleSignInListener(idToken => {
+    if (useCloudSyncStore.getState().user) return;
+    signInWithIdToken(idToken)
+      .then(user => useCloudSyncStore.setState({ user, authReady: true }))
+      .catch(e => console.warn('Cloud sync sign-in from Google Health failed', e));
+  });
   onCloudUser(user => {
     useCloudSyncStore.setState({ user, authReady: true });
     if (user) void syncNow();

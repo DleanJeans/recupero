@@ -15,6 +15,11 @@ export async function signInWithGoogle(): Promise<CloudUser | null> {
   return (await signInWithPopup(auth(), provider)).user;
 }
 
+/** The phone's Google Health sign-in also signs in to Cloud sync; the web has no Google Health */
+export async function signInWithIdToken(_idToken: string): Promise<CloudUser> {
+  throw new Error('Not used on the web');
+}
+
 export const signOutCloud = () => signOut(auth());
 
 export function onCloudUser(callback: (user: CloudUser | null) => void): () => void {

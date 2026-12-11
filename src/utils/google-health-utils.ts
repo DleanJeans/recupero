@@ -7,6 +7,9 @@ export const GOOGLE_HEALTH_SCOPES = [
   'https://www.googleapis.com/auth/googlehealth.sleep.readonly',
   'https://www.googleapis.com/auth/googlehealth.activity_and_fitness.readonly',
 ];
+/** Who you are, for Cloud sync, asked with Google Health so one Google sign-in sets up both */
+export const GOOGLE_IDENTITY_SCOPES = ['openid', 'email', 'profile'];
+export const GOOGLE_SIGN_IN_SCOPES = [...GOOGLE_IDENTITY_SCOPES, ...GOOGLE_HEALTH_SCOPES];
 export const GOOGLE_AUTH_DISCOVERY = {
   authorizationEndpoint: 'https://accounts.google.com/o/oauth2/v2/auth',
   tokenEndpoint: 'https://oauth2.googleapis.com/token',

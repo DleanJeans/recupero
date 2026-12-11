@@ -42,6 +42,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
         screen: 'Settings',
         linkPhrase: 'Cloud sync in Settings',
       },
+      'One Google sign-in now sets up both Cloud sync and Google Health on the phone.',
       {
         text: 'Sunlight screen: pause until a time you pick when inside a vehicle, where a pinned pause ends at once.',
         screen: 'Sunlight',

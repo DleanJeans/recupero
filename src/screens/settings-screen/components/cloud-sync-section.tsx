@@ -82,7 +82,7 @@ export function CloudSyncSection() {
             <Text style={styles.dim}>
               {Platform.OS === 'web'
                 ? 'Sign in with the Google account you use in the phone app to bring your data here.'
-                : 'Sign in to sync your data with the web version at recupero.expo.app.'}
+                : 'Sign in to sync your data with the web version at recupero.expo.app. It connects Google Health too.'}
             </Text>
             <Button
               variant="secondary"
