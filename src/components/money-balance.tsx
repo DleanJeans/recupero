@@ -9,19 +9,26 @@ import { useSettingsStore } from '../store/settings-store';
 import { useShopStore } from '../store/shop-store';
 import type { RootStackParamList } from '../types/navigation';
 import { animateInteger } from '../utils/animation-utils';
+import type { SyncIndicator } from '../utils/cloud-sync-status';
 import { Colors } from '../utils/colors';
 import { formatVnd, getMoneyBalance } from '../utils/money-utils';
+import { SYNC_LABELS, SyncIcon } from './sync-indicator';
 import { Text } from './text';
 
 interface MoneyBalanceProps {
   disabled?: boolean;
+  /**
+   * The tab header's sync state: while it isn't hidden, the cloud takes the wallet icon's place, so it shows
+   * without taking room from the tab title
+   */
+  sync?: SyncIndicator;
 }
 
 const BALANCE_ANIMATION_MS = 1000;
 const BALANCE_ANIMATION_DELAY_MS = 800;
 const BALANCE_POP_MS = 500;
 
-export function MoneyBalance({ disabled = false }: MoneyBalanceProps) {
+export function MoneyBalance({ disabled = false, sync = 'hidden' }: MoneyBalanceProps) {
   const isFocused = useIsFocused();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const behaviors = useBehaviorStore(state => state.behaviors);
@@ -117,14 +124,18 @@ export function MoneyBalance({ disabled = false }: MoneyBalanceProps) {
       onPress={() => navigation.navigate('Shop')}
       disabled={disabled}
       accessibilityRole="button"
-      accessibilityLabel={`Money balance ${formatVnd(balance)}`}
+      accessibilityLabel={`Money balance ${formatVnd(balance)}${sync !== 'hidden' ? `. ${SYNC_LABELS[sync]}` : ''}`}
     >
       <Animated.View style={[styles.content, animatedStyle]}>
-        <Ionicons
-          name="wallet-outline"
-          size={17}
-          color={balance > 0 ? Colors.type.desirable : Colors.text.muted}
-        />
+        {sync !== 'hidden' ? (
+          <SyncIcon indicator={sync} />
+        ) : (
+          <Ionicons
+            name="wallet-outline"
+            size={17}
+            color={balance > 0 ? Colors.type.desirable : Colors.text.muted}
+          />
+        )}
         <Text
           selectable
           style={[styles.value, balance > 0 && styles.valuePositive]}

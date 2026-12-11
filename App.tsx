@@ -204,6 +204,10 @@ export default function App() {
     });
   }, [completeNavigation, navigationRef]);
 
+  const openSettings = useCallback(() => {
+    if (navigationRef.isReady()) navigationRef.navigate('Settings');
+  }, [navigationRef]);
+
   const handleBottomNavNavigate = useCallback(
     (routeName: BottomNavRoute) => {
       setActiveRouteName(routeName);
@@ -246,6 +250,7 @@ export default function App() {
                     onNavigate={handleBottomNavNavigate}
                     width={navLayout === 'sidebar' ? sidebarWidth : RAIL_WIDTH}
                     onResize={navLayout === 'sidebar' ? setSidebarWidth : undefined}
+                    onOpenSettings={openSettings}
                   />
                 )}
                 <View style={styles.navigator}>

@@ -19,6 +19,8 @@ interface CloudSyncStore {
   user: CloudUser | null;
   /** Firebase has said whether someone is signed in; false while it's still restoring */
   authReady: boolean;
+  /** Something changed here that the next sync sends */
+  pending: boolean;
   syncing: boolean;
   progress: SyncProgress | null;
   lastSyncAt: number | null;
@@ -30,6 +32,7 @@ interface CloudSyncStore {
 export const useCloudSyncStore = create<CloudSyncStore>(() => ({
   user: null,
   authReady: false,
+  pending: false,
   syncing: false,
   progress: null,
   lastSyncAt: null,

@@ -11,6 +11,7 @@ import { toDateString } from '../utils/date-utils';
 import { dragSidebarWidth, sidebarShowsLabels } from '../utils/nav-layout-utils';
 import { getUncompletedTaskCountForDate } from '../utils/task-utils';
 import { Badge } from './badge';
+import { SidebarAccount } from './sidebar-account';
 import { Text } from './text';
 
 type IoniconName = React.ComponentProps<typeof Ionicons>['name'];
@@ -136,10 +137,12 @@ interface SideNavProps extends BottomNavProps {
   width: number;
   /** Makes the right edge draggable; called with the width where the drag ended. */
   onResize?: (width: number) => void;
+  /** The account row at the bottom opens Settings › Cloud sync */
+  onOpenSettings: () => void;
 }
 
 /** The five tabs as a column on the left, for wide and landscape windows (see nav-layout-utils). */
-export function SideNav({ activeRoute, onNavigate, width, onResize }: SideNavProps) {
+export function SideNav({ activeRoute, onNavigate, width, onResize, onOpenSettings }: SideNavProps) {
   const insets = useSafeAreaInsets();
   const uncompletedTaskCount = useUncompletedTaskCount();
   const [dragWidth, setDragWidth] = useState<number | null>(null);
@@ -227,6 +230,10 @@ export function SideNav({ activeRoute, onNavigate, width, onResize }: SideNavPro
           </Pressable>
         );
       })}
+      <SidebarAccount
+        labels={labels}
+        onPress={onOpenSettings}
+      />
       {onResize && (
         <View
           {...edgeResponder.panHandlers}

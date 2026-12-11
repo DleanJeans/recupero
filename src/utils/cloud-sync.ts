@@ -41,7 +41,12 @@ import {
   SYNCED_KEYS,
   type SyncRecord,
 } from './cloud-sync-records';
-import { CHANGE_DELAY_MS, shouldSyncOnAppState } from './cloud-sync-schedule';
+import {
+  BACKGROUND_CHANGE_DELAY_MS,
+  BACKGROUND_STORES,
+  CHANGE_DELAY_MS,
+  shouldSyncOnAppState,
+} from './cloud-sync-schedule';
 import { firestore } from './firebase-app';
 import { setGoogleSignInListener } from './google-health-sync';
 import { collectSyncedImages } from './synced-images';
@@ -267,9 +272,16 @@ let dirty = false;
 async function syncOnce(): Promise<SyncResult | null> {
   const user = useCloudSyncStore.getState().user;
   if (!user) return null;
-  useCloudSyncStore.setState({ syncing: true, error: null, progress: { phase: 'checking', done: 0, total: 0 } });
+  useCloudSyncStore.setState({
+    syncing: true,
+    pending: false,
+    error: null,
+    progress: { phase: 'checking', done: 0, total: 0 },
+  });
   try {
     dirty = false;
+    if (changeTimer) clearTimeout(changeTimer);
+    changeTimer = null;
     const state = await readState(user.uid);
     const pulled = await pull(user.uid, state.cursor);
     await collectImages();
@@ -288,6 +300,7 @@ async function syncOnce(): Promise<SyncResult | null> {
     dirty = true;
     useCloudSyncStore.setState({
       syncing: false,
+      pending: true,
       progress: null,
       error: e instanceof Error ? e.message : String(e),
     });
@@ -297,15 +310,25 @@ async function syncOnce(): Promise<SyncResult | null> {
 
 let changeTimer: ReturnType<typeof setTimeout> | null = null;
 
-/** Syncs a little after a change (a log, a task done, a setting), once changes stop coming */
-function syncSoon() {
+let changeTimerDue = 0;
+
+/**
+ * Syncs a little after a change (a log, a task done, a setting), once changes stop coming, and shows it's
+ * waiting. A background change (Sunlight tracking) waits longer and shows nothing.
+ */
+function syncSoon(background = false) {
   dirty = true;
   if (!useCloudSyncStore.getState().user) return;
+  const delay = background ? BACKGROUND_CHANGE_DELAY_MS : CHANGE_DELAY_MS;
+  // A background change doesn't push back a sync that's already due sooner
+  if (background && changeTimer && changeTimerDue <= Date.now() + delay) return;
+  if (!background) useCloudSyncStore.setState({ pending: true });
   if (changeTimer) clearTimeout(changeTimer);
+  changeTimerDue = Date.now() + delay;
   changeTimer = setTimeout(() => {
     changeTimer = null;
     void syncNow();
-  }, CHANGE_DELAY_MS);
+  }, delay);
 }
 
 let started = false;
@@ -335,9 +358,12 @@ export function startCloudSync(): void {
     useCloudSyncStore.setState({ user, authReady: true });
     if (user) void syncNow();
   });
-  for (const store of Object.values(STORES) as unknown as { subscribe: (listener: () => void) => void }[]) {
+  for (const [key, store] of Object.entries(STORES) as unknown as [
+    string,
+    { subscribe: (listener: () => void) => void },
+  ][]) {
     store.subscribe(() => {
-      if (!applying) syncSoon();
+      if (!applying) syncSoon(BACKGROUND_STORES.has(key));
     });
   }
   AppState.addEventListener('change', appState => {
@@ -357,5 +383,5 @@ export async function signIn(): Promise<void> {
 /** Signs out, keeping this device's data; the next sign-in merges with the cloud again */
 export async function signOut(): Promise<void> {
   await signOutCloud();
-  useCloudSyncStore.setState({ user: null, lastSyncAt: null, lastResult: null, error: null });
+  useCloudSyncStore.setState({ user: null, pending: false, lastSyncAt: null, lastResult: null, error: null });
 }

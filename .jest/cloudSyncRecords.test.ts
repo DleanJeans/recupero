@@ -12,7 +12,7 @@ import {
   splitStore,
 } from '../src/utils/cloud-sync-records';
 import { shouldSyncOnAppState } from '../src/utils/cloud-sync-schedule';
-import { describeSyncStatus } from '../src/utils/cloud-sync-status';
+import { describeSyncIndicator, describeSyncStatus, getSyncIndicator } from '../src/utils/cloud-sync-status';
 
 const KEY = 'recupero-behaviors';
 
@@ -184,5 +184,30 @@ describe('describeSyncStatus', () => {
       'Synced at 3:42 PM · 2 in, 0 out',
     );
     expect(describeSyncStatus(base, clock)).toBe('Not synced yet');
+  });
+});
+
+describe('getSyncIndicator', () => {
+  const now = 1_000_000;
+  const base = { signedIn: true, pending: false, syncing: false, error: null, lastSyncAt: null };
+  it('hides when signed out or nothing happened', () => {
+    expect(getSyncIndicator({ ...base, signedIn: false, syncing: true }, now)).toBe('hidden');
+    expect(getSyncIndicator(base, now)).toBe('hidden');
+  });
+  it('shows waiting after a change, then syncing, then failed', () => {
+    expect(getSyncIndicator({ ...base, pending: true }, now)).toBe('waiting');
+    expect(getSyncIndicator({ ...base, pending: true, syncing: true }, now)).toBe('syncing');
+    expect(getSyncIndicator({ ...base, pending: true, error: 'offline' }, now)).toBe('failed');
+  });
+  it('shows the check for 2 seconds in the header, and keeps it in the sidebar', () => {
+    expect(getSyncIndicator({ ...base, lastSyncAt: now - 1_000 }, now)).toBe('synced');
+    expect(getSyncIndicator({ ...base, lastSyncAt: now - 3_000 }, now)).toBe('hidden');
+    expect(getSyncIndicator({ ...base, lastSyncAt: now - 3_000 }, now, true)).toBe('synced');
+  });
+  it('words the sidebar status', () => {
+    const clock = () => '12:54 AM';
+    expect(describeSyncIndicator('synced', now - 5_000, now, clock)).toBe('Synced just now');
+    expect(describeSyncIndicator('synced', now - 120_000, now, clock)).toBe('Synced at 12:54 AM');
+    expect(describeSyncIndicator('waiting', null, now, clock)).toBe('Changes waiting…');
   });
 });

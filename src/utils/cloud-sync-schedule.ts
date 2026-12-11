@@ -1,7 +1,13 @@
 import type { AppStateStatus } from 'react-native';
 
-/** A change syncs this long after changes stop coming */
-export const CHANGE_DELAY_MS = 15_000;
+/** A change (a log, a task done, a setting) syncs this long after changes stop coming */
+export const CHANGE_DELAY_MS = 3_000;
+/**
+ * Stores the app changes on its own all the time, without a tap (Sunlight's position trail while tracking),
+ * sync this long after a change, quietly: no sync indicator, and not a sync every few seconds
+ */
+export const BACKGROUND_CHANGE_DELAY_MS = 5 * 60_000;
+export const BACKGROUND_STORES = new Set(['recupero-sunlight']);
 /** Coming back to the app syncs when the last sync is older than this */
 export const RESUME_SYNC_GAP_MS = 5 * 60_000;
 

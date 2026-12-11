@@ -26,3 +26,56 @@ export function describeSyncStatus(
       : '';
   return `Synced at ${formatClock(lastSyncAt)}${counts}`;
 }
+
+export type SyncIndicator = 'hidden' | 'waiting' | 'syncing' | 'synced' | 'failed';
+
+/** How long the green check stays after a sync, in the header */
+export const SYNCED_SHOWN_MS = 2_000;
+
+interface IndicatorInput {
+  signedIn: boolean;
+  pending: boolean;
+  syncing: boolean;
+  error: string | null;
+  lastSyncAt: number | null;
+}
+
+/**
+ * What the sync indicator shows. In the phone header it hides once a sync is a couple of seconds old
+ * (`keepSynced` false); the web sidebar's account row always shows where things stand.
+ */
+export function getSyncIndicator(
+  { signedIn, pending, syncing, error, lastSyncAt }: IndicatorInput,
+  now: number,
+  keepSynced = false,
+): SyncIndicator {
+  if (!signedIn) return 'hidden';
+  if (syncing) return 'syncing';
+  if (error) return 'failed';
+  if (pending) return 'waiting';
+  if (lastSyncAt !== null && (keepSynced || now - lastSyncAt < SYNCED_SHOWN_MS)) return 'synced';
+  return 'hidden';
+}
+
+/** The status line under the account name in the web sidebar */
+export function describeSyncIndicator(
+  indicator: SyncIndicator,
+  lastSyncAt: number | null,
+  now: number,
+  formatClock: (ms: number) => string,
+): string {
+  switch (indicator) {
+    case 'waiting':
+      return 'Changes waiting…';
+    case 'syncing':
+      return 'Syncing…';
+    case 'failed':
+      return 'Sync failed';
+    case 'synced':
+      return lastSyncAt !== null && now - lastSyncAt < 60_000
+        ? 'Synced just now'
+        : `Synced at ${formatClock(lastSyncAt ?? now)}`;
+    default:
+      return 'Not synced yet';
+  }
+}

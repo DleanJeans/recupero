@@ -1,7 +1,11 @@
 import React from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
+import { useNavLayout } from '../hooks/use-nav-layout';
+import { useSyncIndicator } from '../hooks/use-sync-indicator';
+import { useSettingsStore } from '../store/settings-store';
 import { MoneyBalance } from './money-balance';
 import { ScreenTitle } from './screen-title';
+import { SyncIndicatorButton } from './sync-indicator';
 import { TabHeaderMenu } from './tab-header-menu';
 
 interface TabHeaderProps {
@@ -16,6 +20,13 @@ interface TabHeaderProps {
 
 /** Shared header of the five bottom-nav tabs: title, optional actions, balance and the "..." menu in the same spot. */
 export function TabHeader({ title, titleContent, actions, center }: TabHeaderProps) {
+  // Sync shows in the header's balance (or on its own when the balance is off); with a sidebar or rail it
+  // shows on the sidebar's account row instead
+  const { indicator } = useSyncIndicator();
+  const sync = useNavLayout() === 'bottom' ? indicator : 'hidden';
+  const moneyRewardsEnabled = useSettingsStore(state => state.moneyRewardsEnabled);
+  const balance =
+    moneyRewardsEnabled || sync === 'hidden' ? <MoneyBalance sync={sync} /> : <SyncIndicatorButton indicator={sync} />;
   if (center) {
     // Equal-width sides keep the centre item in the middle of the header
     return (
@@ -31,7 +42,7 @@ export function TabHeader({ title, titleContent, actions, center }: TabHeaderPro
         <View style={styles.center}>{center}</View>
         <View style={[styles.side, styles.sideEnd]}>
           {actions}
-          <MoneyBalance />
+          {balance}
           <TabHeaderMenu />
         </View>
       </View>
@@ -50,7 +61,7 @@ export function TabHeader({ title, titleContent, actions, center }: TabHeaderPro
         <ScreenTitle style={styles.title}>{title}</ScreenTitle>
       )}
       {actions}
-      <MoneyBalance />
+      {balance}
       <TabHeaderMenu />
     </View>
   );
