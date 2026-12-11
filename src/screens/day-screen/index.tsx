@@ -1,5 +1,3 @@
-import { useNavigation } from '@react-navigation/native';
-import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useCallback, useEffect, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from '../../components/safe-area-view';
@@ -7,10 +5,8 @@ import { TabHeader } from '../../components/tab-header';
 import { WideContainer } from '../../components/wide-container';
 import { useDeferredComputation } from '../../hooks/use-deferred-computation';
 import { useBehaviorStore } from '../../store/behavior-store';
-import { useCuesStore } from '../../store/cues-store';
 import { useScreenUiStore } from '../../store/screen-ui-store';
 import { useSettingsStore } from '../../store/settings-store';
-import type { RootStackParamList } from '../../types/navigation';
 import {
   getAllDailyMetadataTotals,
   getBehaviorLogsForDate,
@@ -19,32 +15,19 @@ import {
 import { getCalendarStarMetrics } from '../../utils/calendar-metrics';
 import { Colors } from '../../utils/colors';
 import { toDateString } from '../../utils/date-utils';
-import { buildDayTimeline } from '../../utils/day-timeline-utils';
-import { getLogEndTimestamp } from '../../utils/log-utils';
-import { getThresholds, getTotalStarsForDate } from '../../utils/star-utils';
-import { getTaskStarsForDate } from '../../utils/task-utils';
-import { formatDuration } from '../../utils/time-utils';
 import { MONTHLY_GOAL_DAYS, WEEKLY_GOAL_DAYS } from '../../utils/weekly-goal-utils';
 import { DateNavigationRow } from '../components/date-navigation-row';
-import { DayStatsStrip } from './components/day-stats-strip';
-import { DayTabSelector } from './components/day-tab-selector';
-import { LogList } from './components/log-list';
 import { MetadataRangeSelector } from './components/metadata-range-selector';
 import { MetadataSummaryRow } from './components/metadata-summary-row';
 import { WeeklyGoalList } from './components/weekly-goal-list';
 
 export function DayScreen() {
-  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const behaviors = useBehaviorStore(s => s.behaviors);
   const categories = useBehaviorStore(s => s.categories);
   const tasks = useBehaviorStore(s => s.tasks);
-  const moodLogs = useCuesStore(s => s.moodLogs);
-  const bodyLogs = useCuesStore(s => s.bodyLogs);
   const dayCutoffHour = useSettingsStore(s => s.dayCutoffHour);
   const dayScreenSelectedDate = useScreenUiStore(s => s.dayScreenSelectedDate);
   const setDayScreenSelectedDate = useScreenUiStore(s => s.setDayScreenSelectedDate);
-  const selectedTab = useScreenUiStore(s => s.dayScreenSelectedTab);
-  const setSelectedTab = useScreenUiStore(s => s.setDayScreenSelectedTab);
   const metadataRange = useScreenUiStore(s => s.dayScreenMetadataRange);
 
   const todayStr = toDateString(new Date(), dayCutoffHour);
@@ -66,15 +49,6 @@ export function DayScreen() {
     return getBehaviorLogsForDate(behaviors, selectedDate, dayCutoffHour);
   }, [behaviors, dayCutoffHour, selectedDate]);
 
-  // Behaviour logs (stacks grouped) interleaved with mood and body check-ins
-  const timelineItems = useMemo(
-    () => buildDayTimeline(dayLogs, moodLogs, bodyLogs, selectedDate, dayCutoffHour),
-    [bodyLogs, dayCutoffHour, dayLogs, moodLogs, selectedDate],
-  );
-
-  // Total entry count
-  const totalEntries = dayLogs.length;
-
   // Metadata totals for the selected date
   const metadataTotals = useMemo(() => {
     return getAllDailyMetadataTotals(behaviors, categories, selectedDate, dayCutoffHour);
@@ -83,45 +57,10 @@ export function DayScreen() {
     return getDailyMetadataContributions(dayLogs, categories);
   }, [categories, dayLogs]);
 
-  // Earliest and latest log for duration calculation
-  const daySpan = useMemo(() => {
-    if (dayLogs.length === 0) return null;
-    const minTs = Math.min(...dayLogs.map(entry => entry.log.timestamp));
-    const maxTs = Math.max(...dayLogs.map(entry => getLogEndTimestamp(entry.log)));
-    return { first: minTs, last: maxTs, spanMs: maxTs - minTs };
-  }, [dayLogs]);
-
-  // Star rating: total across opted-in behaviors and completed tasks for the selected date.
-  // Summary item renders when either source contributed stars.
-  const hasOptedInLog = useMemo(() => dayLogs.some(entry => getThresholds(entry.behavior) !== undefined), [dayLogs]);
-  const taskStars = useMemo(() => getTaskStarsForDate(tasks, selectedDate), [tasks, selectedDate]);
   const calendarDayMetrics = useDeferredComputation(
     () => getCalendarStarMetrics(behaviors, tasks, dayCutoffHour),
     [behaviors, dayCutoffHour, tasks],
   );
-  const totalStars = useMemo(() => {
-    const behaviorStars = hasOptedInLog ? getTotalStarsForDate(behaviors, selectedDate, dayCutoffHour) : 0;
-    return behaviorStars + taskStars;
-  }, [behaviors, dayCutoffHour, selectedDate, hasOptedInLog, taskStars]);
-  const hasStars = hasOptedInLog || taskStars > 0;
-  const summaryItems = useMemo(
-    () => [
-      { label: 'entries', value: totalEntries },
-      ...(hasStars
-        ? [
-            {
-              label: 'stars',
-              value: totalStars,
-              icon: 'star' as const,
-              accessibilityLabel: `${totalStars} stars on this date`,
-            },
-          ]
-        : []),
-      ...(dayLogs.length > 1 && daySpan ? [{ label: 'span', value: formatDuration(daySpan.spanMs) }] : []),
-    ],
-    [dayLogs.length, daySpan, hasStars, totalEntries, totalStars],
-  );
-
   // Navigate days
   const goToPrevDay = () => {
     const d = new Date(selectedDate + 'T12:00:00');
@@ -139,13 +78,6 @@ export function DayScreen() {
   };
 
   const isToday = selectedDate === todayStr;
-  const handleEditLog = (behaviorId: string, logId: string) => {
-    navigation.navigate('BehaviorLog', {
-      behaviorId,
-      initialMode: 'log',
-      logId,
-    });
-  };
 
   return (
     <SafeAreaView
@@ -166,37 +98,17 @@ export function DayScreen() {
           onNext={goToNextDay}
         />
 
-        <DayTabSelector
-          selectedTab={selectedTab}
-          onSelect={setSelectedTab}
-          counts={{ logs: totalEntries, metadata: metadataTotals.length }}
-        />
-
-        {selectedTab === 'metadata' ? (
-          <>
-            <MetadataRangeSelector />
-            {metadataRange !== 'day' ? (
-              <WeeklyGoalList
-                selectedDate={selectedDate}
-                dayCount={metadataRange === 'month' ? MONTHLY_GOAL_DAYS : WEEKLY_GOAL_DAYS}
-              />
-            ) : (
-              <MetadataSummaryRow
-                totals={metadataTotals}
-                contributions={metadataContributions}
-              />
-            )}
-          </>
+        <MetadataRangeSelector />
+        {metadataRange !== 'day' ? (
+          <WeeklyGoalList
+            selectedDate={selectedDate}
+            dayCount={metadataRange === 'month' ? MONTHLY_GOAL_DAYS : WEEKLY_GOAL_DAYS}
+          />
         ) : (
-          <>
-            <DayStatsStrip items={summaryItems} />
-            <LogList
-              items={timelineItems}
-              selectedDate={selectedDate}
-              categories={categories}
-              onEditLog={handleEditLog}
-            />
-          </>
+          <MetadataSummaryRow
+            totals={metadataTotals}
+            contributions={metadataContributions}
+          />
         )}
       </WideContainer>
     </SafeAreaView>

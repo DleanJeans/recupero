@@ -5,7 +5,6 @@ import type { SortPlaceChoice } from '../utils/place-sort-utils';
 export type TaskSort = 'oldest' | 'heat';
 /** Routines screen tabs: the behaviour list or today's log timeline. */
 export type HomeTab = 'behaviors' | 'timeline';
-export type DayTab = 'logs' | 'metadata';
 export type TaskTab = 'today' | 'shopping' | 'later' | 'done';
 /** Metadata tab scope: totals for the selected day, or the last 7 or 30 days against each daily goal. */
 export type DayMetadataRange = 'day' | 'week' | 'month';
@@ -32,8 +31,6 @@ interface ScreenUiStore {
   setHomeSelectedCategoryId: (id: string | null) => void;
   dayScreenSelectedDate: string | null;
   setDayScreenSelectedDate: (date: string) => void;
-  dayScreenSelectedTab: DayTab;
-  setDayScreenSelectedTab: (tab: DayTab) => void;
   dayScreenMetadataRange: DayMetadataRange;
   setDayScreenMetadataRange: (range: DayMetadataRange) => void;
   taskScreenSelectedDate: string | null;
@@ -63,7 +60,6 @@ export const useScreenUiStore = create<ScreenUiStore>()(set => ({
   homeDetectedPlaceId: null,
   setHomeDetectedPlaceId: placeId => set({ homeDetectedPlaceId: placeId }),
   dayScreenSelectedDate: null,
-  dayScreenSelectedTab: 'metadata',
   dayScreenMetadataRange: 'day',
   taskScreenSelectedDate: null,
   taskScreenTab: 'today',
@@ -74,7 +70,6 @@ export const useScreenUiStore = create<ScreenUiStore>()(set => ({
   setTaskScreenSort: sort => set({ taskScreenSort: sort }),
   setHomeSelectedCategoryId: id => set({ homeSelectedCategoryId: id }),
   setDayScreenSelectedDate: date => set({ dayScreenSelectedDate: date }),
-  setDayScreenSelectedTab: tab => set({ dayScreenSelectedTab: tab }),
   setDayScreenMetadataRange: range => set({ dayScreenMetadataRange: range }),
   setTaskScreenSelectedDate: date => set({ taskScreenSelectedDate: date }),
 }));
