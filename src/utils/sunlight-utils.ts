@@ -470,23 +470,20 @@ export function subtractSunlightRanges(ranges: SunlightRange[], deleted: Sunligh
   return result;
 }
 
-export interface SunlightPauseOption {
-  label: string;
-  /** Minutes to pause for; undefined means the rest of today. */
-  minutes?: number;
+/** Where the "Pause until" picker starts: an hour from now, rounded up to the next 5 minutes. */
+export function getDefaultPauseUntil(now: number): number {
+  const step = 5 * MS_PER_MINUTE;
+  return Math.ceil((now + 60 * MS_PER_MINUTE) / step) * step;
 }
 
-/** Quick pauses for visiting somewhere that isn't a saved place. Every pause ends by itself. */
-export const SUNLIGHT_PAUSE_OPTIONS: SunlightPauseOption[] = [
-  { label: '30 min', minutes: 30 },
-  { label: '1 h', minutes: 60 },
-  { label: '2 h', minutes: 120 },
-  { label: 'Rest of today' },
-];
-
-/** When a pause started `now` ends: after the chosen minutes, or at the end of the local day. */
-export function getPauseUntil(option: SunlightPauseOption, now: number): number {
-  return option.minutes != null ? now + option.minutes * MS_PER_MINUTE : addLocalDays(startOfLocalDay(now), 1);
+/** When a pause until a clock time picked at `now` ends: that time today, or tomorrow if it has already passed. */
+export function getPauseUntilTime(now: number, hours: number, minutes: number): number {
+  const today = new Date(now);
+  today.setHours(hours, minutes, 0, 0);
+  if (today.getTime() > now) return today.getTime();
+  const tomorrow = new Date(addLocalDays(startOfLocalDay(now), 1));
+  tomorrow.setHours(hours, minutes, 0, 0);
+  return tomorrow.getTime();
 }
 
 /** The pause in effect right now, if any (one that has run out has resumed by itself). */

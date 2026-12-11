@@ -1,5 +1,5 @@
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
-import React from 'react';
+import React, { type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Colors } from '../../utils/colors';
 import { setTimeOfDay } from '../../utils/sunlight-utils';
@@ -12,10 +12,14 @@ interface SunlightTimeFieldProps {
   label: string;
   value: number;
   onChange: (ts: number) => void;
+  /** Shown to the right of the time, on the same row (e.g. a button that uses it). */
+  accessory?: ReactNode;
+  /** Lift the time box off a card that already has the input colour. */
+  raised?: boolean;
 }
 
 /** A clock time on the session's own day: the Android time dialog, or the compact picker elsewhere. */
-export function SunlightTimeField({ label, value, onChange }: SunlightTimeFieldProps) {
+export function SunlightTimeField({ label, value, onChange, accessory, raised }: SunlightTimeFieldProps) {
   const pick = (date: Date | undefined) => {
     if (date) onChange(setTimeOfDay(value, date.getHours(), date.getMinutes()));
   };
@@ -32,23 +36,26 @@ export function SunlightTimeField({ label, value, onChange }: SunlightTimeFieldP
   return (
     <View style={styles.row}>
       <Text style={styles.label}>{label}</Text>
-      {IS_ANDROID ? (
-        <Pressable
-          style={({ pressed }) => [styles.value, pressed && styles.pressed]}
-          onPress={open}
-          accessibilityRole="button"
-          accessibilityLabel={`${label} ${formatTime(value)}`}
-        >
-          <Text style={styles.valueText}>{formatTime(value)}</Text>
-        </Pressable>
-      ) : (
-        <DateTimePicker
-          value={new Date(value)}
-          mode="time"
-          display="compact"
-          onChange={(_, date) => pick(date)}
-        />
-      )}
+      <View style={styles.right}>
+        {IS_ANDROID ? (
+          <Pressable
+            style={({ pressed }) => [styles.value, raised && styles.raised, pressed && styles.pressed]}
+            onPress={open}
+            accessibilityRole="button"
+            accessibilityLabel={`${label} ${formatTime(value)}`}
+          >
+            <Text style={styles.valueText}>{formatTime(value)}</Text>
+          </Pressable>
+        ) : (
+          <DateTimePicker
+            value={new Date(value)}
+            mode="time"
+            display="compact"
+            onChange={(_, date) => pick(date)}
+          />
+        )}
+        {accessory}
+      </View>
     </View>
   );
 }
@@ -59,6 +66,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
+  right: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
   label: {
     color: Colors.text.secondary,
     fontSize: 14,
@@ -68,6 +80,9 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     paddingHorizontal: 14,
     paddingVertical: 8,
+  },
+  raised: {
+    backgroundColor: Colors.bg.elevated,
   },
   valueText: {
     color: Colors.text.primary,

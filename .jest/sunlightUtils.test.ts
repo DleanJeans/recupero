@@ -524,17 +524,23 @@ describe('manual pause', () => {
   const {
     getActivePause,
     getPausedRanges,
-    getPauseUntil,
+    getDefaultPauseUntil,
+    getPauseUntilTime,
     formatPauseUntil,
-    SUNLIGHT_PAUSE_OPTIONS,
     subtractSunlightRanges: subtract,
     getSunlightNotificationPlan,
   } = jest.requireActual('../src/utils/sunlight-utils');
   const t0 = new Date(2024, 5, 21, 10, 0).getTime();
 
-  it('ends after the chosen minutes or at the end of the day', () => {
-    expect(getPauseUntil(SUNLIGHT_PAUSE_OPTIONS[1], t0)).toBe(t0 + HOUR);
-    expect(getPauseUntil(SUNLIGHT_PAUSE_OPTIONS[3], t0)).toBe(new Date(2024, 5, 22).getTime());
+  it('ends at the picked time today, or tomorrow once that time has passed', () => {
+    expect(getPauseUntilTime(t0, 10, 45)).toBe(new Date(2024, 5, 21, 10, 45).getTime());
+    expect(getPauseUntilTime(t0, 9, 30)).toBe(new Date(2024, 5, 22, 9, 30).getTime());
+    expect(getPauseUntilTime(t0, 10, 0)).toBe(new Date(2024, 5, 22, 10, 0).getTime());
+  });
+
+  it('starts the picker an hour ahead, rounded up to 5 minutes', () => {
+    expect(getDefaultPauseUntil(t0)).toBe(t0 + HOUR);
+    expect(getDefaultPauseUntil(t0 + 2 * MIN)).toBe(t0 + HOUR + 5 * MIN);
   });
 
   it('is active only between its start and end', () => {

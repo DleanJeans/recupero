@@ -8,27 +8,35 @@ import { useSunlightStore } from '../../store/sunlight-store';
 import { Colors } from '../../utils/colors';
 import { checkSunlightPlaceNow } from '../../utils/sunlight-sync';
 import {
-  getPauseUntil,
-  SUNLIGHT_PAUSE_OPTIONS,
+  getDefaultPauseUntil,
+  getPauseUntilTime,
   SUNLIGHT_PIN_MAX_MS,
   SUNLIGHT_PIN_RADIUS_M,
 } from '../../utils/sunlight-utils';
+import { InfoTip } from '../info-tip';
 import { Text } from '../text';
+import { SunlightTimeField } from './sunlight-time-field';
+
+const PAUSE_HERE_TIP = `Somewhere you haven't saved as a place? Drops a temporary pin here (${SUNLIGHT_PIN_RADIUS_M} m). Counting resumes and the pin is removed when you leave it.`;
+const VEHICLE_TIP =
+  'A pin ends as soon as you move. Pause for a set time instead. It ends by itself, or tap Paused to resume.';
 
 /**
- * Pause outdoor detection at somewhere that isn't a saved place: drops a temporary pin here (at the sunlight
- * radius) and counting resumes by itself once you leave it, which also removes the pin. Fixed durations are
- * only offered if the position can't be read.
+ * Pause outdoor detection somewhere that isn't a saved place. "Pause here" drops a temporary pin (at the
+ * sunlight radius) and counting resumes once you leave it. Inside a vehicle a pin would end at once, so
+ * "Pause until" pauses to a clock time instead, however far you travel.
  */
 export function SunlightPauseCard() {
   const pauseUntil = useSunlightStore(state => state.pauseUntil);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [atPlace, setAtPlace] = useState<string>();
+  const [until, setUntil] = useState(() => getDefaultPauseUntil(Date.now()));
   const places = useCuesStore(state => state.places);
 
   const pinHere = async () => {
     setBusy(true);
+    setFailed(false);
     setAtPlace(undefined);
     try {
       const { status } = await Location.requestForegroundPermissionsAsync();
@@ -50,59 +58,76 @@ export function SunlightPauseCard() {
     }
   };
 
+  const pickTime = (ts: number) => {
+    const picked = new Date(ts);
+    setUntil(getPauseUntilTime(Date.now(), picked.getHours(), picked.getMinutes()));
+  };
+  // The picked clock time may have slipped into the past while the card sat open: it then means tomorrow.
+  const pauseToTime = () => {
+    const picked = new Date(until);
+    pauseUntil(getPauseUntilTime(Date.now(), picked.getHours(), picked.getMinutes()));
+  };
+
   return (
     <View style={styles.card}>
-      <Text style={styles.title}>Pause here</Text>
-      <Text style={styles.detail}>
-        {`Somewhere you haven't saved as a place? Drops a temporary pin here (${SUNLIGHT_PIN_RADIUS_M} m). Counting resumes and the pin is removed when you leave it.`}
-      </Text>
-      <Pressable
-        style={({ pressed }) => [styles.chip, pressed && styles.pressed]}
-        onPress={pinHere}
-        disabled={busy}
-        accessibilityRole="button"
-        accessibilityLabel="Pause here with a temporary pin"
+      <InfoTip
+        text={PAUSE_HERE_TIP}
+        label="About Pause here"
       >
-        <Ionicons
-          name="pin"
-          size={12}
-          color={Colors.text.primary}
-        />
-        <Text style={styles.chipText}>{busy ? 'Getting location…' : 'Pause here'}</Text>
-      </Pressable>
+        <Pressable
+          style={({ pressed }) => [styles.chip, pressed && styles.pressed]}
+          onPress={pinHere}
+          disabled={busy}
+          accessibilityRole="button"
+          accessibilityLabel="Pause here with a temporary pin"
+        >
+          <Ionicons
+            name="pin"
+            size={12}
+            color={Colors.text.primary}
+          />
+          <Text style={styles.chipText}>{busy ? 'Getting location…' : 'Pause here'}</Text>
+        </Pressable>
+      </InfoTip>
       {atPlace != null && (
         <Text style={styles.detail}>{`You're at ${atPlace}, so counting is already stopped. No pause needed.`}</Text>
       )}
-      {failed && (
-        <>
-          <Text style={styles.detail}>Couldn't read your location. Pause for a set time instead:</Text>
-          <View style={styles.chips}>
-            {SUNLIGHT_PAUSE_OPTIONS.map(option => (
-              <Pressable
-                key={option.label}
-                style={({ pressed }) => [styles.chip, pressed && styles.pressed]}
-                onPress={() => pauseUntil(getPauseUntil(option, Date.now()))}
-                accessibilityRole="button"
-                accessibilityLabel={`Pause for ${option.label}`}
-              >
-                <Ionicons
-                  name="pause"
-                  size={12}
-                  color={Colors.text.primary}
-                />
-                <Text style={styles.chipText}>{option.label}</Text>
-              </Pressable>
-            ))}
-          </View>
-        </>
-      )}
+      {failed && <Text style={styles.detail}>Couldn't read your location. Pause until a set time instead:</Text>}
+      <View style={styles.divider} />
+      <InfoTip
+        text={VEHICLE_TIP}
+        label="About pausing inside a vehicle"
+      >
+        <Text style={styles.title}>Inside a vehicle</Text>
+      </InfoTip>
+      <SunlightTimeField
+        label="Pause until"
+        value={until}
+        onChange={pickTime}
+        raised
+        accessory={
+          <Pressable
+            style={({ pressed }) => [styles.chip, pressed && styles.pressed]}
+            onPress={pauseToTime}
+            accessibilityRole="button"
+            accessibilityLabel="Pause until the picked time"
+          >
+            <Ionicons
+              name="pause"
+              size={12}
+              color={Colors.text.primary}
+            />
+            <Text style={styles.chipText}>Pause</Text>
+          </Pressable>
+        }
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    gap: 8,
+    gap: 10,
     backgroundColor: Colors.bg.input,
     borderRadius: 10,
     padding: 12,
@@ -117,10 +142,9 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 16,
   },
-  chips: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
+  divider: {
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: Colors.border.default,
   },
   chip: {
     flexDirection: 'row',
