@@ -139,7 +139,6 @@ export function SunlightTimeline({ items, pendingSince, onEdit, onAddGap, daylig
             <Pressable
               style={({ pressed }) => [styles.session, stretch.ongoing && styles.live, pressed && styles.pressed]}
               onPress={() => onEdit(stretch)}
-              disabled={stretch.ongoing}
               accessibilityRole="button"
               accessibilityHint="Edit or delete this session"
             >

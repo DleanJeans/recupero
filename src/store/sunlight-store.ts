@@ -94,7 +94,7 @@ export interface SunlightStore {
    */
   editSession: (
     original: SunlightRange & { manual?: boolean; edited?: boolean },
-    next: { start: number; end: number; lux?: number },
+    next: { start: number; end?: number; lux?: number },
   ) => void;
   samples: SunlightPresenceSample[];
   weather?: SunlightWeather;

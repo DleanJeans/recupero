@@ -42,6 +42,11 @@ export const PATCH_NOTES: PatchNotesDay[] = [
         screen: 'Sunlight',
         linkPhrase: 'Sunlight screen',
       },
+      {
+        text: 'Sunlight: tap a session that is still going to change its start time.',
+        screen: 'Sunlight',
+        linkPhrase: 'Sunlight',
+      },
     ],
   },
   {

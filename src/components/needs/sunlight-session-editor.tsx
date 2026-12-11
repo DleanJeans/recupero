@@ -25,12 +25,14 @@ export function SunlightSessionEditor({ stretch, onClose, onDelete, isNew }: Sun
   const addSession = useSunlightStore(state => state.addSession);
   const insets = useSafeAreaInsets();
   const [start, setStart] = useState(stretch.start);
+  // A session still going keeps going: only its start (and light) can change.
+  const running = stretch.ongoing && !isNew;
   const [end, setEnd] = useState(stretch.end);
   const initialLux = stretch.eyeLux != null ? String(Math.round(stretch.eyeLux)) : '';
   const [luxText, setLuxText] = useState(initialLux);
   const typedLux = getManualLuxFromText(parseDecimalInput(luxText));
   const luxChanged = luxText.trim() !== initialLux;
-  const error = getSessionEditError(start, end, Date.now());
+  const error = getSessionEditError(start, running ? Date.now() : end, Date.now());
   const luxInvalid = luxChanged && luxText.trim() !== '' && typedLux == null;
   const fixedLux = stretch.manual && stretch.eyeLux != null;
 
@@ -39,7 +41,7 @@ export function SunlightSessionEditor({ stretch, onClose, onDelete, isNew }: Sun
     // Untouched light on a detected session keeps following the weather; a typed one is fixed.
     const lux = luxChanged ? typedLux : fixedLux ? stretch.eyeLux : undefined;
     if (isNew) addSession({ start, end, lux: luxChanged ? typedLux : undefined });
-    else editSession(stretch, { start, end, lux });
+    else editSession(stretch, { start, end: running ? undefined : end, lux });
     onClose();
   };
 
@@ -57,12 +59,17 @@ export function SunlightSessionEditor({ stretch, onClose, onDelete, isNew }: Sun
           value={start}
           onChange={setStart}
         />
-        <SunlightTimeField
-          label="End"
-          value={end}
-          onChange={setEnd}
-        />
-        <Text style={styles.duration}>{error ?? formatSunlightMinutes(Math.floor((end - start) / 60_000))}</Text>
+        {!running && (
+          <SunlightTimeField
+            label="End"
+            value={end}
+            onChange={setEnd}
+          />
+        )}
+        <Text style={styles.duration}>
+          {error ?? formatSunlightMinutes(Math.floor(((running ? Date.now() : end) - start) / 60_000))}
+          {running ? ' so far' : ''}
+        </Text>
 
         <View style={styles.luxRow}>
           <Text style={styles.label}>Light at eyes</Text>
