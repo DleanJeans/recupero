@@ -35,6 +35,16 @@ export interface PatchNotesDay {
  */
 export const PATCH_NOTES: PatchNotesDay[] = [
   {
+    date: '2026-12-11',
+    items: [
+      {
+        text: 'Sunlight: tap a session that is still going to change its start time.',
+        screen: 'Sunlight',
+        linkPhrase: 'Sunlight',
+      },
+    ],
+  },
+  {
     date: '2026-12-09',
     items: [
       {
