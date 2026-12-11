@@ -1,7 +1,9 @@
 import React from 'react';
 import { StyleSheet } from 'react-native';
 import Animated, { LinearTransition } from 'react-native-reanimated';
+import { useIsWide, useMeasuredWidth } from '../../../hooks/use-wide-layout';
 import type { DailyMetadataContribution, DailyMetadataTotal } from '../../../utils/behavior-utils';
+import { gridColumns } from '../../../utils/wide-layout-utils';
 import { MetadataTotalCard } from './metadata-total-card';
 
 interface MetadataDashboardGridProps {
@@ -21,6 +23,11 @@ export function MetadataDashboardGrid({
   contributionsByGoal,
   onToggle,
 }: MetadataDashboardGridProps) {
+  const wide = useIsWide();
+  const [width, onLayout] = useMeasuredWidth();
+  // Wide windows: as many even columns as fit, so there is no gap on the right. Phones keep two at 48%.
+  const columns = wide ? gridColumns(width, CELL_MIN, GAP) : 2;
+  const cellWidth = columns > 2 ? Math.floor((width - GAP * (columns - 1)) / columns) : undefined;
   const expandedIndex = expandedKey ? items.findIndex(item => getTotalKey(item) === expandedKey) : -1;
   const hasOrphanBeforeExpanded = expandedIndex > 0 && expandedIndex % 2 === 1;
   const unexpandedCountAfterExpanded = expandedIndex >= 0 ? items.length - expandedIndex - 1 : 0;
@@ -30,6 +37,7 @@ export function MetadataDashboardGrid({
     <Animated.View
       layout={LinearTransition.duration(200)}
       style={styles.grid}
+      onLayout={onLayout}
     >
       {items.map((item, index) => {
         const key = getTotalKey(item);
@@ -44,13 +52,23 @@ export function MetadataDashboardGrid({
             expanded={expanded}
             contributions={contributionsByGoal.get(key) ?? []}
             onPress={() => onToggle(key)}
-            style={expanded || orphan ? styles.fullWidth : styles.halfWidth}
+            style={
+              expanded || (orphan && !cellWidth)
+                ? styles.fullWidth
+                : cellWidth
+                  ? { width: cellWidth }
+                  : styles.halfWidth
+            }
           />
         );
       })}
     </Animated.View>
   );
 }
+
+const GAP = 10;
+/** Narrowest goal card on wide windows. */
+const CELL_MIN = 230;
 
 const styles = StyleSheet.create({
   grid: {

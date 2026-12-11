@@ -63,7 +63,10 @@ export function HomeTimeline() {
           : scrollRef.current?.scrollToEnd({ animated: false })
       }
       style={styles.scroll}
-      contentContainerStyle={[{ paddingTop: 8, paddingBottom: 24 + insets.bottom }, wideContentStyle(wide, NARROW_CONTENT_MAX)]}
+      contentContainerStyle={[
+        { paddingTop: 8, paddingBottom: 24 + insets.bottom },
+        wideContentStyle(wide, NARROW_CONTENT_MAX),
+      ]}
       showsVerticalScrollIndicator={false}
     >
       {newestFirst && nowNode}

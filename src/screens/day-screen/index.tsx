@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from '../../components/safe-area-view';
 import { TabHeader } from '../../components/tab-header';
+import { WideContainer } from '../../components/wide-container';
 import { useDeferredComputation } from '../../hooks/use-deferred-computation';
 import { useBehaviorStore } from '../../store/behavior-store';
 import { useCuesStore } from '../../store/cues-store';
@@ -153,54 +154,59 @@ export function DayScreen() {
     >
       <TabHeader title="Stats" />
 
-      <DateNavigationRow
-        selectedDate={selectedDate}
-        maxDate={todayStr}
-        dayMetrics={calendarDayMetrics}
-        dayMetricType="stars"
-        nextDisabled={isToday}
-        onSelect={setSelectedDate}
-        onPrevious={goToPrevDay}
-        onNext={goToNextDay}
-      />
+      <WideContainer style={styles.body}>
+        <DateNavigationRow
+          selectedDate={selectedDate}
+          maxDate={todayStr}
+          dayMetrics={calendarDayMetrics}
+          dayMetricType="stars"
+          nextDisabled={isToday}
+          onSelect={setSelectedDate}
+          onPrevious={goToPrevDay}
+          onNext={goToNextDay}
+        />
 
-      <DayTabSelector
-        selectedTab={selectedTab}
-        onSelect={setSelectedTab}
-        counts={{ logs: totalEntries, metadata: metadataTotals.length }}
-      />
+        <DayTabSelector
+          selectedTab={selectedTab}
+          onSelect={setSelectedTab}
+          counts={{ logs: totalEntries, metadata: metadataTotals.length }}
+        />
 
-      {selectedTab === 'metadata' ? (
-        <>
-          <MetadataRangeSelector />
-          {metadataRange !== 'day' ? (
-            <WeeklyGoalList
+        {selectedTab === 'metadata' ? (
+          <>
+            <MetadataRangeSelector />
+            {metadataRange !== 'day' ? (
+              <WeeklyGoalList
+                selectedDate={selectedDate}
+                dayCount={metadataRange === 'month' ? MONTHLY_GOAL_DAYS : WEEKLY_GOAL_DAYS}
+              />
+            ) : (
+              <MetadataSummaryRow
+                totals={metadataTotals}
+                contributions={metadataContributions}
+              />
+            )}
+          </>
+        ) : (
+          <>
+            <DayStatsStrip items={summaryItems} />
+            <LogList
+              items={timelineItems}
               selectedDate={selectedDate}
-              dayCount={metadataRange === 'month' ? MONTHLY_GOAL_DAYS : WEEKLY_GOAL_DAYS}
+              categories={categories}
+              onEditLog={handleEditLog}
             />
-          ) : (
-            <MetadataSummaryRow
-              totals={metadataTotals}
-              contributions={metadataContributions}
-            />
-          )}
-        </>
-      ) : (
-        <>
-          <DayStatsStrip items={summaryItems} />
-          <LogList
-            items={timelineItems}
-            selectedDate={selectedDate}
-            categories={categories}
-            onEditLog={handleEditLog}
-          />
-        </>
-      )}
+          </>
+        )}
+      </WideContainer>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  body: {
+    flex: 1,
+  },
   container: {
     flex: 1,
     backgroundColor: Colors.bg.primary,

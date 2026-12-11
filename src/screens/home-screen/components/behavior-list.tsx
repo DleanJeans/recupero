@@ -153,8 +153,7 @@ export const BehaviorList = React.memo(function BehaviorList({
     ],
   );
   const gridSections = useMemo(
-    () =>
-      columns > 1 ? sections.map(section => ({ ...section, data: chunk(section.data, columns) })) : null,
+    () => (columns > 1 ? sections.map(section => ({ ...section, data: chunk(section.data, columns) })) : null),
     [columns, sections],
   );
   const todayStr = useMemo(() => toDateString(new Date(now), dayCutoffHour), [dayCutoffHour, now]);

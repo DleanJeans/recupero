@@ -1,6 +1,7 @@
 import React from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/text';
+import { useIsWide } from '../../../hooks/use-wide-layout';
 import type { DailyMetadataContribution, DailyMetadataTotal } from '../../../utils/behavior-utils';
 import { Colors } from '../../../utils/colors';
 import { MetadataDashboardGrid } from './metadata-dashboard-grid';
@@ -32,6 +33,7 @@ function groupTotalsByCategory(totals: DailyMetadataTotal[]) {
 }
 
 export function MetadataSummaryRow({ totals, contributions }: MetadataSummaryRowProps) {
+  const wide = useIsWide();
   const [expandedGoalKey, setExpandedGoalKey] = React.useState<string | undefined>();
   const categoryGroups = React.useMemo(() => groupTotalsByCategory(totals), [totals]);
   const contributionsByGoal = React.useMemo(() => {
@@ -70,12 +72,14 @@ export function MetadataSummaryRow({ totals, contributions }: MetadataSummaryRow
               >
                 <Text style={styles.metadataGroupTitle}>{group.categoryName}</Text>
                 {metadata.length > 0 && (
-                  <View style={styles.metadataGroupItems}>
+                  <View style={[styles.metadataGroupItems, wide && styles.heroTiles]}>
                     {metadata.map(item => (
-                      <MetadataHeroRow
+                      <View
                         key={getTotalKey(item)}
-                        item={item}
-                      />
+                        style={wide && styles.heroTile}
+                      >
+                        <MetadataHeroRow item={item} />
+                      </View>
                     ))}
                   </View>
                 )}
@@ -115,6 +119,9 @@ const styles = StyleSheet.create({
     fontSize: 15,
     padding: 48,
   },
+  // Wide windows: totals without a goal (e.g. Volume) sit as tiles in a row instead of full-width bars
+  heroTiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  heroTile: { flexGrow: 1, flexBasis: 230, maxWidth: 360 },
   metadataGroup: {
     gap: 10,
   },

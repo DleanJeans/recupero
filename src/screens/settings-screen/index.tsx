@@ -3,7 +3,10 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { BackButton } from '../../components/back-button';
 import { SafeAreaView } from '../../components/safe-area-view';
 import { ScreenTitle } from '../../components/screen-title';
+import { wideContentStyle } from '../../components/wide-container';
+import { useIsWide, useMeasuredWidth } from '../../hooks/use-wide-layout';
 import { Colors } from '../../utils/colors';
+import { isTwoPane } from '../../utils/wide-layout-utils';
 import { AppLogMergeGap } from './components/app-log-merge-gap';
 import { AppVersionSection } from './components/app-version-section';
 import { AwayAnimationSection } from './components/away-animation-section';
@@ -22,33 +25,58 @@ import { ShoppingTimerAppSection } from './components/shopping-timer-app-section
 import { TimeFormatPicker } from './components/time-format-picker';
 
 export function SettingsScreen() {
+  const wide = useIsWide();
+  const [width, onLayout] = useMeasuredWidth();
+  const twoColumns = wide && isTwoPane(width);
+  const left = (
+    <>
+      <CloudSyncSection />
+      <TimeFormatPicker />
+      <DayCutoffPicker />
+      <AppLogMergeGap />
+      <MoneyRewardsSection />
+      <ReminderToastSection />
+      <AwayAnimationSection />
+      <LevelUpPreviewSection />
+    </>
+  );
+  const right = (
+    <>
+      <CookBatchSection />
+      <ShoppingTimerAppSection />
+      <ShoppingDefaultsSection />
+      <DeadlockSection />
+      <PrivateBehaviorSection />
+      <DataTransferSection />
+      <AppVersionSection />
+      <PatchNotesButton />
+    </>
+  );
+
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
+      <View style={[styles.header, wideContentStyle(wide)]}>
         <BackButton />
         <ScreenTitle>Settings</ScreenTitle>
       </View>
 
       <ScrollView
-        contentContainerStyle={styles.content}
+        onLayout={onLayout}
+        contentContainerStyle={[styles.content, wideContentStyle(wide)]}
         keyboardShouldPersistTaps="handled"
       >
-        <CloudSyncSection />
-        <TimeFormatPicker />
-        <DayCutoffPicker />
-        <AppLogMergeGap />
-        <MoneyRewardsSection />
-        <ReminderToastSection />
-        <AwayAnimationSection />
-        <LevelUpPreviewSection />
-        <CookBatchSection />
-        <ShoppingTimerAppSection />
-        <ShoppingDefaultsSection />
-        <DeadlockSection />
-        <PrivateBehaviorSection />
-        <DataTransferSection />
-        <AppVersionSection />
-        <PatchNotesButton />
+        {twoColumns ? (
+          // Wide windows: sections in two columns so rows stay a readable width
+          <View style={styles.columns}>
+            <View style={styles.column}>{left}</View>
+            <View style={styles.column}>{right}</View>
+          </View>
+        ) : (
+          <>
+            {left}
+            {right}
+          </>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
@@ -56,6 +84,13 @@ export function SettingsScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.bg.primary },
-  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, paddingBottom: 8 },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 8,
+    paddingBottom: 8,
+  },
   content: { paddingBottom: 32 },
+  columns: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  column: { flex: 1, flexBasis: 0, minWidth: 0 },
 });

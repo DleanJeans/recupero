@@ -3,6 +3,7 @@ import React, { useMemo, useState } from 'react';
 import { Modal, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { buildAwayWindowReport } from '../../hooks/use-away-report';
+import { useIsWide } from '../../hooks/use-wide-layout';
 import { useAwayStore } from '../../store/away-store';
 import { useSettingsStore } from '../../store/settings-store';
 import type { NeedId } from '../../types/need';
@@ -27,6 +28,7 @@ interface AwayReportDialogProps {
 /** "While you were away": needs that dropped and behaviors that lost XP, since the last open or over a time tab. */
 export function AwayReportDialog({ onOpenBehavior, onOpenNeed }: AwayReportDialogProps) {
   const insets = useSafeAreaInsets();
+  const wide = useIsWide();
   const dismiss = useAwayStore(s => s.dismissReport);
   const lastReport = useAwayStore(s => s.lastReport);
   const previewReport = useAwayStore(s => s.previewReport);
@@ -53,7 +55,7 @@ export function AwayReportDialog({ onOpenBehavior, onOpenNeed }: AwayReportDialo
       onRequestClose={() => close()}
     >
       <View style={[styles.overlay, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 16 }]}>
-        <View style={styles.dialog}>
+        <View style={[styles.dialog, wide && styles.dialogWide]}>
           <View style={styles.header}>
             <View style={styles.headerIcon}>
               <Ionicons
@@ -107,7 +109,7 @@ export function AwayReportDialog({ onOpenBehavior, onOpenNeed }: AwayReportDialo
             onOpenBehavior={behaviorId => close(() => onOpenBehavior(behaviorId))}
             onOpenNeed={needId => close(() => onOpenNeed(needId))}
           />
-          <View style={styles.footer}>
+          <View style={[styles.footer, wide && styles.footerWide]}>
             <Button
               variant="primary"
               onPress={() => close()}
@@ -143,5 +145,7 @@ const styles = StyleSheet.create({
   headerText: { flex: 1, minWidth: 0 },
   title: { color: Colors.text.primary, fontSize: 19, fontWeight: '800' },
   subtitle: { color: Colors.text.muted, fontSize: 13, marginTop: 2 },
+  dialogWide: { width: '100%', maxWidth: 900, alignSelf: 'center' },
+  footerWide: { alignItems: 'flex-end' },
   footer: { padding: 16, paddingTop: 12, borderTopWidth: 1, borderTopColor: '#262626' },
 });
