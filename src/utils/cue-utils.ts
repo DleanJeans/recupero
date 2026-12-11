@@ -331,3 +331,9 @@ export function filterBySearch<T>(items: T[], query: string, getText: (item: T) 
   if (!needle) return items;
   return items.filter(item => getText(item).some(text => text?.toLowerCase().includes(needle)));
 }
+
+/** Start time of the body log with this id, or undefined when there is no id or no such log. */
+export function findBodyLogTs(logs: readonly { id: string; ts: number }[], id: string | undefined): number | undefined {
+  if (!id) return undefined;
+  return logs.find(log => log.id === id)?.ts;
+}

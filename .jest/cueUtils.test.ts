@@ -3,6 +3,7 @@ import type { Cue } from '../src/types/cue';
 import {
   buildCustomCueOption,
   createDefaultCueTrigger,
+  findBodyLogTs,
   getBodySensationOption,
   getBodySuggestedBehaviorIds,
   getCueLogDays,
@@ -201,5 +202,19 @@ describe('custom moods and body sensations', () => {
     expect(days[0].xp).toBe(5);
     expect(days[1].xp).toBe(5);
     expect(getCueLogDays([walk], 'place:nowhere')).toEqual([]);
+  });
+});
+
+describe('findBodyLogTs', () => {
+  const logs = [
+    { id: 'a', ts: 100 },
+    { id: 'b', ts: 200 },
+  ];
+  it('finds the start time of the log', () => {
+    expect(findBodyLogTs(logs, 'b')).toBe(200);
+  });
+  it('is undefined before a sensation is logged or for an unknown id', () => {
+    expect(findBodyLogTs(logs, undefined)).toBeUndefined();
+    expect(findBodyLogTs(logs, 'zzz')).toBeUndefined();
   });
 });

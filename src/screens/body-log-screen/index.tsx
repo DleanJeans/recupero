@@ -12,6 +12,7 @@ import type { BodySensationId } from '../../types/cue';
 import type { RootStackParamList } from '../../types/navigation';
 import { applyBodySensationsToNeeds } from '../../utils/body-need-utils';
 import { Colors } from '../../utils/colors';
+import { findBodyLogTs } from '../../utils/cue-utils';
 import { BodySensationGrid } from './components/body-sensation-grid';
 import { BodyStartTime } from './components/body-start-time';
 import { BodySuggestions } from './components/body-suggestions';
@@ -21,9 +22,10 @@ export function BodyLogScreen() {
   const logBodySensation = useCuesStore(state => state.logBodySensation);
   const updateBodyNote = useCuesStore(state => state.updateBodyNote);
   const updateBodyLogTime = useCuesStore(state => state.updateBodyLogTime);
-  const bodyLogTs = useCuesStore(state => state.bodyLogs.find(log => log.id === bodyLogId)?.ts);
   const [selected, setSelected] = useState<BodySensationId | undefined>();
   const [bodyLogId, setBodyLogId] = useState<string | undefined>();
+  // Read after bodyLogId is declared: reading it earlier crashed the screen as soon as a sensation was tapped
+  const bodyLogTs = useCuesStore(state => findBodyLogTs(state.bodyLogs, bodyLogId));
   const [note, setNote] = useState('');
 
   const handleSelect = (sensation: BodySensationId) => {
