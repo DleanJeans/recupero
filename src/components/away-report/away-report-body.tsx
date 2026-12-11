@@ -26,8 +26,10 @@ import {
   scheduleRowStarts,
 } from '../../utils/away-report-utils';
 import { Colors } from '../../utils/colors';
+import { getDecaySoonItems } from '../../utils/decay-soon-utils';
 import { Text } from '../text';
 import { AwayBehaviorRow } from './away-behavior-row';
+import { AwayDecaySoonSection } from './away-decay-soon-section';
 import { AwayNeedRow } from './away-need-row';
 
 /** Wait for the dialog's fade-in before the first row pops. */
@@ -47,6 +49,13 @@ export function AwayReportBody({ report, onOpenBehavior, onOpenNeed }: AwayRepor
   const allBehaviors = useBehaviorStore(s => s.behaviors);
   const popSeconds = useSettingsStore(s => s.awayPopSeconds);
   const barSeconds = useSettingsStore(s => s.awayBarSeconds);
+  const dayCutoffHour = useSettingsStore(s => s.dayCutoffHour);
+  const hidePrivate = useSettingsStore(s => s.hidePrivate);
+  // Always from now, whatever time tab is picked.
+  const decaySoon = useMemo(
+    () => getDecaySoonItems(allBehaviors, Date.now(), dayCutoffHour, hidePrivate),
+    [allBehaviors, dayCutoffHour, hidePrivate],
+  );
 
   const behaviorRows = useMemo(() => {
     const byId = new Map(allBehaviors.map(behavior => [behavior.id, behavior]));
@@ -141,13 +150,26 @@ export function AwayReportBody({ report, onOpenBehavior, onOpenNeed }: AwayRepor
 
   if (isAwayReportEmpty(report)) {
     return (
-      <View style={styles.empty}>
+      <View style={[styles.empty, decaySoon.length > 0 && styles.emptyCompact]}>
         <Ionicons
           name="checkmark-circle-outline"
           size={28}
           color={Colors.type.desirable}
         />
         <Text style={styles.emptyText}>Nothing dropped in this time.</Text>
+        {decaySoon.length > 0 && (
+          <ScrollView
+            style={[styles.list, styles.emptyList]}
+            contentContainerStyle={styles.listContent}
+          >
+            <AwayDecaySoonSection
+              items={decaySoon}
+              delaySeconds={FIRST_ROW_DELAY}
+              popSeconds={popSeconds}
+              onOpenBehavior={onOpenBehavior}
+            />
+          </ScrollView>
+        )}
       </View>
     );
   }
@@ -163,6 +185,12 @@ export function AwayReportBody({ report, onOpenBehavior, onOpenNeed }: AwayRepor
           />
         )}
         {newCravings > 0 && <Chip text={`${newCravings} new ${newCravings === 1 ? 'craving' : 'cravings'}`} />}
+        {decaySoon.length > 0 && (
+          <Chip
+            amber
+            text={`${decaySoon.length} decaying soon`}
+          />
+        )}
       </View>
       <ScrollView
         style={styles.list}
@@ -218,14 +246,20 @@ export function AwayReportBody({ report, onOpenBehavior, onOpenNeed }: AwayRepor
             </View>
           );
         })}
+        <AwayDecaySoonSection
+          items={decaySoon}
+          delaySeconds={FIRST_ROW_DELAY + rowCount * popSeconds}
+          popSeconds={popSeconds}
+          onOpenBehavior={onOpenBehavior}
+        />
       </ScrollView>
     </>
   );
 }
 
-function Chip({ text, caret }: { text: string; caret?: boolean }) {
+function Chip({ text, caret, amber }: { text: string; caret?: boolean; amber?: boolean }) {
   return (
-    <View style={styles.chip}>
+    <View style={[styles.chip, amber && styles.chipAmber]}>
       {caret && (
         <Ionicons
           name="caret-down"
@@ -234,7 +268,7 @@ function Chip({ text, caret }: { text: string; caret?: boolean }) {
         />
       )}
       <Text
-        style={styles.chipText}
+        style={[styles.chipText, amber && styles.chipTextAmber]}
         numberOfLines={1}
       >
         {text}
@@ -269,6 +303,8 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(248,113,113,0.13)',
   },
   chipText: { color: Colors.type.undesirable, fontSize: 13, fontWeight: '700' },
+  chipAmber: { backgroundColor: `${Colors.cooldown.yellow}24` },
+  chipTextAmber: { color: Colors.cooldown.yellow },
   list: { flexGrow: 0, flexShrink: 1 },
   listContent: { paddingHorizontal: 12, paddingBottom: 4 },
   section: {
@@ -283,4 +319,6 @@ const styles = StyleSheet.create({
   sectionDetail: { color: Colors.text.faint, fontSize: 12 },
   empty: { alignItems: 'center', gap: 8, paddingVertical: 32 },
   emptyText: { color: Colors.text.muted, fontSize: 14 },
+  emptyCompact: { paddingTop: 16, paddingBottom: 0, flexShrink: 1 },
+  emptyList: { alignSelf: 'stretch', marginTop: 8 },
 });
