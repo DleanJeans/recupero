@@ -8,6 +8,8 @@ export const WIDE_CONTENT_MAX = 1180;
 export const NARROW_CONTENT_MAX = 760;
 /** Behaviour cards on Routines: narrowest column before the grid drops a column. */
 export const BEHAVIOR_CARD_MIN = 320;
+/** Widest a sheet grows when shown as a centred dialog on wide windows (e.g. the mood / body check-in). */
+export const WIDE_DIALOG_MAX = 560;
 /** Width at which a screen splits into two panes (side panel + main). */
 export const TWO_PANE_MIN = 900;
 

@@ -1,4 +1,11 @@
-import { chunk, gridColumns, isTwoPane, orderTimeline } from '../src/utils/wide-layout-utils';
+import {
+  chunk,
+  gridColumns,
+  isTwoPane,
+  NARROW_CONTENT_MAX,
+  orderTimeline,
+  WIDE_DIALOG_MAX,
+} from '../src/utils/wide-layout-utils';
 
 describe('gridColumns', () => {
   it('keeps one column on phone widths', () => {
@@ -35,5 +42,11 @@ describe('orderTimeline', () => {
     expect(orderTimeline(items, true)).toEqual([3, 2, 1]);
     expect(orderTimeline(items, false)).toEqual([1, 2, 3]);
     expect(items).toEqual([1, 2, 3]);
+  });
+});
+
+describe('WIDE_DIALOG_MAX', () => {
+  it('keeps centred dialogs narrower than a reading column', () => {
+    expect(WIDE_DIALOG_MAX).toBeLessThan(NARROW_CONTENT_MAX);
   });
 });
