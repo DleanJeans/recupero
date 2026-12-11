@@ -15,6 +15,15 @@ export function getNavLayout(width: number, height: number): NavLayout {
   return 'bottom';
 }
 
+/**
+ * Whether the side rail or sidebar shows beside the current screen. On the phone it only sits beside the main tabs;
+ * on the web it stays beside every screen, so opening one never turns the window into a full-screen page.
+ */
+export function shouldShowSideNav(layout: NavLayout, onTabRoute: boolean, isWeb: boolean): boolean {
+  if (layout === 'bottom') return false;
+  return onTabRoute || isWeb;
+}
+
 /** "/" focuses the header search on the web, unless you are already typing somewhere or holding a modifier. */
 export function isSearchShortcut(
   event: { key: string; ctrlKey?: boolean; metaKey?: boolean; altKey?: boolean },

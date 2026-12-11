@@ -37,6 +37,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-12',
     items: [
+      'Web: the sidebar now stays beside every screen, not only the main tabs.',
       {
         text: 'Ride it out now counts up like a stopwatch, with your longest ride to beat. Start one from Cravings.',
         screen: 'Cravings',

@@ -92,7 +92,7 @@ import type { RootStackParamList } from './src/types/navigation';
 import { startCloudSync } from './src/utils/cloud-sync';
 import { Colors } from './src/utils/colors';
 import { formatDocumentTitle } from './src/utils/document-title-utils';
-import { RAIL_WIDTH } from './src/utils/nav-layout-utils';
+import { RAIL_WIDTH, shouldShowSideNav } from './src/utils/nav-layout-utils';
 import { consumeOpenPatchNotesFlag } from './src/utils/update-utils';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -154,6 +154,8 @@ export default function App() {
   const [storesReady, setStoresReady] = useState(() => PERSISTED_STORES.every(store => store.persist.hasHydrated()));
   const navigationRef = useNavigationContainerRef<RootStackParamList>();
   const [activeRouteName, setActiveRouteName] = useState<string | undefined>();
+  // The tab a pushed screen was opened from, so the web sidebar keeps it highlighted
+  const [lastTabRoute, setLastTabRoute] = useState<BottomNavRoute>('Home');
   const { pendingRouteName, deferNavigation, completeNavigation } = useDeferredBottomNavNavigation<BottomNavRoute>();
   const navLayout = useNavLayout();
   const [sidebarWidth, setSidebarWidth] = useSidebarWidth();
@@ -191,6 +193,7 @@ export default function App() {
   const syncActiveRoute = useCallback(() => {
     const routeName = navigationRef.getCurrentRoute()?.name;
     setActiveRouteName(routeName);
+    if (isBottomNavRoute(routeName)) setLastTabRoute(routeName);
     completeNavigation(routeName);
     // After a restart from an update button, show what changed.
     consumeOpenPatchNotesFlag().then(shouldOpen => {
@@ -201,6 +204,7 @@ export default function App() {
   const handleBottomNavNavigate = useCallback(
     (routeName: BottomNavRoute) => {
       setActiveRouteName(routeName);
+      setLastTabRoute(routeName);
       deferNavigation(routeName, () => {
         if (navigationRef.isReady()) {
           navigationRef.navigate(routeName);
@@ -214,6 +218,7 @@ export default function App() {
 
   const onTabRoute = isBottomNavRoute(activeRouteName);
   const bottomNavShown = onTabRoute && navLayout === 'bottom';
+  const sideNavShown = shouldShowSideNav(navLayout, onTabRoute, Platform.OS === 'web');
 
   return (
     <GestureHandlerRootView
@@ -232,9 +237,9 @@ export default function App() {
           >
             <View style={styles.appShell}>
               <View style={styles.body}>
-                {onTabRoute && navLayout !== 'bottom' && (
+                {sideNavShown && (
                   <SideNav
-                    activeRoute={activeRouteName as BottomNavRoute}
+                    activeRoute={onTabRoute ? (activeRouteName as BottomNavRoute) : lastTabRoute}
                     onNavigate={handleBottomNavNavigate}
                     width={navLayout === 'sidebar' ? sidebarWidth : RAIL_WIDTH}
                     onResize={navLayout === 'sidebar' ? setSidebarWidth : undefined}

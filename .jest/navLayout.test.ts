@@ -5,6 +5,7 @@ import {
   RAIL_WIDTH,
   SIDEBAR_DEFAULT_WIDTH,
   settleSidebarWidth,
+  shouldShowSideNav,
   sidebarShowsLabels,
 } from '../src/utils/nav-layout-utils';
 
@@ -63,5 +64,21 @@ describe('sidebar resizing', () => {
   });
   it('falls back to the default for a broken saved value', () => {
     expect(settleSidebarWidth(Number('abc'))).toBe(SIDEBAR_DEFAULT_WIDTH);
+  });
+});
+
+describe('shouldShowSideNav', () => {
+  it('keeps the sidebar beside every screen on the web', () => {
+    expect(shouldShowSideNav('sidebar', false, true)).toBe(true);
+    expect(shouldShowSideNav('rail', false, true)).toBe(true);
+    expect(shouldShowSideNav('sidebar', true, true)).toBe(true);
+  });
+  it('shows the rail only beside the main tabs on the phone', () => {
+    expect(shouldShowSideNav('rail', true, false)).toBe(true);
+    expect(shouldShowSideNav('rail', false, false)).toBe(false);
+  });
+  it('never shows it with the bottom tab bar', () => {
+    expect(shouldShowSideNav('bottom', true, true)).toBe(false);
+    expect(shouldShowSideNav('bottom', false, true)).toBe(false);
   });
 });
