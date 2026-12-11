@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useSyncedImagesStore } from '../store/synced-images-store';
 import type { ImageClear } from '../utils/icon-utils';
 import { clearImageBackground, getClearedUri } from '../utils/image-clear';
 
@@ -13,7 +14,10 @@ export function useClearedImage(url: string | null, sourceUri: string | null, cl
     url && clear ? (getClearedUri(url, clear) ?? sourceUri) : sourceUri,
   );
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `key` stands for `clear`
+  // On the web the processed picture is a synced copy from the phone, which can arrive later
+  const synced = useSyncedImagesStore(s => s.images);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `key` stands for `clear`; `synced` changes the answer
   useEffect(() => {
     if (!url || !sourceUri || !clear) {
       setUri(sourceUri);
@@ -31,7 +35,7 @@ export function useClearedImage(url: string | null, sourceUri: string | null, cl
     return () => {
       active = false;
     };
-  }, [url, sourceUri, key]);
+  }, [url, sourceUri, key, synced]);
 
   return uri;
 }

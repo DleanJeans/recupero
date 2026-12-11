@@ -29,6 +29,7 @@ import { useProjectsStore } from '../store/projects-store';
 import { useSettingsStore } from '../store/settings-store';
 import { useShopStore } from '../store/shop-store';
 import { useSunlightStore } from '../store/sunlight-store';
+import { useSyncedImagesStore } from '../store/synced-images-store';
 import { useTidinessStore } from '../store/tidiness-store';
 import { canSignIn, onCloudUser, signInWithGoogle, signInWithIdToken, signOutCloud } from './cloud-auth';
 import {
@@ -43,6 +44,7 @@ import {
 import { CHANGE_DELAY_MS, shouldSyncOnAppState } from './cloud-sync-schedule';
 import { firestore } from './firebase-app';
 import { setGoogleSignInListener } from './google-health-sync';
+import { collectSyncedImages } from './synced-images';
 
 /** What this device last synced, kept on this device only */
 export const SYNC_STATE_KEY = 'recupero-cloud-sync-state';
@@ -77,6 +79,7 @@ const STORES: Record<string, PersistedStore> = {
   'recupero-adenosine': useAdenosineStore,
   'recupero-checkin': useCheckInStore,
   'recupero-sunlight': useSunlightStore,
+  'recupero-synced-images': useSyncedImagesStore,
 };
 
 interface SyncState {
@@ -202,12 +205,32 @@ async function applyRecords(records: SyncRecord[]): Promise<void> {
     for (const [key, store] of Object.entries(STORES)) {
       const next = applyToStore(key, storedText(store), records);
       if (next === null) continue;
-      await AsyncStorage.setItem(key, next);
+      try {
+        await AsyncStorage.setItem(key, next);
+      } catch (e) {
+        // The browser's storage can be full; icon pictures can still show until the page reloads
+        if (key !== 'recupero-synced-images') throw e;
+        useSyncedImagesStore.setState((JSON.parse(next) as { state: { images: [] } }).state);
+        continue;
+      }
       // Reads the store back from storage, running its migrations when the cloud's copy is older
       await store.persist.rehydrate();
     }
   } finally {
     applying = false;
+  }
+}
+
+/** On the phone, copies the phone-only icon pictures the stores use into the synced images store */
+async function collectImages(): Promise<void> {
+  try {
+    await collectSyncedImages(
+      Object.entries(STORES)
+        .filter(([key]) => key !== 'recupero-synced-images')
+        .map(([, store]) => storedText(store)),
+    );
+  } catch (e) {
+    console.warn('Cloud sync: could not copy icon pictures', e);
   }
 }
 
@@ -249,6 +272,7 @@ async function syncOnce(): Promise<SyncResult | null> {
     dirty = false;
     const state = await readState(user.uid);
     const pulled = await pull(user.uid, state.cursor);
+    await collectImages();
     const plan = planSync(readLocalRecords(), pulled.records, state.hashes);
     if (plan.apply.length > 0) await applyRecords(plan.apply);
     const sent = await push(user.uid, plan.push);

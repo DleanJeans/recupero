@@ -37,6 +37,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-11',
     items: [
+      'App icons and pictures with a replaced background now sync, so they show in the browser version too.',
       {
         text: 'Recupero runs in the browser now, and Cloud sync in Settings keeps it in step with the phone.',
         screen: 'Settings',

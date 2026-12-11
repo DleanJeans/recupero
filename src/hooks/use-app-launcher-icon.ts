@@ -1,10 +1,17 @@
 import { useEffect, useState } from 'react';
+import { Platform } from 'react-native';
 import { AppUsage } from '../../modules/app-usage';
+import { useSyncedImagesStore } from '../store/synced-images-store';
+import { appIconImageId, syncedImageFor } from '../utils/synced-image-utils';
 
 const cache = new Map<string, string | null>();
 
 /** file:// uri of an installed app's launcher icon, or undefined while loading, unknown, or in older builds. */
 export function useAppLauncherIcon(packageName: string | undefined): string | undefined {
+  // The web can't read installed apps; it draws the copy cloud sync brought from the phone
+  const synced = useSyncedImagesStore(s =>
+    Platform.OS === 'web' && packageName ? syncedImageFor(s.images, appIconImageId(packageName)) : null,
+  );
   const [uri, setUri] = useState<string | undefined>(() =>
     packageName ? (cache.get(packageName) ?? undefined) : undefined,
   );
@@ -28,5 +35,5 @@ export function useAppLauncherIcon(packageName: string | undefined): string | un
       cancelled = true;
     };
   }, [packageName]);
-  return uri;
+  return uri ?? synced ?? undefined;
 }
