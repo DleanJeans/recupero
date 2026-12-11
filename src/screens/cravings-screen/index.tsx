@@ -12,7 +12,9 @@ import { NeedsPanel } from '../../components/needs/needs-panel';
 import { SafeAreaView } from '../../components/safe-area-view';
 import { TabHeader } from '../../components/tab-header';
 import { Text, TextInput } from '../../components/text';
+import { wideContentStyle } from '../../components/wide-container';
 import { type CopingUrgeItem, useCopingUrges } from '../../hooks/use-coping-urges';
+import { useIsWide, useMeasuredWidth } from '../../hooks/use-wide-layout';
 import { useBehaviorActionSheetStore } from '../../store/behavior-action-sheet-store';
 import { useBehaviorStore } from '../../store/behavior-store';
 import { useCravingsStore } from '../../store/cravings-store';
@@ -36,6 +38,7 @@ import {
 } from '../../utils/craving-utils';
 import { formatStopwatchDuration } from '../../utils/stopwatch-utils';
 import { formatElapsedNumeric } from '../../utils/time-utils';
+import { isTwoPane } from '../../utils/wide-layout-utils';
 import { StackBehaviorPickerModal } from '../behavior-screen/components/stack-behavior-picker-modal';
 import { UrgesByNeed } from './components/urges-by-need';
 
@@ -99,6 +102,10 @@ export function CravingsScreen() {
   const logNow = (behaviorId: string) => navigation.navigate('BehaviorLog', { behaviorId, initialMode: 'log' });
   const editing = urgeItems.find(item => item.urge.behaviorId === editingId);
 
+  const wide = useIsWide();
+  const [width, onLayout] = useMeasuredWidth();
+  const twoPane = wide && isTwoPane(width);
+
   const renderUrge = (item: CopingUrgeItem, showCopesFor = true) => (
     <UrgeRow
       key={item.urge.behaviorId}
@@ -110,6 +117,211 @@ export function CravingsScreen() {
     />
   );
 
+  const needsBlock = (
+    <>
+      {view === 'byNeed' && urgeItems.length > 0 ? (
+        <UrgesByNeed
+          items={urgeItems}
+          behaviors={behaviors}
+          renderUrge={renderUrge}
+          onDo={logNow}
+        />
+      ) : (
+        <NeedsPanel />
+      )}
+    </>
+  );
+  const mainBlock = (
+    <>
+      {(stats.beaten > 0 || stats.gaveIn > 0) && (
+        <Text
+          style={styles.week}
+          numberOfLines={1}
+        >
+          This week: <Text style={styles.beaten}>{stats.beaten} beaten</Text>
+          {' · '}
+          <Text style={styles.gaveIn}>{stats.gaveIn} gave in</Text>
+        </Text>
+      )}
+
+      {unfinished.length > 0 && (
+        <View style={styles.section}>
+          <CueSectionLabel>Riding out</CueSectionLabel>
+          {unfinished.map(craving => {
+            const behavior = behaviorById.get(craving.behaviorId) as BehaviorEntry;
+            return (
+              <BehaviorRow
+                key={craving.id}
+                behavior={behavior}
+                detail={`Riding out · ${formatStopwatchDuration(getRideElapsedMs(craving, now))}`}
+                active
+                onPress={() => ride(craving.behaviorId, craving.id)}
+              />
+            );
+          })}
+        </View>
+      )}
+
+      <View style={styles.section}>
+        <View style={styles.sectionHeader}>
+          <CueSectionLabel>Urges</CueSectionLabel>
+          <View style={styles.headerActions}>
+            <Pressable
+              onPress={() => setView(view === 'board' ? 'byNeed' : 'board')}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Change layout"
+            >
+              <View style={styles.toggle}>
+                <Ionicons
+                  name={view === 'board' ? 'list-outline' : 'grid-outline'}
+                  size={14}
+                  color={Colors.text.light}
+                />
+                <Text
+                  style={styles.action}
+                  numberOfLines={1}
+                >
+                  {view === 'board' ? 'Board' : 'By need'}
+                </Text>
+              </View>
+            </Pressable>
+            <Pressable
+              onPress={() => setPicking(true)}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Add coping behaviours"
+            >
+              <Text
+                style={styles.action}
+                numberOfLines={1}
+              >
+                + Add
+              </Text>
+            </Pressable>
+          </View>
+        </View>
+        {urgeItems.length === 0 ? (
+          <View style={styles.card}>
+            <Text style={styles.empty}>
+              Add behaviours you use to cope. Each gets a bar that rises until you do it again, so you see a craving
+              coming before it hits.
+            </Text>
+            {suggested.length > 0 && (
+              <Pressable
+                style={({ pressed }) => [styles.addAll, pressed && styles.pressed]}
+                onPress={() => addUrges(suggested.map(behavior => behavior.id))}
+                accessibilityRole="button"
+              >
+                <Text
+                  style={styles.addAllText}
+                  numberOfLines={1}
+                >
+                  Add {suggested.length} undesirable {suggested.length === 1 ? 'behaviour' : 'behaviours'}
+                </Text>
+              </Pressable>
+            )}
+          </View>
+        ) : view === 'board' ? (
+          <View style={styles.card}>{urgeItems.map(item => renderUrge(item))}</View>
+        ) : null}
+      </View>
+
+      {!twoPane && needsBlock}
+
+      <View style={styles.section}>
+        <CueSectionLabel>Something else?</CueSectionLabel>
+        <View style={styles.search}>
+          <Ionicons
+            name="search"
+            size={16}
+            color={Colors.text.faint}
+          />
+          <TextInput
+            style={styles.searchInput}
+            value={query}
+            onChangeText={setQuery}
+            placeholder="What do you want to do?"
+            placeholderTextColor={Colors.text.faint}
+            autoCorrect={false}
+          />
+        </View>
+        {query.trim() !== '' && searched.length === 0 && (
+          <Pressable
+            style={({ pressed }) => [styles.createRow, pressed && styles.pressed]}
+            onPress={() => navigation.navigate('BehaviorForm', { defaultName: capitalizeFirst(query) })}
+            accessibilityRole="button"
+          >
+            <Ionicons
+              name="add-circle-outline"
+              size={22}
+              color={Colors.type.undesirable}
+            />
+            <View style={styles.rowText}>
+              <Text style={styles.name}>Create "{query.trim()}"</Text>
+              <Text style={styles.detail}>No behaviour matches. Add it, then ride it out.</Text>
+            </View>
+          </Pressable>
+        )}
+        {searched.map(behavior => {
+          const behaviorStats = getCravingWeekStats(cravings, behaviors, Date.now(), behavior.id);
+          const detail =
+            behaviorStats.beaten || behaviorStats.gaveIn || behaviorStats.didIt
+              ? formatWeekStats(behaviorStats, behavior.type)
+              : behavior.lastTimestamp
+                ? `Last done ${formatElapsedNumeric(behavior.lastTimestamp)}`
+                : 'Not done yet';
+          return (
+            <BehaviorRow
+              key={behavior.id}
+              behavior={behavior}
+              detail={detail}
+              onPress={() => ride(behavior.id)}
+            />
+          );
+        })}
+      </View>
+
+      {recent.length > 0 && (
+        <View style={styles.section}>
+          <CueSectionLabel>Recent</CueSectionLabel>
+          {recent.map(craving => {
+            const behavior = behaviorById.get(craving.behaviorId) as BehaviorEntry;
+            const redirect = craving.redirectBehaviorId ? behaviorById.get(craving.redirectBehaviorId) : undefined;
+            const peak = getPeakUrge(craving);
+            const outcome = craving.outcome ?? 'resisted';
+            return (
+              <View
+                key={craving.id}
+                style={styles.recentRow}
+              >
+                <BehaviorIcon
+                  behavior={behavior}
+                  size={22}
+                />
+                <View style={styles.rowText}>
+                  <Text
+                    style={styles.recentName}
+                    numberOfLines={1}
+                  >
+                    {behavior.name}
+                  </Text>
+                  <Text style={styles.detail}>
+                    {formatElapsedNumeric(craving.startedAt)}
+                    {peak ? ` · urge ${peak}/5` : ''}
+                  </Text>
+                </View>
+                <Text style={[styles.outcome, { color: getOutcomeColor(outcome, behavior.type) }]}>
+                  {redirect ? `→ ${redirect.name}` : getCravingOutcomeLabel(outcome, behavior.type)}
+                </Text>
+              </View>
+            );
+          })}
+        </View>
+      )}
+    </>
+  );
+
   return (
     <SafeAreaView
       style={styles.container}
@@ -118,203 +330,18 @@ export function CravingsScreen() {
       <TabHeader title="Cravings" />
       <BehaviorActionSheet />
       <ScrollView
-        contentContainerStyle={styles.content}
+        onLayout={onLayout}
+        contentContainerStyle={[styles.content, wideContentStyle(wide)]}
         keyboardShouldPersistTaps="handled"
       >
-        {(stats.beaten > 0 || stats.gaveIn > 0) && (
-          <Text
-            style={styles.week}
-            numberOfLines={1}
-          >
-            This week: <Text style={styles.beaten}>{stats.beaten} beaten</Text>
-            {' · '}
-            <Text style={styles.gaveIn}>{stats.gaveIn} gave in</Text>
-          </Text>
-        )}
-
-        {unfinished.length > 0 && (
-          <View style={styles.section}>
-            <CueSectionLabel>Riding out</CueSectionLabel>
-            {unfinished.map(craving => {
-              const behavior = behaviorById.get(craving.behaviorId) as BehaviorEntry;
-              return (
-                <BehaviorRow
-                  key={craving.id}
-                  behavior={behavior}
-                  detail={`Riding out · ${formatStopwatchDuration(getRideElapsedMs(craving, now))}`}
-                  active
-                  onPress={() => ride(craving.behaviorId, craving.id)}
-                />
-              );
-            })}
+        {twoPane ? (
+          // Wide windows: riding out, urges and search on the left; needs on the right
+          <View style={styles.panes}>
+            <View style={styles.pane}>{mainBlock}</View>
+            <View style={styles.pane}>{needsBlock}</View>
           </View>
-        )}
-
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <CueSectionLabel>Urges</CueSectionLabel>
-            <View style={styles.headerActions}>
-              <Pressable
-                onPress={() => setView(view === 'board' ? 'byNeed' : 'board')}
-                hitSlop={8}
-                accessibilityRole="button"
-                accessibilityLabel="Change layout"
-              >
-                <View style={styles.toggle}>
-                  <Ionicons
-                    name={view === 'board' ? 'list-outline' : 'grid-outline'}
-                    size={14}
-                    color={Colors.text.light}
-                  />
-                  <Text
-                    style={styles.action}
-                    numberOfLines={1}
-                  >
-                    {view === 'board' ? 'Board' : 'By need'}
-                  </Text>
-                </View>
-              </Pressable>
-              <Pressable
-                onPress={() => setPicking(true)}
-                hitSlop={8}
-                accessibilityRole="button"
-                accessibilityLabel="Add coping behaviours"
-              >
-                <Text
-                  style={styles.action}
-                  numberOfLines={1}
-                >
-                  + Add
-                </Text>
-              </Pressable>
-            </View>
-          </View>
-          {urgeItems.length === 0 ? (
-            <View style={styles.card}>
-              <Text style={styles.empty}>
-                Add behaviours you use to cope. Each gets a bar that rises until you do it again, so you see a craving
-                coming before it hits.
-              </Text>
-              {suggested.length > 0 && (
-                <Pressable
-                  style={({ pressed }) => [styles.addAll, pressed && styles.pressed]}
-                  onPress={() => addUrges(suggested.map(behavior => behavior.id))}
-                  accessibilityRole="button"
-                >
-                  <Text
-                    style={styles.addAllText}
-                    numberOfLines={1}
-                  >
-                    Add {suggested.length} undesirable {suggested.length === 1 ? 'behaviour' : 'behaviours'}
-                  </Text>
-                </Pressable>
-              )}
-            </View>
-          ) : view === 'board' ? (
-            <View style={styles.card}>{urgeItems.map(item => renderUrge(item))}</View>
-          ) : null}
-        </View>
-
-        {view === 'byNeed' && urgeItems.length > 0 ? (
-          <UrgesByNeed
-            items={urgeItems}
-            behaviors={behaviors}
-            renderUrge={renderUrge}
-            onDo={logNow}
-          />
         ) : (
-          <NeedsPanel />
-        )}
-
-        <View style={styles.section}>
-          <CueSectionLabel>Something else?</CueSectionLabel>
-          <View style={styles.search}>
-            <Ionicons
-              name="search"
-              size={16}
-              color={Colors.text.faint}
-            />
-            <TextInput
-              style={styles.searchInput}
-              value={query}
-              onChangeText={setQuery}
-              placeholder="What do you want to do?"
-              placeholderTextColor={Colors.text.faint}
-              autoCorrect={false}
-            />
-          </View>
-          {query.trim() !== '' && searched.length === 0 && (
-            <Pressable
-              style={({ pressed }) => [styles.createRow, pressed && styles.pressed]}
-              onPress={() => navigation.navigate('BehaviorForm', { defaultName: capitalizeFirst(query) })}
-              accessibilityRole="button"
-            >
-              <Ionicons
-                name="add-circle-outline"
-                size={22}
-                color={Colors.type.undesirable}
-              />
-              <View style={styles.rowText}>
-                <Text style={styles.name}>Create "{query.trim()}"</Text>
-                <Text style={styles.detail}>No behaviour matches. Add it, then ride it out.</Text>
-              </View>
-            </Pressable>
-          )}
-          {searched.map(behavior => {
-            const behaviorStats = getCravingWeekStats(cravings, behaviors, Date.now(), behavior.id);
-            const detail =
-              behaviorStats.beaten || behaviorStats.gaveIn || behaviorStats.didIt
-                ? formatWeekStats(behaviorStats, behavior.type)
-                : behavior.lastTimestamp
-                  ? `Last done ${formatElapsedNumeric(behavior.lastTimestamp)}`
-                  : 'Not done yet';
-            return (
-              <BehaviorRow
-                key={behavior.id}
-                behavior={behavior}
-                detail={detail}
-                onPress={() => ride(behavior.id)}
-              />
-            );
-          })}
-        </View>
-
-        {recent.length > 0 && (
-          <View style={styles.section}>
-            <CueSectionLabel>Recent</CueSectionLabel>
-            {recent.map(craving => {
-              const behavior = behaviorById.get(craving.behaviorId) as BehaviorEntry;
-              const redirect = craving.redirectBehaviorId ? behaviorById.get(craving.redirectBehaviorId) : undefined;
-              const peak = getPeakUrge(craving);
-              const outcome = craving.outcome ?? 'resisted';
-              return (
-                <View
-                  key={craving.id}
-                  style={styles.recentRow}
-                >
-                  <BehaviorIcon
-                    behavior={behavior}
-                    size={22}
-                  />
-                  <View style={styles.rowText}>
-                    <Text
-                      style={styles.recentName}
-                      numberOfLines={1}
-                    >
-                      {behavior.name}
-                    </Text>
-                    <Text style={styles.detail}>
-                      {formatElapsedNumeric(craving.startedAt)}
-                      {peak ? ` · urge ${peak}/5` : ''}
-                    </Text>
-                  </View>
-                  <Text style={[styles.outcome, { color: getOutcomeColor(outcome, behavior.type) }]}>
-                    {redirect ? `→ ${redirect.name}` : getCravingOutcomeLabel(outcome, behavior.type)}
-                  </Text>
-                </View>
-              );
-            })}
-          </View>
+          mainBlock
         )}
       </ScrollView>
       <StackBehaviorPickerModal
@@ -394,6 +421,8 @@ function BehaviorRow({ behavior, detail, active = false, onPress }: BehaviorRowP
 }
 
 const styles = StyleSheet.create({
+  panes: { flexDirection: 'row', alignItems: 'flex-start', gap: 20 },
+  pane: { flex: 1, flexBasis: 0, minWidth: 0, gap: 18 },
   container: { flex: 1, backgroundColor: Colors.bg.primary },
   content: { gap: 18, paddingHorizontal: 16, paddingBottom: 32 },
   section: { gap: 8 },

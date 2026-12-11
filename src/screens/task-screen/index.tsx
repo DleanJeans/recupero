@@ -7,12 +7,14 @@ import { Button } from '../../components/button';
 import { SafeAreaView } from '../../components/safe-area-view';
 import { TabHeader } from '../../components/tab-header';
 import { Text } from '../../components/text';
+import { WideContainer } from '../../components/wide-container';
 import { useDeferredComputation } from '../../hooks/use-deferred-computation';
 import { useFabCollapse } from '../../hooks/use-fab-collapse';
 import { useNeedLevels } from '../../hooks/use-need-levels';
 import { resyncReminders } from '../../hooks/use-reminder-engine';
 import { useTaskTimeSpent } from '../../hooks/use-task-time-spent';
 import { useTaskTimerIds } from '../../hooks/use-task-timer-ids';
+import { useIsWide, useMeasuredWidth } from '../../hooks/use-wide-layout';
 import { useBehaviorStore } from '../../store/behavior-store';
 import { useCuesStore } from '../../store/cues-store';
 import { type TaskTab, useScreenUiStore } from '../../store/screen-ui-store';
@@ -57,6 +59,7 @@ import {
   matchesTaskSearch,
   TODAY_FOCUS_LIMIT,
 } from '../../utils/task-utils';
+import { NARROW_CONTENT_MAX } from '../../utils/wide-layout-utils';
 import { DateNavigationRow } from '../components/date-navigation-row';
 import { AddBehaviorFab } from '../home-screen/components/add-behavior-fab';
 import { HomeSearchBar } from '../home-screen/components/home-search-bar';
@@ -110,6 +113,10 @@ export function TaskScreen() {
   const taskScreenSelectedDate = useScreenUiStore(s => s.taskScreenSelectedDate);
   const setSelectedDate = useScreenUiStore(s => s.setTaskScreenSelectedDate);
   const tab = useScreenUiStore(s => s.taskScreenTab);
+  const wide = useIsWide();
+  const [bodyWidth, onBodyLayout] = useMeasuredWidth();
+  /** Shopping and Later beside Today on windows wide enough for both columns. */
+  const sidePanel = wide && tab === 'today' && bodyWidth >= TASKS_SIDE_PANEL_MIN;
   const sort = useScreenUiStore(s => s.taskScreenSort);
   const setSort = useScreenUiStore(s => s.setTaskScreenSort);
   const setTaskTab = useScreenUiStore(s => s.setTaskScreenTab);
@@ -908,16 +915,8 @@ export function TaskScreen() {
     </>
   );
 
-  return (
-    <SafeAreaView
-      style={styles.container}
-      edges={['top', 'left', 'right']}
-    >
-      <TabHeader
-        title="Tasks"
-        actions={<ProjectsHeaderButton />}
-      />
-
+  const mainColumn = (
+    <>
       <View style={styles.tabs}>
         <TaskTabs
           active={tab}
@@ -968,6 +967,45 @@ export function TaskScreen() {
         {tab === 'later' && renderLater()}
         {tab === 'done' && renderDone()}
       </ScrollView>
+    </>
+  );
+
+  return (
+    <SafeAreaView
+      style={styles.container}
+      edges={['top', 'left', 'right']}
+    >
+      <TabHeader
+        title="Tasks"
+        actions={<ProjectsHeaderButton />}
+      />
+
+      <View
+        style={styles.body}
+        onLayout={onBodyLayout}
+      >
+        {sidePanel ? (
+          // Wide windows: Today in a readable centre column, Shopping and Later beside it
+          <View style={styles.panes}>
+            <View style={styles.mainPane}>{mainColumn}</View>
+            <ScrollView
+              style={styles.sidePane}
+              contentContainerStyle={styles.sidePaneContent}
+              keyboardShouldPersistTaps="handled"
+            >
+              {renderShopping()}
+              {renderLater()}
+            </ScrollView>
+          </View>
+        ) : (
+          <WideContainer
+            maxWidth={NARROW_CONTENT_MAX}
+            style={styles.body}
+          >
+            {mainColumn}
+          </WideContainer>
+        )}
+      </View>
 
       {!composerOpen && !selecting && (
         <View
@@ -1234,7 +1272,15 @@ function SectionHeader({ title, action, onAction }: SectionHeaderProps) {
   );
 }
 
+/** Width of the Tasks area from which Shopping and Later show beside Today. */
+const TASKS_SIDE_PANEL_MIN = 1100;
+
 const styles = StyleSheet.create({
+  body: { flex: 1 },
+  panes: { flex: 1, flexDirection: 'row', justifyContent: 'center', gap: 12 },
+  mainPane: { flex: 1, minWidth: 0, maxWidth: NARROW_CONTENT_MAX },
+  sidePane: { width: 400, flexGrow: 0, flexShrink: 0, borderLeftWidth: 1, borderLeftColor: Colors.border.default },
+  sidePaneContent: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 32 },
   container: {
     flex: 1,
     backgroundColor: Colors.bg.primary,

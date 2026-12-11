@@ -10,8 +10,10 @@ import { CueSegmentedControl } from '../../components/cues/cue-segmented-control
 import { SafeAreaView } from '../../components/safe-area-view';
 import { TabHeader } from '../../components/tab-header';
 import { Text } from '../../components/text';
+import { wideContentStyle } from '../../components/wide-container';
 import { useCustomCueOptions } from '../../hooks/use-custom-cue-options';
 import { useFabCollapse } from '../../hooks/use-fab-collapse';
+import { useIsWide, useMeasuredWidth } from '../../hooks/use-wide-layout';
 import { useBehaviorStore } from '../../store/behavior-store';
 import { useCuesStore } from '../../store/cues-store';
 import type { CueSourceKind, CueTriggerType } from '../../types/cue';
@@ -28,6 +30,7 @@ import {
   getRecentBodySensation,
 } from '../../utils/cue-utils';
 import { iconText } from '../../utils/icon-utils';
+import { isTwoPane } from '../../utils/wide-layout-utils';
 import { AddBehaviorFab } from '../home-screen/components/add-behavior-fab';
 import { ActivityPreview } from './components/activity-preview';
 import { CueCard } from './components/cue-card';
@@ -56,6 +59,9 @@ export function CuesScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const [tab, setTab] = useState<CuesTab>('cues');
   const { collapsed: fabCollapsed, onScroll } = useFabCollapse();
+  const wide = useIsWide();
+  const [width, onLayout] = useMeasuredWidth();
+  const twoPane = wide && isTwoPane(width);
 
   return (
     <SafeAreaView
@@ -63,7 +69,7 @@ export function CuesScreen() {
       edges={['top', 'left', 'right']}
     >
       <TabHeader title="Cues" />
-      <View style={styles.tabs}>
+      <View style={[styles.tabs, wideContentStyle(wide)]}>
         <CueSegmentedControl
           value={tab}
           options={TABS}
@@ -72,11 +78,12 @@ export function CuesScreen() {
       </View>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={[styles.content, tab === 'reminders' && styles.contentWithFab]}
+        onLayout={onLayout}
+        contentContainerStyle={[styles.content, tab === 'reminders' && styles.contentWithFab, wideContentStyle(wide)]}
         onScroll={onScroll}
         scrollEventThrottle={16}
       >
-        {tab === 'cues' ? <CueSourcesTab /> : <RemindersTab />}
+        {tab === 'cues' ? <CueSourcesTab twoPane={twoPane} /> : <RemindersTab />}
       </ScrollView>
       {tab === 'reminders' && (
         <View
@@ -94,7 +101,8 @@ export function CuesScreen() {
   );
 }
 
-function CueSourcesTab() {
+/** `twoPane`: wide windows pin Right now on the left and lay places, moods and body out as a grid on the right. */
+function CueSourcesTab({ twoPane }: { twoPane: boolean }) {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const places = useCuesStore(state => state.places);
   const moodLogs = useCuesStore(state => state.moodLogs);
@@ -126,22 +134,31 @@ function CueSourcesTab() {
     }
   };
 
-  const renderRows = (list: CueSource[]) =>
-    list.map(source => (
-      <CueSourceRow
+  const renderRows = (list: CueSource[]) => {
+    const rows = list.map(source => (
+      <View
         key={source.ref}
-        source={source}
-        stats={stats.get(source.ref) ?? EMPTY_STATS}
-        onPress={() => openSource(source)}
-      />
+        style={twoPane && styles.gridCell}
+      >
+        <CueSourceRow
+          source={source}
+          stats={stats.get(source.ref) ?? EMPTY_STATS}
+          onPress={() => openSource(source)}
+        />
+      </View>
     ));
+    return twoPane ? <View style={styles.grid}>{rows}</View> : rows;
+  };
 
-  return (
+  const rightNow = (
     <>
       <CheckInCard />
 
       <Text style={styles.hint}>XP from behaviours you logged with each cue. Pick cues on the log screen.</Text>
-
+    </>
+  );
+  const groups = (
+    <>
       <View style={styles.group}>
         <SectionHeader
           label="Places"
@@ -188,6 +205,22 @@ function CueSourcesTab() {
           onPress={() => setAdding('body')}
         />
       </View>
+    </>
+  );
+
+  return (
+    <>
+      {twoPane ? (
+        <View style={styles.panes}>
+          <View style={styles.sidePane}>{rightNow}</View>
+          <View style={styles.mainPane}>{groups}</View>
+        </View>
+      ) : (
+        <>
+          {rightNow}
+          {groups}
+        </>
+      )}
 
       <AddCueOptionModal
         kind={adding}
@@ -321,6 +354,11 @@ const styles = StyleSheet.create({
   group: {
     gap: 8,
   },
+  panes: { flexDirection: 'row', alignItems: 'flex-start', gap: 20 },
+  sidePane: { width: 420, flexShrink: 0, gap: 16 },
+  mainPane: { flex: 1, minWidth: 0, gap: 16 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  gridCell: { flexGrow: 1, flexBasis: 240 },
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'flex-end',
