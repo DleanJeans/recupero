@@ -17,6 +17,8 @@ export interface CravingsStore {
   setCravingCues: (id: string, cues: CueRef[]) => void;
   endCraving: (id: string, outcome: CravingOutcome, redirectBehaviorId?: string) => void;
   discardCraving: (id: string) => void;
+  /** Fixes a craving's times or outcome afterwards (e.g. a mis-tapped outcome, or a start entered late). */
+  updateCraving: (id: string, patch: Partial<Pick<CravingLog, 'startedAt' | 'endedAt' | 'outcome'>>) => void;
   setAlternatives: (behaviorId: string, alternativeIds: string[]) => void;
   /** Coping behaviours shown as rising urge bars on the Cravings tab, in the order added. */
   urges: CopingUrge[];
@@ -89,6 +91,16 @@ export const useCravingsStore = create<CravingsStore>()(
                 }
               : craving,
           ),
+        })),
+      updateCraving: (id, patch) =>
+        set(state => ({
+          cravings: state.cravings.map(craving => {
+            if (craving.id !== id) return craving;
+            const next = { ...craving, ...patch };
+            // Only a redirected craving keeps the alternative it was redirected to.
+            if (next.outcome !== 'redirected') next.redirectBehaviorId = undefined;
+            return next;
+          }),
         })),
       discardCraving: id => set(state => ({ cravings: state.cravings.filter(craving => craving.id !== id) })),
       setAlternatives: (behaviorId, alternativeIds) =>

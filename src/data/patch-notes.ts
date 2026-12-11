@@ -37,6 +37,11 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-12',
     items: [
+      {
+        text: 'Cravings: tap a Recent craving to fix its start, end or how it went. While riding one out, tap Started to change it.',
+        screen: 'Cravings',
+        linkPhrase: 'Cravings',
+      },
       'Web: the sidebar now stays beside every screen, not only the main tabs.',
       {
         text: 'Ride it out now counts up like a stopwatch, with your longest ride to beat. Start one from Cravings.',

@@ -5,6 +5,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { BehaviorActionSheet } from '../../components/behavior-action-sheet';
 import { BehaviorIcon } from '../../components/behavior-icon';
+import { CravingEditDialog } from '../../components/cravings/craving-edit-dialog';
 import { UrgeEditDialog } from '../../components/cravings/urge-edit-dialog';
 import { UrgeRow } from '../../components/cravings/urge-row';
 import { CueSectionLabel } from '../../components/cues/cue-section-label';
@@ -54,6 +55,7 @@ export function CravingsScreen() {
   const [query, setQuery] = useState('');
   const [picking, setPicking] = useState(false);
   const [editingId, setEditingId] = useState<string>();
+  const [editingCravingId, setEditingCravingId] = useState<string>();
 
   const behaviorById = useMemo(() => new Map(behaviors.map(behavior => [behavior.id, behavior])), [behaviors]);
   const urgeIds = useMemo(() => urgeItems.map(item => item.urge.behaviorId), [urgeItems]);
@@ -101,6 +103,8 @@ export function CravingsScreen() {
   const ride = (behaviorId: string, cravingId?: string) => navigation.navigate('RideItOut', { behaviorId, cravingId });
   const logNow = (behaviorId: string) => navigation.navigate('BehaviorLog', { behaviorId, initialMode: 'log' });
   const editing = urgeItems.find(item => item.urge.behaviorId === editingId);
+  const editingCraving = editingCravingId ? cravings.find(craving => craving.id === editingCravingId) : undefined;
+  const editingCravingBehavior = editingCraving ? behaviorById.get(editingCraving.behaviorId) : undefined;
 
   const wide = useIsWide();
   const [width, onLayout] = useMeasuredWidth();
@@ -291,9 +295,12 @@ export function CravingsScreen() {
             const peak = getPeakUrge(craving);
             const outcome = craving.outcome ?? 'resisted';
             return (
-              <View
+              <Pressable
                 key={craving.id}
-                style={styles.recentRow}
+                style={({ pressed }) => [styles.recentRow, pressed && styles.pressed]}
+                onPress={() => setEditingCravingId(craving.id)}
+                accessibilityRole="button"
+                accessibilityLabel={`Edit ${behavior.name} craving`}
               >
                 <BehaviorIcon
                   behavior={behavior}
@@ -307,14 +314,19 @@ export function CravingsScreen() {
                     {behavior.name}
                   </Text>
                   <Text style={styles.detail}>
-                    {formatElapsedNumeric(craving.startedAt)}
+                    {formatElapsedNumeric(craving.startedAt)} · {formatStopwatchDuration(getRideElapsedMs(craving))}
                     {peak ? ` · urge ${peak}/5` : ''}
                   </Text>
                 </View>
                 <Text style={[styles.outcome, { color: getOutcomeColor(outcome, behavior.type) }]}>
                   {redirect ? `→ ${redirect.name}` : getCravingOutcomeLabel(outcome, behavior.type)}
                 </Text>
-              </View>
+                <Ionicons
+                  name="chevron-forward"
+                  size={14}
+                  color={Colors.text.dim}
+                />
+              </Pressable>
             );
           })}
         </View>
@@ -353,6 +365,16 @@ export function CravingsScreen() {
           setPicking(false);
         }}
       />
+      {editingCraving && editingCravingBehavior && (
+        <CravingEditDialog
+          craving={editingCraving}
+          behavior={editingCravingBehavior}
+          redirectName={
+            editingCraving.redirectBehaviorId ? behaviorById.get(editingCraving.redirectBehaviorId)?.name : undefined
+          }
+          onClose={() => setEditingCravingId(undefined)}
+        />
+      )}
       {editing && (
         <UrgeEditDialog
           item={editing}

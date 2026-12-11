@@ -28,6 +28,7 @@ import {
 } from '../../utils/craving-utils';
 import { formatStopwatchDuration } from '../../utils/stopwatch-utils';
 import { CravingAlternatives } from './components/craving-alternatives';
+import { CravingStartChip } from './components/craving-start-chip';
 import { RideStopwatch } from './components/ride-stopwatch';
 import { UrgeScale } from './components/urge-scale';
 
@@ -74,7 +75,7 @@ export function RideItOutScreen() {
     );
   }
 
-  const { rateUrge, setCravingCues, endCraving, discardCraving } = useCravingsStore.getState();
+  const { rateUrge, setCravingCues, endCraving, discardCraving, updateCraving } = useCravingsStore.getState();
   const elapsedMs = getRideElapsedMs(craving, now);
   const pastPeak = isPastRidePeak(craving, now);
   const latestUrge = getLatestUrge(craving);
@@ -189,6 +190,10 @@ export function RideItOutScreen() {
           elapsedMs={elapsedMs}
           tone={tone}
           longestMs={longestMs}
+        />
+        <CravingStartChip
+          startedAt={craving.startedAt}
+          onChange={startedAt => updateCraving(craving.id, { startedAt })}
         />
 
         <View style={styles.section}>

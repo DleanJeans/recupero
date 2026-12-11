@@ -51,6 +51,33 @@ export function isPastRidePeak(craving: CravingLog, now = Date.now()): boolean {
   return getRideElapsedMs(craving, now) >= craving.rideMs;
 }
 
+/** Why a craving's edited start/end can't be saved, or undefined when they can. Omit `end` for a craving still running. */
+export function getCravingTimeError(start: number, end: number | undefined, now: number): string | undefined {
+  if (start > now) return 'Start can’t be in the future.';
+  if (end == null) return undefined;
+  if (end < start) return 'End must be after start.';
+  if (end > now) return 'End can’t be in the future.';
+  return undefined;
+}
+
+export interface CravingOutcomeChoice {
+  outcome: CravingOutcome;
+  label: string;
+}
+
+/** Outcomes a past craving can be switched between, in the craved behaviour's own words. Redirected only if it was. */
+export function getCravingOutcomeChoices(craving: CravingLog, behaviorType: BehaviorType): CravingOutcomeChoice[] {
+  const outcomes: CravingOutcome[] = craving.redirectBehaviorId
+    ? ['resisted', 'redirected', 'gaveIn']
+    : ['resisted', 'gaveIn'];
+  return outcomes.map(outcome => ({ outcome, label: getCravingOutcomeLabel(outcome, behaviorType) }));
+}
+
+/** Switching a craving to "gave in" / "did it" offers to log the behaviour, since the original tap never did. */
+export function shouldOfferLogOnOutcomeChange(from: CravingOutcome | undefined, to: CravingOutcome): boolean {
+  return to === 'gaveIn' && from !== 'gaveIn';
+}
+
 /** Longest craving for this behaviour that ended without giving in, leaving out `excludeId`. */
 export function getLongestRideMs(cravings: CravingLog[], behaviorId: string, excludeId?: string): number | undefined {
   let longest: number | undefined;
