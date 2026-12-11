@@ -317,6 +317,34 @@ export function describeSunlightFix(
   return { placeId: null, edgeM: Number.isFinite(edge) ? Math.round(edge) : undefined, accuracyM: accuracy };
 }
 
+/** "Already outside": you told Sunlight you're out although you're still inside a place's exit radius. */
+export interface SunlightAlreadyOutside {
+  since: number;
+  /** The places whose exit radius you were inside when you tapped. */
+  placeIds: string[];
+}
+
+/**
+ * Applies "Already outside" to a fix. While it's on, a fix inside the place's exit radius but beyond its arrival
+ * radius counts as away. It ends once you're clear of every exit radius or back inside the arrival radius.
+ * `indoor` carries the exit radii (see getIndoorPlaces).
+ */
+export function applyAlreadyOutside(
+  fix: Pick<SunlightPresenceSample, 'placeId' | 'edgeM' | 'accuracyM'>,
+  point: GeoPoint,
+  indoor: Array<GeoPoint & { id: string; radiusM: number }>,
+  override: SunlightAlreadyOutside | null | undefined,
+  exitExtraM = DEFAULT_SUNLIGHT_EXIT_EXTRA_M,
+): { fix: Pick<SunlightPresenceSample, 'placeId' | 'edgeM' | 'accuracyM'>; ended: boolean } {
+  if (!override) return { fix, ended: false };
+  const place =
+    fix.placeId != null && override.placeIds.includes(fix.placeId) ? indoor.find(p => p.id === fix.placeId) : undefined;
+  if (!place) return { fix, ended: true };
+  const arrivalRadius = place.radiusM - exitExtraM;
+  if (distanceMeters(place, point) <= arrivalRadius) return { fix, ended: true };
+  return { fix: { placeId: null, accuracyM: fix.accuracyM }, ended: false };
+}
+
 /**
  * Time away from every indoor place, from geofence arrive/leave events plus the app's own position checks.
  * Before the first event the state is unknown and nothing counts.

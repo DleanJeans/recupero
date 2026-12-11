@@ -47,6 +47,11 @@ export const PATCH_NOTES: PatchNotesDay[] = [
         screen: 'Sunlight',
         linkPhrase: 'Sunlight',
       },
+      {
+        text: 'Sunlight: with Outside Mode on, an Already outside button starts counting you as outside while you are still near home.',
+        screen: 'Sunlight',
+        linkPhrase: 'Sunlight',
+      },
     ],
   },
   {
