@@ -1,6 +1,7 @@
 jest.mock('../src/utils/sunlight-persist', () => ({
   sunlightStorage: { getItem: () => null, setItem: () => undefined, removeItem: () => undefined },
 }));
+
 import { useSunlightStore } from '../src/store/sunlight-store';
 
 describe('already outside in the store', () => {
