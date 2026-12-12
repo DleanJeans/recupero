@@ -7,7 +7,8 @@ import { formatUpdateWhen, formatWhenAgo, NEED_UPDATE_WHEN_MINUTES } from '../..
 import { formatTime, isTime24Hour } from '../../utils/time-utils';
 import { Text } from '../text';
 
-const IS_ANDROID = process.env.EXPO_OS === 'android';
+// The web shares the Android dialog path (src/web/date-time-picker-shim.ts)
+const USES_PICKER_DIALOG = process.env.EXPO_OS === 'android' || process.env.EXPO_OS === 'web';
 const MENU_WIDTH = 220;
 /** Rough menu height, to open it above the chip when it would run off the bottom. */
 const MENU_HEIGHT = 270;
@@ -129,7 +130,7 @@ export function NeedWhenChip({ value, onChange, now }: NeedWhenChipProps) {
                 </Pressable>
               );
             })}
-            {IS_ANDROID ? (
+            {USES_PICKER_DIALOG ? (
               <Pressable
                 style={({ pressed }) => [styles.item, styles.pickItem, pressed && styles.pressed]}
                 onPress={pickDateTime}

@@ -2,6 +2,7 @@ import { type LinkingOptions, NavigationContainer, useNavigationContainerRef } f
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import 'expo-dev-client';
 import './src/web/alert-shim';
+import './src/web/date-time-picker-shim';
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';

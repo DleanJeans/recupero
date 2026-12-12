@@ -61,7 +61,7 @@ export function TimeTriggerEditor({ value, onChange }: TimeTriggerEditorProps) {
 
       {value.mode === 'simple' ? (
         <View style={styles.simpleEditor}>
-          {process.env.EXPO_OS === 'android' ? (
+          {process.env.EXPO_OS !== 'ios' ? (
             <Pressable
               style={({ pressed }) => [styles.timeButton, pressed && styles.pressed]}
               onPress={openAndroidPicker}

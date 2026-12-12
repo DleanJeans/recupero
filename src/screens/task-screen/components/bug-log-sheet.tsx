@@ -11,7 +11,8 @@ import { Colors } from '../../../utils/colors';
 import { BUG_TAGS, getBugCount, getBugHeat } from '../../../utils/task-bug-utils';
 import { formatTime, isTime24Hour } from '../../../utils/time-utils';
 
-const IS_ANDROID = process.env.EXPO_OS === 'android';
+// The web shares the Android dialog path (src/web/date-time-picker-shim.ts)
+const USES_PICKER_DIALOG = process.env.EXPO_OS === 'android' || process.env.EXPO_OS === 'web';
 
 interface BugLogSheetProps {
   task: TaskEntry;
@@ -43,7 +44,7 @@ export function BugLogSheet({ task, onSave, onClose }: BugLogSheetProps) {
   /** Android: pick the day, then the time. A time in the future is held back to now when saved. */
   const pickTime = () => {
     const start = new Date(at ?? Date.now());
-    if (!IS_ANDROID) {
+    if (!USES_PICKER_DIALOG) {
       setAt(start.getTime());
       return;
     }
@@ -159,7 +160,7 @@ export function BugLogSheet({ task, onSave, onClose }: BugLogSheetProps) {
               on={at !== undefined}
               onPress={pickTime}
             />
-            {!IS_ANDROID && at !== undefined && (
+            {!USES_PICKER_DIALOG && at !== undefined && (
               <DateTimePicker
                 value={new Date(at)}
                 mode="datetime"

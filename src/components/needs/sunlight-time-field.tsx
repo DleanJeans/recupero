@@ -6,7 +6,8 @@ import { setTimeOfDay } from '../../utils/sunlight-utils';
 import { formatTime, isTime24Hour } from '../../utils/time-utils';
 import { Text } from '../text';
 
-const IS_ANDROID = process.env.EXPO_OS === 'android';
+// The web shares the Android dialog path (src/web/date-time-picker-shim.ts)
+const USES_PICKER_DIALOG = process.env.EXPO_OS === 'android' || process.env.EXPO_OS === 'web';
 
 interface SunlightTimeFieldProps {
   label: string;
@@ -37,7 +38,7 @@ export function SunlightTimeField({ label, value, onChange, accessory, raised }:
     <View style={styles.row}>
       <Text style={styles.label}>{label}</Text>
       <View style={styles.right}>
-        {IS_ANDROID ? (
+        {USES_PICKER_DIALOG ? (
           <Pressable
             style={({ pressed }) => [styles.value, raised && styles.raised, pressed && styles.pressed]}
             onPress={open}
