@@ -15,6 +15,7 @@ import {
 } from '../../utils/away-report-utils';
 import { Colors } from '../../utils/colors';
 import { formatTime } from '../../utils/time-utils';
+import { WIDE_DIALOG_MAX } from '../../utils/wide-layout-utils';
 import { Button } from '../button';
 import { Text } from '../text';
 import { AwayPeriodTabs } from './away-period-tabs';
@@ -145,7 +146,7 @@ const styles = StyleSheet.create({
   headerText: { flex: 1, minWidth: 0 },
   title: { color: Colors.text.primary, fontSize: 19, fontWeight: '800' },
   subtitle: { color: Colors.text.muted, fontSize: 13, marginTop: 2 },
-  dialogWide: { width: '100%', maxWidth: 900, alignSelf: 'center' },
+  dialogWide: { width: '100%', maxWidth: WIDE_DIALOG_MAX, alignSelf: 'center' },
   footerWide: { alignItems: 'flex-end' },
   footer: { padding: 16, paddingTop: 12, borderTopWidth: 1, borderTopColor: '#262626' },
 });

@@ -8,7 +8,6 @@ import {
   StyleSheet,
   View,
 } from 'react-native';
-import { useIsWide } from '../../hooks/use-wide-layout';
 import { useBehaviorStore } from '../../store/behavior-store';
 import { useSettingsStore } from '../../store/settings-store';
 import type { NeedId } from '../../types/need';
@@ -50,7 +49,6 @@ export function AwayReportBody({ report, onOpenBehavior, onOpenNeed }: AwayRepor
   const allBehaviors = useBehaviorStore(s => s.behaviors);
   const popSeconds = useSettingsStore(s => s.awayPopSeconds);
   const barSeconds = useSettingsStore(s => s.awayBarSeconds);
-  const wideWindow = useIsWide();
   const dayCutoffHour = useSettingsStore(s => s.dayCutoffHour);
   const hidePrivate = useSettingsStore(s => s.hidePrivate);
   // Always from now, whatever time tab is picked.
@@ -146,8 +144,6 @@ export function AwayReportBody({ report, onOpenBehavior, onOpenNeed }: AwayRepor
     return Math.min(clock - start, rowEnds[key] ?? 0);
   };
 
-  // Side by side only when both columns have something in them
-  const wide = wideWindow && report.needs.length > 0 && (behaviorRows.length > 0 || decaySoon.length > 0);
   const xpLost = getAwayTotalXpLost(report);
   const rankDrops = getAwayRankDropCount(report);
   const newCravings = getAwayNewCravingCount(report);
@@ -203,77 +199,62 @@ export function AwayReportBody({ report, onOpenBehavior, onOpenNeed }: AwayRepor
         onScroll={onScroll}
         scrollEventThrottle={32}
       >
-        <Columns wide={wide}>
-          <Column wide={wide}>
-            {report.needs.length > 0 && (
-              <SectionHeader
-                title="NEEDS"
-                detail={`down ${AWAY_NEED_MIN_DROP}% or more`}
+        {report.needs.length > 0 && (
+          <SectionHeader
+            title="NEEDS"
+            detail={`down ${AWAY_NEED_MIN_DROP}% or more`}
+          />
+        )}
+        {report.needs.map(item => {
+          const key = needKey(item.needId);
+          return (
+            <View
+              key={key}
+              onLayout={event => onRowLayout(key, event)}
+            >
+              <AwayNeedRow
+                item={item}
+                t={rowTime(key)}
+                popSeconds={popSeconds}
+                barSeconds={barSeconds}
+                onPress={() => onOpenNeed(item.needId)}
               />
-            )}
-            {report.needs.map(item => {
-              const key = needKey(item.needId);
-              return (
-                <View
-                  key={key}
-                  onLayout={event => onRowLayout(key, event)}
-                >
-                  <AwayNeedRow
-                    item={item}
-                    t={rowTime(key)}
-                    popSeconds={popSeconds}
-                    barSeconds={barSeconds}
-                    onPress={() => onOpenNeed(item.needId)}
-                  />
-                </View>
-              );
-            })}
-          </Column>
-          <Column wide={wide}>
-            {behaviorRows.length > 0 && (
-              <SectionHeader
-                title="BEHAVIORS"
-                detail={`${behaviorRows.length} decayed`}
+            </View>
+          );
+        })}
+        {behaviorRows.length > 0 && (
+          <SectionHeader
+            title="BEHAVIORS"
+            detail={`${behaviorRows.length} decayed`}
+          />
+        )}
+        {behaviorRows.map(({ item, behavior }) => {
+          const key = behaviorKey(item.behaviorId);
+          return (
+            <View
+              key={key}
+              onLayout={event => onRowLayout(key, event)}
+            >
+              <AwayBehaviorRow
+                item={item}
+                behavior={behavior}
+                t={rowTime(key)}
+                popSeconds={popSeconds}
+                barSeconds={barSeconds}
+                onPress={() => onOpenBehavior(item.behaviorId)}
               />
-            )}
-            {behaviorRows.map(({ item, behavior }) => {
-              const key = behaviorKey(item.behaviorId);
-              return (
-                <View
-                  key={key}
-                  onLayout={event => onRowLayout(key, event)}
-                >
-                  <AwayBehaviorRow
-                    item={item}
-                    behavior={behavior}
-                    t={rowTime(key)}
-                    popSeconds={popSeconds}
-                    barSeconds={barSeconds}
-                    onPress={() => onOpenBehavior(item.behaviorId)}
-                  />
-                </View>
-              );
-            })}
-            <AwayDecaySoonSection
-              items={decaySoon}
-              delaySeconds={FIRST_ROW_DELAY + rowCount * popSeconds}
-              popSeconds={popSeconds}
-              onOpenBehavior={onOpenBehavior}
-            />
-          </Column>
-        </Columns>
+            </View>
+          );
+        })}
+        <AwayDecaySoonSection
+          items={decaySoon}
+          delaySeconds={FIRST_ROW_DELAY + rowCount * popSeconds}
+          popSeconds={popSeconds}
+          onOpenBehavior={onOpenBehavior}
+        />
       </ScrollView>
     </>
   );
-}
-
-/** Wide windows: Needs and Behaviors side by side. Phones keep one stack (no wrapper, so row offsets stay the same). */
-function Columns({ wide, children }: { wide: boolean; children: React.ReactNode }) {
-  return wide ? <View style={styles.columns}>{children}</View> : <>{children}</>;
-}
-
-function Column({ wide, children }: { wide: boolean; children: React.ReactNode }) {
-  return wide ? <View style={styles.column}>{children}</View> : <>{children}</>;
 }
 
 function Chip({ text, caret, amber }: { text: string; caret?: boolean; amber?: boolean }) {
@@ -332,8 +313,6 @@ const styles = StyleSheet.create({
   chipAmber: { backgroundColor: `${Colors.cooldown.yellow}24` },
   chipTextAmber: { color: Colors.cooldown.yellow },
   list: { flexGrow: 0, flexShrink: 1 },
-  columns: { flexDirection: 'row', alignItems: 'flex-start', gap: 20 },
-  column: { flex: 1, flexBasis: 0, minWidth: 0 },
   listContent: { paddingHorizontal: 12, paddingBottom: 4 },
   section: {
     flexDirection: 'row',
