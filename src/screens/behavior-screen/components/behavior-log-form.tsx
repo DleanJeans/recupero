@@ -6,12 +6,14 @@ import { Button } from '../../../components/button';
 import { CuePicker } from '../../../components/cues/cue-picker';
 import { DatePicker } from '../../../components/date-picker';
 import { Text, TextInput } from '../../../components/text';
+import { useIsWide, useMeasuredWidth } from '../../../hooks/use-wide-layout';
 import { useBehaviorStore } from '../../../store/behavior-store';
 import { Colors } from '../../../utils/colors';
 import { formatMetadataFieldLabel, getMetadataFieldCalculation } from '../../../utils/metadata-calculation-utils';
 import { getSubColor } from '../../../utils/sub-behavior-utils';
 import { findTaskForNotes, notesEqualTaskTitle } from '../../../utils/task-match-utils';
 import { formatDuration } from '../../../utils/time-utils';
+import { isTwoPane } from '../../../utils/wide-layout-utils';
 import { BehaviorMetadataFields } from './behavior-metadata-fields';
 import { SavedAgeBanner } from './saved-age-banner';
 import { StackedBehaviorsSection } from './stacked-behaviors-section';
@@ -101,6 +103,10 @@ export function BehaviorLogForm({ form }: Props) {
     return counts;
   }, [behavior.logs]);
 
+  const wide = useIsWide();
+  const [bodyWidth, onBodyLayout] = useMeasuredWidth();
+  const twoPane = wide && isTwoPane(bodyWidth);
+
   return (
     <View style={styles.flex}>
       <KeyboardAvoidingView
@@ -162,6 +168,7 @@ export function BehaviorLogForm({ form }: Props) {
           </View>
         </View>
         <ScrollView
+          onLayout={onBodyLayout}
           style={styles.body}
           contentContainerStyle={styles.bodyContent}
           keyboardShouldPersistTaps="handled"
@@ -171,142 +178,290 @@ export function BehaviorLogForm({ form }: Props) {
           // No removeClippedSubviews: on Android it detaches the focused input as the keyboard resizes the form,
           // and re-attaching it opens the keyboard again in a loop.
         >
-          {subs.length > 0 && (
-            <>
-              <Text style={styles.sectionLabel}>For</Text>
-              <View style={styles.subRow}>
-                {subs.map(sub => {
-                  const active = sub.id === subId;
-                  const color = getSubColor(behavior, sub.id);
-                  return (
-                    <Pressable
-                      key={sub.id}
-                      style={({ pressed }) => [
-                        styles.subChip,
-                        active && { backgroundColor: `${color}22`, borderColor: color },
-                        pressed && styles.pressed,
-                      ]}
-                      onPress={() => setSubId(sub.id)}
-                      accessibilityRole="radio"
-                      accessibilityState={{ checked: active }}
-                      accessibilityLabel={`For ${sub.name}`}
-                    >
-                      {sub.icon ? (
-                        <AppIcon
-                          value={sub.icon}
-                          size={14}
-                        />
-                      ) : null}
-                      <Text
-                        style={[styles.subChipText, active && { color }]}
-                        numberOfLines={1}
-                      >
-                        {sub.name}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-                {canSplit && (
+          {twoPane ? (
+            // Wide windows: For, metadata, stack and notes on the left; cues on the right
+            <View style={styles.panes}>
+              <View style={styles.pane}>
+                {subs.length > 0 && (
+                  <>
+                    <Text style={styles.sectionLabel}>For</Text>
+                    <View style={styles.subRow}>
+                      {subs.map(sub => {
+                        const active = sub.id === subId;
+                        const color = getSubColor(behavior, sub.id);
+                        return (
+                          <Pressable
+                            key={sub.id}
+                            style={({ pressed }) => [
+                              styles.subChip,
+                              active && { backgroundColor: `${color}22`, borderColor: color },
+                              pressed && styles.pressed,
+                            ]}
+                            onPress={() => setSubId(sub.id)}
+                            accessibilityRole="radio"
+                            accessibilityState={{ checked: active }}
+                            accessibilityLabel={`For ${sub.name}`}
+                          >
+                            {sub.icon ? (
+                              <AppIcon
+                                value={sub.icon}
+                                size={14}
+                              />
+                            ) : null}
+                            <Text
+                              style={[styles.subChipText, active && { color }]}
+                              numberOfLines={1}
+                            >
+                              {sub.name}
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                      {canSplit && (
+                        <Pressable
+                          style={({ pressed }) => [styles.subChip, styles.splitChip, pressed && styles.pressed]}
+                          onPress={() => setSplitOpen(true)}
+                          accessibilityRole="button"
+                          accessibilityLabel="Split this log between two subs"
+                        >
+                          <Ionicons
+                            name="cut-outline"
+                            size={16}
+                            color={Colors.text.light}
+                          />
+                        </Pressable>
+                      )}
+                    </View>
+                  </>
+                )}
+
+                {visibleMetadataFields.length > 0 && (
+                  <View style={styles.metadataHeader}>
+                    <Text style={[styles.sectionLabel, styles.metadataSectionLabel]}>Metadata</Text>
+                  </View>
+                )}
+                <BehaviorMetadataFields
+                  behavior={behavior}
+                  fields={metadataFields}
+                  amountField={amountField}
+                  amountOptedOut={amountOptedOut}
+                  values={metadataValues}
+                  onChange={setMetadataValues}
+                  typedFormulaKeys={typedFormulaKeys}
+                  onFormulaTypedChange={setFormulaTyped}
+                  calculatedValues={calculatedMetadataValues}
+                  progressByField={progressByField}
+                  onFocus={handleCollapseTime}
+                  onBlur={handleInputBlur}
+                  notes={notes}
+                />
+
+                {!editLogId && (
+                  <View style={visibleMetadataFields.length > 0 && styles.stackAfterMetadata}>
+                    <StackedBehaviorsSection form={form} />
+                  </View>
+                )}
+
+                <Text style={styles.sectionLabel}>Notes</Text>
+                <TextInput
+                  ref={notesRef}
+                  style={styles.notesInput}
+                  value={notes}
+                  onChangeText={setNotes}
+                  placeholder="Optional notes..."
+                  placeholderTextColor={Colors.text.dim}
+                  multiline
+                  maxLength={500}
+                  textAlignVertical="top"
+                  onFocus={handleCollapseTime}
+                />
+                {notesTaskHint ? (
                   <Pressable
-                    style={({ pressed }) => [styles.subChip, styles.splitChip, pressed && styles.pressed]}
-                    onPress={() => setSplitOpen(true)}
+                    style={({ pressed }) => [styles.notesHint, pressed && styles.pressed]}
+                    onPress={notesTaskHint.onPress}
                     accessibilityRole="button"
-                    accessibilityLabel="Split this log between two subs"
                   >
+                    {notesTaskHint.icon ? (
+                      <AppIcon
+                        value={notesTaskHint.icon}
+                        size={14}
+                      />
+                    ) : (
+                      <Ionicons
+                        name={notesTaskHint.kind === 'link' ? 'link-outline' : 'close-circle-outline'}
+                        size={15}
+                        color={Colors.text.light}
+                      />
+                    )}
+                    <Text
+                      style={styles.notesHintText}
+                      numberOfLines={1}
+                    >
+                      {notesTaskHint.label}
+                    </Text>
+                  </Pressable>
+                ) : null}
+              </View>
+              <View style={styles.pane}>
+                <Text
+                  style={[
+                    styles.sectionLabel,
+                    visibleMetadataFields.length > 0 && !!editLogId && styles.cuesLabelAfterMetadata,
+                    twoPane && styles.noTopMargin,
+                  ]}
+                >
+                  Cues
+                </Text>
+                <View style={styles.cuePicker}>
+                  <CuePicker
+                    selected={selectedCues}
+                    onToggle={toggleCue}
+                    usage={cueUsage}
+                    compact
+                  />
+                </View>
+              </View>
+            </View>
+          ) : (
+            <>
+              {subs.length > 0 && (
+                <>
+                  <Text style={styles.sectionLabel}>For</Text>
+                  <View style={styles.subRow}>
+                    {subs.map(sub => {
+                      const active = sub.id === subId;
+                      const color = getSubColor(behavior, sub.id);
+                      return (
+                        <Pressable
+                          key={sub.id}
+                          style={({ pressed }) => [
+                            styles.subChip,
+                            active && { backgroundColor: `${color}22`, borderColor: color },
+                            pressed && styles.pressed,
+                          ]}
+                          onPress={() => setSubId(sub.id)}
+                          accessibilityRole="radio"
+                          accessibilityState={{ checked: active }}
+                          accessibilityLabel={`For ${sub.name}`}
+                        >
+                          {sub.icon ? (
+                            <AppIcon
+                              value={sub.icon}
+                              size={14}
+                            />
+                          ) : null}
+                          <Text
+                            style={[styles.subChipText, active && { color }]}
+                            numberOfLines={1}
+                          >
+                            {sub.name}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                    {canSplit && (
+                      <Pressable
+                        style={({ pressed }) => [styles.subChip, styles.splitChip, pressed && styles.pressed]}
+                        onPress={() => setSplitOpen(true)}
+                        accessibilityRole="button"
+                        accessibilityLabel="Split this log between two subs"
+                      >
+                        <Ionicons
+                          name="cut-outline"
+                          size={16}
+                          color={Colors.text.light}
+                        />
+                      </Pressable>
+                    )}
+                  </View>
+                </>
+              )}
+
+              {visibleMetadataFields.length > 0 && (
+                <View style={styles.metadataHeader}>
+                  <Text style={[styles.sectionLabel, styles.metadataSectionLabel]}>Metadata</Text>
+                </View>
+              )}
+              <BehaviorMetadataFields
+                behavior={behavior}
+                fields={metadataFields}
+                amountField={amountField}
+                amountOptedOut={amountOptedOut}
+                values={metadataValues}
+                onChange={setMetadataValues}
+                typedFormulaKeys={typedFormulaKeys}
+                onFormulaTypedChange={setFormulaTyped}
+                calculatedValues={calculatedMetadataValues}
+                progressByField={progressByField}
+                onFocus={handleCollapseTime}
+                onBlur={handleInputBlur}
+                notes={notes}
+              />
+
+              {!editLogId && (
+                <View style={visibleMetadataFields.length > 0 && styles.stackAfterMetadata}>
+                  <StackedBehaviorsSection form={form} />
+                </View>
+              )}
+
+              <Text
+                style={[
+                  styles.sectionLabel,
+                  visibleMetadataFields.length > 0 && !!editLogId && styles.cuesLabelAfterMetadata,
+                ]}
+              >
+                Cues
+              </Text>
+              <View style={styles.cuePicker}>
+                <CuePicker
+                  selected={selectedCues}
+                  onToggle={toggleCue}
+                  usage={cueUsage}
+                  compact
+                />
+              </View>
+
+              <Text style={styles.sectionLabel}>Notes</Text>
+              <TextInput
+                ref={notesRef}
+                style={styles.notesInput}
+                value={notes}
+                onChangeText={setNotes}
+                placeholder="Optional notes..."
+                placeholderTextColor={Colors.text.dim}
+                multiline
+                maxLength={500}
+                textAlignVertical="top"
+                onFocus={handleCollapseTime}
+              />
+              {notesTaskHint ? (
+                <Pressable
+                  style={({ pressed }) => [styles.notesHint, pressed && styles.pressed]}
+                  onPress={notesTaskHint.onPress}
+                  accessibilityRole="button"
+                >
+                  {notesTaskHint.icon ? (
+                    <AppIcon
+                      value={notesTaskHint.icon}
+                      size={14}
+                    />
+                  ) : (
                     <Ionicons
-                      name="cut-outline"
-                      size={16}
+                      name={notesTaskHint.kind === 'link' ? 'link-outline' : 'close-circle-outline'}
+                      size={15}
                       color={Colors.text.light}
                     />
-                  </Pressable>
-                )}
-              </View>
+                  )}
+                  <Text
+                    style={styles.notesHintText}
+                    numberOfLines={1}
+                  >
+                    {notesTaskHint.label}
+                  </Text>
+                </Pressable>
+              ) : null}
             </>
           )}
-
-          {visibleMetadataFields.length > 0 && (
-            <View style={styles.metadataHeader}>
-              <Text style={[styles.sectionLabel, styles.metadataSectionLabel]}>Metadata</Text>
-            </View>
-          )}
-          <BehaviorMetadataFields
-            behavior={behavior}
-            fields={metadataFields}
-            amountField={amountField}
-            amountOptedOut={amountOptedOut}
-            values={metadataValues}
-            onChange={setMetadataValues}
-            typedFormulaKeys={typedFormulaKeys}
-            onFormulaTypedChange={setFormulaTyped}
-            calculatedValues={calculatedMetadataValues}
-            progressByField={progressByField}
-            onFocus={handleCollapseTime}
-            onBlur={handleInputBlur}
-            notes={notes}
-          />
-
-          {!editLogId && (
-            <View style={visibleMetadataFields.length > 0 && styles.stackAfterMetadata}>
-              <StackedBehaviorsSection form={form} />
-            </View>
-          )}
-
-          <Text
-            style={[
-              styles.sectionLabel,
-              visibleMetadataFields.length > 0 && !!editLogId && styles.cuesLabelAfterMetadata,
-            ]}
-          >
-            Cues
-          </Text>
-          <View style={styles.cuePicker}>
-            <CuePicker
-              selected={selectedCues}
-              onToggle={toggleCue}
-              usage={cueUsage}
-              compact
-            />
-          </View>
-
-          <Text style={styles.sectionLabel}>Notes</Text>
-          <TextInput
-            ref={notesRef}
-            style={styles.notesInput}
-            value={notes}
-            onChangeText={setNotes}
-            placeholder="Optional notes..."
-            placeholderTextColor={Colors.text.dim}
-            multiline
-            maxLength={500}
-            textAlignVertical="top"
-            onFocus={handleCollapseTime}
-          />
-          {notesTaskHint ? (
-            <Pressable
-              style={({ pressed }) => [styles.notesHint, pressed && styles.pressed]}
-              onPress={notesTaskHint.onPress}
-              accessibilityRole="button"
-            >
-              {notesTaskHint.icon ? (
-                <AppIcon
-                  value={notesTaskHint.icon}
-                  size={14}
-                />
-              ) : (
-                <Ionicons
-                  name={notesTaskHint.kind === 'link' ? 'link-outline' : 'close-circle-outline'}
-                  size={15}
-                  color={Colors.text.light}
-                />
-              )}
-              <Text
-                style={styles.notesHintText}
-                numberOfLines={1}
-              >
-                {notesTaskHint.label}
-              </Text>
-            </Pressable>
-          ) : null}
         </ScrollView>
       </KeyboardAvoidingView>
       {splitOpen && existingLog && (
@@ -323,6 +478,9 @@ export function BehaviorLogForm({ form }: Props) {
 }
 
 const styles = StyleSheet.create({
+  panes: { flexDirection: 'row', alignItems: 'flex-start', gap: 24 },
+  pane: { flex: 1, flexBasis: 0, minWidth: 0 },
+  noTopMargin: { marginTop: 0 },
   flex: { flex: 1 },
   fixedTop: {
     paddingTop: 6,

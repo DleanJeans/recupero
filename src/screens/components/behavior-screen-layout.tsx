@@ -1,6 +1,7 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from '../../components/safe-area-view';
+import { WideContainer } from '../../components/wide-container';
 import type { BehaviorEntry } from '../../types/behavior';
 import { Colors } from '../../utils/colors';
 import { BehaviorHeader } from './behavior-header';
@@ -39,19 +40,22 @@ export function BehaviorScreenLayout({
 }: Props) {
   return (
     <SafeAreaView style={styles.container}>
-      <BehaviorHeader
-        behavior={behavior}
-        titleOverride={titleOverride}
-        xpMotionEnabled={summaryXpMotionEnabled}
-        showCurrentHabitXpLabel={showCurrentHabitXpLabel}
-        starMotionEnabled={summaryStarMotionEnabled}
-        onBack={onBack}
-        onOpenDetails={onOpenDetails}
-        hideStats={hideStats}
-        part={statsScroll ? 'nav' : 'all'}
-      />
+      {/* Wide windows: header and content share one centred, capped column */}
+      <WideContainer style={styles.body}>
+        <BehaviorHeader
+          behavior={behavior}
+          titleOverride={titleOverride}
+          xpMotionEnabled={summaryXpMotionEnabled}
+          showCurrentHabitXpLabel={showCurrentHabitXpLabel}
+          starMotionEnabled={summaryStarMotionEnabled}
+          onBack={onBack}
+          onOpenDetails={onOpenDetails}
+          hideStats={hideStats}
+          part={statsScroll ? 'nav' : 'all'}
+        />
 
-      <View style={styles.body}>{children}</View>
+        <View style={styles.body}>{children}</View>
+      </WideContainer>
     </SafeAreaView>
   );
 }
