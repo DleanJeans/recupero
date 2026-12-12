@@ -37,6 +37,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-12',
     items: [
+      'Web: Sunlight no longer tries to track or asks for location there. It just shows the minutes synced from your phone.',
       'Cravings: a craving still running ends by itself at the next log of that behaviour, auto-logged games included. Edited cravings can change the date too.',
       'A small cloud by your balance shows sync: waiting, syncing, then a green check. On the web, it is under your name in the sidebar.',
       {

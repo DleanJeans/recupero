@@ -45,8 +45,9 @@ export function SunlightScreen() {
   const locationAllowed = sunlight.locationAllowed || justAllowed;
 
   useEffect(() => {
-    void syncSunlight(true);
-  }, []);
+    // Only the phone checks where you are and fetches the forecast; the web shows what it synced.
+    if (sunlight.tracksHere) void syncSunlight(true);
+  }, [sunlight.tracksHere]);
 
   const pickDay = (dayStart: number) => {
     setPickedDay(dayStart === sunlight.today.dayStart ? undefined : dayStart);
@@ -135,12 +136,12 @@ export function SunlightScreen() {
               </Pressable>
             </View>
           )}
-          {!sunlight.hasPlaces && (
+          {sunlight.tracksHere && !sunlight.hasPlaces && (
             <Text style={styles.hint}>
               Save the places where you spend time indoors (Home, work) under Places, so time away from them counts.
             </Text>
           )}
-          <SunlightActions sunlight={sunlight} />
+          {sunlight.tracksHere && <SunlightActions sunlight={sunlight} />}
 
           <View
             style={styles.dayHeader}

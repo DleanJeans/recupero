@@ -868,6 +868,35 @@ export interface SunlightStatus {
   label: string;
 }
 
+/** What the status line says where Sunlight only shows the phone's synced minutes (the web). */
+export const SYNCED_ONLY_SUNLIGHT_STATUS: SunlightStatus = { kind: 'unknown', label: 'Synced from your phone' };
+
+/** The live parts of a sunlight snapshot that only mean something on the device that tracks. */
+export interface LiveSunlightFields {
+  status: SunlightStatus;
+  locationAllowed: boolean;
+  luxNow?: number;
+  rawLuxNow?: number;
+  outSince?: number;
+  tracksHere: boolean;
+}
+
+/**
+ * Drops what the phone works out live (status, lux now, location) so a device that doesn't track, like the web,
+ * only shows the synced minutes and stretches.
+ */
+export function withoutLiveTracking<T extends LiveSunlightFields>(snapshot: T): T {
+  return {
+    ...snapshot,
+    status: SYNCED_ONLY_SUNLIGHT_STATUS,
+    locationAllowed: true,
+    luxNow: undefined,
+    rawLuxNow: undefined,
+    outSince: undefined,
+    tracksHere: false,
+  };
+}
+
 export function isSunUp(day: SunlightDay, now: number): boolean {
   if (day.polar === 'day') return true;
   if (day.sunrise == null || day.sunset == null) return false;

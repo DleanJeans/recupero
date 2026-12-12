@@ -27,13 +27,15 @@ export function SunlightNowCard({ sunlight }: SunlightNowCardProps) {
 
   return (
     <View style={styles.card}>
-      <View style={styles.status}>
-        <SunlightStatusDot
-          kind={status.kind}
-          size={10}
-        />
-        <Text style={[styles.statusText, { color: SUNLIGHT_STATUS_COLORS[status.kind] }]}>{status.label}</Text>
-      </View>
+      {sunlight.tracksHere && (
+        <View style={styles.status}>
+          <SunlightStatusDot
+            kind={status.kind}
+            size={10}
+          />
+          <Text style={[styles.statusText, { color: SUNLIGHT_STATUS_COLORS[status.kind] }]}>{status.label}</Text>
+        </View>
+      )}
 
       <View style={styles.metric}>
         <View style={styles.header}>

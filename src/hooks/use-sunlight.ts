@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import { useCuesStore } from '../store/cues-store';
 import { useSettingsStore } from '../store/settings-store';
 import { useSunlightStore } from '../store/sunlight-store';
@@ -33,10 +33,13 @@ import {
   isSunUp,
   type SunlightStatus,
   subtractSunlightRanges,
+  withoutLiveTracking,
 } from '../utils/sunlight-utils';
 import { formatTime } from '../utils/time-utils';
 
 const TICK_MS = 60_000;
+/** Only the phone tracks sunlight; the web shows the minutes synced from it. */
+const TRACKS_HERE = Platform.OS !== 'web';
 
 export interface SunlightSnapshot {
   enabled: boolean;
@@ -69,6 +72,8 @@ export interface SunlightSnapshot {
   hasPlaces: boolean;
   /** Indoor places you're inside now (their exit radius), per the position checks and geofences. */
   insidePlaceIds: string[];
+  /** False on the web: nothing is tracked there, it only shows what the phone synced. */
+  tracksHere: boolean;
   now: number;
 }
 
@@ -76,6 +81,7 @@ export interface SunlightSnapshot {
 function useBackgroundLocationAllowed(): boolean {
   const [allowed, setAllowed] = useState(true);
   useEffect(() => {
+    if (!TRACKS_HERE) return;
     let active = true;
     const check = () =>
       hasBackgroundLocationPermission()
@@ -166,7 +172,7 @@ export function useSunlight(): SunlightSnapshot {
           : autoStatus;
     const luxNow = weather && sunUp ? getLuxAt(now, weather.hours, weather.calibration) : undefined;
     const rawLuxNow = rawWeather && sunUp ? getLuxAt(now, rawWeather.hours) : undefined;
-    return {
+    const snapshot: SunlightSnapshot = {
       enabled,
       goalMinutes,
       luxNow,
@@ -187,8 +193,10 @@ export function useSunlight(): SunlightSnapshot {
       weather,
       hasPlaces: indoor.length > 0,
       insidePlaceIds: presence.insidePlaceIds ?? [],
+      tracksHere: true,
       now,
     };
+    return TRACKS_HERE ? snapshot : withoutLiveTracking(snapshot);
     // tick re-reads the clock each minute.
   }, [
     enabled,

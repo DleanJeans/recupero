@@ -16,7 +16,7 @@ interface SunlightBarRowProps {
 
 /** Today's outdoor time while the sun is up, filling toward the daily goal (under the needs bars). */
 export function SunlightBarRow({ sunlight, onPress }: SunlightBarRowProps) {
-  const { today, goalMinutes, status, now, tomorrowSunrise, luxNow } = sunlight;
+  const { today, goalMinutes, status, now, tomorrowSunrise, luxNow, tracksHere } = sunlight;
   const ratio = Math.min(1, today.minutes / goalMinutes);
   const done = today.minutes >= goalMinutes;
   const color = done ? Colors.type.desirable : SUNLIGHT_COLOR;
@@ -42,17 +42,19 @@ export function SunlightBarRow({ sunlight, onPress }: SunlightBarRowProps) {
           style={[styles.value, { color: today.minutes > 0 ? color : Colors.text.faint }]}
         >{`${today.minutes}/${goalMinutes}m`}</Text>
       </View>
-      <View style={styles.detailRow}>
-        <SunlightStatusDot kind={status.kind} />
-        <Text
-          style={styles.detail}
-          numberOfLines={1}
-        >
-          <Text style={{ color: SUNLIGHT_STATUS_COLORS[status.kind] }}>{status.label}</Text>
-          {luxNow != null ? ` · ${formatLux(luxNow)} now` : ''}
-          {sunEvent ? ` · ${sunEvent}` : ''}
-        </Text>
-      </View>
+      {tracksHere && (
+        <View style={styles.detailRow}>
+          <SunlightStatusDot kind={status.kind} />
+          <Text
+            style={styles.detail}
+            numberOfLines={1}
+          >
+            <Text style={{ color: SUNLIGHT_STATUS_COLORS[status.kind] }}>{status.label}</Text>
+            {luxNow != null ? ` · ${formatLux(luxNow)} now` : ''}
+            {sunEvent ? ` · ${sunEvent}` : ''}
+          </Text>
+        </View>
+      )}
     </Pressable>
   );
 }
