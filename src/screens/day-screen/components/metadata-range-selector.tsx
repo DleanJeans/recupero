@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/text';
 import { type DayMetadataRange, useScreenUiStore } from '../../../store/screen-ui-store';
 import { Colors } from '../../../utils/colors';
+import { STATS_RANGE_GAP, STATS_SIDE_INSET } from '../../../utils/stats-layout-utils';
 
 const RANGES: { key: DayMetadataRange; label: string }[] = [
   { key: 'day', label: 'Day' },
@@ -38,9 +39,10 @@ const styles = StyleSheet.create({
   track: {
     flexDirection: 'row',
     backgroundColor: Colors.bg.card,
-    borderRadius: 11,
+    borderRadius: 10,
     padding: 3,
-    marginHorizontal: 16,
+    marginHorizontal: STATS_SIDE_INSET,
+    marginTop: STATS_RANGE_GAP,
     marginBottom: 10,
   },
   segment: {
