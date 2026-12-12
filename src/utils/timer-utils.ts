@@ -68,3 +68,9 @@ export function resolveTimerStart(currentStart: number, hours: number, minutes: 
   if (date.getTime() > now) date.setDate(date.getDate() - 1);
   return date.getTime();
 }
+
+/** resolveTimerStart from a time of day in seconds (as the in-app time picker reports it). */
+export function resolveTimerStartFromSeconds(currentStart: number, totalSeconds: number, now: number): number {
+  const minutesOfDay = Math.floor(Math.max(0, totalSeconds) / 60) % (24 * 60);
+  return resolveTimerStart(currentStart, Math.floor(minutesOfDay / 60), minutesOfDay % 60, now);
+}

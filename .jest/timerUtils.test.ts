@@ -4,6 +4,7 @@ import {
   getTimerLevelProgress,
   getTodayTimedLogs,
   getTotalLogDurationMs,
+  resolveTimerStartFromSeconds,
   shouldLogTimerSegment,
 } from '../src/utils/timer-utils';
 import { cumulativeXpForLevel, xpRequiredForLevel } from '../src/utils/xp-utils';
@@ -58,5 +59,18 @@ describe('getTodayTimedLogs', () => {
     const logs = getTodayTimedLogs(behavior, now, 0);
     expect(logs.map(log => log.id)).toEqual(['b', 'a']);
     expect(getTotalLogDurationMs(logs)).toBe(40 * 60_000);
+  });
+});
+
+describe('resolveTimerStartFromSeconds', () => {
+  it('matches resolveTimerStart for the same time of day', () => {
+    const start = new Date(2026, 11, 12, 6, 50).getTime();
+    const now = new Date(2026, 11, 12, 7, 10).getTime();
+    expect(resolveTimerStartFromSeconds(start, 6 * 3600 + 30 * 60, now)).toBe(new Date(2026, 11, 12, 6, 30).getTime());
+  });
+  it('moves a time later than now to the day before', () => {
+    const start = new Date(2026, 11, 12, 6, 50).getTime();
+    const now = new Date(2026, 11, 12, 7, 10).getTime();
+    expect(resolveTimerStartFromSeconds(start, 23 * 3600, now)).toBe(new Date(2026, 11, 11, 23, 0).getTime());
   });
 });

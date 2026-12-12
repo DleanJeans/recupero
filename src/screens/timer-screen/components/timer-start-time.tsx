@@ -4,9 +4,12 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/text';
 import { Colors } from '../../../utils/colors';
 import { formatTime, isTime24Hour } from '../../../utils/time-utils';
-import { resolveTimerStart } from '../../../utils/timer-utils';
+import { resolveTimerStart, resolveTimerStartFromSeconds } from '../../../utils/timer-utils';
+import { TimePicker } from '../../behavior-screen/components/time-picker';
 
 const IS_ANDROID = process.env.EXPO_OS === 'android';
+// The community picker draws nothing on the web, which left a bare "since" with no way to change it
+const IS_WEB = process.env.EXPO_OS === 'web';
 
 interface TimerStartTimeProps {
   startTimestamp: number;
@@ -28,6 +31,30 @@ export function TimerStartTime({ startTimestamp, onChange }: TimerStartTimeProps
       },
     });
 
+  if (IS_WEB) {
+    const start = new Date(startTimestamp);
+    return (
+      <View style={styles.row}>
+        <Text
+          style={styles.text}
+          numberOfLines={1}
+        >
+          since
+        </Text>
+        <TimePicker
+          label="Started"
+          hour={start.getHours()}
+          minute={start.getMinutes()}
+          maxHour={23}
+          maxMinute={59}
+          passThroughOverMax
+          showSeconds={false}
+          compact
+          onTimeChange={seconds => onChange(resolveTimerStartFromSeconds(startTimestamp, seconds, Date.now()))}
+        />
+      </View>
+    );
+  }
   if (!IS_ANDROID) {
     return (
       <View style={styles.row}>
