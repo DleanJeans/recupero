@@ -23,3 +23,5 @@
 When creating an icon Button, use variant="icon"
 
 See [REGRESSIONS.md](REGRESSIONS.md) for metadata regression contracts.
+
+Read [docs/linear-workflow.md](docs/linear-workflow.md) before any task (issues in team REC, In Review after push, never Done, push comments, commit format `REC-n: [screen or UI element] — [description]`, `git pull --rebase` before pushing, mockup before new UI).
