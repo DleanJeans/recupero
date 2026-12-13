@@ -245,6 +245,10 @@ export function planSync(local: SyncRecord[], remote: SyncRecord[], lastHashes: 
       hashes[id] = remoteHash;
       continue;
     }
+    // The cloud's copy is the one the last sync saw: a pull gets back what this device sent last time (its
+    // server time is after the cursor) and what the pull overlap repeats. That's no change from the cloud,
+    // so this device's change, such as a deleted craving, goes up instead of the old copy coming back.
+    if (lastHashes[id] !== undefined && lastHashes[id] === remoteHash) continue;
     const changedHere = (lastHashes[id] ?? 'deleted') !== myHash;
     const keep = changedHere ? mergeRecord(mine, r, firstSync) : r;
     if (hashText(keep.data) !== myHash) {

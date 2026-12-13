@@ -35,6 +35,16 @@ export interface PatchNotesDay {
  */
 export const PATCH_NOTES: PatchNotesDay[] = [
   {
+    date: '2026-12-13',
+    items: [
+      {
+        text: 'Cravings: a running craving you discard or delete stays gone, instead of coming back after a sync.',
+        screen: 'Cravings',
+        linkPhrase: 'Cravings',
+      },
+    ],
+  },
+  {
     date: '2026-12-12',
     items: [
       'Web: Sunlight no longer tries to track or asks for location there. It just shows the minutes synced from your phone.',

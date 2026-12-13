@@ -153,6 +153,31 @@ describe('planSync', () => {
     );
   });
 
+  it('sends the delete of an ongoing craving instead of taking back the copy this device sent last sync', () => {
+    const CRAVINGS = 'recupero-cravings';
+    const craving = { id: 'c1', behaviorId: 'b1', startedAt: 1, rideMs: 600_000, ratings: [] };
+    const before = localRecords({ [CRAVINGS]: stored({ cravings: [craving] }, 3) });
+    const after = localRecords({ [CRAVINGS]: stored({ cravings: [] }, 3) });
+    // The next pull gets back what the last sync pushed, since its server time is after the cursor
+    const plan = planSync(after, before, hashesOf(before));
+    expect(plan.apply).toEqual([]);
+    expect(plan.push).toEqual(
+      expect.arrayContaining([
+        { kind: 'item', id: `${CRAVINGS}/cravings/c1`, data: null },
+        expect.objectContaining({ kind: 'rest', id: CRAVINGS }),
+      ]),
+    );
+    expect(plan.hashes[recordDocId({ kind: 'item', id: `${CRAVINGS}/cravings/c1`, data: null })]).toBe('deleted');
+  });
+
+  it('keeps an edit here over the copy this device sent last sync', () => {
+    const before = localRecords({ [KEY]: stored({ behaviors: [behavior('b1', [{ id: 'l1', timestamp: 5 }])] }) });
+    const after = localRecords({ [KEY]: stored({ behaviors: [behavior('b1')] }) });
+    const plan = planSync(after, before, hashesOf(before));
+    expect(plan.apply).toEqual([]);
+    expect(plan.push.map(r => r.id)).toContain(`${KEY}/behaviors/b1`);
+  });
+
   it('applying a deleted behavior removes it from the store', () => {
     const text = stored({ behaviors: [behavior('b1'), behavior('b2')] });
     const next = applyToStore(KEY, text, [{ kind: 'item', id: `${KEY}/behaviors/b2`, data: null }]);
