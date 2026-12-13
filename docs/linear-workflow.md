@@ -1,0 +1,40 @@
+# Linear workflow (portable)
+
+Project-independent. Copied from Lyricsionary with the placeholders filled in for Recupero:
+`REC` (Linear team key) and `dleanjeans` (Linear workspace slug).
+Project-specific values (CI jobs, timings, build flags, UI rules) belong in that repo's own docs.
+Several people may work on a project. Times in Linear comments are GMT+7.
+
+## Issues
+- Issues live in Linear team `REC` (https://linear.app/dleanjeans/team/REC/all), not in GitHub issues.
+- When someone reports an app bug or feature, file a `REC` issue first (unless a similar one exists), then work on it. Skip this for questions (read the code first; file an issue only if a change is needed) and for ops work such as docs or project setup.
+- Write issue keys as links: `[REC-n](https://linear.app/dleanjeans/issue/REC-n)`.
+- Put screenshots and mockup images from the original prompt at the top of the issue description. For later prompts while the issue is In Review, post the requester's text (and images) as a comment. Post their words as-is (no explanation, no mention of what you did) in one comment, with their screenshots attached to it.
+- Backlink the Claude thread on the issue, labeled with the requester's name (e.g. "<name>'s Claude thread"), so threads of different people can be told apart. Mention the requester as @name.
+- If one thread takes on several issues, put every key in the thread title: "REC-28 REC-32: …".
+
+## Status
+- In Progress when coding starts, In Review after pushing. Never mark Done; the requester does.
+
+## Shipping
+- New UI: show a mockup first (HTML artifact) and wait for the requester's approval before coding.
+- Once a change is built and tested, push it without waiting for an OK. Only the mockup approval for new UI is a gate.
+- Run `git pull --rebase` before pushing (threads push in parallel).
+- Commit message: `REC-n: [screen or UI element] — [description]` (em dash, issue key first).
+- Every fix or feature needs a test; run the test suite before pushing.
+- After pushing, check CI until it finishes and fix failures until green. A run "cancelled" because a newer push superseded it is normal.
+
+## Push comment
+After each push, comment once on the Linear issue and edit that comment as runs finish. Use 12-hour time, no zone label, no issue title, and the commit message without the `REC-n: ` prefix, with the hash link after the message in parentheses:
+
+```
+message ([hash](commit url))
+Pushed: 3:26 AM
+- [Build name](run url) ⏳
+```
+
+- When a run ends, change its line to `- [Build name](run url) ✅ 3:29 AM`.
+- Icons: ✅ passed, ❌ failed, ⏳ running, ⏭️ skipped. The icon is the only status; no separate "CI passed" comment.
+- The run label is always a link (to the Workflows page if the run URL is unknown).
+- No extra words or parentheses; only the lines above.
+- When you report a result with screenshots from your own testing (e.g. Playwright shots of a web build), also post them as a comment on the issue. Upload with `prepare_file_upload`, copying the file off `/mnt/project-files` to `/tmp` first.
