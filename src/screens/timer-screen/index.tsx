@@ -6,6 +6,8 @@ import { BackButton } from '../../components/back-button';
 import { MoneyBalance } from '../../components/money-balance';
 import { SafeAreaView } from '../../components/safe-area-view';
 import { ScreenTitle } from '../../components/screen-title';
+import { wideContentStyle } from '../../components/wide-container';
+import { useIsWide, useMeasuredWidth } from '../../hooks/use-wide-layout';
 import { useBehaviorStore } from '../../store/behavior-store';
 import { useScreenUiStore } from '../../store/screen-ui-store';
 import { useSettingsStore } from '../../store/settings-store';
@@ -16,6 +18,7 @@ import { Colors } from '../../utils/colors';
 import { isDrivingBehavior } from '../../utils/drive-estimate-utils';
 import { buildTimerLogMetadata } from '../../utils/metadata-link-utils';
 import { shouldLogTimerSegment } from '../../utils/timer-utils';
+import { gridColumns, WIDE_CONTENT_MAX } from '../../utils/wide-layout-utils';
 import { TimerOtherTimers } from './components/timer-other-timers';
 import { TimerPicker } from './components/timer-picker';
 import { TimerRunningPanel } from './components/timer-running-panel';
@@ -46,6 +49,10 @@ export function TimerScreen() {
   const [behaviorQuery, setBehaviorQuery] = useState('');
   const [selectedBehaviorId, setSelectedBehaviorId] = useState<string | undefined>();
   const [nowTick, setNowTick] = useState(() => Date.now());
+  const wide = useIsWide();
+  const [contentWidth, onContentLayout] = useMeasuredWidth();
+  // Wide windows: the picker shows behaviours as a grid of tiles instead of one long list.
+  const pickerColumns = wide ? gridColumns(contentWidth - 32, PICKER_TILE_MIN, 10, 4) : 1;
 
   // Timer has no tab, so leaving goes back to wherever the user came from. The timer keeps running.
   const leave = useCallback(() => {
@@ -240,8 +247,9 @@ export function TimerScreen() {
     >
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, wideContentStyle(wide, WIDE_CONTENT_MAX)]}
         keyboardShouldPersistTaps="handled"
+        onLayout={onContentLayout}
       >
         {lockedBehavior ? (
           <TimerRunningPanel
@@ -279,6 +287,7 @@ export function TimerScreen() {
               behaviors={availableBehaviors}
               behaviorQuery={behaviorQuery}
               selectedBehaviorId={selectedBehaviorId}
+              columns={pickerColumns}
               onBehaviorQueryChange={setBehaviorQuery}
               onBehaviorSelect={setSelectedBehaviorId}
               onContinue={handleContinue}
@@ -291,11 +300,14 @@ export function TimerScreen() {
             />
           </>
         )}
-        <TimerOtherTimers />
+        {!(lockedBehavior && wide) && <TimerOtherTimers />}
       </ScrollView>
     </SafeAreaView>
   );
 }
+
+/** Narrowest picker tile on wide windows. */
+const PICKER_TILE_MIN = 220;
 
 const styles = StyleSheet.create({
   container: {

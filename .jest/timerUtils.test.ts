@@ -1,6 +1,11 @@
 import type { BehaviorEntry } from '../src/types/behavior';
 import {
   formatLevelEta,
+  getDayStripHourLabels,
+  getDayStripSegments,
+  getOperationalDayStart,
+  getRecentDailyAverageMs,
+  getTimerLayout,
   getTimerLevelProgress,
   getTodayTimedLogs,
   getTotalLogDurationMs,
@@ -72,5 +77,53 @@ describe('resolveTimerStartFromSeconds', () => {
     const start = new Date(2026, 11, 12, 6, 50).getTime();
     const now = new Date(2026, 11, 12, 7, 10).getTime();
     expect(resolveTimerStartFromSeconds(start, 23 * 3600, now)).toBe(new Date(2026, 11, 11, 23, 0).getTime());
+  });
+});
+
+describe('wide timer helpers', () => {
+  const dayStart = new Date(2026, 11, 14, 4, 0, 0, 0).getTime();
+  const hour = 60 * 60 * 1000;
+
+  it('picks a layout from the window width', () => {
+    expect(getTimerLayout(false, 1400)).toBe('phone');
+    expect(getTimerLayout(true, 1000)).toBe('wide');
+    expect(getTimerLayout(true, 700)).toBe('medium');
+    expect(getTimerLayout(true, 400)).toBe('narrow');
+  });
+
+  it('finds the operational day start', () => {
+    expect(getOperationalDayStart(dayStart + 3 * hour, 4)).toBe(dayStart);
+    expect(getOperationalDayStart(dayStart - hour, 4)).toBe(dayStart - 24 * hour);
+  });
+
+  it('places sessions on the day strip, clipped to the day', () => {
+    const logs = [
+      { id: 'a', timestamp: dayStart + 6 * hour, endTimestamp: dayStart + 12 * hour },
+      { id: 'b', timestamp: dayStart - hour, endTimestamp: dayStart + hour },
+    ] as BehaviorEntry['logs'];
+    const segments = getDayStripSegments(logs, dayStart, { start: dayStart + 18 * hour, end: dayStart + 30 * hour });
+    expect(segments).toEqual([
+      { key: 'a', left: 0.25, width: 0.25, current: false },
+      { key: 'b', left: 0, width: 1 / 24, current: false },
+      { key: 'current', left: 0.75, width: 0.25, current: true },
+    ]);
+  });
+
+  it('averages the 7 days before today, counting empty days', () => {
+    const behavior = {
+      logs: [
+        { id: 'y', timestamp: dayStart - 20 * hour, endTimestamp: dayStart - 13 * hour },
+        { id: 't', timestamp: dayStart + hour, endTimestamp: dayStart + 5 * hour },
+        { id: 'old', timestamp: dayStart - 9 * 24 * hour, endTimestamp: dayStart - 8 * 24 * hour },
+      ],
+    } as unknown as BehaviorEntry;
+    expect(getRecentDailyAverageMs(behavior, dayStart + 6 * hour, 4)).toBe(hour);
+  });
+});
+
+describe('day strip hour labels', () => {
+  it('labels every 6 hours from the cutoff', () => {
+    expect(getDayStripHourLabels(4)).toEqual(['4a', '10a', '4p', '10p', '4a']);
+    expect(getDayStripHourLabels(0)).toEqual(['12a', '6a', '12p', '6p', '12a']);
   });
 });

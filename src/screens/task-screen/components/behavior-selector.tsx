@@ -5,6 +5,7 @@ import { BehaviorIcon } from '../../../components/behavior-icon';
 import { Text, TextInput } from '../../../components/text';
 import type { BehaviorEntry } from '../../../types/behavior';
 import { Colors } from '../../../utils/colors';
+import { chunk } from '../../../utils/wide-layout-utils';
 
 interface BehaviorSelectorProps {
   behaviors: BehaviorEntry[];
@@ -15,6 +16,8 @@ interface BehaviorSelectorProps {
   onQueryChange: (query: string) => void;
   onSelect: (behaviorId: string | undefined) => void;
   appearance?: 'default' | 'timer';
+  /** Behaviours per row; above 1 they show as a grid of tiles with no height cap (wide windows). */
+  columns?: number;
 }
 
 export function BehaviorSelector({
@@ -26,6 +29,7 @@ export function BehaviorSelector({
   onQueryChange,
   onSelect,
   appearance = 'default',
+  columns = 1,
 }: BehaviorSelectorProps) {
   const filteredBehaviors = useMemo(() => {
     const trimmed = query.trim().toLowerCase();
@@ -42,6 +46,47 @@ export function BehaviorSelector({
   }, [onSelect, selectedBehaviorId, selectedIsVisible]);
 
   const isTimerAppearance = appearance === 'timer';
+  const renderRow = (behavior: BehaviorEntry) => {
+    const active = behavior.id === selectedBehaviorId;
+    return (
+      <Pressable
+        key={behavior.id}
+        style={({ pressed }) => [
+          styles.behaviorRow,
+          isTimerAppearance && styles.timerBehaviorRow,
+          active && (isTimerAppearance ? styles.timerBehaviorRowActive : styles.behaviorRowActive),
+          pressed && styles.pressed,
+        ]}
+        onPress={() => onSelect(active ? undefined : behavior.id)}
+      >
+        <BehaviorIcon
+          behavior={behavior}
+          size={22}
+        />
+        <Text
+          style={[
+            styles.behaviorRowText,
+            isTimerAppearance && styles.timerBehaviorRowText,
+            active && styles.behaviorRowTextActive,
+          ]}
+          numberOfLines={1}
+        >
+          {behavior.name}
+        </Text>
+        {isTimerAppearance ? (
+          <TimerRadio active={active} />
+        ) : (
+          active && (
+            <Ionicons
+              name="checkmark-circle"
+              size={18}
+              color={Colors.text.primary}
+            />
+          )
+        )}
+      </Pressable>
+    );
+  };
 
   if (behaviors.length === 0) {
     return <Text style={[styles.emptyInline, isTimerAppearance && styles.timerEmptyInline]}>{emptyMessage}</Text>;
@@ -81,55 +126,38 @@ export function BehaviorSelector({
       </View>
 
       <ScrollView
-        style={[styles.behaviorList, isTimerAppearance && styles.timerBehaviorList]}
+        style={[styles.behaviorList, isTimerAppearance && columns <= 1 && styles.timerBehaviorList]}
         contentContainerStyle={[styles.behaviorListContent, isTimerAppearance && styles.timerBehaviorListContent]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={filteredBehaviors.length > 4}
       >
         {!hasQuery && !showAllWhenEmpty ? null : filteredBehaviors.length === 0 ? (
           <Text style={styles.emptyInline}>No matching behaviors.</Text>
-        ) : (
-          filteredBehaviors.map(behavior => {
-            const active = behavior.id === selectedBehaviorId;
-            return (
-              <Pressable
-                key={behavior.id}
-                style={({ pressed }) => [
-                  styles.behaviorRow,
-                  isTimerAppearance && styles.timerBehaviorRow,
-                  active && (isTimerAppearance ? styles.timerBehaviorRowActive : styles.behaviorRowActive),
-                  pressed && styles.pressed,
-                ]}
-                onPress={() => onSelect(active ? undefined : behavior.id)}
-              >
-                <BehaviorIcon
-                  behavior={behavior}
-                  size={22}
-                />
-                <Text
-                  style={[
-                    styles.behaviorRowText,
-                    isTimerAppearance && styles.timerBehaviorRowText,
-                    active && styles.behaviorRowTextActive,
-                  ]}
-                  numberOfLines={1}
+        ) : columns > 1 ? (
+          chunk(filteredBehaviors, columns).map(row => (
+            <View
+              key={row[0].id}
+              style={styles.gridRow}
+            >
+              {row.map(behavior => (
+                <View
+                  key={behavior.id}
+                  style={styles.gridCell}
                 >
-                  {behavior.name}
-                </Text>
-                {isTimerAppearance ? (
-                  <TimerRadio active={active} />
-                ) : (
-                  active && (
-                    <Ionicons
-                      name="checkmark-circle"
-                      size={18}
-                      color={Colors.text.primary}
-                    />
-                  )
-                )}
-              </Pressable>
-            );
-          })
+                  {renderRow(behavior)}
+                </View>
+              ))}
+              {Array.from({ length: columns - row.length }, (_, index) => (
+                <View
+                  // biome-ignore lint/suspicious/noArrayIndexKey: empty fillers keep the last row's tiles the same width
+                  key={index}
+                  style={styles.gridCell}
+                />
+              ))}
+            </View>
+          ))
+        ) : (
+          filteredBehaviors.map(renderRow)
         )}
       </ScrollView>
     </View>
@@ -151,6 +179,8 @@ function TimerRadio({ active }: { active: boolean }) {
 }
 
 const styles = StyleSheet.create({
+  gridRow: { flexDirection: 'row', gap: 10 },
+  gridCell: { flex: 1, minWidth: 0 },
   behaviorPicker: {
     gap: 10,
   },

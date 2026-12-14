@@ -7,16 +7,19 @@ import { LogRewardPreview } from '../../../components/log-reward-preview';
 import { MoneyBalance } from '../../../components/money-balance';
 import { ScreenTitle } from '../../../components/screen-title';
 import { Text } from '../../../components/text';
+import { useIsWide, useMeasuredWidth } from '../../../hooks/use-wide-layout';
 import { useBehaviorStore } from '../../../store/behavior-store';
 import { useSettingsStore } from '../../../store/settings-store';
 import type { BehaviorEntry, Category } from '../../../types/behavior';
 import { Colors } from '../../../utils/colors';
 import { iconText } from '../../../utils/icon-utils';
 import { getMoneyRewardForLog, getStarMoneyMultiplierForLog } from '../../../utils/money-utils';
-import { getTimerLevelProgress } from '../../../utils/timer-utils';
+import { getTimerLayout, getTimerLevelProgress, TIMER_THREE_COLUMN_MIN } from '../../../utils/timer-utils';
 import { getEffectiveXp, getTimerXp } from '../../../utils/xp-utils';
+import { TimerLevelCard } from './timer-level-card';
 import { TimerLevelRing } from './timer-level-ring';
 import { TimerSessionList } from './timer-session-list';
+import { TimerWideLayout } from './timer-wide-layout';
 
 interface TimerRunningPanelProps {
   behavior: BehaviorEntry;
@@ -86,34 +89,102 @@ export function TimerRunningPanel({
     hasStarted ? getTimerXp(elapsedMs) : 0,
   );
 
-  return (
-    <View style={styles.panel}>
-      <View style={styles.header}>
-        <Button
-          variant="icon"
-          onPress={onBack}
-          accessibilityLabel="Back"
-          style={styles.backButton}
-        >
-          <Ionicons
-            name="chevron-back"
-            size={28}
-            color={Colors.text.primary}
-          />
-        </Button>
-        <View
-          pointerEvents="none"
-          style={styles.headerTitleWrap}
-        >
-          <ScreenTitle style={styles.headerTitle}>Timer</ScreenTitle>
-        </View>
-        <MoneyBalance />
+  const isWide = useIsWide();
+  const [measuredWidth, onLayout] = useMeasuredWidth();
+  // Until the panel is measured, assume the widest layout (the common case on a desktop window).
+  const layout = getTimerLayout(isWide, measuredWidth || TIMER_THREE_COLUMN_MIN);
+  const status = isRunning ? 'Running' : isPaused ? 'Paused' : hasStopped ? 'Stopped' : 'Ready';
+  const reward =
+    rewardXp != null || rewardMoney != null ? (
+      <LogRewardPreview
+        xp={rewardXp}
+        money={rewardMoney}
+        moneyOriginal={rewardMoneyOriginal}
+        moneyMultiplier={rewardMoneyMultiplier}
+        undesirable={behavior.type === 'undesirable'}
+        variant="pill"
+      />
+    ) : null;
+  const header = (
+    <View style={styles.header}>
+      <Button
+        variant="icon"
+        onPress={onBack}
+        accessibilityLabel="Back"
+        style={styles.backButton}
+      >
+        <Ionicons
+          name="chevron-back"
+          size={28}
+          color={Colors.text.primary}
+        />
+      </Button>
+      <View
+        pointerEvents="none"
+        style={styles.headerTitleWrap}
+      >
+        <ScreenTitle style={styles.headerTitle}>Timer</ScreenTitle>
       </View>
+      <MoneyBalance />
+    </View>
+  );
 
+  if (layout !== 'phone') {
+    return (
+      <View
+        style={styles.panel}
+        onLayout={onLayout}
+      >
+        {header}
+        <TimerWideLayout
+          layout={layout}
+          behavior={behavior}
+          category={category}
+          status={status}
+          ring={
+            <TimerLevelRing
+              progress={levelProgress}
+              elapsedMs={elapsedMs}
+              startTimestamp={startTimestamp}
+              paused={isPaused}
+              onChangeStart={onChangeStart}
+              size={layout === 'medium' ? 260 : 330}
+            />
+          }
+          reward={reward}
+          level={
+            <TimerLevelCard
+              progress={levelProgress}
+              totalXp={getEffectiveXp(behavior, Date.now(), dayCutoffHour) + (hasStarted ? getTimerXp(elapsedMs) : 0)}
+            />
+          }
+          startTimestamp={startTimestamp}
+          elapsedMs={elapsedMs}
+          hasStarted={hasStarted}
+          hasStopped={hasStopped}
+          isRunning={isRunning}
+          isPaused={isPaused}
+          onStart={onStart}
+          onStop={onStop}
+          onPause={onPause}
+          onResume={onResume}
+          onDone={onDone}
+          onDiscard={onDiscard}
+        />
+      </View>
+    );
+  }
+
+  return (
+    <View
+      style={styles.panel}
+      onLayout={onLayout}
+    >
+      {header}
       <TimerBehaviorChip
         behavior={behavior}
         category={category}
-        status={isRunning ? 'Running' : isPaused ? 'Paused' : hasStopped ? 'Stopped' : 'Ready'}
+        status={status}
       />
 
       <View style={styles.hero}>
@@ -125,16 +196,7 @@ export function TimerRunningPanel({
           onChangeStart={onChangeStart}
         />
 
-        {(rewardXp != null || rewardMoney != null) && (
-          <LogRewardPreview
-            xp={rewardXp}
-            money={rewardMoney}
-            moneyOriginal={rewardMoneyOriginal}
-            moneyMultiplier={rewardMoneyMultiplier}
-            undesirable={behavior.type === 'undesirable'}
-            variant="pill"
-          />
-        )}
+        {reward}
 
         <TimerActions
           hasStarted={hasStarted}

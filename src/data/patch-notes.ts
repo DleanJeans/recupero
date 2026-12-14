@@ -37,6 +37,11 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-14',
     items: [
+      {
+        text: 'Timer screen on wide windows: buttons in a top bar, ring beside a Today strip, level and sessions cards.',
+        screen: 'Timer',
+        linkPhrase: 'Timer screen',
+      },
       'Sunlight: a long stay in one spot inside a session now shows a "Cut out" button to stop counting it.',
       'The "Level up" dialog and its Settings preview now say "Rank up".',
       'A saved log with Before filled in now opens in Formula mode, ready for After.',

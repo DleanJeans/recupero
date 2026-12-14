@@ -1,7 +1,7 @@
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useMemo } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
 import { Text } from '../../../components/text';
 import { useSettingsStore } from '../../../store/settings-store';
 import type { BehaviorEntry } from '../../../types/behavior';
@@ -18,10 +18,20 @@ interface TimerSessionListProps {
   currentStart: number | undefined;
   currentElapsedMs: number;
   isRunning: boolean;
+  /** Heading instead of "Today · total" (the wide layout shows the total on its day strip). */
+  heading?: string;
+  style?: StyleProp<ViewStyle>;
 }
 
 /** Today's sessions of the timed behaviour, newest first, with the one on the clock on top. Tap a saved one to edit it. */
-export function TimerSessionList({ behavior, currentStart, currentElapsedMs, isRunning }: TimerSessionListProps) {
+export function TimerSessionList({
+  behavior,
+  currentStart,
+  currentElapsedMs,
+  isRunning,
+  heading,
+  style,
+}: TimerSessionListProps) {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const dayCutoffHour = useSettingsStore(state => state.dayCutoffHour);
   // Recompute when a log is added or edited, not on every tick of the clock.
@@ -31,8 +41,8 @@ export function TimerSessionList({ behavior, currentStart, currentElapsedMs, isR
   if (logs.length === 0 && currentStart == null) return null;
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.heading}>Today · {formatDuration(totalMs)}</Text>
+    <View style={[styles.container, style]}>
+      <Text style={styles.heading}>{heading ?? `Today · ${formatDuration(totalMs)}`}</Text>
       {currentStart != null && (
         <View style={[styles.row, styles.currentRow]}>
           <Text style={styles.rowTime}>

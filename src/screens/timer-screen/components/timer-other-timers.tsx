@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
 import { Button } from '../../../components/button';
 import { Text } from '../../../components/text';
 import { useBehaviorStore } from '../../../store/behavior-store';
@@ -9,7 +9,7 @@ import { Colors } from '../../../utils/colors';
 import { formatStopwatchDuration } from '../../../utils/stopwatch-utils';
 
 /** Other timers running next to the open one (tap to open it), and a button to start one more. */
-export function TimerOtherTimers() {
+export function TimerOtherTimers({ style }: { style?: StyleProp<ViewStyle> } = {}) {
   const parked = useTimerStore(state => state.parked);
   const hasCurrent = useTimerStore(state => isTimerSessionActive(state));
   const switchTo = useTimerStore(state => state.switchTo);
@@ -25,7 +25,7 @@ export function TimerOtherTimers() {
 
   if (parked.length === 0 && !hasCurrent) return null;
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, style]}>
       {parked.length > 0 && <Text style={styles.label}>Other timers</Text>}
       {parked.map(session => {
         const name = behaviors.find(behavior => behavior.id === session.lockedBehaviorId)?.name;

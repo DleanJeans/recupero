@@ -1,5 +1,5 @@
 import type { BehaviorEntry, LogEntry } from '../types/behavior';
-import { toDateString } from './date-utils';
+import { addDaysToDateString, getDayStartTimestamp, toDateString } from './date-utils';
 import { getLogDurationMs, hasTimedLogRange } from './log-utils';
 import { cumulativeXpForLevel, getRankLevel, MAX_RANK_LEVEL, xpRequiredForLevel } from './xp-utils';
 
@@ -73,4 +73,78 @@ export function resolveTimerStart(currentStart: number, hours: number, minutes: 
 export function resolveTimerStartFromSeconds(currentStart: number, totalSeconds: number, now: number): number {
   const minutesOfDay = Math.floor(Math.max(0, totalSeconds) / 60) % (24 * 60);
   return resolveTimerStart(currentStart, Math.floor(minutesOfDay / 60), minutesOfDay % 60, now);
+}
+
+/** How the running timer is laid out: the phone's single column, or the wide-window grid at three sizes. */
+export type TimerLayout = 'phone' | 'wide' | 'medium' | 'narrow';
+/** Content width from which the wide timer uses three columns (ring | cards | cards). */
+export const TIMER_THREE_COLUMN_MIN = 900;
+/** Content width from which the wide timer keeps the ring beside the cards. */
+export const TIMER_TWO_COLUMN_MIN = 560;
+
+export function getTimerLayout(isWide: boolean, width: number): TimerLayout {
+  if (!isWide) return 'phone';
+  if (width >= TIMER_THREE_COLUMN_MIN) return 'wide';
+  if (width >= TIMER_TWO_COLUMN_MIN) return 'medium';
+  return 'narrow';
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Start of the operational day (by the day cutoff) that `now` falls in. */
+export function getOperationalDayStart(now: number, dayCutoffHour = 0): number {
+  return getDayStartTimestamp(toDateString(new Date(now), dayCutoffHour), dayCutoffHour);
+}
+
+export interface DayStripSegment {
+  key: string;
+  /** Share of the day (0-1) where the session starts. */
+  left: number;
+  /** Share of the day (0-1) the session covers. */
+  width: number;
+  current: boolean;
+}
+
+/** Sessions placed on a one-day strip that starts at `dayStart`, clipped to the day. The session on the clock comes last. */
+export function getDayStripSegments(
+  logs: LogEntry[],
+  dayStart: number,
+  current?: { start: number; end: number },
+): DayStripSegment[] {
+  const dayEnd = dayStart + DAY_MS;
+  const toSegment = (key: string, start: number, end: number, isCurrent: boolean): DayStripSegment | undefined => {
+    const from = Math.max(dayStart, start);
+    const to = Math.min(dayEnd, end);
+    if (to <= from) return undefined;
+    return { key, left: (from - dayStart) / DAY_MS, width: (to - from) / DAY_MS, current: isCurrent };
+  };
+  const segments = logs
+    .filter(hasTimedLogRange)
+    .map(log => toSegment(log.id, log.timestamp, log.endTimestamp ?? log.timestamp, false));
+  if (current) segments.push(toSegment('current', current.start, current.end, true));
+  return segments.filter((segment): segment is DayStripSegment => segment != null);
+}
+
+/** Average timed duration per day over the `days` full days before today (days with no sessions count as 0). */
+export function getRecentDailyAverageMs(behavior: BehaviorEntry, now: number, dayCutoffHour = 0, days = 7): number {
+  if (days <= 0) return 0;
+  const today = toDateString(new Date(now), dayCutoffHour);
+  const from = getDayStartTimestamp(addDaysToDateString(today, -days), dayCutoffHour);
+  const to = getDayStartTimestamp(today, dayCutoffHour);
+  const total = behavior.logs
+    .filter(log => hasTimedLogRange(log) && log.timestamp >= from && log.timestamp < to)
+    .reduce((sum, log) => sum + getLogDurationMs(log), 0);
+  return total / days;
+}
+
+/** Short hour label for the day strip: "4a", "10a", "4p", "12p". */
+export function formatShortHour(hour: number): string {
+  const h = ((Math.round(hour) % 24) + 24) % 24;
+  const twelve = h % 12 === 0 ? 12 : h % 12;
+  return `${twelve}${h < 12 ? 'a' : 'p'}`;
+}
+
+/** Hour labels under the day strip, every 6 hours from the day cutoff to the next one. */
+export function getDayStripHourLabels(dayCutoffHour: number): string[] {
+  return [0, 6, 12, 18, 24].map(offset => formatShortHour(dayCutoffHour + offset));
 }

@@ -9,6 +9,8 @@ interface TimerPickerProps {
   behaviors: BehaviorEntry[];
   behaviorQuery: string;
   selectedBehaviorId: string | undefined;
+  /** Tiles per row (wide windows); 1 is the phone's list. */
+  columns?: number;
   onBehaviorQueryChange: (query: string) => void;
   onBehaviorSelect: (behaviorId: string | undefined) => void;
   onContinue: () => void;
@@ -19,6 +21,7 @@ export function TimerPicker({
   behaviors,
   behaviorQuery,
   selectedBehaviorId,
+  columns = 1,
   onBehaviorQueryChange,
   onBehaviorSelect,
   onContinue,
@@ -35,15 +38,16 @@ export function TimerPicker({
         onQueryChange={onBehaviorQueryChange}
         onSelect={onBehaviorSelect}
         appearance="timer"
+        columns={columns}
       />
 
-      <View style={styles.actions}>
+      <View style={[styles.actions, columns > 1 && styles.actionsRow]}>
         {behaviors.length > 0 && (
           <Button
             variant="primary"
             onPress={onContinue}
             disabled={selectedBehaviorId == null}
-            style={styles.continueButton}
+            style={[styles.continueButton, columns > 1 && styles.rowButton]}
           >
             Continue
           </Button>
@@ -51,7 +55,7 @@ export function TimerPicker({
         <Button
           variant="secondary"
           onPress={onAddNewTimedBehavior}
-          style={styles.addButton}
+          style={[styles.addButton, columns > 1 && styles.rowButton]}
         >
           + Add new timed behavior
         </Button>
@@ -61,6 +65,9 @@ export function TimerPicker({
 }
 
 const styles = StyleSheet.create({
+  // Wide windows: the buttons sit side by side under the grid instead of stretching across the window.
+  actionsRow: { flexDirection: 'row-reverse', justifyContent: 'flex-start', marginTop: 0 },
+  rowButton: { width: 260 },
   container: {
     flex: 1,
     gap: 16,

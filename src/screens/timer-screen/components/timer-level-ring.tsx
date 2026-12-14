@@ -19,16 +19,27 @@ interface TimerLevelRingProps {
   startTimestamp: number | undefined;
   paused: boolean;
   onChangeStart: (timestamp: number) => void;
+  /** Ring diameter; the ticks and clock scale with it. */
+  size?: number;
 }
 
 /** Ring of ticks for the behaviour's level: dim = XP from before this segment, bright = this segment, grey = to go. */
-export function TimerLevelRing({ progress, elapsedMs, startTimestamp, paused, onChangeStart }: TimerLevelRingProps) {
+export function TimerLevelRing({
+  progress,
+  elapsedMs,
+  startTimestamp,
+  paused,
+  onChangeStart,
+  size = RING_SIZE,
+}: TimerLevelRingProps) {
+  const scale = size / RING_SIZE;
+  const sizeStyle = { width: size, height: size };
   const rankColor = getRankColor(progress.level);
   // Earlier XP is the rank color dimmed (about 45% opacity).
   const earlierColor = `${rankColor}73`;
   return (
     <View
-      style={styles.ring}
+      style={[styles.ring, sizeStyle]}
       accessibilityLabel={`${getRankAccessibilityLabel(progress.level)}, ${Math.floor(progress.xpInLevel)} of ${progress.xpForLevel} XP`}
     >
       {TICKS.map(index => {
@@ -39,9 +50,9 @@ export function TimerLevelRing({ progress, elapsedMs, startTimestamp, paused, on
           <View
             key={index}
             pointerEvents="none"
-            style={[styles.tickArm, { transform: [{ rotate: `${(index / TICK_COUNT) * 360}deg` }] }]}
+            style={[styles.tickArm, sizeStyle, { transform: [{ rotate: `${(index / TICK_COUNT) * 360}deg` }] }]}
           >
-            <View style={[styles.tick, { backgroundColor: color }]} />
+            <View style={[styles.tick, { backgroundColor: color, height: Math.round(16 * scale) }]} />
           </View>
         );
       })}
@@ -50,7 +61,7 @@ export function TimerLevelRing({ progress, elapsedMs, startTimestamp, paused, on
           level={progress.level}
           size="lg"
         />
-        <Text style={[styles.time, paused && styles.timePaused]}>
+        <Text style={[styles.time, { fontSize: Math.round(48 * scale) }, paused && styles.timePaused]}>
           {paused ? 'Paused' : formatStopwatchDuration(elapsedMs)}
         </Text>
         <Text style={[styles.eta, { color: getRankColor(progress.level + 1) }]}>
