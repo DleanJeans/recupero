@@ -67,6 +67,8 @@ function iconForStore(raw: string): BehaviorEntry['icon'] | undefined {
   return trimmed.startsWith('http://') || trimmed.startsWith('https://') ? { uri: trimmed } : trimmed;
 }
 
+const IS_WEB = process.env.EXPO_OS === 'web';
+
 export function BehaviorFormScreen() {
   const route = useRoute<RouteProp<RootStackParamList, 'BehaviorForm'>>();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -717,7 +719,7 @@ export function BehaviorFormScreen() {
             <Button
               variant="primary"
               fab
-              style={[styles.saveButton, wide && styles.saveButtonWide]}
+              style={[styles.saveButton, IS_WEB && styles.saveButtonWeb, wide && styles.saveButtonWide]}
               onPress={handleSave}
               disabled={
                 isEdit
@@ -797,9 +799,14 @@ const styles = StyleSheet.create({
     paddingBottom: 8,
   },
   saveButton: {
-    // Undo the floating FAB offsets and its `flex: 0`: on the web `undefined` doesn't override them, and `flex: 0`
-    // squashed the button to its padding (28px), clipping "Add".
     position: 'relative',
+    bottom: undefined,
+    left: undefined,
+    right: undefined,
+  },
+  // Web only: react-native-web ignores `undefined`, so the FAB's offsets and `flex: 0` (which squashed the button to
+  // 28px and clipped "Add") need explicit values. The phone keeps the original style above.
+  saveButtonWeb: {
     bottom: 0,
     left: 0,
     right: 0,
