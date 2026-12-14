@@ -25,3 +25,5 @@ When creating an icon Button, use variant="icon"
 See [REGRESSIONS.md](REGRESSIONS.md) for metadata regression contracts.
 
 Read [docs/linear-workflow.md](docs/linear-workflow.md) before any task (issues in team REC, In Review after push, never Done, push comments, commit format `REC-n: [screen or UI element] — [description]`, `git pull --rebase` before pushing, mockup before new UI).
+
+After every push to main, cloud threads may publish the OTA themselves with `pnpm ota` ([scripts/ota.sh](scripts/ota.sh): unit tests, then `eas update` to branch `preview` with APP_VARIANT=preview, so it matches the preview APK's runtime). Cloud threads have EXPO_TOKEN and expo.dev access; on the Mac use `eas login`. `OTA_DRY=1 pnpm ota` only runs the tests. Verify with `pnpm dlx eas-cli@latest update:list --branch preview`. The CI OTA in eas.yml still runs on push too; a second identical update is harmless.

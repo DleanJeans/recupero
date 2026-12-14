@@ -18,6 +18,7 @@
     "emulator:stop": "adb emu kill",
     "test:unit": "jest",
     "ota:android:dev": "eas update --platform android --branch development --environment development --auto",
+    "ota": "bash scripts/ota.sh",
     "ota:android:pre": "eas update --platform android --branch preview --environment preview --auto"
   },
   "dependencies": {
