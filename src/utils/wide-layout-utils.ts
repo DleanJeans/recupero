@@ -40,3 +40,6 @@ export function orderTimeline<T>(items: readonly T[], newestFirst: boolean): T[]
 
 /** Widest a two-column form (New / Edit Behavior) grows before it centres. */
 export const FORM_CONTENT_MAX = 1080;
+
+/** Side panel (stats, subs, actions) on wide Behavior Details; the logs take the rest. */
+export const DETAILS_SIDE_PANE_WIDTH = 380;

@@ -14,12 +14,14 @@ interface Props {
   /** Undefined = All. */
   value: string | undefined;
   onChange: (subId: string | undefined) => void;
+  /** A vertical list (side panel on wide windows), each row with its rank on the right. */
+  vertical?: boolean;
 }
 
 /**
  * All / one chip per sub-behavior above the log list. The chips show their full name; the row scrolls sideways.
  */
-export function SubFilterChips({ behavior, value, onChange }: Props) {
+export function SubFilterChips({ behavior, value, onChange, vertical }: Props) {
   const dayCutoffHour = useSettingsStore(s => s.dayCutoffHour);
   const subs = getSubBehaviors(behavior);
   if (subs.length === 0) return null;
@@ -28,20 +30,19 @@ export function SubFilterChips({ behavior, value, onChange }: Props) {
     view.xpEnabled ? getLevel(getEffectiveXp(view, now, dayCutoffHour)) : undefined;
   const allLevel = levelOf(behavior);
 
-  return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      contentContainerStyle={styles.row}
-      style={styles.scroll}
-    >
+  const chipStyle = (on: boolean) =>
+    vertical ? [styles.listRow, on && styles.listRowOn] : [styles.chip, on && styles.chipOn];
+  const labelStyle = (on: boolean) =>
+    vertical ? [styles.label, styles.listLabel, on && styles.listLabelOn] : [styles.label, on && styles.labelOn];
+  const chips = (
+    <>
       <Pressable
-        style={[styles.chip, value == null && styles.chipOn]}
+        style={chipStyle(value == null)}
         onPress={() => onChange(undefined)}
         accessibilityRole="button"
         accessibilityState={{ selected: value == null }}
       >
-        <Text style={[styles.label, value == null && styles.labelOn]}>All</Text>
+        <Text style={labelStyle(value == null)}>All</Text>
         {allLevel != null && (
           <RankPill
             level={allLevel}
@@ -56,7 +57,7 @@ export function SubFilterChips({ behavior, value, onChange }: Props) {
         return (
           <Pressable
             key={sub.id}
-            style={[styles.chip, selected && styles.chipOn]}
+            style={chipStyle(selected)}
             onPress={() => onChange(sub.id)}
             accessibilityRole="button"
             accessibilityState={{ selected }}
@@ -71,7 +72,7 @@ export function SubFilterChips({ behavior, value, onChange }: Props) {
               <View style={[styles.dot, { backgroundColor: getSubColor(behavior, sub.id) }]} />
             )}
             <Text
-              style={[styles.label, selected && styles.labelOn]}
+              style={labelStyle(selected)}
               numberOfLines={1}
             >
               {sub.name}
@@ -86,6 +87,17 @@ export function SubFilterChips({ behavior, value, onChange }: Props) {
           </Pressable>
         );
       })}
+    </>
+  );
+  if (vertical) return <View style={styles.list}>{chips}</View>;
+  return (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      contentContainerStyle={styles.row}
+      style={styles.scroll}
+    >
+      {chips}
     </ScrollView>
   );
 }
@@ -121,6 +133,31 @@ const styles = StyleSheet.create({
   },
   labelOn: {
     color: '#000',
+  },
+  list: {
+    marginHorizontal: 16,
+    paddingVertical: 4,
+    borderRadius: 12,
+    backgroundColor: Colors.bg.card,
+    overflow: 'hidden',
+  },
+  listRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    minHeight: 40,
+    paddingHorizontal: 14,
+  },
+  listRowOn: {
+    backgroundColor: Colors.bg.elevated,
+  },
+  listLabel: {
+    flex: 1,
+    fontSize: 14,
+    color: Colors.text.muted,
+  },
+  listLabelOn: {
+    color: Colors.text.primary,
   },
   pill: {
     alignSelf: 'center',

@@ -2,17 +2,19 @@ import type { RouteProp } from '@react-navigation/native';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, BackHandler, LayoutAnimation, StyleSheet, View } from 'react-native';
+import { Alert, BackHandler, LayoutAnimation, ScrollView, StyleSheet, View } from 'react-native';
 import { BackButton } from '../../components/back-button';
 import { BehaviorGroupChips } from '../../components/behavior-group-chips';
 import { PendingLogsStrip } from '../../components/pending-logs-strip';
 import { SafeAreaView } from '../../components/safe-area-view';
 import { Text } from '../../components/text';
+import { useIsWide, useMeasuredWidth } from '../../hooks/use-wide-layout';
 import { useBehaviorStore } from '../../store/behavior-store';
 import type { RootStackParamList } from '../../types/navigation';
 import { isArchived } from '../../utils/archive-utils';
 import { Colors } from '../../utils/colors';
 import { findSub, getSubView } from '../../utils/sub-behavior-utils';
+import { DETAILS_SIDE_PANE_WIDTH, isTwoPane } from '../../utils/wide-layout-utils';
 import { BehaviorHeader } from '../components/behavior-header';
 import { BehaviorScreenLayout } from '../components/behavior-screen-layout';
 import { ArchivedBanner } from './components/archived-banner';
@@ -50,6 +52,9 @@ export function BehaviorScreen() {
   const [formKey, setFormKey] = useState(0);
   /** Sub-behavior the details view is narrowed to (undefined = All). */
   const [subFilter, setSubFilter] = useState<string>();
+  const wide = useIsWide();
+  const [detailsWidth, onDetailsLayout] = useMeasuredWidth();
+  const twoPane = wide && isTwoPane(detailsWidth);
   const [tagLogId, setTagLogId] = useState<string>();
   const shownBehavior = useMemo(
     () => (behavior && findSub(behavior, subFilter) ? getSubView(behavior, subFilter as string) : behavior),
@@ -193,13 +198,17 @@ export function BehaviorScreen() {
         />
       )}
       {mode === 'details' ? (
-        <View style={styles.detailsBody}>
-          <BehaviorLogList
-            behavior={shownBehavior ?? behavior}
-            onEditLog={handleEditLog}
-            onTagLog={setTagLogId}
-            header={
-              <>
+        <View
+          style={styles.detailsBody}
+          onLayout={onDetailsLayout}
+        >
+          {twoPane ? (
+            // Wide windows: stats, group, subs and actions in a side panel; the logs fill the rest as one-line rows.
+            <View style={styles.panes}>
+              <ScrollView
+                style={styles.sidePane}
+                contentContainerStyle={styles.sidePaneContent}
+              >
                 <BehaviorHeader
                   part="stats"
                   behavior={shownBehavior ?? behavior}
@@ -216,10 +225,53 @@ export function BehaviorScreen() {
                   behavior={behavior}
                   value={findSub(behavior, subFilter) ? subFilter : undefined}
                   onChange={setSubFilter}
+                  vertical
                 />
-              </>
-            }
-          />
+                <BehaviorActions
+                  behaviorId={behavior.id}
+                  onDelete={handleDeleteBehavior}
+                  onEdit={() => navigation.navigate('BehaviorForm', { behaviorId: behavior.id })}
+                  onLog={handleOpenLog}
+                  inline
+                />
+              </ScrollView>
+              <View style={styles.logsPane}>
+                <BehaviorLogList
+                  behavior={shownBehavior ?? behavior}
+                  onEditLog={handleEditLog}
+                  onTagLog={setTagLogId}
+                  compact
+                />
+              </View>
+            </View>
+          ) : (
+            <BehaviorLogList
+              behavior={shownBehavior ?? behavior}
+              onEditLog={handleEditLog}
+              onTagLog={setTagLogId}
+              header={
+                <>
+                  <BehaviorHeader
+                    part="stats"
+                    behavior={shownBehavior ?? behavior}
+                  />
+                  <BehaviorGroupChips
+                    behavior={behavior}
+                    onSelect={handleSelectGroupMember}
+                  />
+                  {isArchived(behavior) && <ArchivedBanner behaviorId={behavior.id} />}
+                  {behavior.batch && <BatchIngredientsCard behavior={behavior} />}
+                  <DeadlockSyncCard behaviorId={behavior.id} />
+                  <PendingLogsStrip behaviorId={behavior.id} />
+                  <SubFilterChips
+                    behavior={behavior}
+                    value={findSub(behavior, subFilter) ? subFilter : undefined}
+                    onChange={setSubFilter}
+                  />
+                </>
+              }
+            />
+          )}
           {tagLog && (
             <SubTagSheet
               behavior={behavior}
@@ -227,12 +279,14 @@ export function BehaviorScreen() {
               onClose={() => setTagLogId(undefined)}
             />
           )}
-          <BehaviorActions
-            behaviorId={behavior.id}
-            onDelete={handleDeleteBehavior}
-            onEdit={() => navigation.navigate('BehaviorForm', { behaviorId: behavior.id })}
-            onLog={handleOpenLog}
-          />
+          {!twoPane && (
+            <BehaviorActions
+              behaviorId={behavior.id}
+              onDelete={handleDeleteBehavior}
+              onEdit={() => navigation.navigate('BehaviorForm', { behaviorId: behavior.id })}
+              onLog={handleOpenLog}
+            />
+          )}
         </View>
       ) : (
         <BehaviorLogScreen
@@ -258,6 +312,24 @@ export function BehaviorScreen() {
 const styles = StyleSheet.create({
   detailsBody: {
     flex: 1,
+  },
+  panes: {
+    flex: 1,
+    flexDirection: 'row',
+    gap: 8,
+  },
+  sidePane: {
+    flexGrow: 0,
+    flexShrink: 0,
+    flexBasis: DETAILS_SIDE_PANE_WIDTH,
+  },
+  sidePaneContent: {
+    gap: 12,
+    paddingBottom: 24,
+  },
+  logsPane: {
+    flex: 1,
+    minWidth: 0,
   },
   title: {
     color: Colors.text.primary,

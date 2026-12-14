@@ -39,6 +39,8 @@ interface Props {
   style?: StyleProp<ViewStyle>;
   /** Tap on the sub tag (behaviours with sub-behaviors): change the sub or split the log. */
   onTag?: () => void;
+  /** Wide windows: the sub tag sits on the time's line and the duration and XP sit side by side, so each log is one line. */
+  compact?: boolean;
 }
 
 export const BehaviorLogItem = React.memo(function BehaviorLogItem({
@@ -51,6 +53,7 @@ export const BehaviorLogItem = React.memo(function BehaviorLogItem({
   energyRefill,
   style,
   onTag,
+  compact = false,
 }: Props) {
   const amountField = useMemo(
     () => (categoryFields ? getBehaviorAmountField(behavior, categoryFields) : undefined),
@@ -130,7 +133,7 @@ export const BehaviorLogItem = React.memo(function BehaviorLogItem({
         <View style={styles.topRow}>
           <View style={styles.timeContent}>
             <Text
-              style={[styles.dateText, isDecayed && styles.decayedText]}
+              style={[styles.dateText, compact && styles.compactTime, isDecayed && styles.decayedText]}
               numberOfLines={1}
             >
               {timeText}
@@ -145,7 +148,7 @@ export const BehaviorLogItem = React.memo(function BehaviorLogItem({
             ) : null}
             {dateText ? <View style={styles.lineBreak} /> : null}
             {dateText ? <Text style={styles.dateLine}>{dateText}</Text> : null}
-            {hasSubs ? <View style={styles.lineBreak} /> : null}
+            {hasSubs && !compact ? <View style={styles.lineBreak} /> : null}
             {hasSubs ? (
               <Pressable
                 style={[
@@ -187,7 +190,7 @@ export const BehaviorLogItem = React.memo(function BehaviorLogItem({
             ))}
           </View>
           {hasSide ? (
-            <View style={styles.sideContent}>
+            <View style={[styles.sideContent, compact && styles.compactSide]}>
               {durationText ? (
                 <Text
                   style={[styles.durationText, isDecayed && styles.decayedText]}
@@ -374,6 +377,14 @@ const styles = StyleSheet.create({
   subTagText: {
     fontSize: 12,
     fontWeight: '700',
+  },
+  compactTime: {
+    minWidth: 170,
+  },
+  compactSide: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
   },
   sideContent: {
     flexShrink: 0,

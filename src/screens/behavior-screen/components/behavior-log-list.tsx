@@ -21,9 +21,11 @@ interface BehaviorLogListProps {
   onTagLog?: (logId: string) => void;
   /** Content above the logs that scrolls away with the list. */
   header?: React.ReactNode;
+  /** One-line log rows (wide windows). */
+  compact?: boolean;
 }
 
-export function BehaviorLogList({ behavior, onEditLog, onTagLog, header }: BehaviorLogListProps) {
+export function BehaviorLogList({ behavior, onEditLog, onTagLog, header, compact }: BehaviorLogListProps) {
   const dayCutoffHour = useSettingsStore(s => s.dayCutoffHour);
   const showGaps = useSettingsStore(s => s.showLogGaps);
   const setShowGaps = useSettingsStore(s => s.setShowLogGaps);
@@ -89,10 +91,22 @@ export function BehaviorLogList({ behavior, onEditLog, onTagLog, header }: Behav
           energyRefill={energyRefill}
           onEdit={() => onEditLog(item.id)}
           onTag={onTagLog ? () => onTagLog(item.id) : undefined}
+          compact={compact}
         />
       </>
     ),
-    [behavior, dayCutoffHour, decayedLogIds, elapsedTick, energyRefill, metadataFields, onEditLog, onTagLog, showGaps],
+    [
+      behavior,
+      compact,
+      dayCutoffHour,
+      decayedLogIds,
+      elapsedTick,
+      energyRefill,
+      metadataFields,
+      onEditLog,
+      onTagLog,
+      showGaps,
+    ],
   );
 
   const renderSectionHeader = useCallback(

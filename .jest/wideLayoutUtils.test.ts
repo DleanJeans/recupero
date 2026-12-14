@@ -1,10 +1,12 @@
 import {
   chunk,
+  DETAILS_SIDE_PANE_WIDTH,
   FORM_CONTENT_MAX,
   gridColumns,
   isTwoPane,
   NARROW_CONTENT_MAX,
   orderTimeline,
+  TWO_PANE_MIN,
   WIDE_CONTENT_MAX,
   WIDE_DIALOG_MAX,
 } from '../src/utils/wide-layout-utils';
@@ -70,5 +72,13 @@ describe('FORM_CONTENT_MAX', () => {
     expect(FORM_CONTENT_MAX).toBeLessThanOrEqual(WIDE_CONTENT_MAX);
     // Both columns fit side by side at the cap.
     expect(isTwoPane(FORM_CONTENT_MAX - 32)).toBe(true);
+  });
+});
+
+describe('DETAILS_SIDE_PANE_WIDTH', () => {
+  it('leaves the logs at least a reading column’s worth of room once Behavior Details splits', () => {
+    // The narrowest split width still gives the log list over 500px for one-line rows.
+    expect(TWO_PANE_MIN - DETAILS_SIDE_PANE_WIDTH).toBeGreaterThan(500);
+    expect(DETAILS_SIDE_PANE_WIDTH).toBeLessThan(WIDE_CONTENT_MAX / 2);
   });
 });

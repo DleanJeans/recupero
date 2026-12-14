@@ -21,11 +21,13 @@ interface BehaviorActionsProps {
   onDelete: () => void;
   onEdit: () => void;
   onLog: () => void;
+  /** Sits in the side panel on wide windows instead of floating at the bottom. */
+  inline?: boolean;
 }
 
 /** Bottom row on a behaviour's details view: ⋯ (Edit, Archive, Delete), a split Log / Timer button whose main
  *  main part is the likeliest action (Start timer for usually-timed habits), and Ride it out for undesirable behaviours. */
-export function BehaviorActions({ behaviorId, onDelete, onEdit, onLog }: BehaviorActionsProps) {
+export function BehaviorActions({ behaviorId, onDelete, onEdit, onLog, inline }: BehaviorActionsProps) {
   const navigation = useNavigation<NavigationProp>();
   const startTimer = useTimerStore(s => s.start);
   const behavior = useBehaviorStore(useCallback(state => state.behaviors.find(b => b.id === behaviorId), [behaviorId]));
@@ -45,7 +47,7 @@ export function BehaviorActions({ behaviorId, onDelete, onEdit, onLog }: Behavio
 
   return (
     <>
-      <FabButtonRow>
+      <FabButtonRow inline={inline}>
         <Button
           variant="icon"
           style={styles.iconAction}
