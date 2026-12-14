@@ -155,7 +155,7 @@ export function LevelUpDialog({ event, behavior, remaining, onNext, onOpen }: Le
             </Button>
           </View>
         </View>
-        {reduceMotion === false && frame.levelsGained > 0 && (
+        {reduceMotion === false && behavior.type === 'desirable' && frame.levelsGained > 0 && (
           <View
             style={StyleSheet.absoluteFill}
             pointerEvents="none"
