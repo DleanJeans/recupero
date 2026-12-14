@@ -76,7 +76,7 @@ export function LevelUpDialog({ event, behavior, remaining, onNext, onOpen }: Le
             adjustsFontSizeToFit
             minimumFontScale={0.75}
           >
-            {event.whileAway ? 'LEVEL UP WHILE YOU WERE AWAY' : 'LEVEL UP!'}
+            {event.whileAway ? 'RANK UP WHILE YOU WERE AWAY' : 'RANK UP!'}
           </Text>
           <View style={[styles.iconRing, { backgroundColor: `${color}24`, borderColor: `${color}66` }]}>
             <BehaviorIcon

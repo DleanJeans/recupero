@@ -10,10 +10,10 @@ import { Colors } from '../../../utils/colors';
 export function LevelUpPreviewSection() {
   return (
     <View style={styles.section}>
-      <Text style={styles.sectionTitle}>LEVEL UP</Text>
+      <Text style={styles.sectionTitle}>RANK UP</Text>
       <View style={styles.card}>
         <Text style={styles.hint}>
-          A dialog with confetti shows the behavior and its XP bar filling when it levels up.
+          A dialog with confetti shows the behavior and its XP bar filling when it ranks up.
         </Text>
         <Button
           variant="secondary"
