@@ -39,6 +39,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     items: [
       'The "Level up" dialog and its Settings preview now say "Rank up".',
       'A saved log with Before filled in now opens in Formula mode, ready for After.',
+      'Behavior log: a collapsed Cues row now shows the cue you picked, even if it was hidden before.',
     ],
   },
   {

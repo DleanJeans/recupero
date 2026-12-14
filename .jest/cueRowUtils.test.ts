@@ -1,4 +1,4 @@
-import { fitChipCount, orderCueRefs } from '../src/utils/cue-row-utils';
+import { fitChipCount, orderCueRefs, stablePinnedFirst } from '../src/utils/cue-row-utils';
 
 describe('orderCueRefs', () => {
   it('puts picked first, then most used, then original order', () => {
@@ -21,5 +21,11 @@ describe('fitChipCount', () => {
   });
   it('waits for widths', () => {
     expect(fitChipCount({ ids: ['a', 'x'], widths, rowWidth: 170, moreWidth: 40, gap: 6 })).toBeNull();
+  });
+});
+
+describe('stablePinnedFirst', () => {
+  it('moves pinned refs to the front and keeps the rest in order', () => {
+    expect(stablePinnedFirst(['a', 'b', 'c', 'd'], ['c', 'a'])).toEqual(['a', 'c', 'b', 'd']);
   });
 });

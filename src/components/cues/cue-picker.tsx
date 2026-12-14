@@ -5,7 +5,7 @@ import { useCustomCueOptions } from '../../hooks/use-custom-cue-options';
 import { useCuesStore } from '../../store/cues-store';
 import type { CueRef, CueSourceKind } from '../../types/cue';
 import { Colors } from '../../utils/colors';
-import { fitChipCount, orderCueRefs } from '../../utils/cue-row-utils';
+import { fitChipCount, orderCueRefs, stablePinnedFirst } from '../../utils/cue-row-utils';
 import {
   bodyCueRef,
   type CueSource,
@@ -134,8 +134,28 @@ interface CueRowProps {
 }
 
 /** "Place  [Home] [Gaming Cafe] [+9 ▾]": as many chips as fit on one row; tap "+N ▾" or swipe down to show all. */
-function CueRow({ kind, sources, selected, onToggle, onAdd }: CueRowProps) {
-  const [expanded, setExpanded] = useState(false);
+function CueRow({ kind, sources: allSources, selected, onToggle, onAdd }: CueRowProps) {
+  const [expanded, setExpandedState] = useState(false);
+  // What was picked when the row last folded: those chips lead the folded row, so a pick made while unfolded stays visible.
+  const [pinned, setPinned] = useState<string[]>(() => selected);
+  const selectedRef = useRef(selected);
+  selectedRef.current = selected;
+  const setExpanded = (update: (value: boolean) => boolean) => {
+    setExpandedState(value => {
+      const next = update(value);
+      if (!next) setPinned(selectedRef.current);
+      return next;
+    });
+  };
+  const sources = useMemo(() => {
+    const order = stablePinnedFirst(
+      allSources.map(source => source.ref),
+      pinned,
+    );
+    return order
+      .map(ref => allSources.find(source => source.ref === ref))
+      .filter((source): source is CueSource => source != null);
+  }, [allSources, pinned]);
   const [rowWidth, setRowWidth] = useState(0);
   const [widths, setWidths] = useState<Record<string, number>>({});
   const fitCount = fitChipCount({

@@ -50,3 +50,8 @@ export function fitChipCount({
   if (!alwaysShowMore && all === ids.length) return all;
   return fit(rowWidth - gap - moreWidth);
 }
+
+/** Moves the pinned refs to the front, keeping the existing order within both groups. */
+export function stablePinnedFirst(refs: string[], pinned: readonly string[]): string[] {
+  return [...refs.filter(ref => pinned.includes(ref)), ...refs.filter(ref => !pinned.includes(ref))];
+}
