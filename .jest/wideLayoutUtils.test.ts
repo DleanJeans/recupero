@@ -1,5 +1,6 @@
 import {
   chunk,
+  FORM_CONTENT_MAX,
   gridColumns,
   isTwoPane,
   NARROW_CONTENT_MAX,
@@ -60,5 +61,14 @@ describe('need screens on wide windows', () => {
     expect(gridColumns((WIDE_CONTENT_MAX - 32 - 20) / 2, 230, 8, 3)).toBe(2);
     // A narrow window keeps one column.
     expect(isTwoPane(700)).toBe(false);
+  });
+});
+
+describe('FORM_CONTENT_MAX', () => {
+  it('caps the two-column behaviour form between a reading column and full wide content', () => {
+    expect(FORM_CONTENT_MAX).toBeGreaterThan(NARROW_CONTENT_MAX);
+    expect(FORM_CONTENT_MAX).toBeLessThanOrEqual(WIDE_CONTENT_MAX);
+    // Both columns fit side by side at the cap.
+    expect(isTwoPane(FORM_CONTENT_MAX - 32)).toBe(true);
   });
 });

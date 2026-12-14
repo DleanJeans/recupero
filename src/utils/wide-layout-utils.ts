@@ -37,3 +37,6 @@ export function isTwoPane(width: number): boolean {
 export function orderTimeline<T>(items: readonly T[], newestFirst: boolean): T[] {
   return newestFirst ? [...items].reverse() : [...items];
 }
+
+/** Widest a two-column form (New / Edit Behavior) grows before it centres. */
+export const FORM_CONTENT_MAX = 1080;

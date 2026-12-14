@@ -10,12 +10,14 @@ import { Button } from '../../components/button';
 import { CategoryPicker } from '../../components/category-picker';
 import { CheckboxRow } from '../../components/checkbox-row';
 import { CooldownIcon } from '../../components/cooldown-icon';
+import { CueSectionLabel } from '../../components/cues/cue-section-label';
 import { EmojiPicker } from '../../components/emoji-picker';
 import { SafeAreaView } from '../../components/safe-area-view';
 import { ScreenTitle } from '../../components/screen-title';
 import { Text, TextInput } from '../../components/text';
 import { useStarMoneyMultipliersForm } from '../../hooks/use-star-money-multipliers-form';
 import { useStarThresholdsForm } from '../../hooks/use-star-thresholds-form';
+import { useIsWide, useMeasuredWidth } from '../../hooks/use-wide-layout';
 import { useXPDecayForm } from '../../hooks/use-xp-decay-form';
 import { useBehaviorStore } from '../../store/behavior-store';
 import { useCravingsStore } from '../../store/cravings-store';
@@ -36,6 +38,7 @@ import {
   resolveMetadataRateBasis,
 } from '../../utils/metadata-calculation-utils';
 import { getMoneyRewardAmount, parseVndInput, sanitizeVndInput } from '../../utils/money-utils';
+import { FORM_CONTENT_MAX, isTwoPane } from '../../utils/wide-layout-utils';
 import { AutoTrackAppField } from './components/auto-track-app-field';
 import { AutoTrackSiteField } from './components/auto-track-site-field';
 import { BehaviorGroupField } from './components/behavior-group-field';
@@ -159,6 +162,11 @@ export function BehaviorFormScreen() {
   const normalizedSiteDomain = siteTrackEnabled ? normalizeSiteDomain(siteDomain) : '';
   const siteDomainInvalid = siteTrackEnabled && !normalizedSiteDomain;
   const [isKeyboardOpen, setIsKeyboardOpen] = useState(false);
+  const wide = useIsWide();
+  const [width, onLayout] = useMeasuredWidth();
+  // Wide windows: what the behaviour is on the left; how it tracks (cooldown, stars, XP…) on the right.
+  const twoPane = wide && isTwoPane(width);
+  const capped = wide ? styles.capped : undefined;
   const moneyRewardDurationBased = durationXpEnabled;
   const handleDurationXpToggle = () => {
     const nextEnabled = !durationXpEnabled;
@@ -467,9 +475,211 @@ export function BehaviorFormScreen() {
     navigation.goBack();
   };
 
+  const detailsBlock = (
+    <>
+      <View style={styles.row}>
+        <EmojiPicker
+          value={icon}
+          onChangeText={setIcon}
+          nameHint={name}
+          onPick={() => nameRef.current?.focus()}
+          onOpenChange={setEmojiKeyboardOpen}
+        />
+        <NameInput
+          ref={nameRef}
+          value={name}
+          onChangeText={setName}
+          onSubmit={handleSave}
+        />
+      </View>
+
+      <SimilarBehaviorsList
+        name={name}
+        excludeId={behaviorId}
+      />
+
+      <BehaviorTypePicker
+        value={type}
+        onChange={setType}
+      />
+
+      <CategoryPicker
+        categories={categories}
+        selectedId={categoryId}
+        onChange={handleCategoryChange}
+        forceShowNames
+        selectCreatedCategoryOnSave
+      />
+
+      <BehaviorGroupField
+        value={group}
+        onChange={setGroup}
+        emoji={groupEmoji}
+        onEmojiChange={setGroupEmojiDraft}
+      />
+
+      {isEdit && (
+        <SubBehaviorsField
+          value={subs}
+          onChange={setSubs}
+        />
+      )}
+
+      {/* Only undesirable behaviours get ridden out. Hiding it keeps the saved list untouched. */}
+      {isEdit && behavior && type === 'undesirable' && (
+        <CravingAlternativesField
+          behaviorId={behavior.id}
+          value={alternativeIds}
+          onChange={setAlternativeIds}
+        />
+      )}
+
+      <BehaviorMetadataEditor
+        categoryId={categoryId}
+        categories={categories}
+        defaults={behaviorDefaultMetadata}
+        amountFieldKey={amountFieldKeyToSave}
+        rateBasis={rateBasisInput}
+        onRateBasisChange={setRateBasisInput}
+        onChange={setBehaviorDefaultMetadata}
+        onAmountFieldChange={setMetadataAmountFieldKey}
+        onIconPick={setIcon}
+        currentIcon={icon}
+        nameHint={name}
+      />
+    </>
+  );
+  const trackingBlock = (
+    <>
+      <CheckboxRow
+        label="Cooldown"
+        hint="Limit how often this can be logged"
+        checked={cooldownEnabled}
+        onToggle={handleCooldownToggle}
+      >
+        {cooldownEnabled && (
+          <View style={styles.cooldownSection}>
+            <View style={styles.cooldownLabelRow}>
+              <CooldownIcon size={14} />
+              <Text style={styles.cooldownLabel}>Type</Text>
+              <CooldownTypeToggle
+                value={cooldownType}
+                onChange={setCooldownType}
+                style={styles.cooldownTypeRow}
+              />
+            </View>
+            <CooldownInput
+              cooldownMinutes={cooldownMinutes}
+              onChange={setCooldownMinutes}
+              preferredUnit={cooldownUnit}
+              onUnitChange={setCooldownUnit}
+            />
+          </View>
+        )}
+      </CheckboxRow>
+
+      <StarThresholdsFormField
+        enabled={starsEnabled}
+        period={starPeriod}
+        inputs={starInputs}
+        validationError={starValidationError}
+        onToggle={handleStarsToggle}
+        onInputChange={handleStarInputChange}
+        onPeriodChange={handleStarPeriodChange}
+      />
+
+      <AutoTrackAppField
+        enabled={autoTrackEnabled}
+        app={autoTrackPick}
+        onToggle={() => setAutoTrackEnabled(v => !v)}
+        onAppChange={handleAutoTrackAppChange}
+      />
+
+      <AutoTrackSiteField
+        enabled={siteTrackEnabled}
+        domain={siteDomain}
+        onToggle={handleSiteTrackToggle}
+        onDomainChange={setSiteDomain}
+      />
+
+      <CheckboxRow
+        label="Track duration"
+        hint={xpEnabled ? 'Use start and end time, awarding 1 XP per minute' : 'Use start and end time for each log'}
+        checked={durationXpEnabled}
+        onToggle={handleDurationXpToggle}
+      />
+
+      <CheckboxRow
+        label="Track XP"
+        hint="Show level, XP bar, and decay"
+        checked={xpEnabled}
+        onToggle={() => setXpEnabled(v => !v)}
+      >
+        {xpEnabled && (
+          <View style={styles.xpOptions}>
+            <XPDecayInput
+              enabled={xpDecayEnabled}
+              every={xpDecayEvery}
+              unit={xpDecayUnit}
+              periodLength={xpDecayPeriodLength}
+              onChangePeriodLength={handleXpDecayChangePeriodLength}
+              onToggle={handleXpDecayToggle}
+              onChangeEvery={handleXpDecayChangeEvery}
+              onUnitChange={handleXpDecayUnitChange}
+            />
+            <CheckboxRow
+              label="Hide Total XP"
+              hint="Hide lifetime XP in habit details"
+              checked={hideTotalXp}
+              onToggle={() => setHideTotalXp(v => !v)}
+              variant="row"
+            />
+          </View>
+        )}
+      </CheckboxRow>
+
+      {moneyRewardsEnabled && (
+        <CheckboxRow
+          label={type === 'undesirable' ? 'Money penalty' : 'Reward money'}
+          hint={type === 'neutral' ? 'Neutral logs do not change money' : undefined}
+          checked={moneyRewardEnabled}
+          disabled={type === 'neutral'}
+          onToggle={handleMoneyRewardToggle}
+        >
+          {moneyRewardEnabled && (
+            <View style={styles.moneyOptions}>
+              <MoneyRewardInput
+                value={moneyRewardAmount}
+                rateLabel={moneyRewardDurationBased ? 'per minute' : 'per log'}
+                negative={type === 'undesirable'}
+                onChangeText={value => {
+                  setMoneyRewardAmountTouched(true);
+                  setMoneyRewardAmount(sanitizeVndInput(value));
+                }}
+              />
+              {starsEnabled && (
+                <StarMoneyMultipliersFormField
+                  inputs={starMoneyMultiplierInputs}
+                  validationError={starMoneyMultiplierValidationError ?? parsedMultipliers.error}
+                  onInputChange={handleStarMoneyMultiplierInputChange}
+                />
+              )}
+            </View>
+          )}
+        </CheckboxRow>
+      )}
+
+      <CheckboxRow
+        label="Private"
+        checked={isPrivate}
+        onToggle={() => setIsPrivate(v => !v)}
+      />
+    </>
+  );
+
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
+      <View style={[styles.header, capped]}>
         <BackButton />
         <ScreenTitle>{isEdit ? 'Edit Behavior' : 'New Behavior'}</ScreenTitle>
       </View>
@@ -481,214 +691,33 @@ export function BehaviorFormScreen() {
         >
           <ScrollView
             style={styles.flex}
-            contentContainerStyle={[styles.form, emojiKeyboardOpen && styles.formWithEmojiOpen]}
+            onLayout={onLayout}
+            contentContainerStyle={[styles.form, capped, emojiKeyboardOpen && styles.formWithEmojiOpen]}
             keyboardShouldPersistTaps="handled"
           >
-            <View style={styles.row}>
-              <EmojiPicker
-                value={icon}
-                onChangeText={setIcon}
-                nameHint={name}
-                onPick={() => nameRef.current?.focus()}
-                onOpenChange={setEmojiKeyboardOpen}
-              />
-              <NameInput
-                ref={nameRef}
-                value={name}
-                onChangeText={setName}
-                onSubmit={handleSave}
-              />
-            </View>
-
-            <SimilarBehaviorsList
-              name={name}
-              excludeId={behaviorId}
-            />
-
-            <BehaviorTypePicker
-              value={type}
-              onChange={setType}
-            />
-
-            <CategoryPicker
-              categories={categories}
-              selectedId={categoryId}
-              onChange={handleCategoryChange}
-              forceShowNames
-              selectCreatedCategoryOnSave
-            />
-
-            <BehaviorGroupField
-              value={group}
-              onChange={setGroup}
-              emoji={groupEmoji}
-              onEmojiChange={setGroupEmojiDraft}
-            />
-
-            {isEdit && (
-              <SubBehaviorsField
-                value={subs}
-                onChange={setSubs}
-              />
-            )}
-
-            {/* Only undesirable behaviours get ridden out. Hiding it keeps the saved list untouched. */}
-            {isEdit && behavior && type === 'undesirable' && (
-              <CravingAlternativesField
-                behaviorId={behavior.id}
-                value={alternativeIds}
-                onChange={setAlternativeIds}
-              />
-            )}
-
-            <BehaviorMetadataEditor
-              categoryId={categoryId}
-              categories={categories}
-              defaults={behaviorDefaultMetadata}
-              amountFieldKey={amountFieldKeyToSave}
-              rateBasis={rateBasisInput}
-              onRateBasisChange={setRateBasisInput}
-              onChange={setBehaviorDefaultMetadata}
-              onAmountFieldChange={setMetadataAmountFieldKey}
-              onIconPick={setIcon}
-              currentIcon={icon}
-              nameHint={name}
-            />
-
-            <CheckboxRow
-              label="Cooldown"
-              hint="Limit how often this can be logged"
-              checked={cooldownEnabled}
-              onToggle={handleCooldownToggle}
-            >
-              {cooldownEnabled && (
-                <View style={styles.cooldownSection}>
-                  <View style={styles.cooldownLabelRow}>
-                    <CooldownIcon size={14} />
-                    <Text style={styles.cooldownLabel}>Type</Text>
-                    <CooldownTypeToggle
-                      value={cooldownType}
-                      onChange={setCooldownType}
-                      style={styles.cooldownTypeRow}
-                    />
-                  </View>
-                  <CooldownInput
-                    cooldownMinutes={cooldownMinutes}
-                    onChange={setCooldownMinutes}
-                    preferredUnit={cooldownUnit}
-                    onUnitChange={setCooldownUnit}
-                  />
+            {twoPane ? (
+              <View style={styles.panes}>
+                <View style={styles.pane}>{detailsBlock}</View>
+                <View style={[styles.pane, styles.trackingPane]}>
+                  <CueSectionLabel>Tracking</CueSectionLabel>
+                  {trackingBlock}
                 </View>
-              )}
-            </CheckboxRow>
-
-            <StarThresholdsFormField
-              enabled={starsEnabled}
-              period={starPeriod}
-              inputs={starInputs}
-              validationError={starValidationError}
-              onToggle={handleStarsToggle}
-              onInputChange={handleStarInputChange}
-              onPeriodChange={handleStarPeriodChange}
-            />
-
-            <AutoTrackAppField
-              enabled={autoTrackEnabled}
-              app={autoTrackPick}
-              onToggle={() => setAutoTrackEnabled(v => !v)}
-              onAppChange={handleAutoTrackAppChange}
-            />
-
-            <AutoTrackSiteField
-              enabled={siteTrackEnabled}
-              domain={siteDomain}
-              onToggle={handleSiteTrackToggle}
-              onDomainChange={setSiteDomain}
-            />
-
-            <CheckboxRow
-              label="Track duration"
-              hint={
-                xpEnabled ? 'Use start and end time, awarding 1 XP per minute' : 'Use start and end time for each log'
-              }
-              checked={durationXpEnabled}
-              onToggle={handleDurationXpToggle}
-            />
-
-            <CheckboxRow
-              label="Track XP"
-              hint="Show level, XP bar, and decay"
-              checked={xpEnabled}
-              onToggle={() => setXpEnabled(v => !v)}
-            >
-              {xpEnabled && (
-                <View style={styles.xpOptions}>
-                  <XPDecayInput
-                    enabled={xpDecayEnabled}
-                    every={xpDecayEvery}
-                    unit={xpDecayUnit}
-                    periodLength={xpDecayPeriodLength}
-                    onChangePeriodLength={handleXpDecayChangePeriodLength}
-                    onToggle={handleXpDecayToggle}
-                    onChangeEvery={handleXpDecayChangeEvery}
-                    onUnitChange={handleXpDecayUnitChange}
-                  />
-                  <CheckboxRow
-                    label="Hide Total XP"
-                    hint="Hide lifetime XP in habit details"
-                    checked={hideTotalXp}
-                    onToggle={() => setHideTotalXp(v => !v)}
-                    variant="row"
-                  />
-                </View>
-              )}
-            </CheckboxRow>
-
-            {moneyRewardsEnabled && (
-              <CheckboxRow
-                label={type === 'undesirable' ? 'Money penalty' : 'Reward money'}
-                hint={type === 'neutral' ? 'Neutral logs do not change money' : undefined}
-                checked={moneyRewardEnabled}
-                disabled={type === 'neutral'}
-                onToggle={handleMoneyRewardToggle}
-              >
-                {moneyRewardEnabled && (
-                  <View style={styles.moneyOptions}>
-                    <MoneyRewardInput
-                      value={moneyRewardAmount}
-                      rateLabel={moneyRewardDurationBased ? 'per minute' : 'per log'}
-                      negative={type === 'undesirable'}
-                      onChangeText={value => {
-                        setMoneyRewardAmountTouched(true);
-                        setMoneyRewardAmount(sanitizeVndInput(value));
-                      }}
-                    />
-                    {starsEnabled && (
-                      <StarMoneyMultipliersFormField
-                        inputs={starMoneyMultiplierInputs}
-                        validationError={starMoneyMultiplierValidationError ?? parsedMultipliers.error}
-                        onInputChange={handleStarMoneyMultiplierInputChange}
-                      />
-                    )}
-                  </View>
-                )}
-              </CheckboxRow>
+              </View>
+            ) : (
+              <>
+                {detailsBlock}
+                {trackingBlock}
+              </>
             )}
-
-            <CheckboxRow
-              label="Private"
-              checked={isPrivate}
-              onToggle={() => setIsPrivate(v => !v)}
-            />
           </ScrollView>
         </KeyboardAvoidingView>
 
         {!isKeyboardOpen && (
-          <View style={styles.footer}>
+          <View style={[styles.footer, capped, wide && styles.footerWide]}>
             <Button
               variant="primary"
               fab
-              style={styles.saveButton}
+              style={[styles.saveButton, wide && styles.saveButtonWide]}
               onPress={handleSave}
               disabled={
                 isEdit
@@ -768,10 +797,43 @@ const styles = StyleSheet.create({
     paddingBottom: 8,
   },
   saveButton: {
+    // Undo the floating FAB offsets and its `flex: 0`: on the web `undefined` doesn't override them, and `flex: 0`
+    // squashed the button to its padding (28px), clipping "Add".
     position: 'relative',
-    bottom: undefined,
-    left: undefined,
-    right: undefined,
+    bottom: 0,
+    left: 0,
+    right: 0,
+    flexBasis: 'auto',
+  },
+  capped: {
+    width: '100%',
+    maxWidth: FORM_CONTENT_MAX,
+    alignSelf: 'center',
+  },
+  panes: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 24,
+  },
+  pane: {
+    flex: 1,
+    flexBasis: 0,
+    minWidth: 0,
+    gap: 20,
+  },
+  trackingPane: {
+    flex: 0,
+    flexBasis: 400,
+    gap: 10,
+  },
+  footerWide: {
+    alignItems: 'flex-end',
+    borderTopWidth: 1,
+    borderTopColor: Colors.border.default,
+  },
+  saveButtonWide: {
+    minWidth: 160,
+    paddingHorizontal: 36,
   },
   formWithEmojiOpen: {
     paddingBottom: 320,
