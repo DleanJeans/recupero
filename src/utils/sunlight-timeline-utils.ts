@@ -301,3 +301,63 @@ export function getTimelineGapAfter(items: SunlightTimelineItem[], index: number
   if (newer.placeId === older.placeId) return undefined;
   return newer.start - older.end >= MS_PER_MINUTE / 2 ? { start: older.end, end: newer.start } : undefined;
 }
+
+/** Staying put at least this long inside a session is worth offering to cut out. */
+export const MIN_DWELL_MS = 10 * MS_PER_MINUTE;
+/** Outside Mode trail points are about 1 m exact, so a stay is judged within this distance. */
+const DWELL_TRAIL_RADIUS_M = 40;
+/** Coarse position checks are rounded to about 100 m, so they need more room. */
+const DWELL_SAMPLE_RADIUS_M = 150;
+
+/** A stretch inside a session where you stayed in one spot (maybe you forgot to Pause). */
+export interface SunlightDwell extends SunlightRange {
+  lat: number;
+  lng: number;
+  /** A saved place within reach of where you stayed, if any. */
+  placeId?: string;
+}
+
+/** A stay this close to a saved place's centre is named after it (the place's own radius plus some slack). */
+const DWELL_PLACE_SLACK_M = 60;
+
+/**
+ * Where you stayed put during a session, from the Outside Mode trail (which only records a point after you
+ * move) and the coarse position checks. A stay has to last {@link MIN_DWELL_MS}, and one covering almost the
+ * whole session is left out (delete that session instead). `end` is the session's end (or now while it runs).
+ */
+export function getSessionDwells(
+  session: SunlightRange,
+  trail: SunlightTrailPoint[],
+  samples: SunlightPresenceSample[],
+  places: SavedPlace[] = [],
+): SunlightDwell[] {
+  type Fix = SunlightTrailPoint & { radius: number };
+  const fixes: Fix[] = trail
+    .filter(point => point.ts >= session.start && point.ts <= session.end)
+    .map(point => ({ ...point, radius: DWELL_TRAIL_RADIUS_M }));
+  for (const sample of samples) {
+    if (sample.placeId != null || sample.lat == null || sample.lng == null) continue;
+    if (sample.ts < session.start || sample.ts > session.end) continue;
+    fixes.push({ ts: sample.ts, lat: sample.lat, lng: sample.lng, radius: DWELL_SAMPLE_RADIUS_M });
+  }
+  fixes.sort((a, b) => a.ts - b.ts);
+
+  const dwells: SunlightDwell[] = [];
+  let index = 0;
+  while (index < fixes.length) {
+    const anchor = fixes[index];
+    let next = index + 1;
+    while (next < fixes.length && distanceMeters(anchor, fixes[next]) <= Math.max(anchor.radius, fixes[next].radius)) {
+      next++;
+    }
+    // You left around the last fix still at the spot (the trail adds a point as you set off); with no later fix
+    // away you stayed until the session ended. A single fix followed by a jump is just a gap in the data.
+    const end = next < fixes.length ? fixes[next - 1].ts : session.end;
+    if (end - anchor.ts >= MIN_DWELL_MS && end - anchor.ts < (session.end - session.start) * 0.9) {
+      const near = places.find(place => distanceMeters(place, anchor) <= place.radiusM + DWELL_PLACE_SLACK_M);
+      dwells.push({ start: anchor.ts, end, lat: anchor.lat, lng: anchor.lng, placeId: near?.id });
+    }
+    index = next;
+  }
+  return dwells;
+}

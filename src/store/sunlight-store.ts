@@ -93,6 +93,8 @@ export interface SunlightStore {
   pauses: SunlightRange[];
   /** Stops counting now (time so far is kept) until `until`; changing an active pause keeps its start. */
   pauseUntil: (until: number, pin?: SunlightPause['pin']) => void;
+  /** Cuts a past range out of the counted time as a pause (e.g. a long stay you forgot to Pause for). */
+  addPausedRange: (range: SunlightRange) => void;
   /** Ends the pause now. */
   resumeSunlight: () => void;
   /**
@@ -222,6 +224,10 @@ export const useSunlightStore = create<SunlightStore>()(
             pause: { start: active?.start ?? now, until, ...(pin ? { pin } : {}) },
           };
         }),
+      addPausedRange: range =>
+        set(state => ({
+          pauses: [...state.pauses, { start: range.start, end: range.end }].slice(-MAX_SUNLIGHT_PAUSES),
+        })),
       resumeSunlight: () =>
         set(state => {
           const { pause } = state;

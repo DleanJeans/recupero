@@ -37,6 +37,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-14',
     items: [
+      'Sunlight: a long stay in one spot inside a session now shows a "Cut out" button to stop counting it.',
       'The "Level up" dialog and its Settings preview now say "Rank up".',
       'A saved log with Before filled in now opens in Formula mode, ready for After.',
       'Behavior log: a collapsed Cues row now shows the cue you picked, even if it was hidden before.',

@@ -1,9 +1,14 @@
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useCuesStore } from '../../store/cues-store';
+import { useSunlightStore } from '../../store/sunlight-store';
 import type { SunlightRange, SunlightStretch } from '../../types/sunlight';
 import { Colors } from '../../utils/colors';
-import { getTimelineGapAfter, type SunlightTimelineItem } from '../../utils/sunlight-timeline-utils';
+import {
+  getTimelineGapAfter,
+  type SunlightDwell,
+  type SunlightTimelineItem,
+} from '../../utils/sunlight-timeline-utils';
 import {
   formatLux,
   formatLuxMinutes,
@@ -26,6 +31,8 @@ const PLACE_COLOR = Colors.cue.location;
 
 interface SunlightTimelineProps {
   items: SunlightTimelineItem[];
+  /** Long stays in one spot inside a session, by the session's start time. */
+  dwells?: Map<number, SunlightDwell[]>;
   /** A stretch out that started but is too short to count yet. */
   pendingSince?: number;
   onEdit: (stretch: SunlightStretch) => void;
@@ -47,8 +54,9 @@ function clipGapToDaylight(gap: SunlightRange | undefined, daylight: SunlightRan
 }
 
 /** Today newest first: stays at your places, the sessions outside that counted (with their light dose) and pauses. */
-export function SunlightTimeline({ items, pendingSince, onEdit, onAddGap, daylight }: SunlightTimelineProps) {
+export function SunlightTimeline({ items, dwells, pendingSince, onEdit, onAddGap, daylight }: SunlightTimelineProps) {
   const places = useCuesStore(state => state.places);
+  const addPausedRange = useSunlightStore(state => state.addPausedRange);
 
   if (items.length === 0 && pendingSince == null) {
     return <Text style={styles.empty}>Nothing tracked on this day yet.</Text>;
@@ -158,6 +166,26 @@ export function SunlightTimeline({ items, pendingSince, onEdit, onAddGap, daylig
                 {luxMinutes != null && <Text style={styles.dose}>{`${formatLuxMinutes(luxMinutes)} lux·min`}</Text>}
               </View>
             </Pressable>
+            {(dwells?.get(stretch.start) ?? []).map(dwell => (
+              <Pressable
+                key={`d${dwell.start}`}
+                style={({ pressed }) => [styles.addGap, styles.dwell, pressed && styles.pressed]}
+                onPress={() => addPausedRange(dwell)}
+                accessibilityRole="button"
+                accessibilityLabel="Pause counting for this stay"
+              >
+                <Text style={styles.addGapPlus}>⏸</Text>
+                <Text
+                  style={styles.addGapText}
+                  numberOfLines={1}
+                >
+                  {`Stayed ${minutesBetween(dwell.start, dwell.end)} ${formatTime(dwell.start)} – ${formatTime(dwell.end)}${
+                    dwell.placeId ? ` at ${places.find(place => place.id === dwell.placeId)?.name ?? 'a place'}` : ''
+                  }`}
+                </Text>
+                <Text style={styles.dwellAction}>Cut out</Text>
+              </Pressable>
+            ))}
           </View>
         );
       })}
@@ -227,6 +255,15 @@ const styles = StyleSheet.create({
     borderColor: SUNLIGHT_COLOR,
     paddingHorizontal: 12,
     paddingVertical: 8,
+  },
+  dwell: {
+    marginTop: 4,
+  },
+  dwellAction: {
+    color: SUNLIGHT_COLOR,
+    fontSize: 12,
+    fontWeight: '700',
+    flexShrink: 0,
   },
   addGapPlus: {
     color: SUNLIGHT_COLOR,

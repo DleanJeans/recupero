@@ -171,6 +171,7 @@ export function SunlightScreen() {
       </ExpandableMap>
       <SunlightTimeline
         items={timeline.items}
+        dwells={timeline.dwells}
         pendingSince={pendingSince}
         onEdit={setEditing}
         onAddGap={setAdding}

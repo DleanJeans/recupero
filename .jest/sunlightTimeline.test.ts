@@ -4,6 +4,7 @@ import {
   addStayGapRanges,
   addTrailPoints,
   getPlaceStays,
+  getSessionDwells,
   getStretchLuxMinutes,
   getSunlightPath,
   getSunlightTimeline,
@@ -222,5 +223,33 @@ describe('addStayGapRanges', () => {
     expect(addStayGapRanges([], [stay('a', 0, 10 * MIN), stay('a', 20 * MIN, 30 * MIN)])).toEqual([]);
     expect(addStayGapRanges([], [stay('a', 0, 10 * MIN), stay('b', 11 * MIN, 30 * MIN)])).toEqual([]);
     expect(addStayGapRanges([], [stay('a', 0, 10 * MIN), stay('b', 20 * 60 * MIN, 21 * 60 * MIN)])).toEqual([]);
+  });
+});
+
+describe('getSessionDwells', () => {
+  const session = { start: 0, end: 300 * MIN };
+
+  it('finds a stay from the last trail point to the end of the session', () => {
+    const trail = [
+      { ts: 5 * MIN, lat: 21.03, lng: 105.85 },
+      { ts: 60 * MIN, lat: 21.031, lng: 105.85 },
+      { ts: 100 * MIN, lat: 21.032, lng: 105.85 },
+    ];
+    const dwells = getSessionDwells(session, trail, [], [{ ...place('home', 21.032), radiusM: 10 }]);
+    expect(dwells).toEqual([{ start: 100 * MIN, end: 300 * MIN, lat: 21.032, lng: 105.85, placeId: 'home' }]);
+  });
+
+  it('ignores short stays and walks', () => {
+    const trail = [
+      { ts: 5 * MIN, lat: 21.03, lng: 105.85 },
+      { ts: 9 * MIN, lat: 21.031, lng: 105.85 },
+      { ts: 14 * MIN, lat: 21.032, lng: 105.85 },
+    ];
+    expect(getSessionDwells({ start: 0, end: 16 * MIN }, trail, [])).toEqual([]);
+  });
+
+  it('skips a stay that covers nearly the whole session', () => {
+    const trail = [{ ts: 1 * MIN, lat: 21.03, lng: 105.85 }];
+    expect(getSessionDwells({ start: 0, end: 60 * MIN }, trail, [])).toEqual([]);
   });
 });

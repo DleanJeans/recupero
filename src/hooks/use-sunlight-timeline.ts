@@ -4,8 +4,10 @@ import { useSunlightStore } from '../store/sunlight-store';
 import { addLocalDays } from '../utils/sun-utils';
 import {
   getPlaceStays,
+  getSessionDwells,
   getSunlightPath,
   getSunlightTimeline,
+  type SunlightDwell,
   type SunlightPathSegment,
   type SunlightTimelineItem,
 } from '../utils/sunlight-timeline-utils';
@@ -17,6 +19,8 @@ export interface SunlightTimeline {
   items: SunlightTimelineItem[];
   /** Today's route for the map. */
   path: SunlightPathSegment[];
+  /** Long stays in one spot inside a session, by the session's start time, that could be cut out. */
+  dwells: Map<number, SunlightDwell[]>;
 }
 
 /**
@@ -59,7 +63,13 @@ export function useSunlightTimeline(sunlight: SunlightSnapshot, dayStart?: numbe
       places,
       stretches: day.stretches,
     });
-    return { items, path };
+    const dwells = new Map<number, SunlightDwell[]>();
+    for (const item of items) {
+      if (item.kind !== 'session') continue;
+      const found = getSessionDwells(item, trail, samples, places);
+      if (found.length > 0) dwells.set(item.start, found);
+    }
+    return { items, path, dwells };
   }, [
     places,
     outdoorPlaceIds,
