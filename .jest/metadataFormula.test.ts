@@ -8,6 +8,7 @@ import {
   getBaseUnitsSummary,
   getFormulaCandidateFields,
   getFormulaFieldKeys,
+  getInitialTypedFormulaKeys,
   getPendingFormulaLabels,
   isLogFormulaValueTyped,
   parseFormulaText,
@@ -138,5 +139,19 @@ describe('unit from Base', () => {
 
   it('lists formula field keys once', () => {
     expect(getFormulaFieldKeys('{b} - {a} + {b}')).toEqual(['b', 'a']);
+  });
+});
+
+describe('getInitialTypedFormulaKeys for a saved log', () => {
+  it('opens in Formula when Before was filled in', () => {
+    expect(getInitialTypedFormulaKeys([weight], undefined, undefined, { b: '350' })).toEqual([]);
+  });
+
+  it('keeps the remembered mode when no formula input is filled', () => {
+    expect(getInitialTypedFormulaKeys([weight], undefined, undefined, { k: '5' })).toEqual(['w']);
+  });
+
+  it('keeps Manual when the weight itself was typed', () => {
+    expect(getInitialTypedFormulaKeys([weight], undefined, undefined, { w: '180', b: '350' })).toEqual(['w']);
   });
 });

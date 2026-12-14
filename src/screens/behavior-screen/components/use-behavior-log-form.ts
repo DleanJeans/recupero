@@ -209,7 +209,7 @@ export function useBehaviorLogForm({
   /** Formula fields in Manual mode. An edited log opens the way it was saved; a new one the way this behaviour
    *  was last logged (Manual when it was never chosen). */
   const [typedFormulaKeys, setTypedFormulaKeys] = useState<string[]>(() =>
-    getBehaviorInitialTypedFormulaKeys(behavior, categoryFields, existingLog?.metadata),
+    getBehaviorInitialTypedFormulaKeys(behavior, categoryFields, existingLog?.metadata, pendingLog?.metadataValues),
   );
   const [metadataValues, setMetadataValues] = useState<Record<string, string>>(() => {
     const values: Record<string, string> = {};

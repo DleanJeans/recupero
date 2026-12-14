@@ -371,18 +371,27 @@ export function getBaseUnitsSummary(fields: MetadataField[]): string {
   return units.join(' · ');
 }
 
+/** A saved log with a formula input filled in (and the formula's own value empty) was being weighed, so Formula. */
+function hasSavedFormulaInput(field: MetadataField, savedValues: Record<string, string> | undefined): boolean {
+  if (!savedValues || savedValues[field.key]?.trim()) return false;
+  return getFormulaFieldKeys(getFieldFormula(field)).some(key => savedValues[key]?.trim());
+}
+
 /** Formula fields that start in Manual (typed) mode: an edited log opens the way it was saved, a new one the way the
  *  behaviour was last logged (Manual when it was never chosen). */
 export function getInitialTypedFormulaKeys(
   formulaFields: MetadataField[],
   rememberedTypedKeys: readonly string[] | undefined,
   existingMetadata?: LogEntry['metadata'],
+  /** Values of a log saved for later: a formula input (e.g. Before) already filled in means Formula mode. */
+  savedValues?: Record<string, string>,
 ): string[] {
   return formulaFields
     .filter(field =>
       existingMetadata
         ? isLogFormulaValueTyped(field, existingMetadata)
-        : rememberedTypedKeys == null || rememberedTypedKeys.includes(field.key),
+        : !hasSavedFormulaInput(field, savedValues) &&
+          (rememberedTypedKeys == null || rememberedTypedKeys.includes(field.key)),
     )
     .map(field => field.key);
 }

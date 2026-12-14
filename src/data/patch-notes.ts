@@ -36,7 +36,10 @@ export interface PatchNotesDay {
 export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-14',
-    items: ['The "Level up" dialog and its Settings preview now say "Rank up".'],
+    items: [
+      'The "Level up" dialog and its Settings preview now say "Rank up".',
+      'A saved log with Before filled in now opens in Formula mode, ready for After.',
+    ],
   },
   {
     date: '2026-12-13',

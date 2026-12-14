@@ -102,10 +102,11 @@ export function getBehaviorInitialTypedFormulaKeys(
   behavior: BehaviorEntry,
   categoryFields: MetadataField[],
   existingMetadata?: LogEntry['metadata'],
+  savedValues?: Record<string, string>,
 ): string[] {
   const { fields, amountField, amountOptedOut } = getBehaviorFormFields(behavior, categoryFields);
   const { formulaFields } = resolveFormulaState({ fields, amountField, amountOptedOut, values: {}, typedKeys: [] });
-  return getInitialTypedFormulaKeys(formulaFields, behavior.metadataTypedFormulaKeys, existingMetadata);
+  return getInitialTypedFormulaKeys(formulaFields, behavior.metadataTypedFormulaKeys, existingMetadata, savedValues);
 }
 
 /** What to store as the behaviour's remembered Manual/Formula choices after a save, or `null` to leave it. */
