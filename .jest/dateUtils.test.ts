@@ -51,12 +51,12 @@ describe('calendarDayDiff', () => {
 
 describe('describeDay', () => {
   beforeEach(() => {
-    jest.useFakeTimers();
-    jest.setSystemTime(new Date('2026-06-17T12:00:00'));
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-06-17T12:00:00'));
   });
 
   afterEach(() => {
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   it('describes today and yesterday', () => {
@@ -77,7 +77,7 @@ describe('describeDay', () => {
   });
 
   it('honors the day cutoff when identifying today and yesterday', () => {
-    jest.setSystemTime(new Date('2026-06-17T04:00:00'));
+    vi.setSystemTime(new Date('2026-06-17T04:00:00'));
 
     expect(describeDay('2026-06-16', 5)).toBe('Today');
     expect(describeDay('2026-06-15', 5)).toBe('Yesterday');

@@ -8,6 +8,6 @@ Track the cooldowns of everything you do — habits, workouts, meals, water, las
 - zustand + AsyncStorage for state
 - React Navigation
 - Biome for formatting
-- Jest for unit tests
+- Vitest for unit tests
 - Maestro for UI tests
 - EAS CI/CD with GitHub Actions

@@ -1,3 +1,4 @@
+import { findEmojisForWords } from '../src/utils/emoji-data';
 import { hasEmoji, searchEmojiCategories } from '../src/utils/emoji-search-utils';
 
 const cats = [
@@ -57,8 +58,6 @@ describe('searchEmojiCategories', () => {
 });
 
 describe('findEmojisForWords', () => {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const { findEmojisForWords } = require('../src/utils/emoji-data');
   it('gives each word of a name its own emoji, skipping filler and repeats', () => {
     const found = findEmojisForWords('Drink the water water') as { word: string; emoji: string }[];
     expect(found.map(f => f.word)).toContain('water');

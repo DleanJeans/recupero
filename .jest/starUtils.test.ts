@@ -139,11 +139,11 @@ describe('getLogsForDate', () => {
   const yesterdayStr = '2026-06-19';
 
   beforeAll(() => {
-    jest.useFakeTimers({ now: today });
+    vi.useFakeTimers({ now: today });
   });
 
   afterAll(() => {
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   it('returns only logs whose timestamp matches the date', () => {
@@ -170,11 +170,11 @@ describe('getTotalStarsForDate', () => {
   const todayStr = '2026-06-20';
 
   beforeAll(() => {
-    jest.useFakeTimers({ now: today });
+    vi.useFakeTimers({ now: today });
   });
 
   afterAll(() => {
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   it('returns 0 for an empty array', () => {
@@ -341,11 +341,11 @@ describe('getLogsForPeriod', () => {
   const ts = (y: number, m: number, d: number, h = 12) => new Date(y, m - 1, d, h).getTime();
 
   beforeAll(() => {
-    jest.useFakeTimers({ now: today });
+    vi.useFakeTimers({ now: today });
   });
 
   afterAll(() => {
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   it('day period matches exactly that day', () => {

@@ -1,9 +1,9 @@
 import type { BehaviorEntry } from '../src/types/behavior';
 import { getTimerFullInMs, withTimerLogs } from '../src/utils/need-utils';
 
-jest.mock('@react-native-async-storage/async-storage', () => ({
+vi.mock('@react-native-async-storage/async-storage', () => ({
   __esModule: true,
-  default: { getItem: jest.fn(async () => null), setItem: jest.fn(async () => undefined), removeItem: jest.fn() },
+  default: { getItem: vi.fn(async () => null), setItem: vi.fn(async () => undefined), removeItem: vi.fn() },
 }));
 
 import { useTimerStore } from '../src/store/timer-store';

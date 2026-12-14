@@ -19,11 +19,11 @@ function getColor(cooldownMinutes: number, lastTimestamp: number | null, cooldow
 }
 
 beforeAll(() => {
-  jest.spyOn(Date, 'now').mockReturnValue(NOW);
+  vi.spyOn(Date, 'now').mockReturnValue(NOW);
 });
 
 afterAll(() => {
-  jest.restoreAllMocks();
+  vi.restoreAllMocks();
 });
 
 describe('getCooldownColor', () => {

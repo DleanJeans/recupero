@@ -1,4 +1,4 @@
-jest.mock('../src/utils/sunlight-persist', () => ({
+vi.mock('../src/utils/sunlight-persist', () => ({
   sunlightStorage: { getItem: () => null, setItem: () => undefined, removeItem: () => undefined },
 }));
 

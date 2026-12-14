@@ -16,7 +16,7 @@
     "test:maestro:all": "maestro test .maestro",
     "emulator": "$ANDROID_HOME/emulator/emulator -netdelay none -netspeed full -no-snapshot-load -avd maestro_test",
     "emulator:stop": "adb emu kill",
-    "test:unit": "jest",
+    "test:unit": "vitest run",
     "ota:android:dev": "eas update --platform android --branch development --environment development --auto",
     "ota": "bash scripts/ota.sh",
     "ota:android:pre": "eas update --platform android --branch preview --environment preview --auto"
@@ -72,11 +72,9 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.4.16",
-    "@types/jest": "^29.5.14",
     "@types/react": "~19.2.14",
-    "jest": "^29.7.0",
-    "ts-jest": "29",
-    "typescript": "~6.0.3"
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
   },
   "private": true,
   "packageManager": "pnpm@10.33.2",

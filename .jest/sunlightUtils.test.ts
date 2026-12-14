@@ -1,5 +1,6 @@
 import type { CueActivityEvent, SavedPlace } from '../src/types/cue';
 import { getSunTimesForDate } from '../src/utils/sun-utils';
+import * as sunlightActual from '../src/utils/sunlight-utils';
 import {
   dropBriefEnters,
   EYE_LEVEL_LUX_FACTOR,
@@ -343,7 +344,7 @@ describe('weather refresh', () => {
 
 describe('live light dose', () => {
   it('grows at the eye-level rate only while counting', () => {
-    const { getLightDoseRate, getLiveLuxMinutes } = jest.requireActual('../src/utils/sunlight-utils');
+    const { getLightDoseRate, getLiveLuxMinutes } = sunlightActual;
     expect(getLightDoseRate(true, 8000)).toBe(4000);
     expect(getLightDoseRate(false, 8000)).toBe(0);
     expect(getLightDoseRate(true, undefined)).toBe(0);
@@ -353,7 +354,7 @@ describe('live light dose', () => {
 });
 
 describe('getSunlightNotificationPlan', () => {
-  const { getSunlightNotificationPlan } = jest.requireActual('../src/utils/sunlight-utils');
+  const { getSunlightNotificationPlan } = sunlightActual;
   const london = { lat: 51.5074, lng: -0.1278 };
   const dayStart = new Date(2024, 5, 21).getTime();
   const sun = getSunTimesForDate(2024, 5, 21, london.lat, london.lng);
@@ -397,7 +398,7 @@ describe('getSunlightNotificationPlan', () => {
 });
 
 describe('blended lux and calibration', () => {
-  const { getLuxAt: luxAt, calibrateWeather, getLuxCalibration } = jest.requireActual('../src/utils/sunlight-utils');
+  const { getLuxAt: luxAt, calibrateWeather, getLuxCalibration } = sunlightActual;
   const hours = [
     { ts: HOUR, wm2: 0 },
     { ts: 2 * HOUR, wm2: 600 },
@@ -420,7 +421,7 @@ describe('blended lux and calibration', () => {
   });
 
   it('applies a calibration only from when it was made, so earlier time keeps its factor', () => {
-    const { getCalibrationFactorAt, addCalibrationStep } = jest.requireActual('../src/utils/sunlight-utils');
+    const { getCalibrationFactorAt, addCalibrationStep } = sunlightActual;
     const steps = addCalibrationStep(addCalibrationStep([], 10 * HOUR, 0.5), 20 * HOUR, 1);
     expect(getCalibrationFactorAt(steps, 5 * HOUR)).toBe(1);
     expect(getCalibrationFactorAt(steps, 10 * HOUR)).toBe(0.5);
@@ -452,7 +453,7 @@ describe('subtractSunlightRanges', () => {
 });
 
 describe('manual sessions', () => {
-  const { getSunlightDay: day, getRunningManualSession } = jest.requireActual('../src/utils/sunlight-utils');
+  const { getSunlightDay: day, getRunningManualSession } = sunlightActual;
   const london = { lat: 51.5, lng: -0.12 };
   const dayStart = new Date(2026, 5, 21).getTime();
   const noon = dayStart + 12 * HOUR;
@@ -483,7 +484,7 @@ describe('manual sessions', () => {
 });
 
 describe('mergeSunlightHistory', () => {
-  const { mergeSunlightHistory } = jest.requireActual('../src/utils/sunlight-utils');
+  const { mergeSunlightHistory } = sunlightActual;
   it('keeps events either copy saved, without duplicates', () => {
     const exit = { ts: 1, kind: 'exit', placeId: 'home' };
     const enter = { ts: 5, kind: 'enter', placeId: 'work' };
@@ -529,7 +530,7 @@ describe('manual pause', () => {
     formatPauseUntil,
     subtractSunlightRanges: subtract,
     getSunlightNotificationPlan,
-  } = jest.requireActual('../src/utils/sunlight-utils');
+  } = sunlightActual;
   const t0 = new Date(2024, 5, 21, 10, 0).getTime();
 
   it('ends at the picked time today, or tomorrow once that time has passed', () => {
@@ -588,11 +589,7 @@ describe('manual pause', () => {
 });
 
 describe('edited sessions', () => {
-  const {
-    getSunlightDay: day,
-    getSessionEditError,
-    getFreeSessionStart,
-  } = jest.requireActual('../src/utils/sunlight-utils');
+  const { getSunlightDay: day, getSessionEditError, getFreeSessionStart } = sunlightActual;
   const london = { lat: 51.5, lng: -0.12 };
   const dayStart = new Date(2026, 5, 21).getTime();
   const noon = dayStart + 12 * HOUR;
@@ -612,7 +609,7 @@ describe('edited sessions', () => {
 });
 
 describe('trip between far places with no departure seen', () => {
-  const { getSunlightPresence: presence } = jest.requireActual('../src/utils/sunlight-utils');
+  const { getSunlightPresence: presence } = sunlightActual;
   const home = place('home', { isHome: true });
   const shop = place('shop', { lat: 21.04 });
   const t0 = Date.UTC(2024, 5, 21, 2);
@@ -647,7 +644,7 @@ describe('trip between far places with no departure seen', () => {
 });
 
 describe('bursts and wobble', () => {
-  const { dropGeofenceBursts, getSunlightPresence: presence } = jest.requireActual('../src/utils/sunlight-utils');
+  const { dropGeofenceBursts, getSunlightPresence: presence } = sunlightActual;
   const t0 = Date.UTC(2024, 5, 21, 2);
   it('drops a re-registration burst across many places but keeps a lone exit', () => {
     const burst = ['a', 'b', 'c', 'd'].map((id, i) => ({ ts: t0 + i * 200, kind: 'exit', placeId: id }));
@@ -687,7 +684,7 @@ describe('bursts and wobble', () => {
 });
 
 describe('eye-level lux on sessions', () => {
-  const { getSunlightDay: day } = jest.requireActual('../src/utils/sunlight-utils');
+  const { getSunlightDay: day } = sunlightActual;
   it('applies the eye-level share to a detected session and not to a manual one', () => {
     const london = { lat: 51.5, lng: -0.12 };
     const dayStart = new Date(2026, 5, 21).getTime();
@@ -704,7 +701,7 @@ describe('eye-level lux on sessions', () => {
 });
 
 describe('isUsableSunlightFix', () => {
-  const { isUsableSunlightFix } = jest.requireActual('../src/utils/sunlight-utils');
+  const { isUsableSunlightFix } = sunlightActual;
   it('accepts a vague fix only when it is clearly away from every place', () => {
     expect(isUsableSunlightFix({ placeId: 'home' }, 30)).toBe(true);
     expect(isUsableSunlightFix({ placeId: null, edgeM: 400 }, 150)).toBe(true);

@@ -61,11 +61,11 @@ describe('formatTimeRange', () => {
 
 describe('formatElapsedText', () => {
   beforeAll(() => {
-    jest.useFakeTimers({ now: new Date(2026, 5, 20, 14, 30, 0) });
+    vi.useFakeTimers({ now: new Date(2026, 5, 20, 14, 30, 0) });
   });
 
   afterAll(() => {
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   it('returns empty string for null', () => {
@@ -123,11 +123,11 @@ describe('formatElapsedText', () => {
 
 describe('formatElapsedNumeric', () => {
   beforeAll(() => {
-    jest.useFakeTimers({ now: new Date(2026, 5, 20, 14, 30, 0) });
+    vi.useFakeTimers({ now: new Date(2026, 5, 20, 14, 30, 0) });
   });
 
   afterAll(() => {
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   it('returns "Never" for null', () => {
@@ -188,13 +188,13 @@ describe('formatElapsedNumeric', () => {
 describe('formatElapsed (combined)', () => {
   beforeAll(() => {
     // June 20, 2026 14:30:00 local time (Saturday)
-    jest.useFakeTimers({
+    vi.useFakeTimers({
       now: new Date(2026, 5, 20, 14, 30, 0),
     });
   });
 
   afterAll(() => {
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   // ---- Null ----
@@ -338,13 +338,13 @@ describe('formatDuration', () => {
 // Separate suite for year-boundary scenarios (different mocked time)
 describe('formatElapsed — year boundary', () => {
   beforeAll(() => {
-    jest.useFakeTimers({
+    vi.useFakeTimers({
       now: new Date(2027, 0, 5, 14, 30, 0),
     });
   });
 
   afterAll(() => {
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   it('handles "Last month" when previous month crosses year boundary (Dec → Jan)', () => {
@@ -358,13 +358,13 @@ describe('formatElapsed — year boundary', () => {
 // Separate suite for edge cases with different mocked times
 describe('formatElapsed — early month', () => {
   beforeAll(() => {
-    jest.useFakeTimers({
+    vi.useFakeTimers({
       now: new Date(2026, 5, 1, 14, 30, 0),
     });
   });
 
   afterAll(() => {
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   it('handles "Last month" for events 7+ days ago in previous month', () => {

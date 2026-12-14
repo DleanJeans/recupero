@@ -23,4 +23,4 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec tsc --noEmit
       - run: pnpm exec biome check .
-      - run: pnpm exec jest --runInBand --watchman=false
+      - run: pnpm exec vitest run

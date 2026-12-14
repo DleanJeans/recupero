@@ -1,4 +1,4 @@
-jest.mock('expo', () => ({ requireOptionalNativeModule: () => null }));
+vi.mock('expo', () => ({ requireOptionalNativeModule: () => null }));
 
 import { getDevPackageName, isDevPackageName } from '../modules/dev-handoff';
 

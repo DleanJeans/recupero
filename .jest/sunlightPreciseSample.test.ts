@@ -1,3 +1,4 @@
+import * as sunlightActual from '../src/utils/sunlight-utils';
 import { shouldRecordPreciseSample } from '../src/utils/sunlight-utils';
 
 describe('shouldRecordPreciseSample', () => {
@@ -16,7 +17,7 @@ describe('shouldRecordPreciseSample', () => {
 });
 
 describe('eye-level share history', () => {
-  const { getEyeLevelFactorAt } = jest.requireActual('../src/utils/sunlight-utils');
+  const { getEyeLevelFactorAt } = sunlightActual;
   it('defaults to 50% and applies only from the step onwards', () => {
     const steps = [{ from: 100, factor: 0.8 }];
     expect(getEyeLevelFactorAt(steps, 50)).toBe(0.5);

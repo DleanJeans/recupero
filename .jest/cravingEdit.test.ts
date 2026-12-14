@@ -1,8 +1,8 @@
-jest.mock('@react-native-async-storage/async-storage', () => ({
+vi.mock('@react-native-async-storage/async-storage', () => ({
   __esModule: true,
-  default: { getItem: jest.fn(async () => null), setItem: jest.fn(async () => undefined), removeItem: jest.fn() },
+  default: { getItem: vi.fn(async () => null), setItem: vi.fn(async () => undefined), removeItem: vi.fn() },
 }));
-jest.mock('uuid', () => ({ v4: () => 'id' }));
+vi.mock('uuid', () => ({ v4: () => 'id' }));
 
 import { useCravingsStore } from '../src/store/cravings-store';
 import type { CravingLog } from '../src/types/craving';

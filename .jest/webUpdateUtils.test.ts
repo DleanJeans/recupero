@@ -14,7 +14,7 @@ describe('isNewWebBuild', () => {
 });
 
 describe('fetchDeployedWebBuildId', () => {
-  const respond = (ok: boolean, body: unknown) => jest.fn().mockResolvedValue({ ok, json: async () => body });
+  const respond = (ok: boolean, body: unknown) => vi.fn().mockResolvedValue({ ok, json: async () => body });
   it('reads the id and skips the cache', async () => {
     const f = respond(true, { id: 'def' });
     await expect(fetchDeployedWebBuildId(f as never)).resolves.toBe('def');

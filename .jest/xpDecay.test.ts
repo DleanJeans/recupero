@@ -68,11 +68,11 @@ function behaviorWithLogs(daysAgo: number, n: number, decay?: BehaviorEntry['xpD
 }
 
 beforeAll(() => {
-  jest.spyOn(Date, 'now').mockReturnValue(NOW_TS);
+  vi.spyOn(Date, 'now').mockReturnValue(NOW_TS);
 });
 
 afterAll(() => {
-  jest.restoreAllMocks();
+  vi.restoreAllMocks();
 });
 
 describe('decayEveryInDays', () => {
@@ -337,7 +337,7 @@ describe('getDecayLogCount', () => {
 
     it('uses Date.now() when `now` is omitted', () => {
       const futureNow = NOW_TS + 4 * 86400000; // 4 days from NOW_TS
-      const realNow = jest.spyOn(Date, 'now').mockReturnValue(futureNow);
+      const realNow = vi.spyOn(Date, 'now').mockReturnValue(futureNow);
       try {
         const b = behaviorWithLogs(0, 1, { every: 1, unit: 'days' });
         // 1 log at NOW_TS, now=NOW_TS+4d → final gap has 4 elapsed days.
