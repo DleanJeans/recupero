@@ -22,7 +22,9 @@ import { NeedWhenChip } from '../../components/needs/need-when-chip';
 import { PeopleStrip } from '../../components/needs/people-strip';
 import { ScreenFrame } from '../../components/screen-frame';
 import { Text, TextInput } from '../../components/text';
+import { wideContentStyle } from '../../components/wide-container';
 import { useNeedLevels } from '../../hooks/use-need-levels';
+import { useIsWide, useMeasuredWidth } from '../../hooks/use-wide-layout';
 import { useBehaviorStore } from '../../store/behavior-store';
 import { useNeedsStore } from '../../store/needs-store';
 import { useSettingsStore } from '../../store/settings-store';
@@ -60,6 +62,7 @@ import {
   formatTime,
   formatTimeRange,
 } from '../../utils/time-utils';
+import { isTwoPane } from '../../utils/wide-layout-utils';
 
 const MAX_SEARCH_RESULTS = 6;
 
@@ -89,6 +92,10 @@ export function NeedScreen() {
   const insets = useSafeAreaInsets();
   const [query, setQuery] = useState('');
   const scrollRef = useRef<ScrollView>(null);
+  const wide = useIsWide();
+  const [width, onLayout] = useMeasuredWidth();
+  // Wide windows: how the need is (history, check-in, updates, logs) on the left; what helps on the right.
+  const twoPane = wide && isTwoPane(width);
   const searchY = useRef(0);
   const [filter, setFilter] = useState('');
 
@@ -202,6 +209,422 @@ export function NeedScreen() {
     return undefined;
   };
 
+  const statusBlock = (
+    <>
+      <Text style={styles.subtitle}>
+        {emptyIn}
+        {`Full to empty in ~${formatEmptyHours(need.config.emptyHours)}`}
+        {need.config.learnedFrom > 0
+          ? ` · learned from ${need.config.learnedFrom} check-in${need.config.learnedFrom === 1 ? '' : 's'}`
+          : ' · default'}
+      </Text>
+
+      <CantSleepHint
+        needId={need.id}
+        level={need.level}
+        now={now}
+      />
+
+      {need.id === 'hunger' && need.source ? (
+        <CalorieBalanceCard
+          source={need.source}
+          now={now}
+        />
+      ) : null}
+
+      <NeedHistorySection
+        needId={need.id}
+        onEditLog={editLog}
+      />
+
+      {need.id === 'social' ? (
+        <>
+          <CueSectionLabel>People · last contact</CueSectionLabel>
+          <PeopleStrip now={now} />
+        </>
+      ) : null}
+
+      <CueSectionLabel>{info.question}</CueSectionLabel>
+      <View style={styles.checkIns}>
+        {info.checkIns.map(choice => (
+          <Pressable
+            key={choice.label}
+            style={({ pressed }) => [styles.checkIn, pressed && styles.pressed]}
+            onPress={() => {
+              checkIn(need.id, choice.level, 'tap');
+              close();
+            }}
+            accessibilityRole="button"
+          >
+            <Text
+              style={styles.checkInLabel}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.6}
+            >
+              {choice.label}
+            </Text>
+            <Text style={styles.checkInLevel}>{choice.level}%</Text>
+          </Pressable>
+        ))}
+        <Pressable
+          style={({ pressed }) => [styles.checkIn, pressed && styles.pressed]}
+          onPress={() => setCustomDialog('checkIn')}
+          accessibilityRole="button"
+          accessibilityLabel="Enter a custom level"
+        >
+          <Ionicons
+            name="create-outline"
+            size={16}
+            color={Colors.text.muted}
+          />
+          <Text style={styles.checkInLabel}>Custom</Text>
+        </Pressable>
+      </View>
+
+      <View style={styles.updateHeader}>
+        <View style={styles.updateTitle}>
+          <CueSectionLabel numberOfLines={1}>{NEED_UPDATE_QUESTIONS[need.id]}</CueSectionLabel>
+        </View>
+        <NeedWhenChip
+          value={updateAt}
+          onChange={setUpdateAt}
+          now={now}
+        />
+      </View>
+      <View style={styles.checkIns}>
+        {(kcalFull != null ? NEED_UPDATE_KCAL_AMOUNTS : NEED_UPDATE_AMOUNTS).map(amount => {
+          const full = amount >= 100 && kcalFull == null;
+          const points = kcalFull != null ? kcalToPercent(amount, kcalFull) : amount;
+          const isFull = full || points >= 100;
+          return (
+            <Pressable
+              key={amount}
+              style={({ pressed }) => [styles.checkIn, pressed && styles.pressed]}
+              onPress={() => updateLevel(need.id, Math.min(100, points), updateAt)}
+              accessibilityRole="button"
+              accessibilityLabel={
+                isFull ? `Fill ${info.label}` : `Add ${amount}${kcalFull != null ? ' kcal' : '%'} to ${info.label}`
+              }
+            >
+              <Text
+                style={styles.updateAmount}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.7}
+              >
+                {isFull ? 'Full' : `+${amount}`}
+              </Text>
+              <Text
+                style={styles.updateUnit}
+                numberOfLines={1}
+              >
+                {isFull ? '100%' : kcalFull != null ? 'kcal' : '%'}
+              </Text>
+            </Pressable>
+          );
+        })}
+        <Pressable
+          style={({ pressed }) => [styles.checkIn, pressed && styles.pressed]}
+          onPress={() => setCustomDialog('update')}
+          accessibilityRole="button"
+          accessibilityLabel="Enter a custom amount"
+        >
+          <Ionicons
+            name="create-outline"
+            size={18}
+            color={Colors.text.muted}
+          />
+          <Text
+            style={styles.updateUnit}
+            numberOfLines={1}
+          >
+            Custom
+          </Text>
+        </Pressable>
+      </View>
+
+      {history && history.entries.length > 0 ? (
+        <>
+          <CueSectionLabel>{history.today ? 'Logged today' : 'Last logged'}</CueSectionLabel>
+          <View style={styles.history}>
+            {history.entries.map(entry => {
+              const timed = entry.startTs != null && entry.endTs != null;
+              const clock = timed ? formatTimeRange(entry.startTs ?? entry.ts, entry.endTs) : formatTime(entry.ts);
+              const time = history.today
+                ? clock
+                : `${formatCompactDate(entry.ts)} ${clock} · ${formatElapsedNumeric(entry.ts, now)}`;
+              if (entry.update || entry.checkIn) {
+                return (
+                  <View
+                    key={entry.logId}
+                    style={styles.historyRow}
+                  >
+                    <Text style={styles.historyEmoji}>{info.emoji}</Text>
+                    <Text
+                      style={styles.historyName}
+                      numberOfLines={1}
+                    >
+                      {entry.checkIn ? 'You checked in' : 'Updated without a log'}
+                    </Text>
+                    <Text style={[styles.historyAmount, entry.checkIn && styles.checkInAmount]}>
+                      {entry.amountLabel}
+                    </Text>
+                    <Text style={styles.historyTime}>{time}</Text>
+                    <Pressable
+                      onPress={() => removeCheckIn(entry.logId)}
+                      hitSlop={8}
+                      accessibilityRole="button"
+                      accessibilityLabel={entry.checkIn ? 'Remove check-in' : 'Undo update'}
+                    >
+                      <Ionicons
+                        name="close"
+                        size={16}
+                        color={Colors.text.faint}
+                      />
+                    </Pressable>
+                  </View>
+                );
+              }
+              const behavior = entry.behaviorId ? behaviorById.get(entry.behaviorId) : undefined;
+              if (!behavior) return null;
+              return (
+                <Pressable
+                  key={entry.logId}
+                  style={({ pressed }) => [styles.historyRow, pressed && styles.pressed]}
+                  onPress={() => editLog(behavior.id, entry.logId)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Edit ${behavior.name} log`}
+                >
+                  <BehaviorIcon
+                    behavior={behavior}
+                    size={20}
+                  />
+                  <View style={styles.historyNameColumn}>
+                    <Text
+                      style={styles.historyNameText}
+                      numberOfLines={1}
+                    >
+                      {behavior.name}
+                    </Text>
+                    {timed ? (
+                      <Text
+                        style={styles.historyLength}
+                        numberOfLines={1}
+                      >
+                        {formatSessionLength((entry.endTs ?? 0) - (entry.startTs ?? 0))}
+                      </Text>
+                    ) : null}
+                  </View>
+                  <Pressable
+                    style={({ pressed }) => [styles.amount, pressed && styles.pressed]}
+                    onPress={() => setAmountLog(entry)}
+                    hitSlop={6}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Refill ${entry.amountLabel}, tap to change`}
+                  >
+                    <Text style={styles.amountText}>
+                      {entry.amountLabel}
+                      {entry.custom ? ' ✎' : ''}
+                    </Text>
+                  </Pressable>
+                  <Text
+                    style={styles.historyTime}
+                    numberOfLines={1}
+                  >
+                    {time}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </>
+      ) : null}
+    </>
+  );
+  const helpsBlock = (
+    <>
+      <NeedEffectsSection needId={need.id} />
+
+      <CueSectionLabel>What helps</CueSectionLabel>
+      {sourceFields.length > 0 && need.source ? (
+        <Text style={styles.hint}>
+          Any log with {sourceFields.map(field => field.label).join(' + ')} counts: {need.source.fullAmount}
+          {getSharedUnit(sourceFields) ? ` ${getSharedUnit(sourceFields)}` : ''} = full. Change it in Settings.
+        </Text>
+      ) : null}
+      {totalRefillRows >= 4 ? (
+        <View style={styles.search}>
+          <Ionicons
+            name="search"
+            size={16}
+            color={Colors.text.faint}
+          />
+          <TextInput
+            style={styles.searchInput}
+            value={filter}
+            onChangeText={setFilter}
+            placeholder="Search behaviours"
+            placeholderTextColor={Colors.text.faint}
+            autoCorrect={false}
+          />
+        </View>
+      ) : null}
+      {selectedCategories.map(category => {
+        const refill = need.config.categoryRefills?.[category.id];
+        if (!refill) return null;
+        return (
+          <CategoryRefillRow
+            key={category.id}
+            emoji={category.emoji}
+            name={category.name}
+            count={behaviors.filter(b => b.categoryId === category.id && b.archivedAt == null).length}
+            amount={need.source?.categoryIds?.includes(category.id) ? `By ${sourceLabel}` : formatRefill(refill)}
+            onAmountPress={
+              need.source?.categoryIds?.includes(category.id)
+                ? undefined
+                : () =>
+                    refill.mode === 'duration'
+                      ? setRateEdit({ categoryId: category.id, minutes: refill.fullMinutes })
+                      : setCategoryRefill(need.id, category.id, getNextRefill(refill))
+            }
+            onRemove={() => setCategoryRefill(need.id, category.id, undefined)}
+          />
+        );
+      })}
+      {shownRefillIds.map(id => {
+        const behavior = behaviorById.get(id);
+        if (!behavior) return null;
+        const refill = need.config.refills[id];
+        const viaCategory =
+          !refill && !need.source && behavior.categoryId
+            ? need.config.categoryRefills?.[behavior.categoryId]
+            : undefined;
+        return (
+          <RefillRow
+            key={id}
+            behavior={behavior}
+            detail={refillDetail(behavior)}
+            amount={refill ? formatRefill(refill) : viaCategory ? formatRefill(viaCategory) : undefined}
+            onAmountPress={
+              refill
+                ? () =>
+                    refill.mode === 'duration'
+                      ? setRateEdit({ behaviorId: id, minutes: refill.fullMinutes })
+                      : setRefill(need.id, id, getNextRefill(refill))
+                : viaCategory
+                  ? () =>
+                      setRateEdit({
+                        behaviorId: id,
+                        minutes: viaCategory.mode === 'duration' ? viaCategory.fullMinutes : 100,
+                      })
+                  : undefined
+            }
+            onRemove={refill ? () => setRefill(need.id, id, undefined) : undefined}
+            onPress={() => logBehavior(id)}
+            onNamePress={() => navigation.navigate('BehaviorLog', { behaviorId: id, initialMode: 'details' })}
+          />
+        );
+      })}
+      {shownSuggestedIds.map(id => {
+        const behavior = behaviorById.get(id);
+        if (!behavior) return null;
+        return (
+          <RefillRow
+            key={id}
+            behavior={behavior}
+            detail="Suggested"
+            actionLabel="Add"
+            onPress={() => addRefill(id)}
+          />
+        );
+      })}
+      {filterText && selectedCategories.length + shownRefillIds.length + shownSuggestedIds.length === 0 ? (
+        <Text style={styles.hint}>Nothing matches "{filter.trim()}".</Text>
+      ) : null}
+      {refillIds.length === 0 && suggestedIds.length === 0 && totalRefillRows === 0 && !adding ? (
+        <Text style={styles.hint}>
+          Nothing is set to help {info.label} yet. Add a category or the behaviours that do.
+        </Text>
+      ) : null}
+
+      {adding ? (
+        <>
+          <View
+            style={styles.search}
+            onLayout={event => {
+              searchY.current = event.nativeEvent.layout.y;
+            }}
+          >
+            <Ionicons
+              name="search"
+              size={16}
+              color={Colors.text.faint}
+            />
+            <TextInput
+              style={styles.searchInput}
+              value={query}
+              onChangeText={setQuery}
+              placeholder="Find a category or behaviour"
+              placeholderTextColor={Colors.text.faint}
+              autoCorrect={false}
+              autoFocus
+              onFocus={scrollToSearch}
+            />
+          </View>
+          {categoryResults.map(category => (
+            <CategoryRefillRow
+              key={category.id}
+              emoji={category.emoji}
+              name={category.name}
+              count={behaviors.filter(b => b.categoryId === category.id && b.archivedAt == null).length}
+              onPress={() => addCategoryRefill(category.id)}
+            />
+          ))}
+          {results.map(behavior => (
+            <RefillRow
+              key={behavior.id}
+              behavior={behavior}
+              actionLabel="Add"
+              onPress={() => addRefill(behavior.id)}
+            />
+          ))}
+        </>
+      ) : (
+        <Pressable
+          style={({ pressed }) => [styles.addRow, pressed && styles.pressed]}
+          onPress={() => setAdding(true)}
+          accessibilityRole="button"
+        >
+          <Ionicons
+            name="add"
+            size={16}
+            color={Colors.text.muted}
+          />
+          <Text style={styles.addText}>Add a category or behaviour that helps {info.label}</Text>
+        </Pressable>
+      )}
+
+      {AppUsage ? (
+        <Pressable
+          style={({ pressed }) => [styles.addRow, pressed && styles.pressed]}
+          onPress={() => setAppSourceOpen(true)}
+          accessibilityRole="button"
+        >
+          <Ionicons
+            name="phone-portrait-outline"
+            size={16}
+            color={Colors.text.muted}
+          />
+          <Text style={styles.addText}>Fill {info.label} from an app or website</Text>
+        </Pressable>
+      ) : null}
+
+      <NeedRateLearning needId={need.id} />
+      {(need.id === 'energy' || need.id === 'body') && <FitbitConnectRow />}
+    </>
+  );
+
   return (
     <ScreenFrame
       onClose={close}
@@ -239,417 +662,25 @@ export function NeedScreen() {
       >
         <ScrollView
           ref={scrollRef}
-          contentContainerStyle={[styles.content, { paddingBottom: styles.content.paddingBottom + insets.bottom }]}
+          onLayout={onLayout}
+          contentContainerStyle={[
+            styles.content,
+            wideContentStyle(wide),
+            { paddingBottom: styles.content.paddingBottom + insets.bottom },
+          ]}
           keyboardShouldPersistTaps="handled"
         >
-          <Text style={styles.subtitle}>
-            {emptyIn}
-            {`Full to empty in ~${formatEmptyHours(need.config.emptyHours)}`}
-            {need.config.learnedFrom > 0
-              ? ` · learned from ${need.config.learnedFrom} check-in${need.config.learnedFrom === 1 ? '' : 's'}`
-              : ' · default'}
-          </Text>
-
-          <CantSleepHint
-            needId={need.id}
-            level={need.level}
-            now={now}
-          />
-
-          {need.id === 'hunger' && need.source ? (
-            <CalorieBalanceCard
-              source={need.source}
-              now={now}
-            />
-          ) : null}
-
-          <NeedHistorySection
-            needId={need.id}
-            onEditLog={editLog}
-          />
-
-          {need.id === 'social' ? (
-            <>
-              <CueSectionLabel>People · last contact</CueSectionLabel>
-              <PeopleStrip now={now} />
-            </>
-          ) : null}
-
-          <CueSectionLabel>{info.question}</CueSectionLabel>
-          <View style={styles.checkIns}>
-            {info.checkIns.map(choice => (
-              <Pressable
-                key={choice.label}
-                style={({ pressed }) => [styles.checkIn, pressed && styles.pressed]}
-                onPress={() => {
-                  checkIn(need.id, choice.level, 'tap');
-                  close();
-                }}
-                accessibilityRole="button"
-              >
-                <Text
-                  style={styles.checkInLabel}
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.6}
-                >
-                  {choice.label}
-                </Text>
-                <Text style={styles.checkInLevel}>{choice.level}%</Text>
-              </Pressable>
-            ))}
-            <Pressable
-              style={({ pressed }) => [styles.checkIn, pressed && styles.pressed]}
-              onPress={() => setCustomDialog('checkIn')}
-              accessibilityRole="button"
-              accessibilityLabel="Enter a custom level"
-            >
-              <Ionicons
-                name="create-outline"
-                size={16}
-                color={Colors.text.muted}
-              />
-              <Text style={styles.checkInLabel}>Custom</Text>
-            </Pressable>
-          </View>
-
-          <View style={styles.updateHeader}>
-            <View style={styles.updateTitle}>
-              <CueSectionLabel numberOfLines={1}>{NEED_UPDATE_QUESTIONS[need.id]}</CueSectionLabel>
+          {twoPane ? (
+            <View style={styles.panes}>
+              <View style={styles.pane}>{statusBlock}</View>
+              <View style={styles.pane}>{helpsBlock}</View>
             </View>
-            <NeedWhenChip
-              value={updateAt}
-              onChange={setUpdateAt}
-              now={now}
-            />
-          </View>
-          <View style={styles.checkIns}>
-            {(kcalFull != null ? NEED_UPDATE_KCAL_AMOUNTS : NEED_UPDATE_AMOUNTS).map(amount => {
-              const full = amount >= 100 && kcalFull == null;
-              const points = kcalFull != null ? kcalToPercent(amount, kcalFull) : amount;
-              const isFull = full || points >= 100;
-              return (
-                <Pressable
-                  key={amount}
-                  style={({ pressed }) => [styles.checkIn, pressed && styles.pressed]}
-                  onPress={() => updateLevel(need.id, Math.min(100, points), updateAt)}
-                  accessibilityRole="button"
-                  accessibilityLabel={
-                    isFull ? `Fill ${info.label}` : `Add ${amount}${kcalFull != null ? ' kcal' : '%'} to ${info.label}`
-                  }
-                >
-                  <Text
-                    style={styles.updateAmount}
-                    numberOfLines={1}
-                    adjustsFontSizeToFit
-                    minimumFontScale={0.7}
-                  >
-                    {isFull ? 'Full' : `+${amount}`}
-                  </Text>
-                  <Text
-                    style={styles.updateUnit}
-                    numberOfLines={1}
-                  >
-                    {isFull ? '100%' : kcalFull != null ? 'kcal' : '%'}
-                  </Text>
-                </Pressable>
-              );
-            })}
-            <Pressable
-              style={({ pressed }) => [styles.checkIn, pressed && styles.pressed]}
-              onPress={() => setCustomDialog('update')}
-              accessibilityRole="button"
-              accessibilityLabel="Enter a custom amount"
-            >
-              <Ionicons
-                name="create-outline"
-                size={18}
-                color={Colors.text.muted}
-              />
-              <Text
-                style={styles.updateUnit}
-                numberOfLines={1}
-              >
-                Custom
-              </Text>
-            </Pressable>
-          </View>
-
-          {history && history.entries.length > 0 ? (
-            <>
-              <CueSectionLabel>{history.today ? 'Logged today' : 'Last logged'}</CueSectionLabel>
-              <View style={styles.history}>
-                {history.entries.map(entry => {
-                  const timed = entry.startTs != null && entry.endTs != null;
-                  const clock = timed ? formatTimeRange(entry.startTs ?? entry.ts, entry.endTs) : formatTime(entry.ts);
-                  const time = history.today
-                    ? clock
-                    : `${formatCompactDate(entry.ts)} ${clock} · ${formatElapsedNumeric(entry.ts, now)}`;
-                  if (entry.update || entry.checkIn) {
-                    return (
-                      <View
-                        key={entry.logId}
-                        style={styles.historyRow}
-                      >
-                        <Text style={styles.historyEmoji}>{info.emoji}</Text>
-                        <Text
-                          style={styles.historyName}
-                          numberOfLines={1}
-                        >
-                          {entry.checkIn ? 'You checked in' : 'Updated without a log'}
-                        </Text>
-                        <Text style={[styles.historyAmount, entry.checkIn && styles.checkInAmount]}>
-                          {entry.amountLabel}
-                        </Text>
-                        <Text style={styles.historyTime}>{time}</Text>
-                        <Pressable
-                          onPress={() => removeCheckIn(entry.logId)}
-                          hitSlop={8}
-                          accessibilityRole="button"
-                          accessibilityLabel={entry.checkIn ? 'Remove check-in' : 'Undo update'}
-                        >
-                          <Ionicons
-                            name="close"
-                            size={16}
-                            color={Colors.text.faint}
-                          />
-                        </Pressable>
-                      </View>
-                    );
-                  }
-                  const behavior = entry.behaviorId ? behaviorById.get(entry.behaviorId) : undefined;
-                  if (!behavior) return null;
-                  return (
-                    <Pressable
-                      key={entry.logId}
-                      style={({ pressed }) => [styles.historyRow, pressed && styles.pressed]}
-                      onPress={() => editLog(behavior.id, entry.logId)}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Edit ${behavior.name} log`}
-                    >
-                      <BehaviorIcon
-                        behavior={behavior}
-                        size={20}
-                      />
-                      <View style={styles.historyNameColumn}>
-                        <Text
-                          style={styles.historyNameText}
-                          numberOfLines={1}
-                        >
-                          {behavior.name}
-                        </Text>
-                        {timed ? (
-                          <Text
-                            style={styles.historyLength}
-                            numberOfLines={1}
-                          >
-                            {formatSessionLength((entry.endTs ?? 0) - (entry.startTs ?? 0))}
-                          </Text>
-                        ) : null}
-                      </View>
-                      <Pressable
-                        style={({ pressed }) => [styles.amount, pressed && styles.pressed]}
-                        onPress={() => setAmountLog(entry)}
-                        hitSlop={6}
-                        accessibilityRole="button"
-                        accessibilityLabel={`Refill ${entry.amountLabel}, tap to change`}
-                      >
-                        <Text style={styles.amountText}>
-                          {entry.amountLabel}
-                          {entry.custom ? ' ✎' : ''}
-                        </Text>
-                      </Pressable>
-                      <Text
-                        style={styles.historyTime}
-                        numberOfLines={1}
-                      >
-                        {time}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </>
-          ) : null}
-
-          <NeedEffectsSection needId={need.id} />
-
-          <CueSectionLabel>What helps</CueSectionLabel>
-          {sourceFields.length > 0 && need.source ? (
-            <Text style={styles.hint}>
-              Any log with {sourceFields.map(field => field.label).join(' + ')} counts: {need.source.fullAmount}
-              {getSharedUnit(sourceFields) ? ` ${getSharedUnit(sourceFields)}` : ''} = full. Change it in Settings.
-            </Text>
-          ) : null}
-          {totalRefillRows >= 4 ? (
-            <View style={styles.search}>
-              <Ionicons
-                name="search"
-                size={16}
-                color={Colors.text.faint}
-              />
-              <TextInput
-                style={styles.searchInput}
-                value={filter}
-                onChangeText={setFilter}
-                placeholder="Search behaviours"
-                placeholderTextColor={Colors.text.faint}
-                autoCorrect={false}
-              />
-            </View>
-          ) : null}
-          {selectedCategories.map(category => {
-            const refill = need.config.categoryRefills?.[category.id];
-            if (!refill) return null;
-            return (
-              <CategoryRefillRow
-                key={category.id}
-                emoji={category.emoji}
-                name={category.name}
-                count={behaviors.filter(b => b.categoryId === category.id && b.archivedAt == null).length}
-                amount={need.source?.categoryIds?.includes(category.id) ? `By ${sourceLabel}` : formatRefill(refill)}
-                onAmountPress={
-                  need.source?.categoryIds?.includes(category.id)
-                    ? undefined
-                    : () =>
-                        refill.mode === 'duration'
-                          ? setRateEdit({ categoryId: category.id, minutes: refill.fullMinutes })
-                          : setCategoryRefill(need.id, category.id, getNextRefill(refill))
-                }
-                onRemove={() => setCategoryRefill(need.id, category.id, undefined)}
-              />
-            );
-          })}
-          {shownRefillIds.map(id => {
-            const behavior = behaviorById.get(id);
-            if (!behavior) return null;
-            const refill = need.config.refills[id];
-            const viaCategory =
-              !refill && !need.source && behavior.categoryId
-                ? need.config.categoryRefills?.[behavior.categoryId]
-                : undefined;
-            return (
-              <RefillRow
-                key={id}
-                behavior={behavior}
-                detail={refillDetail(behavior)}
-                amount={refill ? formatRefill(refill) : viaCategory ? formatRefill(viaCategory) : undefined}
-                onAmountPress={
-                  refill
-                    ? () =>
-                        refill.mode === 'duration'
-                          ? setRateEdit({ behaviorId: id, minutes: refill.fullMinutes })
-                          : setRefill(need.id, id, getNextRefill(refill))
-                    : viaCategory
-                      ? () =>
-                          setRateEdit({
-                            behaviorId: id,
-                            minutes: viaCategory.mode === 'duration' ? viaCategory.fullMinutes : 100,
-                          })
-                      : undefined
-                }
-                onRemove={refill ? () => setRefill(need.id, id, undefined) : undefined}
-                onPress={() => logBehavior(id)}
-                onNamePress={() => navigation.navigate('BehaviorLog', { behaviorId: id, initialMode: 'details' })}
-              />
-            );
-          })}
-          {shownSuggestedIds.map(id => {
-            const behavior = behaviorById.get(id);
-            if (!behavior) return null;
-            return (
-              <RefillRow
-                key={id}
-                behavior={behavior}
-                detail="Suggested"
-                actionLabel="Add"
-                onPress={() => addRefill(id)}
-              />
-            );
-          })}
-          {filterText && selectedCategories.length + shownRefillIds.length + shownSuggestedIds.length === 0 ? (
-            <Text style={styles.hint}>Nothing matches "{filter.trim()}".</Text>
-          ) : null}
-          {refillIds.length === 0 && suggestedIds.length === 0 && totalRefillRows === 0 && !adding ? (
-            <Text style={styles.hint}>
-              Nothing is set to help {info.label} yet. Add a category or the behaviours that do.
-            </Text>
-          ) : null}
-
-          {adding ? (
-            <>
-              <View
-                style={styles.search}
-                onLayout={event => {
-                  searchY.current = event.nativeEvent.layout.y;
-                }}
-              >
-                <Ionicons
-                  name="search"
-                  size={16}
-                  color={Colors.text.faint}
-                />
-                <TextInput
-                  style={styles.searchInput}
-                  value={query}
-                  onChangeText={setQuery}
-                  placeholder="Find a category or behaviour"
-                  placeholderTextColor={Colors.text.faint}
-                  autoCorrect={false}
-                  autoFocus
-                  onFocus={scrollToSearch}
-                />
-              </View>
-              {categoryResults.map(category => (
-                <CategoryRefillRow
-                  key={category.id}
-                  emoji={category.emoji}
-                  name={category.name}
-                  count={behaviors.filter(b => b.categoryId === category.id && b.archivedAt == null).length}
-                  onPress={() => addCategoryRefill(category.id)}
-                />
-              ))}
-              {results.map(behavior => (
-                <RefillRow
-                  key={behavior.id}
-                  behavior={behavior}
-                  actionLabel="Add"
-                  onPress={() => addRefill(behavior.id)}
-                />
-              ))}
-            </>
           ) : (
-            <Pressable
-              style={({ pressed }) => [styles.addRow, pressed && styles.pressed]}
-              onPress={() => setAdding(true)}
-              accessibilityRole="button"
-            >
-              <Ionicons
-                name="add"
-                size={16}
-                color={Colors.text.muted}
-              />
-              <Text style={styles.addText}>Add a category or behaviour that helps {info.label}</Text>
-            </Pressable>
+            <>
+              {statusBlock}
+              {helpsBlock}
+            </>
           )}
-
-          {AppUsage ? (
-            <Pressable
-              style={({ pressed }) => [styles.addRow, pressed && styles.pressed]}
-              onPress={() => setAppSourceOpen(true)}
-              accessibilityRole="button"
-            >
-              <Ionicons
-                name="phone-portrait-outline"
-                size={16}
-                color={Colors.text.muted}
-              />
-              <Text style={styles.addText}>Fill {info.label} from an app or website</Text>
-            </Pressable>
-          ) : null}
-
-          <NeedRateLearning needId={need.id} />
-          {(need.id === 'energy' || need.id === 'body') && <FitbitConnectRow />}
         </ScrollView>
       </KeyboardAvoidingView>
       {rateEdit ? (
@@ -907,6 +938,17 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingHorizontal: 16,
     paddingBottom: 32,
+  },
+  panes: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 20,
+  },
+  pane: {
+    flex: 1,
+    flexBasis: 0,
+    minWidth: 0,
+    gap: 8,
   },
   headerEmoji: {
     fontSize: 26,

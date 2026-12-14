@@ -4,6 +4,7 @@ import {
   isTwoPane,
   NARROW_CONTENT_MAX,
   orderTimeline,
+  WIDE_CONTENT_MAX,
   WIDE_DIALOG_MAX,
 } from '../src/utils/wide-layout-utils';
 
@@ -48,5 +49,16 @@ describe('orderTimeline', () => {
 describe('WIDE_DIALOG_MAX', () => {
   it('keeps centred dialogs narrower than a reading column', () => {
     expect(WIDE_DIALOG_MAX).toBeLessThan(NARROW_CONTENT_MAX);
+  });
+});
+
+describe('need screens on wide windows', () => {
+  it('splits a capped wide screen into two panes and puts rooms two across', () => {
+    // A sidebar window: content capped at WIDE_CONTENT_MAX minus padding.
+    expect(isTwoPane(WIDE_CONTENT_MAX - 32)).toBe(true);
+    // Right pane of that split (~564px) fits two 230px room cards with an 8px gap.
+    expect(gridColumns((WIDE_CONTENT_MAX - 32 - 20) / 2, 230, 8, 3)).toBe(2);
+    // A narrow window keeps one column.
+    expect(isTwoPane(700)).toBe(false);
   });
 });

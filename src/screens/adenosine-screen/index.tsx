@@ -7,7 +7,9 @@ import { NeedLineChart } from '../../components/needs/charts/need-line-chart';
 import { FitbitConnectRow } from '../../components/needs/fitbit-connect-row';
 import { ScreenFrame } from '../../components/screen-frame';
 import { Text } from '../../components/text';
+import { wideContentStyle } from '../../components/wide-container';
 import { useAdenosine } from '../../hooks/use-adenosine';
+import { useIsWide, useMeasuredWidth } from '../../hooks/use-wide-layout';
 import { useAdenosineStore } from '../../store/adenosine-store';
 import {
   ADENOSINE_LOOKBACK_CHOICES,
@@ -18,6 +20,7 @@ import {
 } from '../../utils/adenosine-utils';
 import { Colors } from '../../utils/colors';
 import { PANEL_EXTRA_ROWS } from '../../utils/need-utils';
+import { isTwoPane } from '../../utils/wide-layout-utils';
 import { AdenosineHowItWorks } from './components/adenosine-how-it-works';
 import { AdenosineNowCard } from './components/adenosine-now-card';
 import { AdenosineSleepsCard } from './components/adenosine-sleeps-card';
@@ -40,6 +43,11 @@ export function AdenosineScreen() {
     ADENOSINE_LOOKBACK_CHOICES.find(choice => choice.days === lookbackDays)?.title ?? `Last ${lookbackDays} days`;
   const scrollRef = useRef<ScrollView>(null);
   const howY = useRef(0);
+  const panesY = useRef(0);
+  const wide = useIsWide();
+  const [width, onLayout] = useMeasuredWidth();
+  // Wide windows: Now and Sleeps on the left; the chart and How it works on the right.
+  const twoPane = wide && isTwoPane(width);
   const { emoji, label } = PANEL_EXTRA_ROWS.adenosine;
   const { now, points, sleeps } = adenosine;
   const from = now - lookbackDays * MS_PER_DAY;
@@ -78,11 +86,56 @@ export function AdenosineScreen() {
     };
   }, [points, sleeps, from, now, maxHours, lookbackDays]);
 
+  const chartBlock = (
+    <>
+      {chart.points.length > 1 && (
+        <>
+          <CueSectionLabel>{chartTitle}</CueSectionLabel>
+          <View style={styles.card}>
+            <NeedLineChart
+              xMin={from}
+              xMax={now}
+              yMin={0}
+              yMax={chart.yMax}
+              height={140}
+              series={[{ key: 'buildup', color: Colors.type.neutral, points: chart.points }]}
+              guideY={maxHours}
+              guideColor={Colors.type.undesirable}
+              shade={chart.shade}
+              xLabels={chart.xLabels}
+            />
+            <Text style={styles.chartHint}>Shaded = asleep · dashed line = max</Text>
+          </View>
+        </>
+      )}
+    </>
+  );
+  const sleepsBlock = (
+    <>
+      {sleeps.length > 0 && <CueSectionLabel>Sleeps</CueSectionLabel>}
+      <AdenosineSleepsCard sleeps={sleeps} />
+    </>
+  );
+  const howBlock = (
+    <>
+      <View
+        onLayout={event => {
+          howY.current = event.nativeEvent.layout.y;
+        }}
+      >
+        <CueSectionLabel>How it works</CueSectionLabel>
+      </View>
+      <AdenosineHowItWorks dataNote={describeAdenosineData(adenosine, formatShortDate)} />
+      <FitbitConnectRow />
+    </>
+  );
+
   return (
     <ScreenFrame onClose={() => navigation.goBack()}>
       <ScrollView
         ref={scrollRef}
-        contentContainerStyle={[styles.content, { paddingBottom: 32 + insets.bottom }]}
+        onLayout={onLayout}
+        contentContainerStyle={[styles.content, wideContentStyle(wide), { paddingBottom: 32 + insets.bottom }]}
       >
         <View style={styles.header}>
           <Text style={styles.headerEmoji}>{emoji}</Text>
@@ -93,7 +146,12 @@ export function AdenosineScreen() {
             {label}
           </Text>
           <Pressable
-            onPress={() => scrollRef.current?.scrollTo({ y: Math.max(0, howY.current - 8), animated: true })}
+            onPress={() =>
+              scrollRef.current?.scrollTo({
+                y: Math.max(0, (twoPane ? panesY.current : 0) + howY.current - 8),
+                animated: true,
+              })
+            }
             hitSlop={8}
             accessibilityRole="button"
           >
@@ -106,41 +164,30 @@ export function AdenosineScreen() {
           </Pressable>
         </View>
 
-        <AdenosineNowCard adenosine={adenosine} />
-
-        {chart.points.length > 1 && (
-          <>
-            <CueSectionLabel>{chartTitle}</CueSectionLabel>
-            <View style={styles.card}>
-              <NeedLineChart
-                xMin={from}
-                xMax={now}
-                yMin={0}
-                yMax={chart.yMax}
-                height={140}
-                series={[{ key: 'buildup', color: Colors.type.neutral, points: chart.points }]}
-                guideY={maxHours}
-                guideColor={Colors.type.undesirable}
-                shade={chart.shade}
-                xLabels={chart.xLabels}
-              />
-              <Text style={styles.chartHint}>Shaded = asleep · dashed line = max</Text>
+        {twoPane ? (
+          <View
+            style={styles.panes}
+            onLayout={event => {
+              panesY.current = event.nativeEvent.layout.y;
+            }}
+          >
+            <View style={styles.pane}>
+              <AdenosineNowCard adenosine={adenosine} />
+              {sleepsBlock}
             </View>
+            <View style={styles.pane}>
+              {chartBlock}
+              {howBlock}
+            </View>
+          </View>
+        ) : (
+          <>
+            <AdenosineNowCard adenosine={adenosine} />
+            {chartBlock}
+            {sleepsBlock}
+            {howBlock}
           </>
         )}
-
-        {sleeps.length > 0 && <CueSectionLabel>Sleeps</CueSectionLabel>}
-        <AdenosineSleepsCard sleeps={sleeps} />
-
-        <View
-          onLayout={event => {
-            howY.current = event.nativeEvent.layout.y;
-          }}
-        >
-          <CueSectionLabel>How it works</CueSectionLabel>
-        </View>
-        <AdenosineHowItWorks dataNote={describeAdenosineData(adenosine, formatShortDate)} />
-        <FitbitConnectRow />
       </ScrollView>
     </ScreenFrame>
   );
@@ -150,6 +197,17 @@ const styles = StyleSheet.create({
   content: {
     gap: 8,
     paddingHorizontal: 16,
+  },
+  panes: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 20,
+  },
+  pane: {
+    flex: 1,
+    flexBasis: 0,
+    minWidth: 0,
+    gap: 8,
   },
   header: {
     flexDirection: 'row',

@@ -15,9 +15,11 @@ import { SunlightTimeline } from '../../components/needs/sunlight-timeline';
 import { SunlightWeekChart } from '../../components/needs/sunlight-week-chart';
 import { ScreenFrame } from '../../components/screen-frame';
 import { Text } from '../../components/text';
+import { wideContentStyle } from '../../components/wide-container';
 import { resyncReminders } from '../../hooks/use-reminder-engine';
 import { useSunlight } from '../../hooks/use-sunlight';
 import { useSunlightTimeline } from '../../hooks/use-sunlight-timeline';
+import { useIsWide, useMeasuredWidth } from '../../hooks/use-wide-layout';
 import { useSunlightStore } from '../../store/sunlight-store';
 import type { SunlightRange, SunlightStretch } from '../../types/sunlight';
 import { Colors } from '../../utils/colors';
@@ -25,6 +27,7 @@ import { requestBackgroundLocationPermission } from '../../utils/reminder-geofen
 import { syncSunlight } from '../../utils/sunlight-sync';
 import { formatLux, formatSunlightMinutes } from '../../utils/sunlight-utils';
 import { formatTime } from '../../utils/time-utils';
+import { isTwoPane } from '../../utils/wide-layout-utils';
 
 /** Sunlight in four sections: Now (status, minutes, light dose, actions), Today (route + timeline), week, Settings. */
 export function SunlightScreen() {
@@ -43,6 +46,10 @@ export function SunlightScreen() {
   const [editing, setEditing] = useState<SunlightStretch | null>(null);
   const [adding, setAdding] = useState<SunlightRange | null>(null);
   const locationAllowed = sunlight.locationAllowed || justAllowed;
+  const wide = useIsWide();
+  const [width, onLayout] = useMeasuredWidth();
+  // Wide windows: Now, Past week and Settings on the left; the picked day (chart, map, timeline) on the right.
+  const twoPane = wide && isTwoPane(width);
 
   useEffect(() => {
     // Only the phone checks where you are and fetches the forecast; the web shows what it synced.
@@ -51,7 +58,8 @@ export function SunlightScreen() {
 
   const pickDay = (dayStart: number) => {
     setPickedDay(dayStart === sunlight.today.dayStart ? undefined : dayStart);
-    scrollRef.current?.scrollTo({ y: Math.max(0, todaySectionY.current - 8), animated: true });
+    // In two panes the day sits at the top of the right column.
+    scrollRef.current?.scrollTo({ y: twoPane ? 0 : Math.max(0, todaySectionY.current - 8), animated: true });
   };
 
   const { today, goalMinutes, days } = sunlight;
@@ -96,12 +104,108 @@ export function SunlightScreen() {
     );
   };
 
+  const nowBlock = (
+    <>
+      <CueSectionLabel>Now</CueSectionLabel>
+      <SunlightNowCard sunlight={sunlight} />
+      {!locationAllowed && (
+        <View style={styles.warning}>
+          <Text style={styles.warningText}>
+            Location isn't set to "Allow all the time", so leaving and arriving at places isn't tracked.
+          </Text>
+          <Pressable
+            onPress={allowLocation}
+            hitSlop={8}
+            accessibilityRole="button"
+          >
+            <Text style={styles.warningAction}>Allow</Text>
+          </Pressable>
+        </View>
+      )}
+      {sunlight.tracksHere && !sunlight.hasPlaces && (
+        <Text style={styles.hint}>
+          Save the places where you spend time indoors (Home, work) under Places, so time away from them counts.
+        </Text>
+      )}
+      {sunlight.tracksHere && <SunlightActions sunlight={sunlight} />}
+    </>
+  );
+  const dayBlock = (
+    <>
+      <View
+        style={styles.dayHeader}
+        onLayout={event => {
+          todaySectionY.current = event.nativeEvent.layout.y;
+        }}
+      >
+        <CueSectionLabel>
+          {isToday
+            ? 'Today'
+            : `${new Date(shownDay.dayStart).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })} · ${formatSunlightMinutes(shownDay.minutes)}`}
+        </CueSectionLabel>
+        {!isToday && (
+          <Pressable
+            onPress={() => setPickedDay(undefined)}
+            hitSlop={8}
+            accessibilityRole="button"
+          >
+            <Text style={styles.backToToday}>Back to today</Text>
+          </Pressable>
+        )}
+      </View>
+      <SunlightLuxChart
+        day={shownDay}
+        weather={sunlight.weather}
+        now={sunlight.now}
+        isToday={isToday}
+      />
+      <ExpandableMap>
+        {map => (
+          <SunlightPlacesMapView
+            path={timeline.path}
+            dayStart={shownDay.dayStart}
+            isToday={isToday}
+            {...map}
+          />
+        )}
+      </ExpandableMap>
+      <SunlightTimeline
+        items={timeline.items}
+        pendingSince={pendingSince}
+        onEdit={setEditing}
+        onAddGap={setAdding}
+        daylight={
+          shownDay.polar === 'night'
+            ? 'none'
+            : shownDay.sunrise != null && shownDay.sunset != null
+              ? { start: shownDay.sunrise, end: shownDay.sunset }
+              : undefined
+        }
+      />
+    </>
+  );
+  const weekBlock = (
+    <>
+      <CueSectionLabel>Past week</CueSectionLabel>
+      <SunlightWeekChart
+        days={days}
+        goalMinutes={goalMinutes}
+        selectedDayStart={shownDay.dayStart}
+        onSelect={pickDay}
+      />
+
+      <CueSectionLabel>Settings</CueSectionLabel>
+      <SunlightSettings sunlight={sunlight} />
+    </>
+  );
+
   return (
     <ScreenFrame onClose={() => navigation.goBack()}>
       <View style={styles.sheet}>
         <ScrollView
           ref={scrollRef}
-          contentContainerStyle={[styles.content, { paddingBottom: 32 + insets.bottom }]}
+          onLayout={onLayout}
+          contentContainerStyle={[styles.content, wideContentStyle(wide), { paddingBottom: 32 + insets.bottom }]}
         >
           <View style={styles.header}>
             <Text style={styles.headerEmoji}>☀️</Text>
@@ -120,90 +224,21 @@ export function SunlightScreen() {
             </View>
           </View>
 
-          <CueSectionLabel>Now</CueSectionLabel>
-          <SunlightNowCard sunlight={sunlight} />
-          {!locationAllowed && (
-            <View style={styles.warning}>
-              <Text style={styles.warningText}>
-                Location isn't set to "Allow all the time", so leaving and arriving at places isn't tracked.
-              </Text>
-              <Pressable
-                onPress={allowLocation}
-                hitSlop={8}
-                accessibilityRole="button"
-              >
-                <Text style={styles.warningAction}>Allow</Text>
-              </Pressable>
+          {twoPane ? (
+            <View style={styles.panes}>
+              <View style={styles.pane}>
+                {nowBlock}
+                {weekBlock}
+              </View>
+              <View style={styles.pane}>{dayBlock}</View>
             </View>
+          ) : (
+            <>
+              {nowBlock}
+              {dayBlock}
+              {weekBlock}
+            </>
           )}
-          {sunlight.tracksHere && !sunlight.hasPlaces && (
-            <Text style={styles.hint}>
-              Save the places where you spend time indoors (Home, work) under Places, so time away from them counts.
-            </Text>
-          )}
-          {sunlight.tracksHere && <SunlightActions sunlight={sunlight} />}
-
-          <View
-            style={styles.dayHeader}
-            onLayout={event => {
-              todaySectionY.current = event.nativeEvent.layout.y;
-            }}
-          >
-            <CueSectionLabel>
-              {isToday
-                ? 'Today'
-                : `${new Date(shownDay.dayStart).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })} · ${formatSunlightMinutes(shownDay.minutes)}`}
-            </CueSectionLabel>
-            {!isToday && (
-              <Pressable
-                onPress={() => setPickedDay(undefined)}
-                hitSlop={8}
-                accessibilityRole="button"
-              >
-                <Text style={styles.backToToday}>Back to today</Text>
-              </Pressable>
-            )}
-          </View>
-          <SunlightLuxChart
-            day={shownDay}
-            weather={sunlight.weather}
-            now={sunlight.now}
-            isToday={isToday}
-          />
-          <ExpandableMap>
-            {map => (
-              <SunlightPlacesMapView
-                path={timeline.path}
-                dayStart={shownDay.dayStart}
-                isToday={isToday}
-                {...map}
-              />
-            )}
-          </ExpandableMap>
-          <SunlightTimeline
-            items={timeline.items}
-            pendingSince={pendingSince}
-            onEdit={setEditing}
-            onAddGap={setAdding}
-            daylight={
-              shownDay.polar === 'night'
-                ? 'none'
-                : shownDay.sunrise != null && shownDay.sunset != null
-                  ? { start: shownDay.sunrise, end: shownDay.sunset }
-                  : undefined
-            }
-          />
-
-          <CueSectionLabel>Past week</CueSectionLabel>
-          <SunlightWeekChart
-            days={days}
-            goalMinutes={goalMinutes}
-            selectedDayStart={shownDay.dayStart}
-            onSelect={pickDay}
-          />
-
-          <CueSectionLabel>Settings</CueSectionLabel>
-          <SunlightSettings sunlight={sunlight} />
         </ScrollView>
       </View>
       {adding && (
@@ -277,6 +312,17 @@ const styles = StyleSheet.create({
     color: Colors.status.dangerLight,
     fontSize: 13,
     fontWeight: '700',
+  },
+  panes: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 20,
+  },
+  pane: {
+    flex: 1,
+    flexBasis: 0,
+    minWidth: 0,
+    gap: 8,
   },
   dayHeader: {
     flexDirection: 'row',
