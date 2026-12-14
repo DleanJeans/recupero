@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import Animated, { FadeIn, LinearTransition } from 'react-native-reanimated';
+import Animated, { LinearTransition } from 'react-native-reanimated';
 import { BackButton } from '../../components/back-button';
 import { CooldownBar } from '../../components/cooldown-bar';
 import { DecayBar } from '../../components/decay-bar';
@@ -11,7 +11,6 @@ import { RankPill } from '../../components/rank-pill';
 import { RenameBehaviorModal } from '../../components/rename-behavior-modal';
 import { StarRow } from '../../components/star-row';
 import { Text } from '../../components/text';
-import { XPBar } from '../../components/xp-bar';
 import { useBehaviorStore } from '../../store/behavior-store';
 import { useSettingsStore } from '../../store/settings-store';
 import type { BehaviorEntry } from '../../types/behavior';
@@ -46,8 +45,6 @@ const CARD_LAYOUT = LinearTransition.duration(220);
 interface Props {
   behavior: BehaviorEntry;
   titleOverride?: string;
-  xpMotionEnabled?: boolean;
-  showCurrentHabitXpLabel?: boolean;
   starMotionEnabled?: boolean;
   onBack?: () => void;
   /** When set, shows a Details button at the right of the title row. */
@@ -59,13 +56,10 @@ interface Props {
 }
 
 /** Behaviour screen header: back button, icon tile, name + category, and a
- *  stats card that folds into one row of labelled chips (default) or
- *  unfolds into labelled XP / cooldown / decay / star rows. */
+ *  stats card showing one row of labelled chips (XP, stars, cooldown, decay, time). */
 export function BehaviorHeader({
   behavior,
   titleOverride,
-  xpMotionEnabled = false,
-  showCurrentHabitXpLabel = false,
   starMotionEnabled = false,
   onBack,
   onOpenDetails,
@@ -74,8 +68,6 @@ export function BehaviorHeader({
 }: Props) {
   const dayCutoffHour = useSettingsStore(s => s.dayCutoffHour);
   const hideCategoryNames = useSettingsStore(s => s.hideCategoryNames);
-  const expanded = useSettingsStore(s => s.behaviorHeaderExpanded);
-  const setExpanded = useSettingsStore(s => s.setBehaviorHeaderExpanded);
   const updateBehavior = useBehaviorStore(s => s.updateBehavior);
   const category = useBehaviorStore(s =>
     behavior.categoryId ? s.categories.find(c => c.id === behavior.categoryId) : undefined,
@@ -197,127 +189,61 @@ export function BehaviorHeader({
           layout={CARD_LAYOUT}
           style={styles.card}
         >
-          <Pressable
-            onPress={() => setExpanded(!expanded)}
-            accessibilityRole="button"
-            accessibilityState={{ expanded }}
-            accessibilityLabel={expanded ? 'Hide habit details' : 'Show habit details'}
-            style={styles.cardPress}
-          >
-            {expanded ? (
-              <Animated.View
-                key="expanded"
-                entering={FadeIn.duration(180)}
-                style={styles.expanded}
-              >
-                {behavior.xpEnabled && (
-                  <XPBar
-                    xp={effectiveXp}
-                    label={showCurrentHabitXpLabel && behavior.xpDecay ? 'Current Habit XP' : 'Habit XP'}
-                    animateNumbers={xpMotionEnabled}
-                    motionEnabled={xpMotionEnabled}
-                  />
-                )}
-                {hasLastLog && (
-                  <View style={styles.section}>
-                    <Text style={styles.sectionLabel}>{cooldownActive ? 'Cooldown' : 'Last logged'}</Text>
-                    <CooldownBar
-                      behavior={behavior}
-                      now={now}
-                    />
-                  </View>
-                )}
-                {showDecay && (
-                  <View style={styles.section}>
-                    <Text style={styles.sectionLabel}>Decay</Text>
-                    <DecayBar
-                      behavior={behavior}
-                      now={now}
-                    />
-                  </View>
-                )}
-                {hasStars && (
-                  <View style={styles.starsRow}>
-                    <Text style={styles.sectionLabel}>Stars</Text>
-                    <View style={styles.starsValue}>
-                      <StarRow
-                        behavior={behavior}
-                        size={14}
-                        motionEnabled={starMotionEnabled}
-                      />
-                      {starSummary && <Text style={styles.starText}>{starSummary}</Text>}
-                    </View>
-                  </View>
-                )}
-              </Animated.View>
-            ) : (
-              <Animated.View
-                key="collapsed"
-                entering={FadeIn.duration(180)}
-                style={styles.chips}
-              >
-                {behavior.xpEnabled && <XpChip xp={effectiveXp} />}
-                {hasStars && (
-                  <View style={styles.chip}>
-                    <StarRow
-                      behavior={behavior}
-                      size={12}
-                      motionEnabled={starMotionEnabled}
-                    />
-                    {starSummary && <Text style={[styles.chipText, styles.starChipText]}>{starSummary}</Text>}
-                  </View>
-                )}
-                {cooldownActive ? (
-                  <CooldownBar
-                    behavior={behavior}
-                    now={now}
-                    variant="pill"
-                  />
-                ) : (
-                  hasLastLog && (
-                    <View style={styles.chip}>
-                      <Ionicons
-                        name="time-outline"
-                        size={13}
-                        color={Colors.text.muted}
-                      />
-                      <Text style={styles.chipText}>{formatElapsedNumeric(behavior.lastTimestamp, now)}</Text>
-                    </View>
-                  )
-                )}
-                {showDecay && (
-                  <DecayBar
-                    behavior={behavior}
-                    now={now}
-                    variant="pill"
-                    labelled
-                    lostXp={lostXp}
-                  />
-                )}
-                {PERIOD_PILLS.map(({ key, label }) =>
-                  periodMs[key] > 0 ? (
-                    <View
-                      key={key}
-                      style={styles.chip}
-                    >
-                      <Text
-                        style={styles.chipText}
-                        numberOfLines={1}
-                      >
-                        {label} {formatDuration(periodMs[key])}
-                      </Text>
-                    </View>
-                  ) : null,
-                )}
-              </Animated.View>
+          <View style={styles.chips}>
+            {behavior.xpEnabled && <XpChip xp={effectiveXp} />}
+            {hasStars && (
+              <View style={styles.chip}>
+                <StarRow
+                  behavior={behavior}
+                  size={12}
+                  motionEnabled={starMotionEnabled}
+                />
+                {starSummary && <Text style={[styles.chipText, styles.starChipText]}>{starSummary}</Text>}
+              </View>
             )}
-            <Ionicons
-              name={expanded ? 'chevron-up' : 'chevron-down'}
-              size={16}
-              color={Colors.text.muted}
-              style={styles.caret}
-            />
-          </Pressable>
+            {cooldownActive ? (
+              <CooldownBar
+                behavior={behavior}
+                now={now}
+                variant="pill"
+              />
+            ) : (
+              hasLastLog && (
+                <View style={styles.chip}>
+                  <Ionicons
+                    name="time-outline"
+                    size={13}
+                    color={Colors.text.muted}
+                  />
+                  <Text style={styles.chipText}>{formatElapsedNumeric(behavior.lastTimestamp, now)}</Text>
+                </View>
+              )
+            )}
+            {showDecay && (
+              <DecayBar
+                behavior={behavior}
+                now={now}
+                variant="pill"
+                labelled
+                lostXp={lostXp}
+              />
+            )}
+            {PERIOD_PILLS.map(({ key, label }) =>
+              periodMs[key] > 0 ? (
+                <View
+                  key={key}
+                  style={styles.chip}
+                >
+                  <Text
+                    style={styles.chipText}
+                    numberOfLines={1}
+                  >
+                    {label} {formatDuration(periodMs[key])}
+                  </Text>
+                </View>
+              ) : null,
+            )}
+          </View>
         </Animated.View>
       )}
     </View>
@@ -411,19 +337,9 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     overflow: 'hidden',
   },
-  cardPress: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    paddingVertical: 10,
-    paddingLeft: 12,
-    paddingRight: 8,
-    gap: 6,
-  },
-  caret: {
-    paddingTop: 5,
-  },
   chips: {
-    flex: 1,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 6,
@@ -461,37 +377,5 @@ const styles = StyleSheet.create({
   miniFill: {
     height: '100%',
     borderRadius: 2,
-  },
-  expanded: {
-    flex: 1,
-    gap: 10,
-  },
-  section: {
-    gap: 2,
-  },
-  sectionLabel: {
-    color: Colors.text.faint,
-    fontSize: 10,
-    fontWeight: '600',
-    textTransform: 'uppercase',
-  },
-  starsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingTop: 8,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: Colors.border.default,
-  },
-  starsValue: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  starText: {
-    color: Colors.text.light,
-    fontSize: 12,
-    fontWeight: '600',
-    fontVariant: ['tabular-nums'],
   },
 });

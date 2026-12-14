@@ -180,8 +180,6 @@ export function BehaviorScreen() {
     <BehaviorScreenLayout
       behavior={mode === 'details' && shownBehavior ? shownBehavior : behavior}
       titleOverride={titleOverride}
-      summaryXpMotionEnabled={mode === 'log'}
-      showCurrentHabitXpLabel
       summaryStarMotionEnabled={mode === 'log'}
       onBack={handleBack}
       onOpenDetails={mode === 'log' && !isEditing ? () => animate('details') : undefined}
@@ -205,7 +203,6 @@ export function BehaviorScreen() {
                 <BehaviorHeader
                   part="stats"
                   behavior={shownBehavior ?? behavior}
-                  showCurrentHabitXpLabel
                 />
                 <BehaviorGroupChips
                   behavior={behavior}

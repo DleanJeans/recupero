@@ -27,9 +27,6 @@ interface SettingsStore {
   /** Money rewards feature: off hides balances, reward amounts, and money fields. Stored data is kept. */
   moneyRewardsEnabled: boolean;
   setMoneyRewardsEnabled: (v: boolean) => void;
-  /** Behaviour screen header: stats card unfolded (bars) vs folded (chips). */
-  behaviorHeaderExpanded: boolean;
-  setBehaviorHeaderExpanded: (v: boolean) => void;
   /** Behaviour screen log list: show the time between logs. */
   showLogGaps: boolean;
   setShowLogGaps: (v: boolean) => void;
@@ -80,7 +77,6 @@ export const useSettingsStore = create<SettingsStore>()(
       hideCategoryNames: false,
       groupRoutinesBehaviors: true,
       moneyRewardsEnabled: true,
-      behaviorHeaderExpanded: false,
       showLogGaps: true,
       reminderRadiusM: GEOFENCE_MIN_RADIUS_M,
       placeDwellMin: DEFAULT_PLACE_DWELL_MIN,
@@ -100,7 +96,6 @@ export const useSettingsStore = create<SettingsStore>()(
       setHideCategoryNames: v => set({ hideCategoryNames: v }),
       setGroupRoutinesBehaviors: v => set({ groupRoutinesBehaviors: v }),
       setMoneyRewardsEnabled: v => set({ moneyRewardsEnabled: v }),
-      setBehaviorHeaderExpanded: v => set({ behaviorHeaderExpanded: v }),
       setShowLogGaps: v => set({ showLogGaps: v }),
       setReminderRadiusM: v => set({ reminderRadiusM: v }),
       setPlaceDwellMin: v => set({ placeDwellMin: v }),

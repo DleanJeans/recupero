@@ -10,8 +10,6 @@ interface Props {
   behavior: BehaviorEntry;
   titleOverride?: string;
   children: React.ReactNode;
-  summaryXpMotionEnabled?: boolean;
-  showCurrentHabitXpLabel?: boolean;
   summaryStarMotionEnabled?: boolean;
   /** Override back button press. When omitted, defaults to goBack(). */
   onBack?: () => void;
@@ -30,8 +28,6 @@ export function BehaviorScreenLayout({
   behavior,
   titleOverride,
   children,
-  summaryXpMotionEnabled,
-  showCurrentHabitXpLabel,
   summaryStarMotionEnabled,
   onBack,
   onOpenDetails,
@@ -45,8 +41,6 @@ export function BehaviorScreenLayout({
         <BehaviorHeader
           behavior={behavior}
           titleOverride={titleOverride}
-          xpMotionEnabled={summaryXpMotionEnabled}
-          showCurrentHabitXpLabel={showCurrentHabitXpLabel}
           starMotionEnabled={summaryStarMotionEnabled}
           onBack={onBack}
           onOpenDetails={onOpenDetails}
