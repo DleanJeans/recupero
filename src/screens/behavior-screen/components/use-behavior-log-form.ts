@@ -76,6 +76,8 @@ export interface BehaviorLogFormProps {
   checklistItem?: { checklistId: string; itemId: string };
   /** Opened from a meal's portion: prefills its amount and marks the new log as that portion. */
   batchPortion?: { portionId: string; amount: number };
+  /** Sub preselected by the Timer screen. */
+  initialSubId?: string;
   timerStartTimestamp?: number;
   timerEndTimestamp?: number;
   onSaved: () => void;
@@ -91,6 +93,7 @@ export function useBehaviorLogForm({
   initialCues,
   checklistItem,
   batchPortion,
+  initialSubId,
   timerStartTimestamp,
   timerEndTimestamp,
   onSaved,
@@ -187,7 +190,11 @@ export function useBehaviorLogForm({
   /** Sub-behavior the log is for ("For" row). Untagged edited logs stay untagged until one is picked. */
   const subs = getSubBehaviors(behavior);
   const [subId, setSubId] = useState<string | undefined>(() =>
-    existingLog ? existingLog.subId : getDefaultSubId(behavior),
+    existingLog
+      ? existingLog.subId
+      : initialSubId && subs.some(sub => sub.id === initialSubId)
+        ? initialSubId
+        : getDefaultSubId(behavior),
   );
 
   const categoryFields = useMemo(() => category?.metadataFields ?? [], [category?.metadataFields]);

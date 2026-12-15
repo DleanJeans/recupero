@@ -19,6 +19,7 @@ import { getEffectiveXp, getTimerXp } from '../../../utils/xp-utils';
 import { TimerLevelCard } from './timer-level-card';
 import { TimerLevelRing } from './timer-level-ring';
 import { TimerSessionList } from './timer-session-list';
+import { TimerSubChips } from './timer-sub-chips';
 import { TimerWideLayout } from './timer-wide-layout';
 
 interface TimerRunningPanelProps {
@@ -38,6 +39,7 @@ interface TimerRunningPanelProps {
   onResume: () => void;
   onDone: () => void;
   onChangeStart: (timestamp: number) => void;
+  onSwitchSub: (subId: string) => void;
 }
 
 export function TimerRunningPanel({
@@ -57,6 +59,7 @@ export function TimerRunningPanel({
   onResume,
   onDone,
   onChangeStart,
+  onSwitchSub,
 }: TimerRunningPanelProps) {
   const category = useBehaviorStore(state =>
     behavior.categoryId ? state.categories.find(item => item.id === behavior.categoryId) : undefined,
@@ -152,6 +155,12 @@ export function TimerRunningPanel({
             />
           }
           reward={reward}
+          subChips={
+            <TimerSubChips
+              behavior={behavior}
+              onSwitchSub={onSwitchSub}
+            />
+          }
           level={
             <TimerLevelCard
               progress={levelProgress}
@@ -185,6 +194,10 @@ export function TimerRunningPanel({
         behavior={behavior}
         category={category}
         status={status}
+      />
+      <TimerSubChips
+        behavior={behavior}
+        onSwitchSub={onSwitchSub}
       />
 
       <View style={styles.hero}>

@@ -17,7 +17,7 @@ import { isArchived } from '../../utils/archive-utils';
 import { Colors } from '../../utils/colors';
 import { isDrivingBehavior } from '../../utils/drive-estimate-utils';
 import { buildTimerLogMetadata } from '../../utils/metadata-link-utils';
-import { shouldLogTimerSegment } from '../../utils/timer-utils';
+import { resolveTimerSubId, shouldLogTimerSegment } from '../../utils/timer-utils';
 import { gridColumns, WIDE_CONTENT_MAX } from '../../utils/wide-layout-utils';
 import { TimerOtherTimers } from './components/timer-other-timers';
 import { TimerPicker } from './components/timer-picker';
@@ -31,6 +31,7 @@ export function TimerScreen() {
   const lockedBehaviorId = useTimerStore(state => state.lockedBehaviorId);
   const initialNotes = useTimerStore(state => state.initialNotes);
   const taskId = useTimerStore(state => state.taskId);
+  const timerSubId = useTimerStore(state => state.subId);
   const startTimestamp = useTimerStore(state => state.startTimestamp);
   const stopTimestamp = useTimerStore(state => state.stopTimestamp);
   const pendingLogBehaviorLogCount = useTimerStore(state => state.pendingLogBehaviorLogCount);
@@ -43,6 +44,7 @@ export function TimerScreen() {
   const clearPendingLog = useTimerStore(state => state.clearPendingLog);
   const pauseTimer = useTimerStore(state => state.pause);
   const resumeTimer = useTimerStore(state => state.resume);
+  const setTimerSub = useTimerStore(state => state.setSub);
   const resetTimer = useTimerStore(state => state.reset);
   const parked = useTimerStore(state => state.parked);
   const pruneParked = useTimerStore(state => state.pruneParked);
@@ -163,6 +165,8 @@ export function TimerScreen() {
       buildTimerLogMetadata(behavior, categories, initialNotes, taskId),
       segmentEnd,
     );
+    const segmentSubId = resolveTimerSubId(behavior, timerSubId);
+    if (segmentSubId) useBehaviorStore.getState().setLogSub(behavior.id, logId, segmentSubId);
     if (taskId) useBehaviorStore.getState().addTaskTimeLog(taskId, logId);
   };
 
@@ -214,6 +218,18 @@ export function TimerScreen() {
     setNowTick(resumedAt);
   };
 
+  /** Picks the sub the time is for. Time already on the clock goes to the old sub and a new segment starts for the new one. */
+  const handleSwitchSub = (subId: string) => {
+    if (!lockedBehavior || subId === resolveTimerSubId(lockedBehavior, timerSubId)) return;
+    const switchedAt = Date.now();
+    if (startTimestamp != null && stopTimestamp == null && shouldLogTimerSegment(startTimestamp, switchedAt)) {
+      logSegment(startTimestamp, switchedAt);
+      setStart(switchedAt);
+      setNowTick(switchedAt);
+    }
+    setTimerSub(subId);
+  };
+
   const handleChangeStart = (timestamp: number) => {
     moveStart(timestamp);
     setNowTick(Date.now());
@@ -235,6 +251,7 @@ export function TimerScreen() {
       initialMode: 'log',
       initialNotes,
       initialTaskId: taskId,
+      initialSubId: lockedBehavior ? resolveTimerSubId(lockedBehavior, timerSubId) : undefined,
       timerStartTimestamp: startTimestamp,
       timerEndTimestamp: stoppedAt,
     });
@@ -269,6 +286,7 @@ export function TimerScreen() {
             onResume={handleResume}
             onDone={handleDone}
             onChangeStart={handleChangeStart}
+            onSwitchSub={handleSwitchSub}
           />
         ) : (
           <>

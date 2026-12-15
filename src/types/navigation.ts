@@ -16,6 +16,8 @@ export type RootStackParamList = {
     initialNotes?: string;
     /** Task the log is for; fills the category's Task field instead of the notes. */
     initialTaskId?: string;
+    /** Sub-behavior picked on the Timer screen; preselects the log's "For" row. */
+    initialSubId?: string;
     timerStartTimestamp?: number;
     timerEndTimestamp?: number;
     /** Cues to pre-select on a new log, e.g. the mood that suggested this behaviour. */

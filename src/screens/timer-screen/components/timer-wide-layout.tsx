@@ -34,6 +34,8 @@ interface TimerWideLayoutProps extends TimerWideActionsProps {
   ring: React.ReactNode;
   /** The XP / money pill for the segment on the clock. */
   reward: React.ReactNode;
+  /** Sub-behavior chips (renders nothing without subs). */
+  subChips: React.ReactNode;
   /** The level card. */
   level: React.ReactNode;
   startTimestamp: number | undefined;
@@ -52,6 +54,7 @@ export function TimerWideLayout({
   status,
   ring,
   reward,
+  subChips,
   level,
   startTimestamp,
   elapsedMs,
@@ -121,6 +124,7 @@ export function TimerWideLayout({
           fullWidth={layout === 'narrow'}
         />
       </View>
+      {subChips}
 
       {layout === 'wide' ? (
         <View style={styles.row}>

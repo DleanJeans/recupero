@@ -14,6 +14,8 @@ export interface TimerSession {
   appPackage?: string;
   /** Task this timer is for. Logged into the category's Task field when there is one, else its title goes in the notes. */
   taskId?: string;
+  /** Sub-behavior the time on the clock is for (see sub-behaviors). */
+  subId?: string;
 }
 
 interface TimerStore {
@@ -47,6 +49,9 @@ interface TimerStore {
   appPackage: string | undefined;
   /** Task the current timer is for, if any. */
   taskId: string | undefined;
+  /** Sub-behavior the current segment is for, if the behavior has subs. */
+  subId: string | undefined;
+  setSub: (subId: string | undefined) => void;
   start: (behaviorId: string, timestamp?: number, initialNotes?: string, appPackage?: string, taskId?: string) => void;
   setLockedBehavior: (behaviorId: string) => void;
   setStart: (timestamp: number) => void;
@@ -71,6 +76,7 @@ const EMPTY_CURRENT = {
   pausedAt: undefined,
   appPackage: undefined,
   taskId: undefined,
+  subId: undefined,
 };
 
 /** A timer that has started or is paused; a behavior merely picked on the Timer screen is not worth keeping. */
@@ -89,6 +95,7 @@ function currentSession(state: TimerStore): TimerSession | undefined {
     pausedAt: state.pausedAt,
     appPackage: state.appPackage,
     taskId: state.taskId,
+    subId: state.subId,
   };
 }
 
@@ -135,6 +142,8 @@ export const useTimerStore = create<TimerStore>()(
       pausedAt: undefined,
       appPackage: undefined,
       taskId: undefined,
+      subId: undefined,
+      setSub: subId => set({ subId }),
       start: (behaviorId, timestamp = Date.now(), initialNotes, appPackage, taskId) => {
         const state = get();
         // Already open in the background: bring it forward instead of starting it twice.
@@ -149,6 +158,7 @@ export const useTimerStore = create<TimerStore>()(
           initialNotes,
           appPackage,
           taskId,
+          subId: undefined,
           startTimestamp: timestamp,
           stopTimestamp: undefined,
           pendingLogBehaviorLogCount: undefined,
@@ -158,7 +168,9 @@ export const useTimerStore = create<TimerStore>()(
       },
       setLockedBehavior: behaviorId =>
         set(state =>
-          state.lockedBehaviorId === behaviorId ? {} : { lockedBehaviorId: behaviorId, appPackage: undefined },
+          state.lockedBehaviorId === behaviorId
+            ? {}
+            : { lockedBehaviorId: behaviorId, appPackage: undefined, subId: undefined },
         ),
       setStart: timestamp => set({ startTimestamp: timestamp, stopTimestamp: undefined, pausedAt: undefined }),
       moveStart: timestamp => set(state => (state.startTimestamp == null ? {} : { startTimestamp: timestamp })),
@@ -189,6 +201,7 @@ export const useTimerStore = create<TimerStore>()(
           pausedAt: undefined,
           appPackage: undefined,
           taskId: undefined,
+          subId: undefined,
         }),
     }),
     {

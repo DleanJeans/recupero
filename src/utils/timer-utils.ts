@@ -1,6 +1,7 @@
 import type { BehaviorEntry, LogEntry } from '../types/behavior';
 import { addDaysToDateString, getDayStartTimestamp, toDateString } from './date-utils';
 import { getLogDurationMs, hasTimedLogRange } from './log-utils';
+import { getDefaultSubId } from './sub-behavior-utils';
 import { cumulativeXpForLevel, getRankLevel, MAX_RANK_LEVEL, xpRequiredForLevel } from './xp-utils';
 
 /** Pausing sooner than this after starting (e.g. a double tap) saves no log. */
@@ -147,4 +148,10 @@ export function formatShortHour(hour: number): string {
 /** Hour labels under the day strip, every 6 hours from the day cutoff to the next one. */
 export function getDayStripHourLabels(dayCutoffHour: number): string[] {
   return [0, 6, 12, 18, 24].map(offset => formatShortHour(dayCutoffHour + offset));
+}
+
+/** The sub the timer's time is for: the picked one if the behaviour still has it, else the default one (if any). */
+export function resolveTimerSubId(behavior: BehaviorEntry, subId: string | undefined): string | undefined {
+  if (subId && behavior.subBehaviors?.some(sub => sub.id === subId)) return subId;
+  return getDefaultSubId(behavior);
 }

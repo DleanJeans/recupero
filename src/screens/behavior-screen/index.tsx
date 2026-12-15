@@ -41,6 +41,7 @@ export function BehaviorScreen() {
     batchPortion,
     logId,
     pendingLogId,
+    initialSubId,
     timerStartTimestamp,
     timerEndTimestamp,
   } = route.params;
@@ -300,6 +301,7 @@ export function BehaviorScreen() {
           initialCues={initialCues}
           checklistItem={checklistItem}
           batchPortion={batchPortion}
+          initialSubId={initialSubId}
           timerStartTimestamp={timerStartTimestamp}
           timerEndTimestamp={timerEndTimestamp}
           onSaved={handleSaved}

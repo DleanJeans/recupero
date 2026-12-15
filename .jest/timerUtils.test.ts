@@ -10,6 +10,7 @@ import {
   getTodayTimedLogs,
   getTotalLogDurationMs,
   resolveTimerStartFromSeconds,
+  resolveTimerSubId,
   shouldLogTimerSegment,
 } from '../src/utils/timer-utils';
 import { cumulativeXpForLevel, xpRequiredForLevel } from '../src/utils/xp-utils';
@@ -125,5 +126,28 @@ describe('day strip hour labels', () => {
   it('labels every 6 hours from the cutoff', () => {
     expect(getDayStripHourLabels(4)).toEqual(['4a', '10a', '4p', '10p', '4a']);
     expect(getDayStripHourLabels(0)).toEqual(['12a', '6a', '12p', '6p', '12a']);
+  });
+});
+
+describe('resolveTimerSubId', () => {
+  const behavior = {
+    subBehaviors: [
+      { id: 'a', name: 'A', xp: true },
+      { id: 'b', name: 'B', xp: true },
+    ],
+    logs: [],
+  } as unknown as BehaviorEntry;
+
+  it('keeps a picked sub the behaviour still has', () => {
+    expect(resolveTimerSubId(behavior, 'b')).toBe('b');
+  });
+
+  it('falls back to the default sub for none or a removed one', () => {
+    expect(resolveTimerSubId(behavior, undefined)).toBe('a');
+    expect(resolveTimerSubId(behavior, 'gone')).toBe('a');
+  });
+
+  it('is undefined without subs', () => {
+    expect(resolveTimerSubId({ logs: [] } as unknown as BehaviorEntry, 'a')).toBeUndefined();
   });
 });

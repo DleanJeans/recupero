@@ -38,6 +38,11 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2026-12-14',
     items: [
       {
+        text: 'Timer screen: pick a sub-behavior to split the time, like app usage.',
+        screen: 'Timer',
+        linkPhrase: 'Timer screen',
+      },
+      {
         text: 'Timer screen on wide windows: buttons in a top bar, ring beside a Today strip, level and sessions cards.',
         screen: 'Timer',
         linkPhrase: 'Timer screen',
