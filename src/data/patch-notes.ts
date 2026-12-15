@@ -37,6 +37,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-15',
     items: [
+      'The blue syncing ring is bigger, so it no longer touches the cloud icon.',
       'XP decay can now count hours logged per day, week or month, and XP can be a flat amount per log.',
       'Behavior details now show its running or paused timer, and Start timer opens it instead of restarting.',
       "Icon picker on web: emoji grid fixed, Image opens Google Images in a new tab, Apps lists your phone's apps.",

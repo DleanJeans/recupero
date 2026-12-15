@@ -40,7 +40,7 @@ export function SyncIcon({ indicator, size = 17 }: SyncIconProps) {
     <View style={[styles.icon, { width: size, height: size }]}>
       {indicator === 'syncing' && (
         <ActivityIndicator
-          size={size + 3}
+          size={size + 9}
           color={Colors.status.info}
           style={styles.spinner}
         />
