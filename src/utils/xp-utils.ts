@@ -68,6 +68,8 @@ export function getDecayLogCount(behavior: BehaviorEntry, now: number = Date.now
   const sorted = getChronologicalLogs(logs);
   const N = sorted.length;
 
+  if (isDurationDecay(xpDecay)) return getFailedPeriodLogs(sorted, now, xpDecay, dayCutoffHour).length;
+
   if (xpDecay.unit !== 'hours') {
     const everyDays = getDecayPeriodDays(xpDecay);
     return Math.min(
@@ -92,6 +94,24 @@ export function getDecayLogCount(behavior: BehaviorEntry, now: number = Date.now
     N - getProtectedLatestLogCount(sorted, xpDecay, finalDecay, dayCutoffHour),
     decayLogCount + finalDecay,
   );
+}
+
+/** Hours-per-period decay: every log of a finished period that missed the hour target is lost together
+ *  (a sleep and a nap on the same short day both decay). The current period is never judged yet. */
+function getFailedPeriodLogs(sorted: LogEntry[], now: number, decay: Decay, dayCutoffHour: number): LogEntry[] {
+  const everyDays = getDecayPeriodDays(decay);
+  const currentPeriod = decayPeriodIndex(now, everyDays, dayCutoffHour);
+  const periodOf = new Map<LogEntry, number>();
+  const totals = new Map<number, number>();
+  for (const log of sorted) {
+    const period = decayPeriodIndex(getLogStartTimestamp(log), everyDays, dayCutoffHour);
+    periodOf.set(log, period);
+    totals.set(period, (totals.get(period) ?? 0) + logPeriodValue(log, decay));
+  }
+  return sorted.filter(log => {
+    const period = periodOf.get(log) as number;
+    return period < currentPeriod && !periodMeetsTarget(totals.get(period) ?? 0, decay);
+  });
 }
 
 function isValidDecay(decay: BehaviorEntry['xpDecay']): decay is NonNullable<BehaviorEntry['xpDecay']> {
@@ -158,6 +178,10 @@ export function getEffectiveLogCount(behavior: BehaviorEntry, now: number = Date
 }
 
 export function getDecayedLogs(behavior: BehaviorEntry, now: number = Date.now(), dayCutoffHour = 0): LogEntry[] {
+  const { xpDecay } = behavior;
+  if (behavior.xpEnabled && isDurationDecay(xpDecay) && isValidDecay(xpDecay) && behavior.logs.length > 0) {
+    return getFailedPeriodLogs(getChronologicalLogs(behavior.logs), now, xpDecay, dayCutoffHour);
+  }
   const decayLogCount = getDecayLogCount(behavior, now, dayCutoffHour);
   if (decayLogCount <= 0) return [];
   return getChronologicalLogs(behavior.logs).slice(0, decayLogCount);
@@ -225,6 +249,29 @@ export function getHighestEffectiveXp(behavior: BehaviorEntry, now: number = Dat
   }
 
   const sorted = getChronologicalLogs(behavior.logs);
+  if (isDurationDecay(behavior.xpDecay)) {
+    const decay = behavior.xpDecay;
+    const everyDays = getDecayPeriodDays(decay);
+    let highestXp = getEffectiveXp(behavior, now, dayCutoffHour);
+    let keptXp = 0;
+    let period = decayPeriodIndex(getLogStartTimestamp(sorted[0]), everyDays, dayCutoffHour);
+    let periodXp = 0;
+    let periodValue = 0;
+    for (const log of sorted) {
+      const logPeriod = decayPeriodIndex(getLogStartTimestamp(log), everyDays, dayCutoffHour);
+      if (logPeriod !== period) {
+        // The finished period keeps its XP only if it reached the hour target.
+        if (periodMeetsTarget(periodValue, decay)) keptXp += periodXp;
+        period = logPeriod;
+        periodXp = 0;
+        periodValue = 0;
+      }
+      periodXp += getLogXp(log, behavior);
+      periodValue += logPeriodValue(log, decay);
+      highestXp = Math.max(highestXp, keptXp + periodXp);
+    }
+    return highestXp;
+  }
   if (behavior.xpDecay.unit !== 'hours') {
     let highestXp = getEffectiveXp(behavior, now, dayCutoffHour);
     const everyDays = getDecayPeriodDays(behavior.xpDecay);

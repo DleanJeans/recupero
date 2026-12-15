@@ -685,7 +685,21 @@ describe('decay by logged hours', () => {
   it('fails a day under the hour target and decays one log', () => {
     const b = make({ every: 7, unit: 'days', countBy: 'duration' }, [sleep(17, 480), sleep(18, 360), sleep(19, 480)]);
     expect(getDecayLogCount(b, NOW_TS)).toBe(1);
-    expect(getEffectiveXp(b, NOW_TS)).toBe(840);
+    expect(getEffectiveXp(b, NOW_TS)).toBe(960);
+  });
+
+  it('decays every log of a failed day, not only the oldest', () => {
+    const sleepLog = makeTimedLog(day(17, 1), 300);
+    const napLog = makeTimedLog(day(17, 14), 60);
+    const b = make({ every: 7, unit: 'days', countBy: 'duration' }, [sleepLog, napLog, sleep(18, 480), sleep(19, 480)]);
+    expect(getDecayedLogs(b, NOW_TS).map(l => l.id)).toEqual([sleepLog.id, napLog.id]);
+    expect(getDecayLogCount(b, NOW_TS)).toBe(2);
+    expect(getEffectiveXp(b, NOW_TS)).toBe(960);
+  });
+
+  it('never judges the current day', () => {
+    const b = make({ every: 7, unit: 'days', countBy: 'duration' }, [sleep(19, 480), makeTimedLog(day(20, 9), 30)]);
+    expect(getDecayedLogs(b, NOW_TS)).toEqual([]);
   });
 
   it('does not decay when every day reaches the target', () => {
@@ -712,9 +726,10 @@ describe('decay by logged hours', () => {
   });
 
   it('counts a skipped day as a failed day', () => {
-    const b = make({ every: 1, unit: 'days', countBy: 'duration' }, [sleep(16, 480), sleep(19, 480)]);
-    // Days 17 and 18 have no time logged.
-    expect(getDecayLogCount(b, NOW_TS)).toBe(1);
+    const b = make({ every: 9, unit: 'days', countBy: 'duration' }, [sleep(16, 480), sleep(19, 480)]);
+    // Both finished days are under 9 hours, so both logs decay.
+    expect(getDecayLogCount(b, NOW_TS)).toBe(2);
+    expect(getEffectiveXp(b, NOW_TS)).toBe(0);
   });
 
   it('works with weekly periods', () => {
@@ -736,6 +751,13 @@ describe('decay by logged hours', () => {
   it('keeps the highest XP at least as high as the current XP', () => {
     const b = make({ every: 7, unit: 'days', countBy: 'duration' }, [sleep(17, 480), sleep(18, 360), sleep(19, 480)]);
     expect(getHighestEffectiveXp(b, NOW_TS)).toBeGreaterThanOrEqual(getEffectiveXp(b, NOW_TS));
+  });
+
+  it('highest XP counts a day before it was lost', () => {
+    const b = make({ every: 7, unit: 'days', countBy: 'duration' }, [sleep(17, 480), sleep(18, 360)]);
+    // Day 17 passes (480); day 18 (360) fails once the day ends. Peak was 480 + 360 on day 18 itself.
+    expect(getHighestEffectiveXp(b, NOW_TS)).toBe(480 + 360);
+    expect(getEffectiveXp(b, NOW_TS)).toBe(480);
   });
 });
 

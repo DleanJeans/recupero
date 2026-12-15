@@ -103,7 +103,7 @@ export function XPDecayInput({
           {unit !== 'hours' && (
             <CheckboxRow
               label="Count logged hours"
-              hint="Decay if the time logged in a period is under the target"
+              hint="Under the target, all logs of that period decay"
               checked={byDuration}
               onToggle={onToggleByDuration}
               variant="row"
