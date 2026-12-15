@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Colors } from '../../utils/colors';
 import {
   DEFAULT_CROP,
@@ -53,7 +53,8 @@ export function ImagePanel({ value, nameHint, onUse }: Props) {
 
   // Opening the tab with no picture yet: use a copied image link, otherwise start Google Images.
   useEffect(() => {
-    if (initial) return;
+    // Google Images needs a WebView, which web doesn't have.
+    if (initial || Platform.OS === 'web') return;
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     readClipboardText().then(text => {
@@ -94,20 +95,22 @@ export function ImagePanel({ value, nameHint, onUse }: Props) {
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
       >
-        <Pressable
-          style={({ pressed }) => [styles.searchButton, pressed && styles.pressed]}
-          onPress={() => setSearching(true)}
-          accessibilityRole="button"
-        >
-          <Ionicons
-            name="search"
-            size={18}
-            color={Colors.text.primary}
-          />
-          <Text style={styles.searchLabel}>Search Google Images</Text>
-        </Pressable>
+        {Platform.OS !== 'web' && (
+          <Pressable
+            style={({ pressed }) => [styles.searchButton, pressed && styles.pressed]}
+            onPress={() => setSearching(true)}
+            accessibilityRole="button"
+          >
+            <Ionicons
+              name="search"
+              size={18}
+              color={Colors.text.primary}
+            />
+            <Text style={styles.searchLabel}>Search Google Images</Text>
+          </Pressable>
+        )}
 
-        <Text style={styles.label}>Or paste an image link</Text>
+        <Text style={styles.label}>{Platform.OS === 'web' ? 'Paste an image link' : 'Or paste an image link'}</Text>
         <TextInput
           style={styles.input}
           value={url}

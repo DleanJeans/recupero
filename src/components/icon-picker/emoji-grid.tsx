@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { FlatList, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { EmojiKeyboard, type EmojisByCategory } from 'rn-emoji-keyboard';
 import { Colors } from '../../utils/colors';
 import { emojiData, findEmojisForWords } from '../../utils/emoji-data';
@@ -73,6 +73,12 @@ export function EmojiGrid({
       )}
       {shown.length === 0 ? (
         <Text style={styles.empty}>{emptyLabel}</Text>
+      ) : Platform.OS === 'web' ? (
+        <WebEmojiList
+          categories={shown}
+          selected={selected}
+          onPick={onPick}
+        />
       ) : (
         <EmojiKeyboard
           // The keyboard keeps its category list in state, so remount when the results change.
@@ -89,7 +95,55 @@ export function EmojiGrid({
   );
 }
 
+/** The emoji keyboard lays its rows out wrongly on web (they overlap), so web gets a plain wrapped grid. */
+function WebEmojiList({
+  categories,
+  selected,
+  onPick,
+}: {
+  categories: EmojisByCategory[];
+  selected?: string[];
+  onPick: (emoji: string) => void;
+}) {
+  return (
+    <FlatList
+      style={styles.container}
+      data={categories}
+      keyExtractor={category => category.title}
+      keyboardShouldPersistTaps="handled"
+      renderItem={({ item }) => (
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>{item.title.replace(/_/g, ' ')}</Text>
+          <View style={styles.cells}>
+            {item.data.map(entry => (
+              <Pressable
+                key={entry.emoji}
+                style={({ pressed }) => [
+                  styles.cell,
+                  selected?.includes(entry.emoji) && styles.cellSelected,
+                  pressed && styles.pressed,
+                ]}
+                onPress={() => onPick(entry.emoji)}
+                accessibilityRole="button"
+                accessibilityLabel={entry.name}
+              >
+                <Text style={styles.cellEmoji}>{entry.emoji}</Text>
+              </Pressable>
+            ))}
+          </View>
+        </View>
+      )}
+    />
+  );
+}
+
 const styles = StyleSheet.create({
+  section: { paddingHorizontal: 8, paddingBottom: 8 },
+  sectionTitle: { color: Colors.text.muted, fontSize: 12, textTransform: 'capitalize', paddingVertical: 8 },
+  cells: { flexDirection: 'row', flexWrap: 'wrap' },
+  cell: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 8 },
+  cellSelected: { backgroundColor: Colors.bg.input },
+  cellEmoji: { fontSize: 26, lineHeight: 32 },
   wrap: { flex: 1, minHeight: 200 },
   search: {
     height: 40,

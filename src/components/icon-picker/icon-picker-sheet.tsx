@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors } from '../../utils/colors';
 import { parseIcon } from '../../utils/icon-utils';
@@ -15,12 +15,14 @@ import { StackPanel } from './stack-panel';
 type Tab = 'emoji' | 'mix' | 'image' | 'apps';
 type MixMode = 'kitchen' | 'stack';
 
-const TABS: { value: Tab; label: string }[] = [
+const ALL_TABS: { value: Tab; label: string }[] = [
   { value: 'emoji', label: 'Emoji' },
   { value: 'mix', label: 'Mix' },
   { value: 'image', label: 'Image' },
   { value: 'apps', label: 'Apps' },
 ];
+// Web has no installed-apps list, so it has no Apps tab.
+const TABS = Platform.OS === 'web' ? ALL_TABS.filter(t => t.value !== 'apps') : ALL_TABS;
 
 const MIX_MODES: { value: MixMode; label: string }[] = [
   { value: 'kitchen', label: 'Kitchen' },

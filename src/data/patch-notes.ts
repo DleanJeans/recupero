@@ -35,6 +35,10 @@ export interface PatchNotesDay {
  */
 export const PATCH_NOTES: PatchNotesDay[] = [
   {
+    date: '2026-12-15',
+    items: ['Icon picker on web: emoji grid fixed, Image takes a pasted link, Apps tab hidden.'],
+  },
+  {
     date: '2026-12-14',
     items: [
       {
