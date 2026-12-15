@@ -6,12 +6,7 @@ import { SelectPill } from '../../../components/select-pill';
 import { useBehaviorStore } from '../../../store/behavior-store';
 import type { BehaviorRestTimer } from '../../../types/behavior';
 import { Colors } from '../../../utils/colors';
-import {
-  DEFAULT_REST_SECONDS,
-  formatRestClock,
-  getBehaviorRestMode,
-  toggleBehaviorRestTimer,
-} from '../../../utils/rest-timer-utils';
+import { formatRestClock, getBehaviorRestMode, toggleBehaviorRestTimer } from '../../../utils/rest-timer-utils';
 
 interface Props {
   categoryId: string | undefined;
@@ -24,17 +19,15 @@ export function BehaviorRestTimerField({ categoryId, value, onChange }: Props) {
   const category = useBehaviorStore(s => (categoryId ? s.categories.find(c => c.id === categoryId) : undefined));
   const categorySeconds = category?.restTimer?.seconds;
   const mode = getBehaviorRestMode(value, categorySeconds);
-  const categoryLabel = category && categorySeconds ? `${category.name} · ${formatRestClock(categorySeconds)}` : '';
+  // Off by default: the setting only shows in a category that turns the rest timer on.
+  if (!category || !categorySeconds) return null;
+  const categoryLabel = `${category.name} · ${formatRestClock(categorySeconds)}`;
   const hint =
     mode === 'inherit'
-      ? `Count down after each log, same as ${category?.name ?? 'its category'}`
+      ? `Count down after each log, same as ${category.name}`
       : mode === 'own'
-        ? categorySeconds
-          ? `Own length, instead of ${category?.name}'s ${formatRestClock(categorySeconds)}`
-          : 'Count down after each log'
-        : categorySeconds
-          ? `Off for this behavior (${category?.name} rests ${formatRestClock(categorySeconds)})`
-          : 'Count down between sets after each log';
+        ? `Own length, instead of ${category.name}'s ${formatRestClock(categorySeconds)}`
+        : `Off for this behavior (${category.name} rests ${formatRestClock(categorySeconds)})`;
 
   return (
     <CheckboxRow
@@ -45,26 +38,24 @@ export function BehaviorRestTimerField({ categoryId, value, onChange }: Props) {
     >
       {mode !== 'off' && (
         <View style={styles.body}>
-          {categorySeconds ? (
-            <View style={styles.segment}>
-              <SelectPill
-                label={categoryLabel}
-                active={mode === 'inherit'}
-                onPress={() => onChange(undefined)}
-                activeBtnStyle={styles.segActive}
-                activeTextStyle={styles.segActiveText}
-                style={styles.segBtn}
-              />
-              <SelectPill
-                label="Custom"
-                active={mode === 'own'}
-                onPress={() => onChange(value || { seconds: categorySeconds ?? DEFAULT_REST_SECONDS })}
-                activeBtnStyle={styles.segActive}
-                activeTextStyle={styles.segActiveText}
-                style={styles.segBtn}
-              />
-            </View>
-          ) : null}
+          <View style={styles.segment}>
+            <SelectPill
+              label={categoryLabel}
+              active={mode === 'inherit'}
+              onPress={() => onChange(undefined)}
+              activeBtnStyle={styles.segActive}
+              activeTextStyle={styles.segActiveText}
+              style={styles.segBtn}
+            />
+            <SelectPill
+              label="Custom"
+              active={mode === 'own'}
+              onPress={() => onChange(value || { seconds: categorySeconds })}
+              activeBtnStyle={styles.segActive}
+              activeTextStyle={styles.segActiveText}
+              style={styles.segBtn}
+            />
+          </View>
           <RestLengthChips
             value={value ? value.seconds : categorySeconds}
             onChange={seconds => onChange({ seconds })}

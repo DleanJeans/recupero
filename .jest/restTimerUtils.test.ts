@@ -41,7 +41,11 @@ describe('getBehaviorRestSeconds', () => {
     expect(getBehaviorRestSeconds(behavior('a', { restTimer: { seconds: 180 } }), categories)).toBe(180);
     expect(getBehaviorRestSeconds(behavior('a', { restTimer: false }), categories)).toBeUndefined();
     expect(getBehaviorRestSeconds(behavior('a', { categoryId: 'f' }), categories)).toBeUndefined();
-    expect(getBehaviorRestSeconds(behavior('a', { categoryId: 'f', restTimer: { seconds: 60 } }), categories)).toBe(60);
+    // Off by default: only a category with the rest timer on turns it on, even with an own length.
+    expect(getBehaviorRestSeconds(behavior('a', { categoryId: 'f', restTimer: { seconds: 60 } }), categories)).toBe(
+      undefined,
+    );
+    expect(getBehaviorRestSeconds(behavior('a', { categoryId: undefined }), categories)).toBeUndefined();
   });
 });
 
@@ -50,13 +54,14 @@ describe('behavior form toggle', () => {
     expect(getBehaviorRestMode(undefined, 90)).toBe('inherit');
     expect(getBehaviorRestMode(undefined, undefined)).toBe('off');
     expect(getBehaviorRestMode({ seconds: 60 }, 90)).toBe('own');
+    expect(getBehaviorRestMode({ seconds: 60 }, undefined)).toBe('off');
     expect(getBehaviorRestMode(false, 90)).toBe('off');
   });
-  it('turns off as false only when the category is on', () => {
+  it('turns off as false and back on to follow the category', () => {
     expect(toggleBehaviorRestTimer(undefined, 90)).toBe(false);
+    expect(toggleBehaviorRestTimer({ seconds: 60 }, 90)).toBe(false);
     expect(toggleBehaviorRestTimer(false, 90)).toBeUndefined();
-    expect(toggleBehaviorRestTimer({ seconds: 60 }, undefined)).toBeUndefined();
-    expect(toggleBehaviorRestTimer(undefined, undefined)).toEqual({ seconds: 90 });
+    expect(toggleBehaviorRestTimer(undefined, undefined)).toBeUndefined();
   });
 });
 

@@ -24,14 +24,15 @@ export interface RestSession {
 
 export type RestPhase = 'rest' | 'go' | 'over' | 'done';
 
-/** The behaviour's rest length in seconds: its own, else its category's. Undefined when the rest timer is off. */
+/** The behaviour's rest length in seconds: its own, else its category's. Undefined when the rest timer is off,
+ *  which it always is unless the behaviour's category turns it on (DJ, 2026-12-15). */
 export function getBehaviorRestSeconds(
   behavior: Pick<BehaviorEntry, 'restTimer' | 'categoryId'>,
   categories: readonly Category[],
 ): number | undefined {
-  if (behavior.restTimer === false) return undefined;
-  if (behavior.restTimer) return behavior.restTimer.seconds;
-  return getCategory(behavior.categoryId, categories)?.restTimer?.seconds;
+  const categorySeconds = getCategory(behavior.categoryId, categories)?.restTimer?.seconds;
+  if (!categorySeconds || behavior.restTimer === false) return undefined;
+  return behavior.restTimer ? behavior.restTimer.seconds : categorySeconds;
 }
 
 export function getBehaviorRestAlert(
@@ -130,19 +131,16 @@ export function getBehaviorRestMode(
   value: BehaviorEntry['restTimer'],
   categorySeconds: number | undefined,
 ): BehaviorRestMode {
-  if (value === false) return 'off';
-  if (value) return 'own';
-  return categorySeconds ? 'inherit' : 'off';
+  if (!categorySeconds || value === false) return 'off';
+  return value ? 'own' : 'inherit';
 }
 
-/** The Behavior form's Rest timer checkbox: off → on follows the category (or 1:30 when it has none);
- *  on → off is stored as `false` only when the category would otherwise turn it on. */
+/** The Behavior form's Rest timer checkbox (only shown when the category has it on): on → off is stored as
+ *  `false`, off → on follows the category again. Without a category rest timer nothing changes. */
 export function toggleBehaviorRestTimer(
   value: BehaviorEntry['restTimer'],
   categorySeconds: number | undefined,
 ): BehaviorEntry['restTimer'] {
-  if (getBehaviorRestMode(value, categorySeconds) === 'off') {
-    return categorySeconds ? undefined : { seconds: DEFAULT_REST_SECONDS };
-  }
-  return categorySeconds ? false : undefined;
+  if (!categorySeconds) return value;
+  return value === false ? undefined : false;
 }

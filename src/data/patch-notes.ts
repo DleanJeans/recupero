@@ -35,6 +35,10 @@ export interface PatchNotesDay {
  */
 export const PATCH_NOTES: PatchNotesDay[] = [
   {
+    date: '2026-12-16',
+    items: ['The rest timer is off by default: a behavior only shows it when its category has it on.'],
+  },
+  {
     date: '2026-12-15',
     items: [
       {
@@ -43,7 +47,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
         linkPhrase: 'behavior form',
       },
       'The needs-filled card is now a compact toast on wide screens, and Settings has a Preview button for it.',
-      'New rest timer: turn it on for a category or a behavior, and it counts down after each set you log.',
+      'New rest timer: turn it on for a category (e.g. Workout) and it counts down after each set you log.',
       'Tap the level XP pill on a behavior to preview its rank up dialog.',
       'The rank up dialog animates smoother on phones.',
       'A red dot shows on the ⋮ menu when an update is ready to restart into.',
