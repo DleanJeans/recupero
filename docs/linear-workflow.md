@@ -41,3 +41,9 @@ Pushed: 3:26 AM · [Claude thread](thread url)
 - The run label is always a link (to the Workflows page if the run URL is unknown).
 - No extra words or parentheses; only the lines above and the bullets above.
 - When you report a result with screenshots from your own testing (e.g. Playwright shots of a web build), also post them as a comment on the issue. Upload with `prepare_file_upload`, copying the file off `/mnt/project-files` to `/tmp` first.
+
+## Coordinator sync (DJ, 2026-12-14)
+- Whenever a new message from DJ arrives in the project at least 5 minutes after the previous one, the coordinator first runs the Linear sync for team REC via the thread "Run Linear sync for REC".
+- The sync starts a thread titled "REC-n: …" for each Todo issue that has none, reopens a resolved thread if its issue moved back to Todo, passes new comments not written by Claude on In Review issues to the matching thread, and resolves open threads whose issue is Done.
+- It never resolves a thread just because its work finished. Nothing runs while DJ is away.
+- Threads are named with their REC key when started, and the coordinator passes pushed hashes to the Linear thread.
