@@ -37,6 +37,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-15',
     items: [
+      'A red dot shows on the ⋮ menu when an update is ready to restart into.',
       'On web, Back still works after you reload the page.',
       'Tapping a bottom or side menu button now opens that screen on top, so Back returns to where you were.',
       'On web, Esc closes open dialogs, then goes back.',

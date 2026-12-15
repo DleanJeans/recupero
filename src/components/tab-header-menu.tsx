@@ -20,7 +20,7 @@ const UPDATE_LABELS: Record<UpdateStatus, string> = {
   error: 'Update failed · retry',
 };
 
-/** The header "..." button: opens a dropdown with Check for updates, Patch notes, While you were away and Settings. */
+/** The header "..." button (red dot while an update is ready): opens a dropdown with Check for updates, Patch notes, While you were away and Settings. */
 export function TabHeaderMenu() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const insets = useSafeAreaInsets();
@@ -47,6 +47,7 @@ export function TabHeaderMenu() {
           size={22}
           color={Colors.text.secondary}
         />
+        {isUpdatePending && <View style={styles.badge} />}
       </Button>
       <Modal
         visible={open}
@@ -152,6 +153,17 @@ export function TabHeaderMenu() {
 }
 
 const styles = StyleSheet.create({
+  badge: {
+    position: 'absolute',
+    top: 4,
+    right: 2,
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: Colors.cooldown.red,
+    borderWidth: 1.5,
+    borderColor: Colors.bg.elevated,
+  },
   backdrop: { flex: 1, alignItems: 'flex-end', paddingRight: 8 },
   menu: {
     minWidth: 220,
