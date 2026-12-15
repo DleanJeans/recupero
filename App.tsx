@@ -98,6 +98,7 @@ import { Colors } from './src/utils/colors';
 import { formatDocumentTitle } from './src/utils/document-title-utils';
 import { RAIL_WIDTH, shouldShowSideNav } from './src/utils/nav-layout-utils';
 import { consumeOpenPatchNotesFlag } from './src/utils/update-utils';
+import { loadWebNavState, saveWebNavState } from './src/utils/web-nav-state-utils';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 const BOTTOM_NAV_ROUTES = new Set<string>(['Cues', 'Cravings', 'Home', 'Day', 'Tasks']);
@@ -196,9 +197,17 @@ export default function App() {
     if (storesReady) startCloudSync();
   }, [storesReady]);
 
+  // Web: a reload rebuilds the stack from the URL alone, so keep the saved stack for Back to work
+  const [initialNavState] = useState(() =>
+    Platform.OS === 'web' && typeof window !== 'undefined'
+      ? loadWebNavState(window.location.pathname + window.location.search)
+      : undefined,
+  );
+
   const syncActiveRoute = useCallback(() => {
     const routeName = navigationRef.getCurrentRoute()?.name;
     setActiveRouteName(routeName);
+    if (Platform.OS === 'web') saveWebNavState(navigationRef.getRootState(), linking.config);
     if (isBottomNavRoute(routeName)) setLastTabRoute(routeName);
     completeNavigation(routeName);
     // After a restart from an update button, show what changed.
@@ -241,6 +250,7 @@ export default function App() {
           <NavigationContainer
             ref={navigationRef}
             linking={linking}
+            initialState={initialNavState}
             documentTitle={{ formatter: (_options, route) => formatDocumentTitle(route?.name) }}
             onReady={syncActiveRoute}
             onStateChange={syncActiveRoute}
