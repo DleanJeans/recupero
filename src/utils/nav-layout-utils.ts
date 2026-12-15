@@ -59,3 +59,8 @@ export function dragSidebarWidth(startWidth: number, dx: number): number {
 export function sidebarShowsLabels(width: number): boolean {
   return width >= SIDEBAR_SNAP_WIDTH;
 }
+
+/** A nav button opens its screen unless it is already the one showing (the highlighted tab beside a detail screen still opens). */
+export function shouldOpenNavTab(active: boolean, onTabRoute: boolean): boolean {
+  return !active || !onTabRoute;
+}

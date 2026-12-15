@@ -5,6 +5,7 @@ import {
   RAIL_WIDTH,
   SIDEBAR_DEFAULT_WIDTH,
   settleSidebarWidth,
+  shouldOpenNavTab,
   shouldShowSideNav,
   sidebarShowsLabels,
 } from '../src/utils/nav-layout-utils';
@@ -80,5 +81,15 @@ describe('shouldShowSideNav', () => {
   it('never shows it with the bottom tab bar', () => {
     expect(shouldShowSideNav('bottom', true, true)).toBe(false);
     expect(shouldShowSideNav('bottom', false, true)).toBe(false);
+  });
+});
+
+describe('shouldOpenNavTab', () => {
+  it('opens the highlighted tab when a detail screen is showing beside the sidebar', () => {
+    expect(shouldOpenNavTab(true, false)).toBe(true);
+  });
+  it('ignores the tab that is already showing', () => {
+    expect(shouldOpenNavTab(true, true)).toBe(false);
+    expect(shouldOpenNavTab(false, true)).toBe(true);
   });
 });

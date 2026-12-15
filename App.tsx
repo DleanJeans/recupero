@@ -1,4 +1,9 @@
-import { type LinkingOptions, NavigationContainer, useNavigationContainerRef } from '@react-navigation/native';
+import {
+  type LinkingOptions,
+  NavigationContainer,
+  StackActions,
+  useNavigationContainerRef,
+} from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import 'expo-dev-client';
 import './src/web/alert-shim';
@@ -222,11 +227,13 @@ export default function App() {
 
   const handleBottomNavNavigate = useCallback(
     (routeName: BottomNavRoute) => {
+      if (navigationRef.isReady() && navigationRef.getCurrentRoute()?.name === routeName) return;
       setActiveRouteName(routeName);
       setLastTabRoute(routeName);
       deferNavigation(routeName, () => {
         if (navigationRef.isReady()) {
-          navigationRef.navigate(routeName);
+          // Push on top of the stack (never pop back to an older copy), so Back returns to where you were
+          navigationRef.dispatch(StackActions.push(routeName));
         }
       });
     },
@@ -260,6 +267,7 @@ export default function App() {
                 {sideNavShown && (
                   <SideNav
                     activeRoute={onTabRoute ? (activeRouteName as BottomNavRoute) : lastTabRoute}
+                    onTabRoute={onTabRoute}
                     onNavigate={handleBottomNavNavigate}
                     width={navLayout === 'sidebar' ? sidebarWidth : RAIL_WIDTH}
                     onResize={navLayout === 'sidebar' ? setSidebarWidth : undefined}

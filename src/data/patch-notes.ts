@@ -38,6 +38,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2026-12-15',
     items: [
       'On web, Back still works after you reload the page.',
+      'Tapping a bottom or side menu button now opens that screen on top, so Back returns to where you were.',
       'On web, Esc closes open dialogs, then goes back.',
       'The blue syncing ring is bigger, so it no longer touches the cloud icon.',
       'XP decay can now count hours logged per day, week or month, and XP can be a flat amount per log. A missed day decays all its logs.',

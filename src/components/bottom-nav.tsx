@@ -8,7 +8,7 @@ import { useSettingsStore } from '../store/settings-store';
 import type { RootStackParamList } from '../types/navigation';
 import { Colors } from '../utils/colors';
 import { toDateString } from '../utils/date-utils';
-import { dragSidebarWidth, sidebarShowsLabels } from '../utils/nav-layout-utils';
+import { dragSidebarWidth, shouldOpenNavTab, sidebarShowsLabels } from '../utils/nav-layout-utils';
 import { getUncompletedTaskCountForDate } from '../utils/task-utils';
 import { Badge } from './badge';
 import { SidebarAccount } from './sidebar-account';
@@ -38,6 +38,8 @@ export const BOTTOM_NAV_HEIGHT = ITEM_MIN_HEIGHT + BAR_PADDING * 2 + 2 + WRAP_BO
 
 interface BottomNavProps {
   activeRoute: BottomNavRoute;
+  /** False on a screen beside the web sidebar: the highlighted tab then still opens its screen on top. */
+  onTabRoute?: boolean;
   onNavigate: (route: BottomNavRoute) => void;
 }
 
@@ -142,7 +144,7 @@ interface SideNavProps extends BottomNavProps {
 }
 
 /** The five tabs as a column on the left, for wide and landscape windows (see nav-layout-utils). */
-export function SideNav({ activeRoute, onNavigate, width, onResize, onOpenSettings }: SideNavProps) {
+export function SideNav({ activeRoute, onTabRoute = true, onNavigate, width, onResize, onOpenSettings }: SideNavProps) {
   const insets = useSafeAreaInsets();
   const uncompletedTaskCount = useUncompletedTaskCount();
   const [dragWidth, setDragWidth] = useState<number | null>(null);
@@ -198,7 +200,7 @@ export function SideNav({ activeRoute, onNavigate, width, onResize, onOpenSettin
               pressed && styles.pressed,
             ]}
             onPress={() => {
-              if (!active) onNavigate(item.route);
+              if (shouldOpenNavTab(active, onTabRoute)) onNavigate(item.route);
             }}
             accessibilityRole="button"
             accessibilityLabel={showTaskBadge ? `${item.label}, ${uncompletedTaskCount} uncompleted tasks` : item.label}
