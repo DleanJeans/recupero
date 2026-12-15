@@ -37,6 +37,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-15',
     items: [
+      'Tap the level XP pill on a behavior to preview its rank up dialog.',
       'The rank up dialog animates smoother on phones.',
       'A red dot shows on the ⋮ menu when an update is ready to restart into.',
       'On web, Back still works after you reload the page.',

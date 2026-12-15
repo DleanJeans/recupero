@@ -137,3 +137,13 @@ describe('level up frame at the end of the animation', () => {
     expect(frame.pillScale).toBe(1);
   });
 });
+
+describe('level up preview range for a single behavior', () => {
+  it('always ends above the start, even for a behavior with no XP', async () => {
+    const { getLevelUpPreviewRange } = await import('../src/utils/level-up-utils');
+    for (const xp of [0, 50, 5000]) {
+      const { fromXp, toXp } = getLevelUpPreviewRange(xp);
+      expect(toXp).toBeGreaterThan(fromXp);
+    }
+  });
+});

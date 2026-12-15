@@ -11,6 +11,7 @@ import { RankPill } from '../../components/rank-pill';
 import { RenameBehaviorModal } from '../../components/rename-behavior-modal';
 import { StarRow } from '../../components/star-row';
 import { Text } from '../../components/text';
+import { showBehaviorLevelUpPreview } from '../../hooks/use-level-up-watch';
 import { useBehaviorStore } from '../../store/behavior-store';
 import { useSettingsStore } from '../../store/settings-store';
 import type { BehaviorEntry } from '../../types/behavior';
@@ -190,7 +191,12 @@ export function BehaviorHeader({
           style={styles.card}
         >
           <View style={styles.chips}>
-            {behavior.xpEnabled && <XpChip xp={effectiveXp} />}
+            {behavior.xpEnabled && (
+              <XpChip
+                xp={effectiveXp}
+                behaviorId={behavior.id}
+              />
+            )}
             {hasStars && (
               <View style={styles.chip}>
                 <StarRow
@@ -257,13 +263,14 @@ const PERIOD_PILLS = [
   { key: 'month', label: 'Month' },
 ] as const;
 
-function XpChip({ xp }: { xp: number }) {
+function XpChip({ xp, behaviorId }: { xp: number; behaviorId: string }) {
   const level = getLevel(xp);
   const currentXp = getLevelXp(xp);
   const levelXp = currentXp + getXpToNextLevel(xp);
   return (
-    <View
+    <Pressable
       style={styles.chip}
+      onPress={() => showBehaviorLevelUpPreview(behaviorId)}
       accessibilityLabel={`${getRankAccessibilityLabel(level)}, ${level >= MAX_RANK_LEVEL ? `${Math.round(xp)} XP` : `${currentXp} of ${levelXp} XP`}`}
     >
       <RankPill
@@ -282,7 +289,7 @@ function XpChip({ xp }: { xp: number }) {
       >
         {level >= MAX_RANK_LEVEL ? `${Math.round(xp)} XP` : `${currentXp}/${levelXp}`}
       </Text>
-    </View>
+    </Pressable>
   );
 }
 

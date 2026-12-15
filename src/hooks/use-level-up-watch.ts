@@ -54,3 +54,13 @@ export function showLevelUpPreview() {
   const { fromXp, toXp } = getLevelUpPreviewRange(top.xp);
   useLevelUpStore.getState().showPreview({ behaviorId: top.behavior.id, fromXp, toXp, at: now });
 }
+
+/** Plays the level-up dialog on one behavior (tap on its XP chip), for testing. */
+export function showBehaviorLevelUpPreview(behaviorId: string) {
+  const { dayCutoffHour } = useSettingsStore.getState();
+  const behavior = useBehaviorStore.getState().behaviors.find(b => b.id === behaviorId);
+  if (!behavior) return;
+  const now = Date.now();
+  const { fromXp, toXp } = getLevelUpPreviewRange(getEffectiveXp(behavior, now, dayCutoffHour));
+  useLevelUpStore.getState().showPreview({ behaviorId, fromXp, toXp, at: now });
+}
