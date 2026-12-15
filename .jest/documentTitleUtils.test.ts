@@ -16,3 +16,10 @@ describe('formatDocumentTitle', () => {
     expect(formatDocumentTitle(undefined)).toBe('Recupero');
   });
 });
+
+describe('formatDocumentTitle with a running timer', () => {
+  it('puts the stopwatch first', () => {
+    expect(formatDocumentTitle('Home', true)).toBe('⏱ Routines | Recupero');
+    expect(formatDocumentTitle(undefined, true)).toBe('⏱ Recupero');
+  });
+});

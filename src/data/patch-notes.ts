@@ -38,6 +38,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2026-12-16',
     items: [
       'On web, the rank up confetti now covers the whole window and starts from its left edge.',
+      'On web, the browser tab shows ⏱ in front of its title while a timer is running.',
       'On web, the category icon in Behavior Details now matches the Routines card and sits beside the title.',
       'The rest timer is off by default: a behavior only shows it when its category has it on.',
       'In the log list, the duration is now small gray text next to the start-end time.',

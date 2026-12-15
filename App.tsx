@@ -97,7 +97,7 @@ import { useSettingsStore } from './src/store/settings-store';
 import { useShopStore } from './src/store/shop-store';
 import { useSunlightStore } from './src/store/sunlight-store';
 import { useTidinessStore } from './src/store/tidiness-store';
-import { useTimerStore } from './src/store/timer-store';
+import { hasRunningTimer, useTimerStore } from './src/store/timer-store';
 import type { RootStackParamList } from './src/types/navigation';
 import { startCloudSync } from './src/utils/cloud-sync';
 import { Colors } from './src/utils/colors';
@@ -223,6 +223,13 @@ export default function App() {
     });
   }, [completeNavigation, navigationRef]);
 
+  const timerRunning = useTimerStore(hasRunningTimer);
+  useEffect(() => {
+    // The navigator only rewrites the title when the route changes, so refresh it when a timer starts or stops
+    if (Platform.OS !== 'web' || !navigationRef.isReady()) return;
+    document.title = formatDocumentTitle(navigationRef.getCurrentRoute()?.name, timerRunning);
+  }, [timerRunning, navigationRef]);
+
   const openSettings = useCallback(() => {
     if (navigationRef.isReady()) navigationRef.navigate('Settings');
   }, [navigationRef]);
@@ -260,7 +267,7 @@ export default function App() {
             ref={navigationRef}
             linking={linking}
             initialState={initialNavState}
-            documentTitle={{ formatter: (_options, route) => formatDocumentTitle(route?.name) }}
+            documentTitle={{ formatter: (_options, route) => formatDocumentTitle(route?.name, timerRunning) }}
             onReady={syncActiveRoute}
             onStateChange={syncActiveRoute}
           >

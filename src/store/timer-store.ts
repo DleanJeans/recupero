@@ -79,6 +79,15 @@ const EMPTY_CURRENT = {
   subId: undefined,
 };
 
+/** True when any timer (open or parked) is counting: started, not stopped, not paused. */
+export function hasRunningTimer(
+  state: Pick<TimerStore, 'startTimestamp' | 'stopTimestamp' | 'pausedAt' | 'parked'>,
+): boolean {
+  const counting = (t: Pick<TimerSession, 'startTimestamp' | 'stopTimestamp' | 'pausedAt'>) =>
+    t.startTimestamp != null && t.stopTimestamp == null && t.pausedAt == null;
+  return counting(state) || state.parked.some(counting);
+}
+
 /** A timer that has started or is paused; a behavior merely picked on the Timer screen is not worth keeping. */
 export function isTimerSessionActive(timer: Pick<TimerSession, 'startTimestamp' | 'pausedAt'> | undefined): boolean {
   return timer != null && (timer.startTimestamp != null || timer.pausedAt != null);
