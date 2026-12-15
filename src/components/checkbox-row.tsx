@@ -153,7 +153,7 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   hint: {
-    color: Colors.border.light,
+    color: Colors.text.light,
     fontSize: 12,
   },
 });

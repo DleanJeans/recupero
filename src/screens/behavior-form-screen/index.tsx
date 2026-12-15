@@ -634,7 +634,38 @@ export function BehaviorFormScreen() {
         hint={xpEnabled ? 'Use start and end time, awarding 1 XP per minute' : 'Use start and end time for each log'}
         checked={durationXpEnabled}
         onToggle={handleDurationXpToggle}
-      />
+      >
+        {xpEnabled && durationXpEnabled && (
+          <View style={styles.xpOptions}>
+            <CheckboxRow
+              label="Don't count duration for XP"
+              hint="Duration is still tracked; each log earns flat XP"
+              checked={flatXpEnabled}
+              onToggle={() => setFlatXpEnabled(v => !v)}
+              variant="row"
+            />
+            {flatXpEnabled && (
+              <View style={styles.flatXpRow}>
+                <Text
+                  style={styles.flatXpLabel}
+                  numberOfLines={1}
+                >
+                  XP per log
+                </Text>
+                <TextInput
+                  style={styles.flatXpInput}
+                  keyboardType="decimal-pad"
+                  value={flatXpText}
+                  onChangeText={setFlatXpText}
+                  placeholder={String(LEGACY_LOG_XP)}
+                  placeholderTextColor={Colors.text.faint}
+                  selectTextOnFocus
+                />
+              </View>
+            )}
+          </View>
+        )}
+      </CheckboxRow>
 
       <CheckboxRow
         label="Track XP"
@@ -656,36 +687,6 @@ export function BehaviorFormScreen() {
               onChangeEvery={handleXpDecayChangeEvery}
               onUnitChange={handleXpDecayUnitChange}
             />
-            {durationXpEnabled && (
-              <View>
-                <CheckboxRow
-                  label="Don't count duration for XP"
-                  hint="Duration is still tracked; each log earns flat XP"
-                  checked={flatXpEnabled}
-                  onToggle={() => setFlatXpEnabled(v => !v)}
-                  variant="row"
-                />
-                {flatXpEnabled && (
-                  <View style={styles.flatXpRow}>
-                    <Text
-                      style={styles.flatXpLabel}
-                      numberOfLines={1}
-                    >
-                      XP per log
-                    </Text>
-                    <TextInput
-                      style={styles.flatXpInput}
-                      keyboardType="decimal-pad"
-                      value={flatXpText}
-                      onChangeText={setFlatXpText}
-                      placeholder={String(LEGACY_LOG_XP)}
-                      placeholderTextColor={Colors.text.faint}
-                      selectTextOnFocus
-                    />
-                  </View>
-                )}
-              </View>
-            )}
             <CheckboxRow
               label="Hide Total XP"
               hint="Hide lifetime XP in habit details"
@@ -930,6 +931,7 @@ const styles = StyleSheet.create({
   },
   xpOptions: {
     gap: 10,
+    paddingLeft: 16,
   },
   flatXpRow: {
     flexDirection: 'row',
