@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { NativeSyntheticEvent, StyleProp, TextLayoutEventData, TextStyle } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import {
   getCachedHeaderTitleFontSize,
   loadCachedHeaderTitleFontSize,
@@ -14,12 +15,14 @@ const HEADER_FONT_STEP = 2;
 interface Props {
   name: string;
   children?: React.ReactNode;
+  /** Views (e.g. an icon) shown on the same line, after the title text. Never put icons inside the Text. */
+  trailing?: React.ReactNode;
   style?: StyleProp<TextStyle>;
 }
 
 /** ScreenTitle whose font size shrinks from HEADER_FONT_MAX → HEADER_FONT_MIN
  *  until the rendered line fits on one line. */
-export function AutoFitHeaderTitle({ name, children, style }: Props) {
+export function AutoFitHeaderTitle({ name, children, trailing, style }: Props) {
   const [fontSize, setFontSize] = useState(() => getCachedHeaderTitleFontSize(name) ?? HEADER_FONT_MAX);
   const [isCacheReady, setIsCacheReady] = useState(() => getCachedHeaderTitleFontSize(name) != null);
   const isUsingCachedFontSize = useRef(getCachedHeaderTitleFontSize(name) != null);
@@ -85,7 +88,7 @@ export function AutoFitHeaderTitle({ name, children, style }: Props) {
     return null;
   }
 
-  return (
+  const title = (
     <ScreenTitle
       style={[style, { fontSize }]}
       onTextLayout={onTextLayout}
@@ -94,4 +97,16 @@ export function AutoFitHeaderTitle({ name, children, style }: Props) {
       {children}
     </ScreenTitle>
   );
+  if (!trailing) return title;
+  return (
+    <View style={styles.row}>
+      <View style={styles.titleBox}>{title}</View>
+      {trailing}
+    </View>
+  );
 }
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  titleBox: { flexShrink: 1 },
+});

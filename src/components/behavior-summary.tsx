@@ -285,14 +285,15 @@ function BehaviorTitle({
       <AutoFitHeaderTitle
         name={name}
         style={styles.headerTitle}
+        trailing={
+          showCategory ? (
+            <CategoryEmoji
+              behavior={behavior}
+              size={22}
+            />
+          ) : undefined
+        }
       >
-        {' '}
-        {showCategory && (
-          <CategoryEmoji
-            behavior={behavior}
-            size={22}
-          />
-        )}
         {!behavior.xpEnabled && <Text style={styles.headerLogCount}> ×{behavior.logs.length}</Text>}
       </AutoFitHeaderTitle>
     );
