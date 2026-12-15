@@ -10,6 +10,7 @@ import { useTimerStore } from '../../../store/timer-store';
 import type { RootStackParamList } from '../../../types/navigation';
 import { Colors } from '../../../utils/colors';
 import { prefersTimer } from '../../../utils/log-action-utils';
+import { getBehaviorTimers } from '../../../utils/timer-utils';
 import { FabButtonRow } from '../../components/fab-button-row';
 import { SplitLogButton } from '../../components/split-log-button';
 import { BehaviorMoreSheet } from './behavior-more-sheet';
@@ -30,6 +31,8 @@ interface BehaviorActionsProps {
 export function BehaviorActions({ behaviorId, onDelete, onEdit, onLog, inline }: BehaviorActionsProps) {
   const navigation = useNavigation<NavigationProp>();
   const startTimer = useTimerStore(s => s.start);
+  // A timer already on the clock for this behavior: open it instead of restarting.
+  const hasTimer = useTimerStore(s => getBehaviorTimers(s, s.parked, behaviorId).length > 0);
   const behavior = useBehaviorStore(useCallback(state => state.behaviors.find(b => b.id === behaviorId), [behaviorId]));
   const [menuOpen, setMenuOpen] = useState(false);
   const timerFirst = useMemo(() => (behavior ? prefersTimer(behavior) : false), [behavior]);
@@ -40,7 +43,8 @@ export function BehaviorActions({ behaviorId, onDelete, onEdit, onLog, inline }:
   const timerMain = timerFirst && !undesirable;
 
   const handleStartTimer = () => {
-    startTimer(behaviorId);
+    if (!hasTimer) startTimer(behaviorId);
+    else if (useTimerStore.getState().lockedBehaviorId !== behaviorId) useTimerStore.getState().switchTo(behaviorId);
     navigation.navigate('Timer');
   };
   const handleRideOut = () => navigation.navigate('RideItOut', { behaviorId });
@@ -69,7 +73,7 @@ export function BehaviorActions({ behaviorId, onDelete, onEdit, onLog, inline }:
             onSegmentPress={onLog}
             segmentAccessibilityLabel="Log without a timer"
           >
-            Start timer
+            {hasTimer ? 'Open timer' : 'Start timer'}
           </SplitLogButton>
         ) : (
           <SplitLogButton
@@ -77,7 +81,7 @@ export function BehaviorActions({ behaviorId, onDelete, onEdit, onLog, inline }:
             onPress={onLog}
             segmentIcon="stopwatch-outline"
             onSegmentPress={handleStartTimer}
-            segmentAccessibilityLabel="Start timer"
+            segmentAccessibilityLabel={hasTimer ? 'Open timer' : 'Start timer'}
           >
             Log
           </SplitLogButton>

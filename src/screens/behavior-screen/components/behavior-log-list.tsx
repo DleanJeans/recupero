@@ -11,6 +11,7 @@ import { getLogGapBounds } from '../../../utils/log-utils';
 import { getBehaviorRefill } from '../../../utils/need-utils';
 import { getDecayedLogs } from '../../../utils/xp-utils';
 import { BehaviorLogItem } from './behavior-log-item';
+import { BehaviorTimerRows } from './behavior-timer-rows';
 import { EnergyRuleCard } from './energy-rule-card';
 import { LogGap } from './log-gap';
 
@@ -162,10 +163,11 @@ export function BehaviorLogList({ behavior, onEditLog, onTagLog, header, compact
     () => (
       <View style={styles.listHeader}>
         {header}
+        <BehaviorTimerRows behaviorId={behavior.id} />
         {energyRefill && logs.length > 0 ? <EnergyRuleCard fullMinutes={energyRefill.fullMinutes} /> : null}
       </View>
     ),
-    [energyRefill, header, logs.length],
+    [behavior.id, energyRefill, header, logs.length],
   );
   const contentContainerStyle = useMemo(
     () => [styles.listContent, logs.length === 0 && styles.emptyContainer],

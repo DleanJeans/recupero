@@ -36,7 +36,10 @@ export interface PatchNotesDay {
 export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-15',
-    items: ['Icon picker on web: emoji grid fixed, Image opens Google Images in a new tab, Apps tab hidden.'],
+    items: [
+      'Behavior details now show its running or paused timer, and Start timer opens it instead of restarting.',
+      'Icon picker on web: emoji grid fixed, Image opens Google Images in a new tab, Apps tab hidden.',
+    ],
   },
   {
     date: '2026-12-14',

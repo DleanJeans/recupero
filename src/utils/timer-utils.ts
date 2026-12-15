@@ -160,3 +160,44 @@ export function resolveTimerSubId(behavior: BehaviorEntry, subId: string | undef
 export function canShowAllSubNames(fullRowWidth: number, availableWidth: number): boolean {
   return fullRowWidth > 0 && availableWidth > 0 && fullRowWidth <= availableWidth;
 }
+
+/** Timer of a behavior that is on the clock: running, stopped but not yet logged, or paused. */
+export interface BehaviorTimerState {
+  startTimestamp: number | undefined;
+  stopTimestamp: number | undefined;
+  pausedAt: number | undefined;
+  subId: string | undefined;
+  /** It is the timer open on the Timer screen (otherwise parked). */
+  isCurrent: boolean;
+}
+
+interface TimerSessionLike {
+  lockedBehaviorId: string | undefined;
+  startTimestamp: number | undefined;
+  stopTimestamp: number | undefined;
+  pausedAt: number | undefined;
+  subId?: string | undefined;
+}
+
+/** The open and parked timers of `behaviorId`, for showing them on its details view. */
+export function getBehaviorTimers(
+  current: TimerSessionLike,
+  parked: TimerSessionLike[],
+  behaviorId: string,
+): BehaviorTimerState[] {
+  const toState = (session: TimerSessionLike, isCurrent: boolean): BehaviorTimerState => ({
+    startTimestamp: session.startTimestamp,
+    stopTimestamp: session.stopTimestamp,
+    pausedAt: session.pausedAt,
+    subId: session.subId,
+    isCurrent,
+  });
+  const result: BehaviorTimerState[] = [];
+  if (current.lockedBehaviorId === behaviorId && (current.startTimestamp != null || current.pausedAt != null)) {
+    result.push(toState(current, true));
+  }
+  for (const session of parked) {
+    if (session.lockedBehaviorId === behaviorId) result.push(toState(session, false));
+  }
+  return result;
+}
