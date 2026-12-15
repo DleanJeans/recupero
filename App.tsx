@@ -39,6 +39,7 @@ import { useReminderEngine } from './src/hooks/use-reminder-engine';
 import { useSidebarWidth } from './src/hooks/use-sidebar-width';
 import { useSunlightTracking } from './src/hooks/use-sunlight-tracking';
 import { useTimerOverlay } from './src/hooks/use-timer-overlay';
+import { useWebEscapeBack } from './src/hooks/use-web-escape-back';
 import { AdenosineScreen } from './src/screens/adenosine-screen';
 import { BehaviorFormScreen } from './src/screens/behavior-form-screen';
 import { BehaviorScreen } from './src/screens/behavior-screen';
@@ -171,6 +172,7 @@ export default function App() {
   useAppTimerAutoStop(phoneReady);
   useGoogleHealthSync(phoneReady);
   useDeadlockSync(phoneReady);
+  useWebEscapeBack(navigationRef);
   useReminderEngine(storesReady, navigationRef);
   useNeedNudges(storesReady, navigationRef);
   useChatAutoLog(phoneReady);

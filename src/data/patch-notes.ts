@@ -37,6 +37,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-15',
     items: [
+      'On web, Esc closes open dialogs, then goes back.',
       'The blue syncing ring is bigger, so it no longer touches the cloud icon.',
       'XP decay can now count hours logged per day, week or month, and XP can be a flat amount per log.',
       'Behavior details now show its running or paused timer, and Start timer opens it instead of restarting.',
