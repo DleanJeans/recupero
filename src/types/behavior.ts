@@ -81,6 +81,8 @@ export interface LogEntry {
   subId?: string;
   /** Seconds rested before this log, measured from the previous log's rest timer. Undefined = no rest timer ran. */
   restSec?: number;
+  /** The note this log had before the one-time "note names a task" migration linked it to that task. Kept so it can be undone. */
+  migratedNote?: string;
 }
 
 /** One ingredient of a cooked batch, as weighed raw when it was cooked. */

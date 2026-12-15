@@ -40,6 +40,11 @@ import { DEFAULT_MONEY_REWARD } from '../utils/money-utils';
 import type { SubMark } from '../utils/sub-behavior-utils';
 import { applySubMarksToLogs, splitLogAt } from '../utils/sub-behavior-utils';
 import { resolveChains } from '../utils/task-chain-utils';
+import {
+  convertTaskNamedNotes,
+  type TaskNoteMigrationReport,
+  undoTaskNoteConversion,
+} from '../utils/task-note-migration-utils';
 import { isTaskCompleteOnDate, timestampForTaskDate } from '../utils/task-utils';
 import { toggleSkippedDate } from '../utils/weekly-goal-utils';
 import { useCuesStore } from './cues-store';
@@ -49,6 +54,10 @@ interface BehaviorStore {
   behaviors: BehaviorEntry[];
   categories: Category[];
   tasks: TaskEntry[];
+  /** What the one-time "task-name notes → Task field" migration did (see convertTaskNamedNotes). Undefined = never ran. */
+  taskNoteMigration?: TaskNoteMigrationReport;
+  /** Puts back the notes that migration moved into task links. */
+  undoTaskNoteMigration: () => void;
   /** Emoji per behaviour group, keyed by lower-case group name (see `getGroupKey`). Missing = use a member's icon. */
   groupEmojis: Record<string, string>;
   setGroupEmoji: (groupName: string, emoji: string | undefined) => void;
@@ -327,6 +336,11 @@ export const useBehaviorStore = create<BehaviorStore>()(
       behaviors: [],
       categories: [],
       tasks: [],
+      undoTaskNoteMigration: () =>
+        set(state => ({
+          behaviors: undoTaskNoteConversion(state.behaviors, state.categories),
+          taskNoteMigration: undefined,
+        })),
       groupEmojis: {},
       setGroupEmoji: (groupName, emoji) =>
         set(state => {
@@ -1093,11 +1107,12 @@ export const useBehaviorStore = create<BehaviorStore>()(
     {
       name: 'recupero-behaviors',
       storage: createJSONStorage(() => AsyncStorage),
-      version: 8,
+      version: 9,
       // v0 → v1: rename `xp` field to `xpEnabled` and drop the old key.
       // v1 → v2: backfill `cooldownEnabled` from `cooldownMinutes` (old logs had no opt-in flag).
       // v2 → v3: add persisted tasks.
       // v3 → v4: opt existing behaviors into retrospective money effects.
+      // v8 → v9: logs whose note is exactly one task's name get linked to that task (once; old note kept in migratedNote).
       // v7 → v8: behaviors linked to an app or website get Track duration and Track XP.
       // v4 → v5: replace the legacy money opt-in with editable default rates.
       // v5 → v6: give the ingredients of existing meal batches a log each.
@@ -1176,6 +1191,15 @@ export const useBehaviorStore = create<BehaviorStore>()(
                 ? { ...b, xpEnabled: true as const, durationXpEnabled: true as const }
                 : b,
             ),
+          };
+        }
+        if (version < 9) {
+          const result = convertTaskNamedNotes(state.behaviors ?? [], state.categories ?? [], state.tasks ?? []);
+          state = {
+            ...state,
+            behaviors: result.behaviors,
+            categories: result.categories,
+            taskNoteMigration: result.report,
           };
         }
         return state;

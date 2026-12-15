@@ -42,6 +42,8 @@ export const PATCH_NOTES: PatchNotesDay[] = [
       'On web, the category icon in Behavior Details now matches the Routines card and sits beside the title.',
       'The rest timer is off by default: a behavior only shows it when its category has it on.',
       'In the log list, the duration is now small gray text next to the start-end time.',
+      'Old logs whose note was exactly a task name are now linked to that task instead.',
+      'Edit log now always has a Task field, even if the category had none.',
     ],
   },
   {

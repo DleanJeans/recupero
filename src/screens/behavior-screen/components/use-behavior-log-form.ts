@@ -58,6 +58,7 @@ import {
 import { getFirstLinkField } from '../../../utils/metadata-link-utils';
 import { getMoneyRewardForLog, getStarMoneyMultiplierForLog } from '../../../utils/money-utils';
 import { getDefaultSubId, getSubBehaviors } from '../../../utils/sub-behavior-utils';
+import { MIGRATION_TASK_FIELD_KEY, withTaskField } from '../../../utils/task-note-migration-utils';
 import { formatDuration } from '../../../utils/time-utils';
 import { getFlatLogXp, getLogXp, XP_PER_LOG } from '../../../utils/xp-utils';
 import { TimePicker } from './time-picker';
@@ -197,7 +198,11 @@ export function useBehaviorLogForm({
         : getDefaultSubId(behavior),
   );
 
-  const categoryFields = useMemo(() => category?.metadataFields ?? [], [category?.metadataFields]);
+  /** Editing a log in a category without a Task field still offers one; saving a task adds the field to the category. */
+  const categoryFields = useMemo(
+    () => (editLogId && category ? withTaskField(category.metadataFields) : (category?.metadataFields ?? [])),
+    [category, editLogId],
+  );
   /** Fields (with "Unit from Base" resolved for this behaviour), the Base amount field and the "None" amount opt-out. */
   const {
     fields: metadataFields,
@@ -591,6 +596,12 @@ export function useBehaviorLogForm({
     rememberFormulaModes();
 
     if (editLogId) {
+      const virtualTaskField = categoryFields.find(field => field.key === MIGRATION_TASK_FIELD_KEY);
+      if (category && virtualTaskField && !category.metadataFields?.some(field => field.key === virtualTaskField.key)) {
+        if (metadataOrUndefined?.[virtualTaskField.key]) {
+          useBehaviorStore.getState().updateCategoryMetadataFields(category.id, [...categoryFields]);
+        }
+      }
       updateLog(behaviorId, editLogId, startTimestamp, metadataOrUndefined, saveEndTimestamp, selectedCues);
       if (subs.length > 0 && subId !== existingLog?.subId) {
         useBehaviorStore.getState().setLogSub(behaviorId, editLogId, subId);
