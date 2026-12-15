@@ -36,7 +36,10 @@ export interface PatchNotesDay {
 export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-16',
-    items: ['The rest timer is off by default: a behavior only shows it when its category has it on.'],
+    items: [
+      'The rest timer is off by default: a behavior only shows it when its category has it on.',
+      'In the log list, the duration is now small gray text next to the start-end time.',
+    ],
   },
   {
     date: '2026-12-15',

@@ -117,7 +117,7 @@ export const BehaviorLogItem = React.memo(function BehaviorLogItem({
   const notes = log.metadata?.notes ? String(log.metadata.notes) : undefined;
   const hasReward = xp != null || money != null;
   const energyScore = useMemo(() => getSleepEnergyScore(log, energyRefill), [energyRefill, log]);
-  const hasSide = hasReward || big != null || energyScore != null || durationText != null;
+  const hasSide = hasReward || big != null || energyScore != null;
 
   const handlePress = useCallback(() => onEdit(), [onEdit]);
 
@@ -141,6 +141,14 @@ export const BehaviorLogItem = React.memo(function BehaviorLogItem({
             >
               {timeText}
             </Text>
+            {durationText ? (
+              <Text
+                style={[styles.durationText, isDecayed && styles.decayedText]}
+                numberOfLines={1}
+              >
+                {durationText}
+              </Text>
+            ) : null}
             {isManual ? (
               <Ionicons
                 name="pencil"
@@ -209,14 +217,6 @@ export const BehaviorLogItem = React.memo(function BehaviorLogItem({
           </View>
           {hasSide ? (
             <View style={[styles.sideContent, compact && styles.compactSide]}>
-              {durationText ? (
-                <Text
-                  style={[styles.durationText, isDecayed && styles.decayedText]}
-                  numberOfLines={1}
-                >
-                  {durationText}
-                </Text>
-              ) : null}
               {hasReward ? (
                 <LogRewardPreview
                   xp={xp}
@@ -358,9 +358,10 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
   durationText: {
-    color: Colors.text.primary,
-    fontSize: 16,
-    fontWeight: '700',
+    color: Colors.text.muted,
+    fontSize: 12,
+    fontWeight: '600',
+    flexShrink: 0,
     fontVariant: ['tabular-nums'],
   },
   subTag: {
