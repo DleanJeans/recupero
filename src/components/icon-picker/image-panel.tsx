@@ -99,20 +99,18 @@ export function ImagePanel({ value, nameHint, onUse }: Props) {
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
       >
-        {
-          <Pressable
-            style={({ pressed }) => [styles.searchButton, pressed && styles.pressed]}
-            onPress={() => setSearching(true)}
-            accessibilityRole="button"
-          >
-            <Ionicons
-              name="search"
-              size={18}
-              color={Colors.text.primary}
-            />
-            <Text style={styles.searchLabel}>Search Google Images</Text>
-          </Pressable>
-        }
+        <Pressable
+          style={({ pressed }) => [styles.searchButton, pressed && styles.pressed]}
+          onPress={() => (Platform.OS === 'web' ? openWebSearch() : setSearching(true))}
+          accessibilityRole="button"
+        >
+          <Ionicons
+            name="search"
+            size={18}
+            color={Colors.text.primary}
+          />
+          <Text style={styles.searchLabel}>Search Google Images</Text>
+        </Pressable>
 
         <Text style={styles.label}>{'Or paste an image link'}</Text>
         <TextInput
