@@ -127,3 +127,13 @@ describe('top rank (SSS+)', () => {
     expect(getLevelProgress(cumulativeXpForLevel(12) + 1)).toBe(1);
   });
 });
+
+describe('level up frame at the end of the animation', () => {
+  it('lands exactly on the final XP so throttled text updates still end correct', async () => {
+    const { getLevelUpDuration, getLevelUpFrame } = await import('../src/utils/level-up-utils');
+    const duration = getLevelUpDuration(10, 400);
+    const frame = getLevelUpFrame(10, 400, duration);
+    expect(frame.xp).toBe(400);
+    expect(frame.pillScale).toBe(1);
+  });
+});

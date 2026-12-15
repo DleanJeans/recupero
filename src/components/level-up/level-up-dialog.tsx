@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
 import { AccessibilityInfo, StyleSheet, View } from 'react-native';
-import ConfettiCannon from 'react-native-confetti-cannon';
+import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { BehaviorEntry } from '../../types/behavior';
 import { Colors } from '../../utils/colors';
@@ -14,6 +14,7 @@ import { Button } from '../button';
 import { RankFill } from '../rank-fill';
 import { RankPill } from '../rank-pill';
 import { Text } from '../text';
+import { LevelUpConfetti } from './level-up-confetti';
 
 interface LevelUpDialogProps {
   event: LevelUpEvent;
@@ -28,8 +29,14 @@ interface LevelUpDialogProps {
 export function LevelUpDialog({ event, behavior, remaining, onNext, onOpen }: LevelUpDialogProps) {
   const insets = useSafeAreaInsets();
   const [reduceMotion, setReduceMotion] = useState<boolean | null>(null);
-  const [clock, setClock] = useState(0);
   const duration = getLevelUpDuration(event.fromXp, event.toXp);
+  // The bar width and the pill pop run on the UI thread (shared values); React only re-renders for the text and level.
+  const progress = useSharedValue(getLevelUpFrame(event.fromXp, event.toXp, 0).progress);
+  const pillScale = useSharedValue(1);
+  const [view, setView] = useState(() => {
+    const first = getLevelUpFrame(event.fromXp, event.toXp, 0);
+    return { level: first.level, xp: first.xp, levelsGained: first.levelsGained };
+  });
 
   useEffect(() => {
     let mounted = true;
@@ -40,25 +47,43 @@ export function LevelUpDialog({ event, behavior, remaining, onNext, onOpen }: Le
   }, []);
 
   useEffect(() => {
-    if (reduceMotion !== false) return;
+    if (reduceMotion === null) return;
+    if (reduceMotion) {
+      const last = getLevelUpFrame(event.fromXp, event.toXp, duration);
+      progress.value = last.progress;
+      pillScale.value = 1;
+      setView({ level: last.level, xp: last.xp, levelsGained: last.levelsGained });
+      return;
+    }
     const start = Date.now();
     let frame = 0;
+    let lastLevel = -1;
+    let lastText = -1;
     const tick = () => {
-      const t = (Date.now() - start) / 1000;
-      setClock(t);
+      const t = Math.min(duration, (Date.now() - start) / 1000);
+      const f = getLevelUpFrame(event.fromXp, event.toXp, t);
+      progress.value = f.progress;
+      pillScale.value = f.pillScale;
+      // Text only needs ~12 updates a second; a level change or the last frame updates at once.
+      if (f.level !== lastLevel || t - lastText >= 0.08 || t >= duration) {
+        lastLevel = f.level;
+        lastText = t;
+        setView({ level: f.level, xp: f.xp, levelsGained: f.levelsGained });
+      }
       if (t < duration) frame = requestAnimationFrame(tick);
     };
     tick();
     return () => cancelAnimationFrame(frame);
-  }, [duration, reduceMotion]);
+  }, [duration, reduceMotion, event.fromXp, event.toXp, progress, pillScale]);
 
-  const t = reduceMotion ? duration : clock;
-  const frame = getLevelUpFrame(event.fromXp, event.toXp, t);
+  const barStyle = useAnimatedStyle(() => ({ width: `${Math.min(1, Math.max(0, progress.value)) * 100}%` }));
+  const pillStyle = useAnimatedStyle(() => ({ transform: [{ scale: pillScale.value }] }));
+
   const fromLevel = getRankLevel(event.fromXp);
-  const color = getRankColor(frame.level);
-  const required = xpRequiredForLevel(frame.level);
-  const inLevel = frame.level >= MAX_RANK_LEVEL ? required : Math.round(frame.xp - cumulativeXpForLevel(frame.level));
-  const gained = Math.round(frame.xp - event.fromXp);
+  const color = getRankColor(view.level);
+  const required = xpRequiredForLevel(view.level);
+  const inLevel = view.level >= MAX_RANK_LEVEL ? required : Math.round(view.xp - cumulativeXpForLevel(view.level));
+  const gained = Math.round(view.xp - event.fromXp);
 
   return (
     <AppModal
@@ -103,23 +128,23 @@ export function LevelUpDialog({ event, behavior, remaining, onNext, onOpen }: Le
               size={16}
               color={Colors.text.muted}
             />
-            <View style={{ transform: [{ scale: frame.pillScale }] }}>
+            <Animated.View style={pillStyle}>
               <RankPill
-                level={frame.level}
+                level={view.level}
                 size="lg"
               />
-            </View>
+            </Animated.View>
             <Text
               style={styles.levelText}
               numberOfLines={1}
             >
-              Lv {frame.level}
+              Lv {view.level}
             </Text>
           </View>
           <View style={styles.track}>
             <RankFill
-              level={frame.level}
-              style={{ width: `${Math.min(1, Math.max(0, frame.progress)) * 100}%` }}
+              level={view.level}
+              style={barStyle}
             />
           </View>
           <View style={styles.xpRow}>
@@ -133,8 +158,8 @@ export function LevelUpDialog({ event, behavior, remaining, onNext, onOpen }: Le
               style={styles.xp}
               numberOfLines={1}
             >
-              {frame.level >= MAX_RANK_LEVEL
-                ? `${Math.round(frame.xp).toLocaleString()} XP`
+              {view.level >= MAX_RANK_LEVEL
+                ? `${Math.round(view.xp).toLocaleString()} XP`
                 : `${inLevel.toLocaleString()}/${required.toLocaleString()} XP`}
             </Text>
           </View>
@@ -155,21 +180,7 @@ export function LevelUpDialog({ event, behavior, remaining, onNext, onOpen }: Le
             </Button>
           </View>
         </View>
-        {reduceMotion === false && behavior.type === 'desirable' && frame.levelsGained > 0 && (
-          <View
-            style={StyleSheet.absoluteFill}
-            pointerEvents="none"
-          >
-            <ConfettiCannon
-              count={120}
-              origin={{ x: 0, y: 0 }}
-              explosionSpeed={350}
-              fallSpeed={2000}
-              fadeOut
-              autoStart
-            />
-          </View>
-        )}
+        {reduceMotion === false && behavior.type === 'desirable' && view.levelsGained > 0 && <LevelUpConfetti />}
       </View>
     </AppModal>
   );
