@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Colors } from '../../utils/colors';
 import {
@@ -52,6 +52,8 @@ export function ImagePanel({ value, nameHint, onUse }: Props) {
   const [preview, setPreview] = useState(url);
   const [searching, setSearching] = useState(false);
 
+  const urlRef = useRef(url);
+  urlRef.current = url;
   const openWebSearch = () => window.open(getImageSearchUrl(nameHint ?? ''), '_blank', 'noopener');
 
   // Opening the tab with no picture yet: use a copied image link, otherwise start Google Images.
@@ -76,6 +78,23 @@ export function ImagePanel({ value, nameHint, onUse }: Props) {
       clearTimeout(timer);
     };
   }, [initial]);
+
+  // Web: coming back from the Google Images tab, use the image link copied there.
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const useCopiedLink = () => {
+      readClipboardText().then(text => {
+        if (isImageUrl(text) && text !== urlRef.current.trim()) {
+          setUrl(text);
+          setPreview(text);
+          setCrop(DEFAULT_CROP);
+          setClear(undefined);
+        }
+      });
+    };
+    window.addEventListener('focus', useCopiedLink);
+    return () => window.removeEventListener('focus', useCopiedLink);
+  }, []);
 
   useEffect(() => {
     const timer = setTimeout(() => setPreview(url.trim()), PREVIEW_DELAY_MS);
@@ -112,7 +131,7 @@ export function ImagePanel({ value, nameHint, onUse }: Props) {
           <Text style={styles.searchLabel}>Search Google Images</Text>
         </Pressable>
 
-        <Text style={styles.label}>{'Or paste an image link'}</Text>
+        <Text style={styles.label}>Paste an image link</Text>
         <TextInput
           style={styles.input}
           value={url}
@@ -137,7 +156,7 @@ export function ImagePanel({ value, nameHint, onUse }: Props) {
           />
         ) : (
           <Text style={styles.note}>
-            The picture is saved on this phone after it loads once, so it shows offline too.
+            Pictures are saved on this device after they load once, so they show offline too.
           </Text>
         )}
       </ScrollView>
