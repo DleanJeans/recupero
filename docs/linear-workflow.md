@@ -7,14 +7,17 @@ Several people may work on a project. Times in Linear comments are GMT+7.
 
 ## Issues
 - Issues live in Linear team `REC` (https://linear.app/dleanjeans/team/REC/all), not in GitHub issues.
-- When someone reports an app bug or feature, file a `REC` issue first (unless a similar one exists), then work on it. Skip this for questions (read the code first; file an issue only if a change is needed) and for ops work such as docs or project setup.
+- Every working thread owns its Linear issue. At the start, search Linear (`list_issues`, query by keywords) for an existing `REC` issue for the request. If none exists, create one yourself, then set it In Progress. Skip this for questions (read the code first; file an issue only if a change is needed) and for ops work such as docs or project setup.
+- A new issue gets: a label (Bug, Feature or Improvement), a project where one fits (e.g. Web Port, Skill tree), links to related issues, and the requester's words as-is. Never write `#N` in descriptions (Linear and GitHub turn it into a wrong link).
+- Once you have the REC number, rename your own thread to `REC-n: …` with `rename_thread` (if your tools lack it, tell the coordinator the number so it renames the thread). Use the key in every commit.
+- Only touch your own issue. Other issues may only get a "related" link, never edits, comments or status changes.
 - Write issue keys as links: `[REC-n](https://linear.app/dleanjeans/issue/REC-n)`.
 - Put screenshots and mockup images from the original prompt at the top of the issue description. For later prompts while the issue is In Review, post the requester's text (and images) as a comment. Post their words as-is (no explanation, no mention of what you did) in one comment, with their screenshots attached to it.
 - Backlink the Claude thread on the issue, labeled with the requester's name (e.g. "<name>'s Claude thread"), so threads of different people can be told apart. Mention the requester as @name.
 - If one thread takes on several issues, put every key in the thread title: "REC-28 REC-32: …".
 
 ## Status
-- In Progress when coding starts, In Review after pushing. Never mark Done; the requester does.
+- In Progress when coding starts (the thread sets it), In Review after pushing (the thread sets it, together with the push comment). Never mark Done; the requester does.
 
 ## Shipping
 - New UI: show a mockup first (HTML artifact) and wait for the requester's approval before coding.
@@ -42,8 +45,8 @@ Pushed: 3:26 AM · [Claude thread](thread url)
 - No extra words or parentheses; only the lines above and the bullets above.
 - When you report a result with screenshots from your own testing (e.g. Playwright shots of a web build), also post them as a comment on the issue. Upload with `prepare_file_upload`, copying the file off `/mnt/project-files` to `/tmp` first.
 
-## Coordinator sync (DJ, 2026-12-14)
+## Coordinator sync (DJ, 2026-12-14, updated 2026-12-15)
+- Threads file and update their own issues (see above). The sync only keeps threads and issues in step; it never files issues.
 - Whenever a new message from DJ arrives in the project at least 5 minutes after the previous one, the coordinator first runs the Linear sync for team REC via the thread "Run Linear sync for REC".
-- The sync starts a thread titled "REC-n: …" for each Todo issue that has none, reopens a resolved thread if its issue moved back to Todo, passes new comments not written by Claude on In Review issues to the matching thread, and resolves open threads whose issue is Done.
+- The sync thread only: starts a thread titled "REC-n: …" for each Todo issue that has none, reopens a resolved thread if its issue moved back to Todo, passes new comments not written by Claude on In Review issues to the matching thread, and resolves open threads whose issue is Done.
 - It never resolves a thread just because its work finished. Nothing runs while DJ is away.
-- Threads are named with their REC key when started, and the coordinator passes pushed hashes to the Linear thread.
