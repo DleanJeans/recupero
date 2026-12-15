@@ -11,6 +11,7 @@ import {
   isLocalImageUri,
   parseIcon,
 } from '../../utils/icon-utils';
+import { getImageSearchUrl } from '../../utils/image-search-utils';
 import { Button } from '../button';
 import { Text, TextInput } from '../text';
 import { ImageCropEditor } from './image-crop-editor';
@@ -51,10 +52,16 @@ export function ImagePanel({ value, nameHint, onUse }: Props) {
   const [preview, setPreview] = useState(url);
   const [searching, setSearching] = useState(false);
 
+  const openWebSearch = () => window.open(getImageSearchUrl(nameHint ?? ''), '_blank', 'noopener');
+
   // Opening the tab with no picture yet: use a copied image link, otherwise start Google Images.
   useEffect(() => {
-    // Google Images needs a WebView, which web doesn't have.
-    if (initial || Platform.OS === 'web') return;
+    if (initial) return;
+    // Web has no WebView: open Google Images in a new browser tab (the button below retries if popups are blocked).
+    if (Platform.OS === 'web') {
+      openWebSearch();
+      return;
+    }
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     readClipboardText().then(text => {
@@ -95,7 +102,7 @@ export function ImagePanel({ value, nameHint, onUse }: Props) {
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
       >
-        {Platform.OS !== 'web' && (
+        {
           <Pressable
             style={({ pressed }) => [styles.searchButton, pressed && styles.pressed]}
             onPress={() => setSearching(true)}
@@ -108,9 +115,9 @@ export function ImagePanel({ value, nameHint, onUse }: Props) {
             />
             <Text style={styles.searchLabel}>Search Google Images</Text>
           </Pressable>
-        )}
+        }
 
-        <Text style={styles.label}>{Platform.OS === 'web' ? 'Paste an image link' : 'Or paste an image link'}</Text>
+        <Text style={styles.label}>{'Or paste an image link'}</Text>
         <TextInput
           style={styles.input}
           value={url}
