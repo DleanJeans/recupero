@@ -50,3 +50,4 @@ Pushed: 3:26 AM · [Claude thread](thread url)
 - Whenever a new message from DJ arrives in the project at least 5 minutes after the previous one, the coordinator first runs the Linear sync for team REC via the thread "Run Linear sync for REC".
 - The sync thread only: starts a thread titled "REC-n: …" for each Todo issue that has none, reopens a resolved thread if its issue moved back to Todo, passes new comments not written by Claude on In Review issues to the matching thread, and resolves open threads whose issue is Done.
 - It never resolves a thread just because its work finished. Nothing runs while DJ is away.
+- When DJ resolves a REC thread, the sync sets its Linear issue to Done (DJ, 2026-12-16). Check resolved "REC-n: …" threads whose issue is not Done, canceled or Backlog.
