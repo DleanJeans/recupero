@@ -20,7 +20,7 @@ Several people may work on a project. Times in Linear comments are GMT+7.
 - New UI: show a mockup first (HTML artifact) and wait for the requester's approval before coding.
 - Once a change is built and tested, push it without waiting for an OK. Only the mockup approval for new UI is a gate.
 - Run `git pull --rebase` before pushing (threads push in parallel).
-- Commit message: `REC-n: [screen or UI element] — [description]` (em dash, issue key first).
+- Commit message: `REC-n: Screen or UI element — description` (em dash, issue key first, no square brackets).
 - Every fix or feature needs a test; run the test suite before pushing.
 - After pushing, check CI until it finishes and fix failures until green. A run "cancelled" because a newer push superseded it is normal.
 
@@ -29,12 +29,15 @@ After each push, comment once on the Linear issue and edit that comment as runs 
 
 ```
 message ([hash](commit url))
-Pushed: 3:26 AM
+Pushed: 3:26 AM · [Claude thread](thread url)
 - [Build name](run url) ⏳
 ```
+
+- `thread url` is the link to the working Claude thread (the project link plus `?thread=<id>`, or just `https://claude.ai/code/project/<project id>` if the thread id is unknown), so the push can be traced back to the conversation.
+- The commit message in the comment has no square brackets, e.g. `Behavior form XP settings — decay by logged hours`.
 
 - When a run ends, change its line to `- [Build name](run url) ✅ 3:29 AM`.
 - Icons: ✅ passed, ❌ failed, ⏳ running, ⏭️ skipped. The icon is the only status; no separate "CI passed" comment.
 - The run label is always a link (to the Workflows page if the run URL is unknown).
-- No extra words or parentheses; only the lines above.
+- No extra words or parentheses; only the lines above and the bullets above.
 - When you report a result with screenshots from your own testing (e.g. Playwright shots of a web build), also post them as a comment on the issue. Upload with `prepare_file_upload`, copying the file off `/mnt/project-files` to `/tmp` first.
