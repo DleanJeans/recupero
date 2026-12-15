@@ -87,3 +87,21 @@ export function mergeNeedFills(waiting: NeedFill[], added: NeedFill[]): NeedFill
     .filter(fill => Math.abs(fill.to - fill.from) >= NEED_FILL_MIN_RISE)
     .slice(0, NEED_FILL_MAX_ROWS);
 }
+
+/** Widest the fill card grows on wide or landscape windows, so it stays a compact toast instead of a full-width bar. */
+export const NEED_FILL_WIDE_MAX_WIDTH = 420;
+
+/** Sample fills for the Settings preview: the first needs rising, the first one tagged with a behaviour. */
+export function buildNeedFillPreview(needIds: readonly NeedId[], behavior?: BehaviorEntry): NeedFill[] {
+  const rises: Array<[number, number]> = [
+    [24, 82],
+    [40, 74],
+    [60, 100],
+  ];
+  return needIds.slice(0, rises.length).map((needId, index) => ({
+    needId,
+    from: rises[index][0],
+    to: rises[index][1],
+    source: behavior && index < 2 ? { behavior, durationMs: index === 0 ? 45 * 60_000 : undefined } : undefined,
+  }));
+}

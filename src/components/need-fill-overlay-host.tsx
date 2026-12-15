@@ -2,7 +2,9 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNeedLevels } from '../hooks/use-need-levels';
+import { useIsWide } from '../hooks/use-wide-layout';
 import { useBehaviorStore } from '../store/behavior-store';
+import { useNeedFillPreviewStore } from '../store/need-fill-preview-store';
 import { useNeedsStore } from '../store/needs-store';
 import type { NeedId } from '../types/need';
 import { Colors } from '../utils/colors';
@@ -11,6 +13,7 @@ import {
   mergeNeedFills,
   NEED_FILL_MAX_AGE_MS,
   NEED_FILL_TOP_OFFSET,
+  NEED_FILL_WIDE_MAX_WIDTH,
   type NeedFill,
 } from '../utils/need-fill-utils';
 import { NEED_FILL_ANIMATION_MS, NeedFillOverlayRow } from './need-fill-overlay-row';
@@ -41,6 +44,15 @@ export function NeedFillOverlayHost({ active }: Props) {
   const [shown, setShown] = useState<NeedFill[]>([]);
   const slide = useRef(new Animated.Value(HIDDEN_OFFSET)).current;
   const showing = shown.length > 0;
+  const wide = useIsWide();
+  const preview = useNeedFillPreviewStore(state => state.preview);
+
+  // A sample from Settings plays as soon as Routines is in front.
+  useEffect(() => {
+    if (!preview || !active) return;
+    useNeedFillPreviewStore.getState().clearPreview();
+    setShown(preview);
+  }, [preview, active]);
 
   // Compare each refresh with the last one; the first only seeds, so app start shows nothing.
   useEffect(() => {
@@ -88,7 +100,11 @@ export function NeedFillOverlayHost({ active }: Props) {
   return (
     <Animated.View
       pointerEvents="none"
-      style={[styles.card, { top: insets.top + NEED_FILL_TOP_OFFSET, transform: [{ translateY: slide }] }]}
+      style={[
+        styles.card,
+        wide && styles.cardWide,
+        { top: insets.top + NEED_FILL_TOP_OFFSET, transform: [{ translateY: slide }] },
+      ]}
     >
       {shown.map((fill, index) => (
         <NeedFillOverlayRow
@@ -114,5 +130,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 8,
     elevation: 8,
+  },
+  // Compact toast centred at the top instead of a full-width bar.
+  cardWide: {
+    left: '50%',
+    right: undefined,
+    width: NEED_FILL_WIDE_MAX_WIDTH,
+    marginLeft: -NEED_FILL_WIDE_MAX_WIDTH / 2,
   },
 });

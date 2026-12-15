@@ -17,6 +17,7 @@ import { DayCutoffPicker } from './components/day-cutoff-picker';
 import { DeadlockSection } from './components/deadlock-section';
 import { LevelUpPreviewSection } from './components/level-up-preview-section';
 import { MoneyRewardsSection } from './components/money-rewards-section';
+import { NeedFillPreviewSection } from './components/need-fill-preview-section';
 import { PatchNotesButton } from './components/patch-notes-button';
 import { PrivateBehaviorSection } from './components/private-behavior-section';
 import { ReminderToastSection } from './components/reminder-toast-section';
@@ -37,6 +38,7 @@ export function SettingsScreen() {
       <MoneyRewardsSection />
       <ReminderToastSection />
       <AwayAnimationSection />
+      <NeedFillPreviewSection />
       <LevelUpPreviewSection />
     </>
   );

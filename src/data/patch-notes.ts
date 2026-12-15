@@ -37,6 +37,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-15',
     items: [
+      'The needs-filled card is now a compact toast on wide screens, and Settings has a Preview button for it.',
       'New rest timer: turn it on for a category or a behavior, and it counts down after each set you log.',
       'Tap the level XP pill on a behavior to preview its rank up dialog.',
       'The rank up dialog animates smoother on phones.',

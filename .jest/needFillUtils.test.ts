@@ -1,4 +1,4 @@
-import { getNeedFills, mergeNeedFills } from '../src/utils/need-fill-utils';
+import { buildNeedFillPreview, getNeedFills, mergeNeedFills } from '../src/utils/need-fill-utils';
 
 describe('getNeedFills', () => {
   it('reports needs that rose, biggest first, and ignores small rises and timers', () => {
@@ -48,5 +48,13 @@ describe('mergeNeedFills', () => {
     expect(mergeNeedFills([{ needId: 'hunger', from: 20, to: 40 }], [{ needId: 'hunger', from: 40, to: 70 }])).toEqual([
       { needId: 'hunger', from: 20, to: 70 },
     ]);
+  });
+});
+
+describe('buildNeedFillPreview', () => {
+  it('makes up to three rising sample fills', () => {
+    const fills = buildNeedFillPreview(['hunger', 'thirst', 'hygiene', 'energy']);
+    expect(fills.map(fill => fill.needId)).toEqual(['hunger', 'thirst', 'hygiene']);
+    expect(fills.every(fill => fill.to > fill.from)).toBe(true);
   });
 });
