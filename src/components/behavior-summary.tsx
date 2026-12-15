@@ -20,6 +20,7 @@ import { CooldownBar } from './cooldown-bar';
 import { DecayBar } from './decay-bar';
 import { IconTile } from './icon-tile';
 import { PlaceLogNote, type PlaceLogNoteData } from './place-log-note';
+import { RestTimerMark } from './rest-timer-mark';
 import { STAR_PROGRESS_LABEL_WIDTH, StarProgressBar } from './star-progress-bar';
 import { StarRow } from './star-row';
 import { Text } from './text';
@@ -301,6 +302,7 @@ function BehaviorTitle({
       <Text style={[styles.name, presentation === 'home-card' && styles.cardName]}>{name}</Text>
       {showCategory && <CategoryEmoji behavior={behavior} />}
       {!behavior.xpEnabled && <Text style={styles.logCount}>×{behavior.logs.length}</Text>}
+      {presentation === 'home-card' && <RestTimerMark behavior={behavior} />}
       {inlineElapsed}
     </View>
   );

@@ -4,6 +4,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useCallback, useMemo, useState } from 'react';
 import { StyleSheet } from 'react-native';
 import { Button } from '../../../components/button';
+import { RestTimerPill } from '../../../components/rest-timer-pill';
 import { Text } from '../../../components/text';
 import { useBehaviorStore } from '../../../store/behavior-store';
 import { useTimerStore } from '../../../store/timer-store';
@@ -51,6 +52,8 @@ export function BehaviorActions({ behaviorId, onDelete, onEdit, onLog, inline }:
 
   return (
     <>
+      {/* The rest between sets shows right above the Log button, where the next set is logged. */}
+      <RestTimerPill style={inline ? styles.restInline : styles.restFloating} />
       <FabButtonRow inline={inline}>
         <Button
           variant="icon"
@@ -117,6 +120,8 @@ export function BehaviorActions({ behaviorId, onDelete, onEdit, onLog, inline }:
 }
 
 const styles = StyleSheet.create({
+  restFloating: { position: 'absolute', left: 0, right: 0, bottom: 76 },
+  restInline: { marginBottom: 10 },
   iconAction: {
     width: 48,
     height: 48,

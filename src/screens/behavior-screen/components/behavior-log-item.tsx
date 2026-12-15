@@ -19,6 +19,7 @@ import { getFieldLinkType } from '../../../utils/metadata-link-utils';
 import { buildLogMetadataDisplay } from '../../../utils/metadata-list-display-utils';
 import { getMoneyRewardForLog, getStarMoneyMultiplierForLog } from '../../../utils/money-utils';
 import { getSleepEnergyScore } from '../../../utils/need-utils';
+import { formatRestClock } from '../../../utils/rest-timer-utils';
 import { findSub, getSubColor, hasSubBehaviors } from '../../../utils/sub-behavior-utils';
 import { formatCompactTimeRange, formatDuration } from '../../../utils/time-utils';
 import { getLogXp } from '../../../utils/xp-utils';
@@ -26,6 +27,8 @@ import { DeadlockHeroAvatar } from './deadlock-hero-avatar';
 import { DeadlockMatchLine } from './deadlock-match-line';
 import { LogLinkChips } from './log-link-chips';
 import { SleepEnergyAmount, SleepEnergyBreakdown } from './sleep-energy-score';
+
+const REST_TEXT_COLOR = '#8cc8ff';
 
 interface Props {
   behavior: BehaviorEntry;
@@ -188,6 +191,21 @@ export const BehaviorLogItem = React.memo(function BehaviorLogItem({
                 </Text>
               </View>
             ))}
+            {log.restSec != null ? (
+              <View style={styles.restPill}>
+                <Ionicons
+                  name="timer-outline"
+                  size={12}
+                  color={REST_TEXT_COLOR}
+                />
+                <Text
+                  style={styles.restText}
+                  numberOfLines={1}
+                >
+                  rested {formatRestClock(log.restSec)}
+                </Text>
+              </View>
+            ) : null}
           </View>
           {hasSide ? (
             <View style={[styles.sideContent, compact && styles.compactSide]}>
@@ -354,6 +372,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 2,
   },
+  restPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    flexShrink: 0,
+    borderRadius: 9,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    backgroundColor: '#13314f',
+  },
+  restText: { color: REST_TEXT_COLOR, fontSize: 12, fontWeight: '600', fontVariant: ['tabular-nums'] },
   valuePill: {
     borderRadius: 9,
     paddingHorizontal: 8,

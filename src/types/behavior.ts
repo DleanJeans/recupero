@@ -33,7 +33,19 @@ export interface Category {
   metadataFields?: MetadataField[];
   /** Dates (YYYY-MM-DD) left out of the 7-day goal averages, e.g. dinners out. Undefined when none. */
   goalSkippedDates?: string[];
+  /** Rest timer between sets that behaviours in this category inherit (see `BehaviorEntry.restTimer`). Undefined = off. */
+  restTimer?: CategoryRestTimer;
 }
+
+/** Category default for the rest timer. `alert: 'buzz'` vibrates without sound; undefined = sound + vibration. */
+export interface CategoryRestTimer {
+  seconds: number;
+  alert?: 'buzz';
+}
+
+/** A behaviour's own rest timer: `{ seconds }` = own length, `false` = off for this behaviour,
+ *  undefined = follow its category's `restTimer`. */
+export type BehaviorRestTimer = { seconds: number } | false;
 
 export interface LogEntry {
   id: string;
@@ -67,6 +79,8 @@ export interface LogEntry {
   sleep?: LogSleepDetails;
   /** The behaviour's sub-behavior this log counts for (`BehaviorEntry.subBehaviors[].id`). Undefined = untagged. */
   subId?: string;
+  /** Seconds rested before this log, measured from the previous log's rest timer. Undefined = no rest timer ran. */
+  restSec?: number;
 }
 
 /** One ingredient of a cooked batch, as weighed raw when it was cooked. */
@@ -243,6 +257,8 @@ export interface BehaviorEntry {
   autoTrackSite?: AutoTrackSite;
   /** Sub-behaviors its logs can be tagged with (e.g. Recupero / Lyricsionary / Others under Claude). Undefined = none. */
   subBehaviors?: SubBehavior[];
+  /** Rest timer after each log. Undefined = use the category's rest timer (see `BehaviorRestTimer`). */
+  restTimer?: BehaviorRestTimer;
 }
 
 export type XpDecayUnit = 'hours' | 'days' | 'weeks' | 'months';

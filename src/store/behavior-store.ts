@@ -7,8 +7,10 @@ import type {
   AutoTrackApp,
   AutoTrackSite,
   BehaviorEntry,
+  BehaviorRestTimer,
   BehaviorType,
   Category,
+  CategoryRestTimer,
   MealBatch,
   MetadataField,
   StarPeriod,
@@ -79,6 +81,7 @@ interface BehaviorStore {
     group?: string,
     metadataRateBasis?: number,
     flatLogXp?: number,
+    restTimer?: BehaviorRestTimer,
   ) => void;
   /** Creates the behaviour for a cooked batch (see `MealBatch`) and returns its id. */
   addBatchBehavior: (input: {
@@ -127,6 +130,7 @@ interface BehaviorStore {
       autoTrackSite?: AutoTrackSite | undefined;
       group?: string | undefined;
       batch?: MealBatch;
+      restTimer?: BehaviorRestTimer | undefined;
     },
   ) => void;
   /** Turns app sessions and Firefox site visits into logs for behaviors that auto-track them, then marks them synced. */
@@ -148,6 +152,8 @@ interface BehaviorStore {
   ) => void;
   /** Tags one log with a sub (undefined = untag). Marks it edited so overlay marks no longer retag it. */
   setLogSub: (behaviorId: string, logId: string, subId: string | undefined) => void;
+  /** Saves how long the user rested before this log (rest timer). */
+  setLogRestSec: (behaviorId: string, logId: string, restSec: number) => void;
   /** Cuts a timed log in two at `at` and tags each part. */
   splitLog: (
     behaviorId: string,
@@ -201,7 +207,15 @@ interface BehaviorStore {
   getBehaviorLogs: (behaviorId: string) => BehaviorEntry['logs'];
   addCategory: (name: string, emoji: string, metadataFields?: MetadataField[]) => void;
   removeCategory: (id: string) => void;
-  updateCategory: (id: string, updates: { name?: string; emoji?: string; metadataFields?: MetadataField[] }) => void;
+  updateCategory: (
+    id: string,
+    updates: {
+      name?: string;
+      emoji?: string;
+      metadataFields?: MetadataField[];
+      restTimer?: CategoryRestTimer | undefined;
+    },
+  ) => void;
   updateCategoryMetadataFields: (id: string, metadataFields: MetadataField[]) => void;
   /** Copies a category's fields into the categories ticked in `targets` and keeps those copies named the same. */
   syncSharedMetadataFields: (
@@ -394,6 +408,7 @@ export const useBehaviorStore = create<BehaviorStore>()(
         group,
         metadataRateBasis,
         flatLogXp,
+        restTimer,
       ) =>
         set(state => ({
           behaviors: [
@@ -427,6 +442,7 @@ export const useBehaviorStore = create<BehaviorStore>()(
               autoTrackApp,
               autoTrackSite,
               ...(group ? { group } : {}),
+              ...(restTimer != null ? { restTimer } : {}),
             },
           ],
         })),
@@ -543,6 +559,12 @@ export const useBehaviorStore = create<BehaviorStore>()(
                   ...b,
                   logs: b.logs.map(log => (log.id === logId ? { ...log, subId, editedAt: Date.now() } : log)),
                 },
+          ),
+        })),
+      setLogRestSec: (behaviorId, logId, restSec) =>
+        set(state => ({
+          behaviors: state.behaviors.map(b =>
+            b.id !== behaviorId ? b : { ...b, logs: b.logs.map(log => (log.id === logId ? { ...log, restSec } : log)) },
           ),
         })),
       splitLog: (behaviorId, logId, at, firstSubId, secondSubId) =>

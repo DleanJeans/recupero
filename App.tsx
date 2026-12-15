@@ -41,6 +41,7 @@ import { useNeedAppOverlayWatches } from './src/hooks/use-need-app-overlay-watch
 import { useNeedNudges } from './src/hooks/use-need-nudges';
 import { useProjectUnlocks } from './src/hooks/use-project-unlocks';
 import { useReminderEngine } from './src/hooks/use-reminder-engine';
+import { useRestTimer } from './src/hooks/use-rest-timer';
 import { useSidebarWidth } from './src/hooks/use-sidebar-width';
 import { useSunlightTracking } from './src/hooks/use-sunlight-tracking';
 import { useTimerOverlay } from './src/hooks/use-timer-overlay';
@@ -189,6 +190,7 @@ export default function App() {
   useAwayReport(storesReady);
   useLevelUpWatch(storesReady);
   useCravingAutoEnd(storesReady);
+  useRestTimer(storesReady);
 
   useEffect(() => {
     const checkStoresReady = () => setStoresReady(PERSISTED_STORES.every(store => store.persist.hasHydrated()));

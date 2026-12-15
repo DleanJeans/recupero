@@ -25,6 +25,11 @@ export function setupReminderNotifications(): Promise<void> {
   if (!setupPromise) {
     Notifications.setNotificationHandler({
       handleNotification: async notification => {
+        // The rest timer pill already buzzes in the app; "Buzz only" rests skip the banner too.
+        const data = notification.request.content.data as { kind?: unknown; alert?: unknown } | undefined;
+        if (data?.kind === 'rest-timer' && data.alert === 'buzz') {
+          return { shouldShowBanner: false, shouldShowList: true, shouldPlaySound: false, shouldSetBadge: false };
+        }
         // A habit reminder that arrives while the app is open shows as an in-app toast instead.
         const shownAsToast = showToastForNotification(notification);
         return {

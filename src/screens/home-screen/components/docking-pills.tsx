@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet } from 'react-native';
+import { RestTimerPill } from '../../../components/rest-timer-pill';
 import { RunningTimerPill } from '../../../components/running-timer-pill';
 import { UpdateReadyPill } from '../../../components/update-ready-pill';
 
@@ -12,7 +13,7 @@ interface DockingPillsProps {
   onTimerPress: () => void;
 }
 
-/** Update + timer pills at the top of the Routines FAB stack. */
+/** Update, timer and rest pills at the top of the Routines FAB stack. */
 export function DockingPills({ barHeight, bottomPadding, docked, onTimerPress }: DockingPillsProps) {
   const [box, setBox] = useState({ y: 0, height: 0 });
   const progress = useRef(new Animated.Value(docked ? 1 : 0)).current;
@@ -40,6 +41,7 @@ export function DockingPills({ barHeight, bottomPadding, docked, onTimerPress }:
         compact={docked}
         onPress={onTimerPress}
       />
+      <RestTimerPill />
     </Animated.View>
   );
 }

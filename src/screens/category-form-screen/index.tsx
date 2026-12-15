@@ -8,11 +8,12 @@ import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { BackButton } from '../../components/back-button';
 import { Button } from '../../components/button';
 import { CategoryForm } from '../../components/category-picker/category-form';
+import { CategoryRestTimerField } from '../../components/category-picker/category-rest-timer-field';
 import { SafeAreaView } from '../../components/safe-area-view';
 import { ScreenTitle } from '../../components/screen-title';
 import { Text } from '../../components/text';
 import { useBehaviorStore } from '../../store/behavior-store';
-import type { MetadataField } from '../../types/behavior';
+import type { CategoryRestTimer, MetadataField } from '../../types/behavior';
 import type { RootStackParamList } from '../../types/navigation';
 import { Colors } from '../../utils/colors';
 import type { SharedFieldTargets } from '../../utils/metadata-share-utils';
@@ -36,6 +37,8 @@ export function CategoryFormScreen() {
   );
   const [sharedTargets, setSharedTargets] = useState<SharedFieldTargets>(initialTargets);
   const [metadataResetNonce, setMetadataResetNonce] = useState(0);
+  const [restTimer, setRestTimer] = useState<CategoryRestTimer | undefined>(() => category?.restTimer);
+  const restTimerChanged = JSON.stringify(restTimer) !== JSON.stringify(category?.restTimer);
   const trimmedEmoji = emoji.trim();
   const trimmedName = name.trim();
   const metadataFieldsValid = metadataFields.every(field => field.label.trim().length > 0);
@@ -44,7 +47,11 @@ export function CategoryFormScreen() {
   const hasChanges =
     !isEditing ||
     (category != null &&
-      (trimmedEmoji !== category.emoji || trimmedName !== category.name || metadataFieldsChanged || sharedChanged));
+      (trimmedEmoji !== category.emoji ||
+        trimmedName !== category.name ||
+        metadataFieldsChanged ||
+        sharedChanged ||
+        restTimerChanged));
   const canSave = trimmedEmoji.length > 0 && trimmedName.length > 0 && metadataFieldsValid && hasChanges;
 
   const handleSave = () => {
@@ -54,7 +61,7 @@ export function CategoryFormScreen() {
     const { addCategory, updateCategory } = useBehaviorStore.getState();
 
     if (categoryId) {
-      updateCategory(categoryId, { name: trimmedName, emoji: trimmedEmoji, metadataFields: metadata });
+      updateCategory(categoryId, { name: trimmedName, emoji: trimmedEmoji, metadataFields: metadata, restTimer });
       useBehaviorStore.getState().syncSharedMetadataFields(categoryId, metadataFields, sharedTargets, initialTargets);
       navigation.goBack();
       return;
@@ -63,6 +70,7 @@ export function CategoryFormScreen() {
     const beforeCount = useBehaviorStore.getState().categories.length;
     addCategory(trimmedName, trimmedEmoji, metadata);
     const newCategory = useBehaviorStore.getState().categories[beforeCount];
+    if (newCategory && restTimer) updateCategory(newCategory.id, { restTimer });
     if (newCategory) {
       useBehaviorStore.getState().syncSharedMetadataFields(newCategory.id, metadataFields, sharedTargets, {});
     }
@@ -99,6 +107,7 @@ export function CategoryFormScreen() {
     setEmoji(category.emoji);
     setName(category.name);
     setMetadataFields(category.metadataFields ?? []);
+    setRestTimer(category.restTimer);
     setSharedTargets(initialTargets);
     setMetadataResetNonce(nonce => nonce + 1);
   };
@@ -145,6 +154,11 @@ export function CategoryFormScreen() {
               sharedTargets={sharedTargets}
               onSharedTargetsChange={setSharedTargets}
               onSave={handleSave}
+            />
+            <CategoryRestTimerField
+              categoryId={categoryId}
+              value={restTimer}
+              onChange={setRestTimer}
             />
           </ScrollView>
         </KeyboardAvoidingView>
@@ -209,6 +223,7 @@ const styles = StyleSheet.create({
     paddingBottom: 10,
   },
   content: {
+    gap: 24,
     paddingHorizontal: 16,
     paddingTop: 8,
     paddingBottom: 112,

@@ -22,7 +22,7 @@ import { useXPDecayForm } from '../../hooks/use-xp-decay-form';
 import { useBehaviorStore } from '../../store/behavior-store';
 import { useCravingsStore } from '../../store/cravings-store';
 import { useSettingsStore } from '../../store/settings-store';
-import type { BehaviorEntry, BehaviorType } from '../../types/behavior';
+import type { BehaviorEntry, BehaviorRestTimer, BehaviorType } from '../../types/behavior';
 import type { RootStackParamList } from '../../types/navigation';
 import { syncAppUsage } from '../../utils/app-usage-sync';
 import { getAutoTrackApp, getAutoTrackSite, normalizeSiteDomain } from '../../utils/app-usage-utils';
@@ -44,6 +44,7 @@ import { AutoTrackAppField } from './components/auto-track-app-field';
 import { AutoTrackSiteField } from './components/auto-track-site-field';
 import { BehaviorGroupField } from './components/behavior-group-field';
 import { BehaviorMetadataEditor } from './components/behavior-metadata-editor';
+import { BehaviorRestTimerField } from './components/behavior-rest-timer-field';
 import { BehaviorTypePicker } from './components/behavior-type-picker';
 import type { CooldownUnit } from './components/cooldown-input';
 import { CooldownInput } from './components/cooldown-input';
@@ -138,6 +139,7 @@ export function BehaviorFormScreen() {
     () => behavior?.cooldownEnabled ?? !!behavior?.cooldownMinutes,
   );
   const handleCooldownToggle = () => setCooldownEnabled(v => !v);
+  const [restTimer, setRestTimer] = useState<BehaviorRestTimer | undefined>(() => behavior?.restTimer);
   const [behaviorDefaultMetadata, setBehaviorDefaultMetadata] = useState<Record<string, string>>(() =>
     Object.fromEntries(Object.entries(behavior?.defaultMetadata ?? {}).map(([k, v]) => [k, String(v)])),
   );
@@ -276,6 +278,7 @@ export function BehaviorFormScreen() {
     setCooldownType(behavior.cooldownType || 'rest');
     setCooldownUnit(behavior.cooldownUnit);
     setCooldownEnabled(behavior.cooldownEnabled ?? !!behavior.cooldownMinutes);
+    setRestTimer(behavior.restTimer);
     setBehaviorDefaultMetadata(
       Object.fromEntries(Object.entries(behavior.defaultMetadata ?? {}).map(([k, v]) => [k, String(v)])),
     );
@@ -353,6 +356,7 @@ export function BehaviorFormScreen() {
       cooldownMinutes !== (behavior.cooldownMinutes || 0) ||
       cooldownType !== (behavior.cooldownType || 'rest') ||
       cooldownUnit !== behavior.cooldownUnit ||
+      JSON.stringify(restTimer) !== JSON.stringify(behavior.restTimer) ||
       defaultMetadataChanged ||
       rateBasis !== getMetadataRateBasis(behavior) ||
       amountFieldKeyToSave !==
@@ -447,6 +451,7 @@ export function BehaviorFormScreen() {
         autoTrackApp,
         autoTrackSite,
         group: normalizeGroupName(group),
+        restTimer,
       });
       useCravingsStore.getState().setAlternatives(behavior.id, alternativeIds);
       useBehaviorStore.getState().setSubBehaviors(
@@ -479,6 +484,7 @@ export function BehaviorFormScreen() {
         normalizeGroupName(group),
         rateBasisToSave,
         flatLogXpToSave,
+        restTimer,
       );
     }
     const groupName = normalizeGroupName(group);
@@ -592,6 +598,12 @@ export function BehaviorFormScreen() {
           </View>
         )}
       </CheckboxRow>
+
+      <BehaviorRestTimerField
+        categoryId={categoryId || undefined}
+        value={restTimer}
+        onChange={setRestTimer}
+      />
 
       <StarThresholdsFormField
         enabled={starsEnabled}
