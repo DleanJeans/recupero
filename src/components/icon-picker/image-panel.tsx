@@ -57,11 +57,8 @@ export function ImagePanel({ value, nameHint, onUse }: Props) {
   // Opening the tab with no picture yet: use a copied image link, otherwise start Google Images.
   useEffect(() => {
     if (initial) return;
-    // Web has no WebView: open Google Images in a new browser tab (the button below retries if popups are blocked).
-    if (Platform.OS === 'web') {
-      openWebSearch();
-      return;
-    }
+    // Web has no WebView: the Search Google Images button opens a browser tab instead.
+    if (Platform.OS === 'web') return;
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     readClipboardText().then(text => {
