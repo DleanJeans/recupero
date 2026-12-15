@@ -53,7 +53,7 @@ export function TimerPill({ session, onPress, style, compact = false }: TimerPil
   const hint = isRunning ? undefined : isPaused ? 'Tap to resume' : 'Tap to log';
   // Logged segments are already in the behavior's XP; only the one on the clock is added on top.
   const level = behavior.xpEnabled
-    ? getTimerLevelProgress(getEffectiveXp(behavior, now, dayCutoffHour), getTimerXp(elapsedMs))
+    ? getTimerLevelProgress(getEffectiveXp(behavior, now, dayCutoffHour), getTimerXp(elapsedMs, behavior))
     : undefined;
   const textColor = isRunning ? Colors.typeText.desirable : Colors.text.secondary;
   const icon = appIconUri ? (

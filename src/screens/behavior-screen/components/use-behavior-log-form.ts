@@ -59,7 +59,7 @@ import { getFirstLinkField } from '../../../utils/metadata-link-utils';
 import { getMoneyRewardForLog, getStarMoneyMultiplierForLog } from '../../../utils/money-utils';
 import { getDefaultSubId, getSubBehaviors } from '../../../utils/sub-behavior-utils';
 import { formatDuration } from '../../../utils/time-utils';
-import { getLogXp, XP_PER_LOG } from '../../../utils/xp-utils';
+import { getFlatLogXp, getLogXp, XP_PER_LOG } from '../../../utils/xp-utils';
 import { TimePicker } from './time-picker';
 
 export interface BehaviorLogFormProps {
@@ -488,7 +488,7 @@ export function useBehaviorLogForm({
     timestamp: rewardTimestamp,
     ...(showTimeRange ? { endTimestamp: rewardTimestamp + durationMs } : {}),
   };
-  const earnedXp = showTimeRange ? getLogXp(rewardLog) : XP_PER_LOG;
+  const earnedXp = showTimeRange ? getLogXp(rewardLog, behavior) : (getFlatLogXp(behavior) ?? XP_PER_LOG);
   const originalMoneyRewardAmount =
     !moneyRewardsEnabled || behavior.moneyReward == null || behavior.type === 'neutral'
       ? undefined

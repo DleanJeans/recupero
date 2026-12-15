@@ -10,6 +10,8 @@ import {
   getEffectiveLogCount,
   getEffectiveXp,
   getHighestEffectiveXp,
+  getLogXp,
+  getTimerXp,
   getTimeUntilNextDecay,
 } from '../src/utils/xp-utils';
 
@@ -671,5 +673,106 @@ describe('getDecayUrgency', () => {
 
   it('treats an invalid window as calm', () => {
     expect(getDecayUrgency(1, 0)).toBe('calm');
+  });
+});
+
+describe('decay by logged hours', () => {
+  const day = (d: number, hour = 10) => new Date(2026, 5, d, hour, 0, 0).getTime();
+  const sleep = (d: number, minutes: number) => makeTimedLog(day(d), minutes);
+  const make = (decay: BehaviorEntry['xpDecay'], logs: LogEntry[]) =>
+    makeBehavior({ xpEnabled: true, xpDecay: decay, logs, lastTimestamp: logs[logs.length - 1].timestamp });
+
+  it('fails a day under the hour target and decays one log', () => {
+    const b = make({ every: 7, unit: 'days', countBy: 'duration' }, [sleep(17, 480), sleep(18, 360), sleep(19, 480)]);
+    expect(getDecayLogCount(b, NOW_TS)).toBe(1);
+    expect(getEffectiveXp(b, NOW_TS)).toBe(840);
+  });
+
+  it('does not decay when every day reaches the target', () => {
+    const b = make({ every: 6, unit: 'days', countBy: 'duration' }, [sleep(17, 480), sleep(18, 360), sleep(19, 480)]);
+    expect(getDecayLogCount(b, NOW_TS)).toBe(0);
+  });
+
+  it('adds up several logs inside one period', () => {
+    const b = make({ every: 7, unit: 'days', countBy: 'duration' }, [
+      sleep(17, 480),
+      makeTimedLog(day(18, 8), 180),
+      makeTimedLog(day(18, 14), 240),
+      sleep(19, 480),
+    ]);
+    expect(getDecayLogCount(b, NOW_TS)).toBe(0);
+  });
+
+  it('supports fractional hour targets', () => {
+    const decay = { every: 7.5, unit: 'days', countBy: 'duration' } as const;
+    const b = make(decay, [sleep(17, 480), sleep(18, 440), sleep(19, 480)]);
+    expect(getDecayLogCount(b, NOW_TS)).toBe(1);
+    const ok = make(decay, [sleep(17, 480), sleep(18, 450), sleep(19, 480)]);
+    expect(getDecayLogCount(ok, NOW_TS)).toBe(0);
+  });
+
+  it('counts a skipped day as a failed day', () => {
+    const b = make({ every: 1, unit: 'days', countBy: 'duration' }, [sleep(16, 480), sleep(19, 480)]);
+    // Days 17 and 18 have no time logged.
+    expect(getDecayLogCount(b, NOW_TS)).toBe(1);
+  });
+
+  it('works with weekly periods', () => {
+    const b = make({ every: 20, unit: 'weeks', countBy: 'duration' }, [
+      makeTimedLog(day(1), 600),
+      makeTimedLog(day(2), 300),
+      makeTimedLog(day(16), 600),
+    ]);
+    // Week 1 logged 15h of the 20h target and the weeks after it have almost nothing.
+    expect(getDecayLogCount(b, NOW_TS)).toBeGreaterThan(0);
+  });
+
+  it('ignores countBy for elapsed-hours decay', () => {
+    const b = make({ every: 7, unit: 'hours', countBy: 'duration' }, [sleep(19, 480)]);
+    const plain = make({ every: 7, unit: 'hours' }, [sleep(19, 480)]);
+    expect(getDecayLogCount(b, NOW_TS)).toBe(getDecayLogCount(plain, NOW_TS));
+  });
+
+  it('keeps the highest XP at least as high as the current XP', () => {
+    const b = make({ every: 7, unit: 'days', countBy: 'duration' }, [sleep(17, 480), sleep(18, 360), sleep(19, 480)]);
+    expect(getHighestEffectiveXp(b, NOW_TS)).toBeGreaterThanOrEqual(getEffectiveXp(b, NOW_TS));
+  });
+});
+
+describe('flat XP per log', () => {
+  const logs = [makeTimedLog(NOW_TS - 3e8, 480), makeTimedLog(NOW_TS - 2e8, 360), makeLog(NOW_TS - 1e8)];
+
+  it('follows duration by default', () => {
+    expect(getBehaviorXp(makeBehavior({ logs }))).toBe(480 + 360 + 5);
+  });
+
+  it('gives each log the flat XP and ignores duration', () => {
+    const b = makeBehavior({ logs, flatLogXp: 5 });
+    expect(getBehaviorXp(b)).toBe(15);
+    expect(getLogXp(logs[0], b)).toBe(5);
+  });
+
+  it('is not served from the duration cache after the setting changes', () => {
+    const plain = makeBehavior({ logs });
+    expect(getBehaviorXp(plain)).toBe(845);
+    expect(getBehaviorXp({ ...plain, flatLogXp: 8 })).toBe(24);
+    expect(getBehaviorXp(plain)).toBe(845);
+  });
+
+  it('decays the flat XP of the lost logs', () => {
+    const b = makeBehavior({
+      xpEnabled: true,
+      flatLogXp: 5,
+      xpDecay: { every: 1, unit: 'days' },
+      logs: [makeTimedLog(lastLog(10), 480), makeTimedLog(lastLog(9), 480), makeTimedLog(lastLog(8), 480)],
+    });
+    expect(getEffectiveXp(b, NOW_TS)).toBe(0);
+    expect(getBehaviorXp(b)).toBe(15);
+  });
+
+  it('gives a running timer the flat XP', () => {
+    expect(getTimerXp(0, { flatLogXp: 5 })).toBe(0);
+    expect(getTimerXp(3_600_000, { flatLogXp: 5 })).toBe(5);
+    expect(getTimerXp(90_000)).toBe(1.5);
   });
 });

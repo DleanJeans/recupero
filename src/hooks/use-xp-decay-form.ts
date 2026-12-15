@@ -9,10 +9,13 @@ interface UseXPDecayFormResult {
   every: number;
   unit: DurationUnit;
   periodLength: number;
+  /** Judge each period by logged hours instead of log count. */
+  byDuration: boolean;
   xpDecayChanged: boolean;
   handleToggle: () => void;
   handleChangeEvery: (every: number) => void;
   handleChangePeriodLength: (length: number) => void;
+  handleToggleByDuration: () => void;
   handleUnitChange: (unit: DurationUnit) => void;
   /** Serialized form value to pass to addBehavior / updateBehavior. */
   serialized: BehaviorEntry['xpDecay'];
@@ -25,6 +28,7 @@ export function useXPDecayForm(behavior: BehaviorEntry | undefined, isEdit: bool
   const [every, setEvery] = useState(() => behavior?.xpDecay?.every ?? 1);
   const [unit, setUnit] = useState<DurationUnit>(() => behavior?.xpDecay?.unit ?? 'days');
   const [periodLength, setPeriodLength] = useState(() => behavior?.xpDecay?.periodLength ?? 1);
+  const [byDuration, setByDuration] = useState(() => behavior?.xpDecay?.countBy === 'duration');
   const skipInitialHydration = useRef(behavior != null);
 
   // Hydrate from the behavior whenever it changes (e.g. on edit mount).
@@ -39,12 +43,14 @@ export function useXPDecayForm(behavior: BehaviorEntry | undefined, isEdit: bool
       setEvery(1);
       setUnit('days');
       setPeriodLength(1);
+      setByDuration(false);
       return;
     }
     setEnabled(true);
     setUnit(behavior.xpDecay.unit);
     setEvery(behavior.xpDecay.every);
     setPeriodLength(behavior.xpDecay.periodLength ?? 1);
+    setByDuration(behavior.xpDecay.countBy === 'duration');
   }, [behavior]);
 
   const handleToggle = () => {
@@ -69,11 +75,13 @@ export function useXPDecayForm(behavior: BehaviorEntry | undefined, isEdit: bool
   };
 
   const length = Math.max(1, Math.round(periodLength));
+  const durationMode = byDuration && unit !== 'hours';
   const serialized: BehaviorEntry['xpDecay'] = enabled
     ? {
-        every: Math.max(1, Math.round(every)),
+        every: durationMode ? Math.max(0.1, Math.round(every * 10) / 10) : Math.max(1, Math.round(every)),
         unit: unit as XpDecayUnit,
         ...(unit !== 'hours' && length > 1 ? { periodLength: length } : {}),
+        ...(durationMode ? { countBy: 'duration' as const } : {}),
       }
     : undefined;
 
@@ -85,10 +93,12 @@ export function useXPDecayForm(behavior: BehaviorEntry | undefined, isEdit: bool
     every,
     unit,
     periodLength,
+    byDuration,
     xpDecayChanged,
     handleToggle,
     handleChangeEvery,
     handleChangePeriodLength: (value: number) => setPeriodLength(Math.max(0, value)),
+    handleToggleByDuration: () => setByDuration(prev => !prev),
     handleUnitChange,
     serialized,
   };

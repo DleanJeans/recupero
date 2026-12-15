@@ -1,6 +1,12 @@
 import type { BehaviorEntry, LogEntry, XpDecayUnit } from '../types/behavior';
 import { MS_PER_DAY, operationalDayDiff } from './date-utils';
-import { getLogDurationMinutes, getLogEndTimestamp, getLogStartTimestamp, LEGACY_LOG_XP } from './log-utils';
+import {
+  getLogDurationMinutes,
+  getLogDurationMs,
+  getLogEndTimestamp,
+  getLogStartTimestamp,
+  LEGACY_LOG_XP,
+} from './log-utils';
 
 export const XP_PER_LOG = LEGACY_LOG_XP;
 const MS_PER_HOUR = 60 * 60 * 1000;
@@ -20,6 +26,23 @@ export function decayEveryInDays(every: number, unit: XpDecayUnit): number {
 export function getDecayPeriodDays(decay: NonNullable<BehaviorEntry['xpDecay']>): number {
   if (decay.unit === 'hours') return decayEveryInDays(decay.every, 'hours');
   return decayEveryInDays(decay.periodLength ?? 1, decay.unit);
+}
+
+type Decay = NonNullable<BehaviorEntry['xpDecay']>;
+
+/** True when a period is judged by logged hours instead of log count (never for elapsed-hours decay). */
+export function isDurationDecay(decay: BehaviorEntry['xpDecay']): boolean {
+  return decay?.countBy === 'duration' && decay.unit !== 'hours';
+}
+
+/** What a log adds to its period's total: 1 per log, or its hours in duration mode. */
+function logPeriodValue(log: LogEntry, decay: Decay): number {
+  return isDurationDecay(decay) ? getLogDurationMs(log) / MS_PER_HOUR : 1;
+}
+
+/** Whether a period's total (logs or hours) reaches the decay target. */
+function periodMeetsTarget(value: number, decay: Decay): boolean {
+  return value + 1e-9 >= decay.every;
 }
 
 function decayEveryInMs(every: number, unit: XpDecayUnit): number {
@@ -140,20 +163,31 @@ export function getDecayedLogs(behavior: BehaviorEntry, now: number = Date.now()
   return getChronologicalLogs(behavior.logs).slice(0, decayLogCount);
 }
 
-export function getLogXp(log: BehaviorEntry['logs'][number]): number {
-  return getLogDurationMinutes(log);
+/** Flat XP per log when the behavior opts out of duration XP, else undefined. */
+export function getFlatLogXp(behavior?: Pick<BehaviorEntry, 'flatLogXp'>): number | undefined {
+  const flat = behavior?.flatLogXp;
+  return flat != null && Number.isFinite(flat) && flat >= 0 ? flat : undefined;
 }
 
-export function getTimerXp(durationMs: number): number {
+/** XP of one log: its minutes, or the behavior's flat XP when set ("don't count duration for XP"). */
+export function getLogXp(log: BehaviorEntry['logs'][number], behavior?: Pick<BehaviorEntry, 'flatLogXp'>): number {
+  return getFlatLogXp(behavior) ?? getLogDurationMinutes(log);
+}
+
+export function getTimerXp(durationMs: number, behavior?: Pick<BehaviorEntry, 'flatLogXp'>): number {
+  const flat = getFlatLogXp(behavior);
+  if (flat != null) return durationMs > 0 ? flat : 0;
   return Number((Math.max(0, durationMs) / MS_PER_MINUTE).toFixed(1));
 }
 
 export function getBehaviorXp(behavior: BehaviorEntry): number {
-  const cached = behaviorXpCache.get(behavior.logs);
+  // Flat XP changes the total without changing the logs array, so only the duration total is cached.
+  const flat = getFlatLogXp(behavior) != null;
+  const cached = flat ? undefined : behaviorXpCache.get(behavior.logs);
   if (cached !== undefined) return cached;
 
-  const xp = behavior.logs.reduce((total, log) => total + getLogXp(log), 0);
-  behaviorXpCache.set(behavior.logs, xp);
+  const xp = behavior.logs.reduce((total, log) => total + getLogXp(log, behavior), 0);
+  if (!flat) behaviorXpCache.set(behavior.logs, xp);
   return xp;
 }
 
@@ -180,7 +214,7 @@ function getChronologicalLogs(logs: LogEntry[]): LogEntry[] {
 
 export function getEffectiveXp(behavior: BehaviorEntry, now: number = Date.now(), dayCutoffHour = 0): number {
   const decayXp = behavior.xpEnabled
-    ? getDecayedLogs(behavior, now, dayCutoffHour).reduce((total, log) => total + getLogXp(log), 0)
+    ? getDecayedLogs(behavior, now, dayCutoffHour).reduce((total, log) => total + getLogXp(log, behavior), 0)
     : 0;
   return Math.max(0, getBehaviorXp(behavior) - decayXp);
 }
@@ -198,6 +232,7 @@ export function getHighestEffectiveXp(behavior: BehaviorEntry, now: number = Dat
     const prefixXp = [0];
     let currentPeriod = firstPeriod;
     let currentPeriodCount = 0;
+    let currentPeriodValue = 0;
     let protectedPreviousCount = 0;
     let failedPeriods = 0;
 
@@ -205,17 +240,17 @@ export function getHighestEffectiveXp(behavior: BehaviorEntry, now: number = Dat
       const period = decayPeriodIndex(getLogStartTimestamp(log), everyDays, dayCutoffHour);
       if (period !== currentPeriod) {
         const missingPeriods = Math.max(0, period - currentPeriod - 1);
-        failedPeriods += missingPeriods + (currentPeriodCount < behavior.xpDecay.every ? 1 : 0);
-        protectedPreviousCount =
-          missingPeriods === 0 && currentPeriodCount >= behavior.xpDecay.every
-            ? currentPeriodCount + protectedPreviousCount
-            : 0;
+        const met = periodMeetsTarget(currentPeriodValue, behavior.xpDecay);
+        failedPeriods += missingPeriods + (met ? 0 : 1);
+        protectedPreviousCount = missingPeriods === 0 && met ? currentPeriodCount + protectedPreviousCount : 0;
         currentPeriod = period;
         currentPeriodCount = 0;
+        currentPeriodValue = 0;
       }
 
       currentPeriodCount += 1;
-      prefixXp.push(prefixXp[prefixXp.length - 1] + getLogXp(log));
+      currentPeriodValue += logPeriodValue(log, behavior.xpDecay);
+      prefixXp.push(prefixXp[prefixXp.length - 1] + getLogXp(log, behavior));
       const protectedCount = currentPeriodCount + protectedPreviousCount;
       const decayedCount = Math.min(prefixXp.length - 1 - protectedCount, failedPeriods);
       const effectiveXp = prefixXp[prefixXp.length - 1] - prefixXp[decayedCount];
@@ -240,7 +275,7 @@ export function getHighestEffectiveXp(behavior: BehaviorEntry, now: number = Dat
       decayLogCount += gapDecay;
       protectedLatestLogCount = gapDecay > 0 ? 1 : protectedLatestLogCount + 1;
     }
-    prefixXp.push(prefixXp[i] + getLogXp(sorted[i]));
+    prefixXp.push(prefixXp[i] + getLogXp(sorted[i], behavior));
     const cappedDecayLogCount = Math.min(decayLogCount, i + 1 - protectedLatestLogCount);
     highestXp = Math.max(highestXp, prefixXp[i + 1] - prefixXp[cappedDecayLogCount]);
   }
@@ -259,16 +294,16 @@ function decayForCompletedPeriods(
   const currentPeriod = decayPeriodIndex(now, everyDays, dayCutoffHour);
   if (currentPeriod <= firstPeriod) return 0;
 
-  const counts = new Map<number, number>();
+  const totals = new Map<number, number>();
   for (const log of sorted) {
     const period = decayPeriodIndex(getLogStartTimestamp(log), everyDays, dayCutoffHour);
     if (period < firstPeriod || period >= currentPeriod) continue;
-    counts.set(period, (counts.get(period) ?? 0) + 1);
+    totals.set(period, (totals.get(period) ?? 0) + logPeriodValue(log, decay));
   }
 
   let failedPeriods = 0;
   for (let period = firstPeriod; period < currentPeriod; period++) {
-    if ((counts.get(period) ?? 0) < decay.every) failedPeriods++;
+    if (!periodMeetsTarget(totals.get(period) ?? 0, decay)) failedPeriods++;
   }
   return failedPeriods;
 }
@@ -281,9 +316,11 @@ function getProtectedLatestPeriodLogCount(
   dayCutoffHour: number,
 ): number {
   const counts = new Map<number, number>();
+  const totals = new Map<number, number>();
   for (const log of sorted) {
     const period = decayPeriodIndex(getLogStartTimestamp(log), everyDays, dayCutoffHour);
     counts.set(period, (counts.get(period) ?? 0) + 1);
+    totals.set(period, (totals.get(period) ?? 0) + logPeriodValue(log, decay));
   }
 
   const currentPeriod = decayPeriodIndex(now, everyDays, dayCutoffHour);
@@ -294,7 +331,7 @@ function getProtectedLatestPeriodLogCount(
   while (period <= currentPeriod) {
     const count = counts.get(period) ?? 0;
     if (count === 0) break;
-    if (period !== currentPeriod && count < decay.every) break;
+    if (period !== currentPeriod && !periodMeetsTarget(totals.get(period) ?? 0, decay)) break;
     protectedCount += count;
     period -= 1;
   }

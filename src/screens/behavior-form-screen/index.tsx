@@ -28,6 +28,7 @@ import { syncAppUsage } from '../../utils/app-usage-sync';
 import { getAutoTrackApp, getAutoTrackSite, normalizeSiteDomain } from '../../utils/app-usage-utils';
 import { getGroupKey, normalizeGroupName } from '../../utils/behavior-group-utils';
 import { Colors } from '../../utils/colors';
+import { LEGACY_LOG_XP } from '../../utils/log-utils';
 import {
   DEFAULT_METADATA_RATE_BASIS,
   getAmountMetadataFields,
@@ -113,6 +114,8 @@ export function BehaviorFormScreen() {
   const [durationXpEnabled, setDurationXpEnabled] = useState(() =>
     behavior ? behavior.durationXpEnabled === true : defaultDurationXpEnabled === true,
   );
+  const [flatXpEnabled, setFlatXpEnabled] = useState(() => behavior?.flatLogXp != null);
+  const [flatXpText, setFlatXpText] = useState(() => String(behavior?.flatLogXp ?? LEGACY_LOG_XP));
   const [hideTotalXp, setHideTotalXp] = useState(() => behavior?.hideTotalXp === true);
   const moneyRewardsEnabled = useSettingsStore(s => s.moneyRewardsEnabled);
   const [moneyReward, setMoneyReward] = useState(() => behavior?.type !== 'neutral' && behavior?.moneyReward != null);
@@ -169,6 +172,9 @@ export function BehaviorFormScreen() {
   // Wide windows: what the behaviour is on the left; how it tracks (cooldown, stars, XP…) on the right.
   const twoPane = wide && isTwoPane(width);
   const capped = wide ? styles.capped : undefined;
+  const parsedFlatXp = parseDecimalInput(flatXpText);
+  const flatLogXpToSave =
+    xpEnabled && durationXpEnabled && flatXpEnabled ? Math.max(0, parsedFlatXp ?? LEGACY_LOG_XP) : undefined;
   const moneyRewardDurationBased = durationXpEnabled;
   const handleDurationXpToggle = () => {
     const nextEnabled = !durationXpEnabled;
@@ -226,6 +232,8 @@ export function BehaviorFormScreen() {
     every: xpDecayEvery,
     unit: xpDecayUnit,
     periodLength: xpDecayPeriodLength,
+    byDuration: xpDecayByDuration,
+    handleToggleByDuration: handleXpDecayToggleByDuration,
     handleChangePeriodLength: handleXpDecayChangePeriodLength,
     xpDecayChanged,
     handleToggle: handleXpDecayToggle,
@@ -259,6 +267,8 @@ export function BehaviorFormScreen() {
     setXpEnabled(behavior.xpEnabled === true);
     setDurationXpEnabled(behavior.durationXpEnabled === true);
     setHideTotalXp(behavior.hideTotalXp === true);
+    setFlatXpEnabled(behavior.flatLogXp != null);
+    setFlatXpText(String(behavior.flatLogXp ?? LEGACY_LOG_XP));
     setMoneyReward(behavior.type !== 'neutral' && behavior.moneyReward != null);
     setMoneyRewardAmount(String(getMoneyRewardAmount(behavior.moneyReward, behavior.durationXpEnabled === true)));
     setMoneyRewardAmountTouched(behavior.moneyReward != null);
@@ -335,6 +345,7 @@ export function BehaviorFormScreen() {
       xpEnabled !== (behavior.xpEnabled === true) ||
       durationXpEnabled !== (behavior.durationXpEnabled === true) ||
       hideTotalXp !== (behavior.hideTotalXp === true) ||
+      flatLogXpToSave !== behavior.flatLogXp ||
       moneyRewardEnabled !== savedMoneyRewardEnabled ||
       moneyRewardAmountChanged ||
       starMoneyMultipliersChanged ||
@@ -431,6 +442,7 @@ export function BehaviorFormScreen() {
         xpDecay: xpEnabled ? (xpDecayEnabled ? xpDecaySerialized : undefined) : behavior?.xpDecay,
         durationXpEnabled: durationXpEnabled ? true : undefined,
         hideTotalXp: xpEnabled && hideTotalXp ? true : undefined,
+        flatLogXp: flatLogXpToSave,
         moneyReward: moneyRewardConfig,
         autoTrackApp,
         autoTrackSite,
@@ -466,6 +478,7 @@ export function BehaviorFormScreen() {
         autoTrackSite,
         normalizeGroupName(group),
         rateBasisToSave,
+        flatLogXpToSave,
       );
     }
     const groupName = normalizeGroupName(group);
@@ -624,11 +637,43 @@ export function BehaviorFormScreen() {
               every={xpDecayEvery}
               unit={xpDecayUnit}
               periodLength={xpDecayPeriodLength}
+              byDuration={xpDecayByDuration}
+              onToggleByDuration={handleXpDecayToggleByDuration}
               onChangePeriodLength={handleXpDecayChangePeriodLength}
               onToggle={handleXpDecayToggle}
               onChangeEvery={handleXpDecayChangeEvery}
               onUnitChange={handleXpDecayUnitChange}
             />
+            {durationXpEnabled && (
+              <View>
+                <CheckboxRow
+                  label="Don't count duration for XP"
+                  hint="Duration is still tracked; each log earns flat XP"
+                  checked={flatXpEnabled}
+                  onToggle={() => setFlatXpEnabled(v => !v)}
+                  variant="row"
+                />
+                {flatXpEnabled && (
+                  <View style={styles.flatXpRow}>
+                    <Text
+                      style={styles.flatXpLabel}
+                      numberOfLines={1}
+                    >
+                      XP per log
+                    </Text>
+                    <TextInput
+                      style={styles.flatXpInput}
+                      keyboardType="decimal-pad"
+                      value={flatXpText}
+                      onChangeText={setFlatXpText}
+                      placeholder={String(LEGACY_LOG_XP)}
+                      placeholderTextColor={Colors.text.faint}
+                      selectTextOnFocus
+                    />
+                  </View>
+                )}
+              </View>
+            )}
             <CheckboxRow
               label="Hide Total XP"
               hint="Hide lifetime XP in habit details"
@@ -873,6 +918,27 @@ const styles = StyleSheet.create({
   },
   xpOptions: {
     gap: 10,
+  },
+  flatXpRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginTop: 8,
+  },
+  flatXpLabel: {
+    color: Colors.text.muted,
+    fontSize: 12,
+    fontWeight: '600',
+    flexShrink: 0,
+  },
+  flatXpInput: {
+    flex: 1,
+    backgroundColor: Colors.bg.elevated,
+    color: Colors.text.primary,
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 16,
   },
   moneyOptions: {
     gap: 12,

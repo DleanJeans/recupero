@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { CheckboxRow } from '../../../components/checkbox-row';
 import type { DurationUnit } from '../../../components/duration-input';
@@ -13,6 +13,8 @@ interface Props {
   every: number;
   unit: DurationUnit;
   periodLength: number;
+  byDuration: boolean;
+  onToggleByDuration: () => void;
   onChangePeriodLength: (length: number) => void;
   onToggle: () => void;
   onChangeEvery: (every: number) => void;
@@ -24,11 +26,16 @@ export function XPDecayInput({
   every,
   unit,
   periodLength,
+  byDuration,
+  onToggleByDuration,
   onChangePeriodLength,
   onToggle,
   onChangeEvery,
   onUnitChange,
 }: Props) {
+  // Typed text while the field is focused, so "7." survives on its way to "7.5" hours.
+  const [draft, setDraft] = useState<string | null>(null);
+  const durationMode = byDuration && unit !== 'hours';
   return (
     <View>
       <CheckboxRow
@@ -45,12 +52,16 @@ export function XPDecayInput({
             <View style={styles.numberInputWrap}>
               <TextInput
                 style={[styles.numberInput, unit !== 'hours' && styles.numberInputWithSuffix]}
-                keyboardType="numeric"
-                value={every === 0 ? '' : String(every)}
+                keyboardType={durationMode ? 'decimal-pad' : 'numeric'}
+                value={draft ?? (every === 0 ? '' : String(every))}
                 onChangeText={text => {
-                  const num = Number(text);
-                  if (!Number.isNaN(num) && num >= 0) onChangeEvery(num);
+                  const normalized = text.replace(',', '.');
+                  const num = Number(normalized);
+                  if (Number.isNaN(num) || num < 0) return;
+                  setDraft(durationMode ? normalized : null);
+                  onChangeEvery(num);
                 }}
+                onBlur={() => setDraft(null)}
                 placeholder="0"
                 placeholderTextColor={Colors.text.faint}
                 selectTextOnFocus
@@ -60,7 +71,12 @@ export function XPDecayInput({
                   pointerEvents="none"
                   style={styles.inputSuffixWrap}
                 >
-                  <Text style={styles.inputSuffix}>times per</Text>
+                  <Text
+                    style={styles.inputSuffix}
+                    numberOfLines={1}
+                  >
+                    {durationMode ? 'hours per' : 'times per'}
+                  </Text>
                 </View>
               )}
             </View>
@@ -84,6 +100,15 @@ export function XPDecayInput({
               onChange={onUnitChange}
             />
           </View>
+          {unit !== 'hours' && (
+            <CheckboxRow
+              label="Count logged hours"
+              hint="Decay if the time logged in a period is under the target"
+              checked={byDuration}
+              onToggle={onToggleByDuration}
+              variant="row"
+            />
+          )}
         </View>
       )}
     </View>
@@ -121,7 +146,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   numberInputWithSuffix: {
-    paddingRight: 82,
+    paddingRight: 86,
   },
   inputSuffixWrap: {
     position: 'absolute',

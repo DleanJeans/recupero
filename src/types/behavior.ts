@@ -223,6 +223,9 @@ export interface BehaviorEntry {
   xpEnabled?: true;
   /** Opt-in duration-based XP. Undefined = flat XP per log. */
   durationXpEnabled?: true;
+  /** Flat XP per log (e.g. 5): logs earn this instead of 1 XP per minute, while duration is still tracked.
+   *  Undefined = XP follows duration. */
+  flatLogXp?: number;
   /** Hide the lifetime Total XP bar. Undefined = show total XP when XP bars are visible. */
   hideTotalXp?: true;
   /** Opt-in money effects. Desirable logs earn, undesirable logs lose, and neutral logs do nothing. */
@@ -231,7 +234,9 @@ export interface BehaviorEntry {
    *  with fewer than `every` logs. For hours, lose 1 log every `every` elapsed hours.
    *  Undefined = feature off. Ignored at runtime when `xpEnabled` is off. */
   /** `every` = min logs per period (or hours between decays for 'hours'); `periodLength` = how many `unit`s one period lasts (default 1, ignored for hours). */
-  xpDecay?: { every: number; unit: XpDecayUnit; periodLength?: number };
+  /** `countBy: 'duration'` (days/weeks/months only): a period fails when its logged time is under `every` hours,
+   *  instead of fewer than `every` logs. */
+  xpDecay?: { every: number; unit: XpDecayUnit; periodLength?: number; countBy?: 'duration' };
   /** Opt-in automatic logging of time spent in an Android app. Undefined = feature off. */
   autoTrackApp?: AutoTrackApp;
   /** Opt-in automatic logging of time spent on a website in Firefox. Undefined = feature off. */

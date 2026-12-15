@@ -92,7 +92,7 @@ export function BehaviorHeader({
   const lostXp = useMemo(
     () =>
       behavior.xpEnabled
-        ? getDecayedLogs(behavior, now, dayCutoffHour).reduce((total, log) => total + getLogXp(log), 0)
+        ? getDecayedLogs(behavior, now, dayCutoffHour).reduce((total, log) => total + getLogXp(log, behavior), 0)
         : 0,
     // Recomputed with the minute tick through `now` changing only via re-render.
     [behavior, dayCutoffHour, Math.floor(now / 60000)],

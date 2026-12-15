@@ -78,6 +78,7 @@ interface BehaviorStore {
     autoTrackSite?: AutoTrackSite,
     group?: string,
     metadataRateBasis?: number,
+    flatLogXp?: number,
   ) => void;
   /** Creates the behaviour for a cooked batch (see `MealBatch`) and returns its id. */
   addBatchBehavior: (input: {
@@ -120,6 +121,7 @@ interface BehaviorStore {
       xpDecay?: BehaviorEntry['xpDecay'];
       durationXpEnabled?: true;
       hideTotalXp?: true;
+      flatLogXp?: number | undefined;
       moneyReward?: BehaviorEntry['moneyReward'];
       autoTrackApp?: AutoTrackApp | undefined;
       autoTrackSite?: AutoTrackSite | undefined;
@@ -391,6 +393,7 @@ export const useBehaviorStore = create<BehaviorStore>()(
         autoTrackSite,
         group,
         metadataRateBasis,
+        flatLogXp,
       ) =>
         set(state => ({
           behaviors: [
@@ -419,6 +422,7 @@ export const useBehaviorStore = create<BehaviorStore>()(
               xpDecay,
               durationXpEnabled: durationXpEnabled ?? (autoTrackApp || autoTrackSite ? true : undefined),
               hideTotalXp,
+              ...(flatLogXp != null ? { flatLogXp } : {}),
               moneyReward,
               autoTrackApp,
               autoTrackSite,

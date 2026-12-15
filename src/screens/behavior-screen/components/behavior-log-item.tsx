@@ -97,7 +97,7 @@ export const BehaviorLogItem = React.memo(function BehaviorLogItem({
   const sub = findSub(behavior, log.subId);
   const hasSubs = hasSubBehaviors(behavior);
   const durationText = useMemo(() => (isRange ? formatDuration(getLogDurationMs(log)) : undefined), [log, isRange]);
-  const xp = behavior.xpEnabled ? getLogXp(log) : undefined;
+  const xp = behavior.xpEnabled ? getLogXp(log, behavior) : undefined;
   const moneyOriginal =
     moneyRewardsEnabled && behavior.moneyReward != null && behavior.type !== 'neutral'
       ? getMoneyRewardForLog(log, behavior.moneyReward, behavior.durationXpEnabled === true) *
