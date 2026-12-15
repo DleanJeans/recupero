@@ -1,5 +1,6 @@
 import type { BehaviorEntry } from '../src/types/behavior';
 import {
+  canShowAllSubNames,
   formatLevelEta,
   getDayStripHourLabels,
   getDayStripSegments,
@@ -149,5 +150,17 @@ describe('resolveTimerSubId', () => {
 
   it('is undefined without subs', () => {
     expect(resolveTimerSubId({ logs: [] } as unknown as BehaviorEntry, 'a')).toBeUndefined();
+  });
+});
+
+describe('canShowAllSubNames', () => {
+  it('shows all names only when the full row fits', () => {
+    expect(canShowAllSubNames(380, 380)).toBe(true);
+    expect(canShowAllSubNames(381, 380)).toBe(false);
+  });
+
+  it('waits for both measurements', () => {
+    expect(canShowAllSubNames(0, 380)).toBe(false);
+    expect(canShowAllSubNames(300, 0)).toBe(false);
   });
 });

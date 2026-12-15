@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { AppIcon } from '../../../components/app-icon';
 import { Text } from '../../../components/text';
@@ -6,7 +6,7 @@ import { useTimerStore } from '../../../store/timer-store';
 import type { BehaviorEntry } from '../../../types/behavior';
 import { Colors } from '../../../utils/colors';
 import { getSubBehaviors, getSubColor } from '../../../utils/sub-behavior-utils';
-import { resolveTimerSubId } from '../../../utils/timer-utils';
+import { canShowAllSubNames, resolveTimerSubId } from '../../../utils/timer-utils';
 
 interface Props {
   behavior: BehaviorEntry;
@@ -14,61 +14,90 @@ interface Props {
   onSwitchSub: (subId: string) => void;
 }
 
-/** One chip per sub-behavior: pick what the time on the clock is for. Only the picked chip shows its name. */
+/** One chip per sub-behavior: pick what the time on the clock is for. Full names when they all fit on one line, else only the picked chip shows its name. */
 export function TimerSubChips({ behavior, onSwitchSub }: Props) {
   const timerSubId = useTimerStore(state => state.subId);
+  const [availableWidth, setAvailableWidth] = useState(0);
+  const [fullWidth, setFullWidth] = useState(0);
   const subs = getSubBehaviors(behavior);
   if (subs.length === 0) return null;
   const selectedId = resolveTimerSubId(behavior, timerSubId);
+  const showAll = canShowAllSubNames(fullWidth, availableWidth);
+  const renderChips = (all: boolean) =>
+    subs.map(sub => {
+      const selected = sub.id === selectedId;
+      const color = getSubColor(behavior, sub.id);
+      return (
+        <Pressable
+          key={sub.id}
+          style={[styles.chip, selected && { borderColor: color, backgroundColor: `${color}24` }]}
+          onPress={() => onSwitchSub(sub.id)}
+          accessibilityRole="button"
+          accessibilityState={{ selected }}
+          accessibilityLabel={sub.name}
+        >
+          {sub.icon ? (
+            <AppIcon
+              value={sub.icon}
+              size={16}
+            />
+          ) : (
+            <View style={[styles.dot, { backgroundColor: color }]} />
+          )}
+          {(selected || all) && (
+            <Text
+              style={[styles.chipText, { color: selected ? color : Colors.text.primary }]}
+              numberOfLines={1}
+            >
+              {sub.name}
+            </Text>
+          )}
+        </Pressable>
+      );
+    });
   return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      contentContainerStyle={styles.row}
-      style={styles.scroll}
-    >
-      <Text
-        style={styles.label}
-        numberOfLines={1}
+    <View onLayout={event => setAvailableWidth(event.nativeEvent.layout.width)}>
+      {/* Invisible copy with every name, only to measure how wide the full row would be. */}
+      <View
+        pointerEvents="none"
+        style={styles.measure}
+        onLayout={event => setFullWidth(event.nativeEvent.layout.width)}
       >
-        For
-      </Text>
-      {subs.map(sub => {
-        const selected = sub.id === selectedId;
-        const color = getSubColor(behavior, sub.id);
-        return (
-          <Pressable
-            key={sub.id}
-            style={[styles.chip, selected && { borderColor: color, backgroundColor: `${color}24` }]}
-            onPress={() => onSwitchSub(sub.id)}
-            accessibilityRole="button"
-            accessibilityState={{ selected }}
-            accessibilityLabel={sub.name}
-          >
-            {sub.icon ? (
-              <AppIcon
-                value={sub.icon}
-                size={16}
-              />
-            ) : (
-              <View style={[styles.dot, { backgroundColor: color }]} />
-            )}
-            {selected && (
-              <Text
-                style={[styles.chipText, { color }]}
-                numberOfLines={1}
-              >
-                {sub.name}
-              </Text>
-            )}
-          </Pressable>
-        );
-      })}
-    </ScrollView>
+        <Text
+          style={styles.label}
+          numberOfLines={1}
+        >
+          For
+        </Text>
+        {renderChips(true)}
+      </View>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.row}
+        style={styles.scroll}
+      >
+        <Text
+          style={styles.label}
+          numberOfLines={1}
+        >
+          For
+        </Text>
+        {renderChips(showAll)}
+      </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  measure: {
+    position: 'absolute',
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 8,
+    opacity: 0,
+  },
   scroll: {
     flexGrow: 0,
   },

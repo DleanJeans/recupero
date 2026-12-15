@@ -155,3 +155,8 @@ export function resolveTimerSubId(behavior: BehaviorEntry, subId: string | undef
   if (subId && behavior.subBehaviors?.some(sub => sub.id === subId)) return subId;
   return getDefaultSubId(behavior);
 }
+
+/** Sub chips show their full names when the whole row fits on one line. Unmeasured (0) shows only the picked name. */
+export function canShowAllSubNames(fullRowWidth: number, availableWidth: number): boolean {
+  return fullRowWidth > 0 && availableWidth > 0 && fullRowWidth <= availableWidth;
+}
