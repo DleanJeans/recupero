@@ -87,6 +87,7 @@ export function TabHeaderMenu() {
               >
                 {updateLabel}
               </Text>
+              {isUpdatePending && !busy && <View style={styles.rowDot} />}
             </Pressable>
             <Pressable
               style={({ pressed }) => [styles.row, pressed && styles.pressed]}
@@ -153,6 +154,7 @@ export function TabHeaderMenu() {
 }
 
 const styles = StyleSheet.create({
+  rowDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: Colors.cooldown.red, flexShrink: 0 },
   badge: {
     position: 'absolute',
     top: 4,

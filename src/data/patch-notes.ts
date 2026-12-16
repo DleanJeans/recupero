@@ -37,6 +37,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-16',
     items: [
+      'The "Update ready · restart" menu row shows the same red dot as the ⋮ button.',
       'The rank up dialog now pops in the new rank on its own, without the old rank or a Lv number.',
       'On web, the rank up confetti now covers the whole window and starts from its left edge.',
       'On web, the browser tab shows ⏱ in front of its title while a timer is running.',
