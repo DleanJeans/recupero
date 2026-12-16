@@ -4,6 +4,7 @@ import {
   getLevelUpDuration,
   getLevelUpFrame,
   getLevelUpPreviewRange,
+  getRankPopScale,
   LEVEL_UP_START_DELAY,
   mergeLevelUpEvents,
 } from '../src/utils/level-up-utils';
@@ -145,5 +146,25 @@ describe('level up preview range for a single behavior', () => {
       const { fromXp, toXp } = getLevelUpPreviewRange(xp);
       expect(toXp).toBeGreaterThan(fromXp);
     }
+  });
+});
+
+describe('getRankPopScale', () => {
+  const fromXp = cumulativeXpForLevel(2) + 5;
+  const toXp = cumulativeXpForLevel(3) + 5;
+  const end =
+    LEVEL_UP_START_DELAY +
+    0.9 * Math.min(1, (cumulativeXpForLevel(3) - fromXp) / (cumulativeXpForLevel(3) - cumulativeXpForLevel(2)));
+
+  it('starts at size 0, peaks at 150% and lands on 1 when the first fill ends', () => {
+    expect(getRankPopScale(fromXp, toXp, 0)).toBe(0);
+    expect(getRankPopScale(fromXp, toXp, end)).toBe(1);
+    let peak = 0;
+    for (let t = LEVEL_UP_START_DELAY; t <= end; t += 0.01) peak = Math.max(peak, getRankPopScale(fromXp, toXp, t));
+    expect(peak).toBeCloseTo(1.5, 1);
+  });
+
+  it('stays at 1 when no rank is crossed', () => {
+    expect(getRankPopScale(fromXp, fromXp + 1, 0.2)).toBe(1);
   });
 });

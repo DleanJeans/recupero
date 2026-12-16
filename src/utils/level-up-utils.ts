@@ -146,6 +146,27 @@ function easeInOut(x: number): number {
   return x < 0.5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2;
 }
 
+/** Biggest size of the new rank pill while it pops in, as a multiple of its normal size. */
+export const RANK_POP_PEAK = 1.5;
+/** Share of the first bar fill after which the pill reaches its peak. */
+const RANK_POP_PEAK_AT = 0.6;
+
+/**
+ * Scale of the new rank pill at `t` seconds: 0 when the bar starts to fill, `RANK_POP_PEAK` partway, back to 1
+ * exactly when the first fill ends (where the rank is reached). Stays 1 when no rank is crossed.
+ */
+export function getRankPopScale(fromXp: number, toXp: number, t: number): number {
+  const first = buildSegments(fromXp, toXp)[0];
+  if (!first?.crosses) return 1;
+  const p = Math.min(1, Math.max(0, (t - LEVEL_UP_START_DELAY) / segmentSeconds(first)));
+  if (p >= 1) return 1;
+  if (p < RANK_POP_PEAK_AT) {
+    const x = p / RANK_POP_PEAK_AT;
+    return RANK_POP_PEAK * (1 - (1 - x) ** 3);
+  }
+  return RANK_POP_PEAK - (RANK_POP_PEAK - 1) * easeInOut((p - RANK_POP_PEAK_AT) / (1 - RANK_POP_PEAK_AT));
+}
+
 export interface LevelUpFrame {
   xp: number;
   level: number;
