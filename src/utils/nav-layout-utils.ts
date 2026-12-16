@@ -24,6 +24,11 @@ export function shouldShowSideNav(layout: NavLayout, onTabRoute: boolean, isWeb:
   return onTabRoute || isWeb;
 }
 
+/** On the web, running timers sit in the side rail or sidebar instead of floating over the page. */
+export function timerPillInSidebar(layout: NavLayout, isWeb: boolean): boolean {
+  return isWeb && layout !== 'bottom';
+}
+
 /** "/" focuses the header search on the web, unless you are already typing somewhere or holding a modifier. */
 export function isSearchShortcut(
   event: { key: string; ctrlKey?: boolean; metaKey?: boolean; altKey?: boolean },

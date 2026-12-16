@@ -8,6 +8,7 @@ import {
   shouldOpenNavTab,
   shouldShowSideNav,
   sidebarShowsLabels,
+  timerPillInSidebar,
 } from '../src/utils/nav-layout-utils';
 
 describe('getNavLayout', () => {
@@ -93,5 +94,16 @@ describe('shouldOpenNavTab', () => {
   it('ignores the tab that is already showing', () => {
     expect(shouldOpenNavTab(true, true)).toBe(false);
     expect(shouldOpenNavTab(false, true)).toBe(true);
+  });
+});
+
+describe('timerPillInSidebar', () => {
+  it('moves the timer into the sidebar and rail on the web', () => {
+    expect(timerPillInSidebar('sidebar', true)).toBe(true);
+    expect(timerPillInSidebar('rail', true)).toBe(true);
+  });
+  it('keeps the floating pill on phones and narrow windows', () => {
+    expect(timerPillInSidebar('bottom', true)).toBe(false);
+    expect(timerPillInSidebar('rail', false)).toBe(false);
   });
 });

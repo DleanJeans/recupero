@@ -281,6 +281,7 @@ export default function App() {
                     width={navLayout === 'sidebar' ? sidebarWidth : RAIL_WIDTH}
                     onResize={navLayout === 'sidebar' ? setSidebarWidth : undefined}
                     onOpenSettings={openSettings}
+                    onOpenTimer={() => navigationRef.isReady() && navigationRef.navigate('Timer')}
                   />
                 )}
                 <View style={styles.navigator}>

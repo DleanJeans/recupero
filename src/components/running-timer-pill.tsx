@@ -1,7 +1,9 @@
 import React from 'react';
-import { type StyleProp, StyleSheet, type ViewStyle } from 'react-native';
+import { Platform, type StyleProp, StyleSheet, type ViewStyle } from 'react-native';
 import Animated from 'react-native-reanimated';
+import { useNavLayout } from '../hooks/use-nav-layout';
 import { isTimerSessionActive, useTimerStore } from '../store/timer-store';
+import { timerPillInSidebar } from '../utils/nav-layout-utils';
 import { TimerPill } from './timer-pill';
 
 interface RunningTimerPillProps {
@@ -9,6 +11,8 @@ interface RunningTimerPillProps {
   style?: StyleProp<ViewStyle>;
   /** Small chips side by side instead of full pills (Routines while scrolled down). */
   compact?: boolean;
+  /** Rendered inside the web side rail/sidebar: false there hides the floating copy. */
+  sidebar?: 'rail' | 'full';
 }
 
 /**
@@ -17,7 +21,8 @@ interface RunningTimerPillProps {
  * On Routines it sits above the Add behavior button instead (see DockingPills), and shrinks to small chips while the
  * list is scrolled down.
  */
-export function RunningTimerPill({ onPress, style, compact = false }: RunningTimerPillProps) {
+export function RunningTimerPill({ onPress, style, compact = false, sidebar }: RunningTimerPillProps) {
+  const inSidebar = timerPillInSidebar(useNavLayout(), Platform.OS === 'web');
   const lockedBehaviorId = useTimerStore(s => s.lockedBehaviorId);
   const startTimestamp = useTimerStore(s => s.startTimestamp);
   const stopTimestamp = useTimerStore(s => s.stopTimestamp);
@@ -31,9 +36,11 @@ export function RunningTimerPill({ onPress, style, compact = false }: RunningTim
       ? { lockedBehaviorId, startTimestamp, stopTimestamp, pendingLogBehaviorLogCount, pausedAt, initialNotes }
       : undefined;
   if (!current && parked.length === 0) return null;
+  // On wide web windows the pills live in the sidebar (see SideNav), not floating over the page.
+  if (inSidebar && !sidebar) return null;
   return (
     <Animated.View
-      style={compact ? styles.row : styles.column}
+      style={sidebar ? styles.sideColumn : compact ? styles.row : styles.column}
       pointerEvents="box-none"
     >
       {current && (
@@ -42,6 +49,8 @@ export function RunningTimerPill({ onPress, style, compact = false }: RunningTim
           onPress={onPress}
           style={compact ? undefined : style}
           compact={compact}
+          fill={sidebar === 'full'}
+          rail={sidebar === 'rail'}
         />
       )}
       {parked.map(session => (
@@ -50,6 +59,8 @@ export function RunningTimerPill({ onPress, style, compact = false }: RunningTim
           session={session}
           style={compact ? undefined : style}
           compact={compact}
+          fill={sidebar === 'full'}
+          rail={sidebar === 'rail'}
           onPress={() => {
             switchTo(session.lockedBehaviorId);
             onPress();
@@ -62,5 +73,6 @@ export function RunningTimerPill({ onPress, style, compact = false }: RunningTim
 
 const styles = StyleSheet.create({
   column: { gap: 8 },
+  sideColumn: { gap: 6, alignSelf: 'stretch' },
   row: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
 });

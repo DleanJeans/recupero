@@ -22,6 +22,10 @@ interface TimerPillProps {
   style?: StyleProp<ViewStyle>;
   /** Small chip (level ring around the icon + time), e.g. while the Routines list is scrolled down. */
   compact?: boolean;
+  /** Fills the sidebar's width instead of the floating pill's 240px minimum. */
+  fill?: boolean;
+  /** Icon-only side rail: the level ring with the time underneath. */
+  rail?: boolean;
 }
 
 /**
@@ -29,7 +33,7 @@ interface TimerPillProps {
  * Full: icon circle, name and time, then the behavior's level XP filling live underneath.
  * Compact: the level shown as a ring around the icon, next to the time.
  */
-export function TimerPill({ session, onPress, style, compact = false }: TimerPillProps) {
+export function TimerPill({ session, onPress, style, compact = false, fill = false, rail = false }: TimerPillProps) {
   const { lockedBehaviorId, startTimestamp, stopTimestamp, pausedAt } = session;
   const behavior = useBehaviorStore(s => s.behaviors.find(b => b.id === lockedBehaviorId));
   const dayCutoffHour = useSettingsStore(s => s.dayCutoffHour);
@@ -59,12 +63,12 @@ export function TimerPill({ session, onPress, style, compact = false }: TimerPil
   const icon = appIconUri ? (
     <AppIcon
       value={{ uri: appIconUri }}
-      size={compact ? 20 : 14}
+      size={compact || rail ? 20 : 14}
     />
   ) : (
     <BehaviorIcon
       behavior={behavior}
-      size={compact ? 20 : 14}
+      size={compact || rail ? 20 : 14}
     />
   );
 
@@ -75,15 +79,42 @@ export function TimerPill({ session, onPress, style, compact = false }: TimerPil
     >
       <Pressable
         style={({ pressed }) => [
-          compact ? styles.chip : styles.pill,
+          rail ? styles.railItem : compact ? styles.chip : styles.pill,
+          fill && styles.pillFill,
           !isRunning && styles.pillStopped,
           pressed && styles.pressed,
         ]}
         onPress={onPress}
         accessibilityRole="button"
+        {...(rail ? { title: `${behavior.name} ${elapsed}` } : null)}
         accessibilityLabel={`Open timer for ${behavior.name}, ${elapsed}${hint ? `, ${hint}` : ''}`}
       >
-        {compact ? (
+        {rail ? (
+          <Animated.View
+            key="rail"
+            style={styles.railCol}
+            entering={FadeIn.duration(180)}
+          >
+            {level ? (
+              <ProgressRing
+                share={level.now}
+                size={40}
+                thickness={4}
+                color={isRunning ? Colors.type.desirable : Colors.text.secondary}
+              >
+                {icon}
+              </ProgressRing>
+            ) : (
+              <View style={[styles.iconCircle, !isRunning && styles.iconCircleStopped]}>{icon}</View>
+            )}
+            <Text
+              style={[styles.railTime, { color: textColor }]}
+              numberOfLines={1}
+            >
+              {isPaused ? 'paused' : elapsed}
+            </Text>
+          </Animated.View>
+        ) : compact ? (
           <Animated.View
             key="compact"
             style={styles.row}
@@ -197,6 +228,10 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
     backgroundColor: Colors.typeBtn.desirable,
   },
+  pillFill: { minWidth: 0, maxWidth: '100%', alignSelf: 'stretch' },
+  railItem: { borderRadius: 14, paddingVertical: 6, paddingHorizontal: 2, backgroundColor: Colors.typeBtn.desirable },
+  railCol: { alignItems: 'center', gap: 3 },
+  railTime: { fontSize: 11, fontWeight: '700', fontVariant: ['tabular-nums'], minWidth: 44, textAlign: 'center' },
   pillStopped: { backgroundColor: Colors.bg.elevated },
   pressed: { opacity: 0.8 },
   full: { gap: 4 },

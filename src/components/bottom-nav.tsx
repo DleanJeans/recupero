@@ -11,6 +11,7 @@ import { toDateString } from '../utils/date-utils';
 import { dragSidebarWidth, shouldOpenNavTab, sidebarShowsLabels } from '../utils/nav-layout-utils';
 import { getUncompletedTaskCountForDate } from '../utils/task-utils';
 import { Badge } from './badge';
+import { RunningTimerPill } from './running-timer-pill';
 import { SidebarAccount } from './sidebar-account';
 import { Text } from './text';
 
@@ -141,10 +142,20 @@ interface SideNavProps extends BottomNavProps {
   onResize?: (width: number) => void;
   /** The account row at the bottom opens Settings › Cloud sync */
   onOpenSettings: () => void;
+  /** The running timer pill in the sidebar opens the Timer */
+  onOpenTimer: () => void;
 }
 
 /** The five tabs as a column on the left, for wide and landscape windows (see nav-layout-utils). */
-export function SideNav({ activeRoute, onTabRoute = true, onNavigate, width, onResize, onOpenSettings }: SideNavProps) {
+export function SideNav({
+  activeRoute,
+  onTabRoute = true,
+  onNavigate,
+  width,
+  onResize,
+  onOpenSettings,
+  onOpenTimer,
+}: SideNavProps) {
   const insets = useSafeAreaInsets();
   const uncompletedTaskCount = useUncompletedTaskCount();
   const [dragWidth, setDragWidth] = useState<number | null>(null);
@@ -232,10 +243,18 @@ export function SideNav({ activeRoute, onTabRoute = true, onNavigate, width, onR
           </Pressable>
         );
       })}
-      <SidebarAccount
-        labels={labels}
-        onPress={onOpenSettings}
-      />
+      <View style={sideStyles.bottomGroup}>
+        {Platform.OS === 'web' && (
+          <RunningTimerPill
+            sidebar={labels ? 'full' : 'rail'}
+            onPress={onOpenTimer}
+          />
+        )}
+        <SidebarAccount
+          labels={labels}
+          onPress={onOpenSettings}
+        />
+      </View>
       {onResize && (
         <View
           {...edgeResponder.panHandlers}
@@ -248,6 +267,7 @@ export function SideNav({ activeRoute, onTabRoute = true, onNavigate, width, onR
 }
 
 const sideStyles = StyleSheet.create({
+  bottomGroup: { marginTop: 'auto', gap: 8 },
   wrap: {
     position: 'relative',
     zIndex: 1,
