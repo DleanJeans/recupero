@@ -1,13 +1,12 @@
-import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
 import { AccessibilityInfo, StyleSheet, View } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { BehaviorEntry } from '../../types/behavior';
 import { Colors } from '../../utils/colors';
 import { getLevelUpDuration, getLevelUpFrame, type LevelUpEvent } from '../../utils/level-up-utils';
 import { getRankColor } from '../../utils/rank-utils';
-import { cumulativeXpForLevel, getRankLevel, MAX_RANK_LEVEL, xpRequiredForLevel } from '../../utils/xp-utils';
+import { cumulativeXpForLevel, MAX_RANK_LEVEL, xpRequiredForLevel } from '../../utils/xp-utils';
 import { AppModal } from '../app-modal';
 import { BehaviorIcon } from '../behavior-icon';
 import { Button } from '../button';
@@ -33,6 +32,8 @@ export function LevelUpDialog({ event, behavior, remaining, onNext, onOpen }: Le
   // The bar width and the pill pop run on the UI thread (shared values); React only re-renders for the text and level.
   const progress = useSharedValue(getLevelUpFrame(event.fromXp, event.toXp, 0).progress);
   const pillScale = useSharedValue(1);
+  // The new rank pill starts hidden (the old rank would just repeat it) and pops in once the rank is reached.
+  const pillAppear = useSharedValue(0);
   const [view, setView] = useState(() => {
     const first = getLevelUpFrame(event.fromXp, event.toXp, 0);
     return { level: first.level, xp: first.xp, levelsGained: first.levelsGained };
@@ -52,6 +53,7 @@ export function LevelUpDialog({ event, behavior, remaining, onNext, onOpen }: Le
       const last = getLevelUpFrame(event.fromXp, event.toXp, duration);
       progress.value = last.progress;
       pillScale.value = 1;
+      pillAppear.value = 1;
       setView({ level: last.level, xp: last.xp, levelsGained: last.levelsGained });
       return;
     }
@@ -74,12 +76,16 @@ export function LevelUpDialog({ event, behavior, remaining, onNext, onOpen }: Le
     };
     tick();
     return () => cancelAnimationFrame(frame);
-  }, [duration, reduceMotion, event.fromXp, event.toXp, progress, pillScale]);
+  }, [duration, reduceMotion, event.fromXp, event.toXp, progress, pillScale, pillAppear]);
+
+  const rankReached = view.levelsGained > 0;
+  useEffect(() => {
+    if (rankReached && reduceMotion === false) pillAppear.value = withSpring(1, { damping: 10, stiffness: 180 });
+  }, [rankReached, reduceMotion, pillAppear]);
 
   const barStyle = useAnimatedStyle(() => ({ width: `${Math.min(1, Math.max(0, progress.value)) * 100}%` }));
-  const pillStyle = useAnimatedStyle(() => ({ transform: [{ scale: pillScale.value }] }));
+  const pillStyle = useAnimatedStyle(() => ({ transform: [{ scale: pillScale.value * pillAppear.value }] }));
 
-  const fromLevel = getRankLevel(event.fromXp);
   const color = getRankColor(view.level);
   const required = xpRequiredForLevel(view.level);
   const inLevel = view.level >= MAX_RANK_LEVEL ? required : Math.round(view.xp - cumulativeXpForLevel(view.level));
@@ -118,28 +124,12 @@ export function LevelUpDialog({ event, behavior, remaining, onNext, onOpen }: Le
             {behavior.name}
           </Text>
           <View style={styles.ranks}>
-            <RankPill
-              level={fromLevel}
-              size="md"
-              style={{ alignSelf: 'center' }}
-            />
-            <Ionicons
-              name="arrow-forward"
-              size={16}
-              color={Colors.text.muted}
-            />
             <Animated.View style={pillStyle}>
               <RankPill
                 level={view.level}
                 size="lg"
               />
             </Animated.View>
-            <Text
-              style={styles.levelText}
-              numberOfLines={1}
-            >
-              Lv {view.level}
-            </Text>
           </View>
           <View style={styles.track}>
             <RankFill
@@ -217,7 +207,6 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   ranks: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 12, height: 34 },
-  levelText: { color: Colors.text.secondary, fontSize: 14, fontWeight: '700', flexShrink: 0 },
   track: {
     alignSelf: 'stretch',
     height: 10,
