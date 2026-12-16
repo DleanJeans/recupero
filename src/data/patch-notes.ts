@@ -41,7 +41,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2026-12-16',
     items: [
       {
-        text: 'Behavior Log buttons are now compact at the bottom right, with Ctrl+Enter and Ctrl+S shortcuts.',
+        text: 'Behavior Log buttons are compact at the bottom right; shortcut hints slide open on hover or Ctrl.',
         web: true,
       },
       {

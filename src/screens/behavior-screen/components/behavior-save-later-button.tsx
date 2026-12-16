@@ -37,7 +37,10 @@ export function BehaviorSaveLaterButton({ onPress, disabled, shortcut, ctrlHeld 
       >
         Save for later
       </Text>
-      {(hovered || ctrlHeld) && <KeyHint label={shortcut} />}
+      <KeyHint
+        label={shortcut}
+        visible={hovered || ctrlHeld}
+      />
     </Pressable>
   );
 }

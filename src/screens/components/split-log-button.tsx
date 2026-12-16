@@ -63,10 +63,11 @@ export function SplitLogButton({
           />
         )}
         {typeof children === 'string' ? <Text style={styles.label}>{children}</Text> : children}
-        {shortcut != null && (hovered || showShortcut) && (
+        {shortcut != null && (
           <KeyHint
             label={shortcut}
             onLight
+            visible={hovered || showShortcut === true}
           />
         )}
       </Pressable>
