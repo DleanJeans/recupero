@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
 import { AccessibilityInfo, StyleSheet, View } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { BehaviorEntry } from '../../types/behavior';
 import { Colors } from '../../utils/colors';
@@ -66,7 +66,8 @@ export function LevelUpDialog({ event, behavior, remaining, onNext, onOpen }: Le
       const t = Math.min(duration, (Date.now() - start) / 1000);
       const f = getLevelUpFrame(event.fromXp, event.toXp, t);
       progress.value = f.progress;
-      pillScale.value = f.pillScale;
+      // The first rank reached pops in via pillAppear (0 -> past the size -> size); only later ranks use the bump.
+      pillScale.value = f.levelsGained > 1 ? f.pillScale : 1;
       // Text only needs ~12 updates a second; a level change or the last frame updates at once.
       if (f.level !== lastLevel || t - lastText >= 0.08 || t >= duration) {
         lastLevel = f.level;
@@ -81,7 +82,8 @@ export function LevelUpDialog({ event, behavior, remaining, onNext, onOpen }: Le
 
   const rankReached = view.levelsGained > 0;
   useEffect(() => {
-    if (rankReached && reduceMotion === false) pillAppear.value = withSpring(1, { damping: 10, stiffness: 180 });
+    if (rankReached && reduceMotion === false)
+      pillAppear.value = withSequence(withTiming(1.25, { duration: 180 }), withTiming(1, { duration: 120 }));
   }, [rankReached, reduceMotion, pillAppear]);
 
   const barStyle = useAnimatedStyle(() => ({ width: `${Math.min(1, Math.max(0, progress.value)) * 100}%` }));
