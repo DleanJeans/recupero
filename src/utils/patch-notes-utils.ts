@@ -26,3 +26,11 @@ export function findNewPatchNotes(days: PatchNotesDay[], seen: string[] | null):
   if (seen) return all.filter(text => !seen.includes(text));
   return (days[0]?.items ?? []).map(patchNotesItemText);
 }
+
+/** Web-only notes are hidden on mobile. Days left empty are dropped. */
+export function filterPatchNotesForPlatform(days: PatchNotesDay[], isWeb: boolean): PatchNotesDay[] {
+  if (isWeb) return days;
+  return days
+    .map(day => ({ ...day, items: day.items.filter(item => typeof item === 'string' || !item.web) }))
+    .filter(day => day.items.length > 0);
+}

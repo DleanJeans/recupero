@@ -1,5 +1,10 @@
 import { PATCH_NOTES } from '../src/data/patch-notes';
-import { formatPatchNotesDate, patchNotesItemText, splitAtPhrase } from '../src/utils/patch-notes-utils';
+import {
+  filterPatchNotesForPlatform,
+  formatPatchNotesDate,
+  patchNotesItemText,
+  splitAtPhrase,
+} from '../src/utils/patch-notes-utils';
 
 describe('patch notes', () => {
   it('lists days newest first with valid unique dates and no empty days', () => {
@@ -32,5 +37,21 @@ describe('splitAtPhrase', () => {
     PATCH_NOTES.flatMap(day => day.items).forEach(item => {
       if (typeof item !== 'string' && item.linkPhrase) expect(item.text).toContain(item.linkPhrase);
     });
+  });
+});
+
+describe('filterPatchNotesForPlatform', () => {
+  const days = [
+    { date: '2026-01-02', items: [{ text: 'web only', web: true }] },
+    { date: '2026-01-01', items: ['both', { text: 'web too', web: true }] },
+  ];
+  it('hides web-only notes and empty days on mobile', () => {
+    expect(filterPatchNotesForPlatform(days, false)).toEqual([{ date: '2026-01-01', items: ['both'] }]);
+  });
+  it('keeps everything on web', () => {
+    expect(filterPatchNotesForPlatform(days, true)).toBe(days);
+  });
+  it('no note text starts with "On web"', () => {
+    PATCH_NOTES.flatMap(day => day.items).forEach(item => expect(patchNotesItemText(item)).not.toMatch(/^On web/));
   });
 });

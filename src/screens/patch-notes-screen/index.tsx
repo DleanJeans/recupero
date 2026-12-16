@@ -1,21 +1,22 @@
-import React, { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { BackButton } from '../../components/back-button';
 import { SafeAreaView } from '../../components/safe-area-view';
 import { ScreenTitle } from '../../components/screen-title';
 import { PATCH_NOTES } from '../../data/patch-notes';
 import { usePatchNotesStore } from '../../store/patch-notes-store';
 import { Colors } from '../../utils/colors';
-import { findNewPatchNotes, patchNotesItemText } from '../../utils/patch-notes-utils';
+import { filterPatchNotesForPlatform, findNewPatchNotes, patchNotesItemText } from '../../utils/patch-notes-utils';
 import { PatchNotesDay } from './components/patch-notes-day';
 
 /** What changed in the app, newest day first. Opened from the bottom of Settings. */
 export function PatchNotesScreen() {
+  const days = useMemo(() => filterPatchNotesForPlatform(PATCH_NOTES, Platform.OS === 'web'), []);
   // Snapshot at open so the NEW tags stay visible while reading; everything counts as seen on leaving.
-  const [newTexts] = useState(() => findNewPatchNotes(PATCH_NOTES, usePatchNotesStore.getState().seen));
+  const [newTexts] = useState(() => findNewPatchNotes(days, usePatchNotesStore.getState().seen));
   useEffect(
-    () => () => usePatchNotesStore.getState().markSeen(PATCH_NOTES.flatMap(day => day.items.map(patchNotesItemText))),
-    [],
+    () => () => usePatchNotesStore.getState().markSeen(days.flatMap(day => day.items.map(patchNotesItemText))),
+    [days],
   );
 
   return (
@@ -26,7 +27,7 @@ export function PatchNotesScreen() {
       </View>
 
       <ScrollView contentContainerStyle={styles.content}>
-        {PATCH_NOTES.map(day => (
+        {days.map(day => (
           <PatchNotesDay
             key={day.date}
             day={day}

@@ -1,10 +1,12 @@
 import type { RootStackParamList } from '../types/navigation';
 
-/** A bullet that can open the screen it changed, so it is quick to test. */
+/** A bullet that can open the screen it changed (so it is quick to test) and/or be tagged web-only. */
 export interface PatchNotesLinkedItem {
   text: string;
-  /** Stack screen to open from the bullet's "Open" button. */
-  screen: keyof RootStackParamList;
+  /** Stack screen to open from the bullet's "Open" button. Omit for a web-only note without a link. */
+  screen?: keyof RootStackParamList;
+  /** Web-only note: shown with a blue "Web" badge, and hidden on mobile. Do not write "On web" in the text. */
+  web?: boolean;
   /** Route params, e.g. { behaviorId } for BehaviorLog. Omit for screens without params. */
   params?: object;
   /**
@@ -30,6 +32,7 @@ export interface PatchNotesDay {
  * Patch notes shown at the bottom of Settings. Newest day first.
  * Add an entry (or a bullet to today's day) with every user-facing change.
  * Write for the app's user, not for developers. Each note must be 1-2 short lines, no implementation detail.
+ * For a change that only exists on web, use { text, web: true } (no "On web" in the text); mobile hides it.
  * When a bullet changed a screen that can be opened directly, use { text, screen, params?, linkLabel? } so
  * the bullet gets an Open button that jumps there for testing. Plain strings still work.
  */
@@ -40,8 +43,8 @@ export const PATCH_NOTES: PatchNotesDay[] = [
       'The side menu now shows on narrower windows (600px and up), in portrait too.',
       'The "Update ready · restart" menu row shows the same red dot as the ⋮ button.',
       'The rank up dialog now shows the old rank, then pops the new rank in, and no longer shows a Lv number.',
-      'On web, the rank up confetti now covers the whole window and starts from its left edge.',
-      'On web, the browser tab shows ⏱ in front of its title while a timer is running.',
+      { text: 'The rank up confetti now covers the whole window and starts from its left edge.', web: true },
+      { text: 'The browser tab shows ⏱ in front of its title while a timer is running.', web: true },
       'The category icon in Behavior Details now looks like the Routines card and sits next to the name.',
       'The rest timer is off by default: a behavior only shows it when its category has it on.',
       'In the log list, the duration is now small gray text next to the start-end time.',
@@ -63,9 +66,9 @@ export const PATCH_NOTES: PatchNotesDay[] = [
       'Tap the level XP pill on a behavior to preview its rank up dialog.',
       'The rank up dialog animates smoother on phones.',
       'A red dot shows on the ⋮ menu when an update is ready to restart into.',
-      'On web, Back still works after you reload the page.',
+      { text: 'Back still works after you reload the page.', web: true },
       'Tapping a bottom or side menu button now opens that screen on top, so Back returns to where you were.',
-      'On web, Esc closes open dialogs, then goes back.',
+      { text: 'Esc closes open dialogs, then goes back.', web: true },
       'The blue syncing ring is bigger, so it no longer touches the cloud icon.',
       'XP decay can now count hours logged per day, week or month, and XP can be a flat amount per log. A missed day decays all its logs.',
       'Behavior details now show its running or paused timer, and Start timer opens it instead of restarting.',

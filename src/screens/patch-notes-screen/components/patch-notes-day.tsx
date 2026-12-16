@@ -20,11 +20,12 @@ export function PatchNotesDay({ day, newTexts }: { day: PatchNotesDayData; newTe
   const toggle = usePatchNotesStore(state => state.toggle);
 
   const open = (item: PatchNotesLinkedItem) =>
-    (navigation.navigate as (screen: string, params?: object) => void)(item.screen, item.params);
+    item.screen && (navigation.navigate as (screen: string, params?: object) => void)(item.screen, item.params);
 
   const renderText = (item: PatchNotesItem, text: string, done: boolean) => {
     const textStyle = done ? styles.itemDone : undefined;
     if (typeof item === 'string') return <Text style={textStyle}>{text}</Text>;
+    if (!item.screen) return <Text style={textStyle}>{text}</Text>;
     const link = (label: string) => (
       <Text
         style={styles.linkText}
@@ -90,6 +91,18 @@ export function PatchNotesDay({ day, newTexts }: { day: PatchNotesDayData; newTe
                       </View>{' '}
                     </>
                   ) : null}
+                  {typeof item !== 'string' && item.web ? (
+                    <>
+                      <View style={styles.webPill}>
+                        <Text
+                          style={styles.newPillText}
+                          numberOfLines={1}
+                        >
+                          Web
+                        </Text>
+                      </View>{' '}
+                    </>
+                  ) : null}
                   {renderText(item, text, done)}
                 </Text>
               </View>
@@ -116,6 +129,14 @@ const styles = StyleSheet.create({
     marginRight: 4,
     transform: [{ translateY: 3 }],
     backgroundColor: Colors.status.success,
+  },
+  webPill: {
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 1,
+    marginRight: 4,
+    transform: [{ translateY: 3 }],
+    backgroundColor: '#2f7fd8',
   },
   newPillText: { color: Colors.text.white, fontSize: 11, fontWeight: '800', letterSpacing: 0.5 },
   linkText: { color: '#5ab0ff', textDecorationLine: 'underline' },
