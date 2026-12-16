@@ -53,3 +53,4 @@ Pushed: 3:26 AM · [Claude thread](thread url)
 - It never resolves a thread just because its work finished. Nothing runs while DJ is away.
 - The sync also sets any In Review issue back to In Progress while its thread is still working (DJ, 2026-12-16).
 - When DJ resolves a REC thread, the sync sets its Linear issue to Done (DJ, 2026-12-16). Check resolved "REC-n: …" threads whose issue is not Done, canceled or Backlog.
+- Reports: concise, grouped by status (Set to Done, Thread resolved, In Progress, In Review), one bullet per issue, issue and thread both linked (thread link as above, plus Open in Claude Desktop). Issues with no matching thread (another team member worked on them) go in a separate "No thread" section, linked to the issue only (DJ, 2026-12-16).
