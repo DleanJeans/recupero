@@ -41,7 +41,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
       'The rank up dialog now shows the old rank, then pops the new rank in, and no longer shows a Lv number.',
       'On web, the rank up confetti now covers the whole window and starts from its left edge.',
       'On web, the browser tab shows ⏱ in front of its title while a timer is running.',
-      'On web, the category icon in Behavior Details now matches the Routines card and sits beside the title.',
+      'The category icon in Behavior Details now looks like the Routines card and sits next to the name.',
       'The rest timer is off by default: a behavior only shows it when its category has it on.',
       'In the log list, the duration is now small gray text next to the start-end time.',
       'Old logs whose note was exactly a task name are now linked to that task instead.',

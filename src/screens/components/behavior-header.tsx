@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { LinearTransition } from 'react-native-reanimated';
+import { AppIcon } from '../../components/app-icon';
 import { BackButton } from '../../components/back-button';
 import { CooldownBar } from '../../components/cooldown-bar';
 import { DecayBar } from '../../components/decay-bar';
@@ -25,7 +26,6 @@ import {
   getWeekStart,
   toDateString,
 } from '../../utils/date-utils';
-import { iconText } from '../../utils/icon-utils';
 import { getTimedMsInRange } from '../../utils/log-utils';
 import { getRankAccessibilityLabel } from '../../utils/rank-utils';
 import { getStarLogCountSummary, getThresholds } from '../../utils/star-utils';
@@ -140,23 +140,30 @@ export function BehaviorHeader({
               accessibilityLabel="Rename behavior"
               disabled={titleOverride != null}
             >
-              <Text
-                style={styles.title}
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                minimumFontScale={0.7}
-              >
-                {name}
-                {!behavior.xpEnabled && <Text style={styles.logCount}> ×{behavior.logs.length}</Text>}
-              </Text>
+              <View style={styles.titleRow}>
+                <Text
+                  style={[styles.title, styles.titleText]}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.7}
+                >
+                  {name}
+                  {!behavior.xpEnabled && <Text style={styles.logCount}> ×{behavior.logs.length}</Text>}
+                </Text>
+                {category && (
+                  <AppIcon
+                    value={category.emoji}
+                    size={20}
+                  />
+                )}
+              </View>
             </Pressable>
-            {category && (
+            {category && !hideCategoryNames && (
               <Text
                 style={styles.subtitle}
                 numberOfLines={1}
               >
-                {iconText(category.emoji)}
-                {hideCategoryNames ? '' : ` ${category.name}`}
+                {category.name}
               </Text>
             )}
           </View>
@@ -322,6 +329,14 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     paddingLeft: 4,
+  },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  titleText: {
+    flexShrink: 1,
   },
   title: {
     color: Colors.text.primary,

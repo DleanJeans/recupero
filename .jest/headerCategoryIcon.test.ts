@@ -10,3 +10,11 @@ describe('behavior header category icon', () => {
     expect(title).toContain('trailing');
   });
 });
+
+describe('Behavior Details header category icon', () => {
+  it('draws the category icon with AppIcon on the title line', () => {
+    const src = readFileSync('src/screens/components/behavior-header.tsx', 'utf8');
+    expect(src).toContain('<AppIcon');
+    expect(src).not.toContain('iconText(category.emoji)');
+  });
+});
