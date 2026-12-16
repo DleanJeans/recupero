@@ -44,6 +44,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
         text: 'The running timer now sits in the side menu, and shrinks to a small ring on the narrow rail.',
         web: true,
       },
+      { text: 'Dragging the sidebar edge to resize it no longer highlights text on the page.', web: true },
       'The side menu now shows on narrower windows (600px and up), in portrait too.',
       {
         text: 'Screens now use one column in portrait and always at least two side by side in landscape.',

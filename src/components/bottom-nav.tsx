@@ -10,6 +10,7 @@ import { Colors } from '../utils/colors';
 import { toDateString } from '../utils/date-utils';
 import { dragSidebarWidth, shouldOpenNavTab, sidebarShowsLabels } from '../utils/nav-layout-utils';
 import { getUncompletedTaskCountForDate } from '../utils/task-utils';
+import { lockWebTextSelection } from '../utils/web-text-selection';
 import { Badge } from './badge';
 import { RunningTimerPill } from './running-timer-pill';
 import { SidebarAccount } from './sidebar-account';
@@ -165,19 +166,28 @@ export function SideNav({
   widthRef.current = width;
   const onResizeRef = useRef(onResize);
   onResizeRef.current = onResize;
+  const unlockSelectionRef = useRef<() => void>(() => {});
   const edgeResponder = useMemo(
     () =>
       PanResponder.create({
         onStartShouldSetPanResponder: () => true,
         onMoveShouldSetPanResponder: () => true,
         onPanResponderTerminationRequest: () => false,
-        onPanResponderGrant: () => setDragWidth(widthRef.current),
+        onPanResponderGrant: () => {
+          unlockSelectionRef.current();
+          unlockSelectionRef.current = lockWebTextSelection();
+          setDragWidth(widthRef.current);
+        },
         onPanResponderMove: (_, gesture) => setDragWidth(dragSidebarWidth(widthRef.current, gesture.dx)),
         onPanResponderRelease: (_, gesture) => {
+          unlockSelectionRef.current();
           setDragWidth(null);
           onResizeRef.current?.(dragSidebarWidth(widthRef.current, gesture.dx));
         },
-        onPanResponderTerminate: () => setDragWidth(null),
+        onPanResponderTerminate: () => {
+          unlockSelectionRef.current();
+          setDragWidth(null);
+        },
       }),
     [],
   );
