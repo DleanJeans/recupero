@@ -36,9 +36,9 @@ Pushed: 3:26 AM · [Claude thread](thread url)
 - [Build name](run url) ⏳
 ```
 
-- `thread url` is the link to the working Claude thread (the project link plus `?thread=<id>`, or just `https://claude.ai/code/project/<project id>` if the thread id is unknown), so the push can be traced back to the conversation.
+- `thread url` is the link to the working Claude thread: `https://claude.ai/code/project/<project id>?thread=<thread id>` (the cmsg_… id of your own thread). Never link just the project, which does not open the thread. Also add the session link next to it, `[Claude session](https://claude.ai/code/session_<session id>)`, where the session id is the one in your commit attribution (no `cse_` prefix). Both forms are untested as thread links until DJ clicks them.
 - The commit message in the comment has no square brackets, e.g. `Behavior form XP settings — decay by logged hours`.
-- Trial ([REC-58](https://linear.app/dleanjeans/issue/REC-58), DJ 2026-12-16, untested until DJ clicks it): next to the Claude thread link add `[Open in Claude Desktop](claude://claude.ai/project/chan_012NkY1RLtwCV1x2UmqHRuuX)` (the project link; Claude has no deep link to a single thread), e.g. `Pushed: 3:26 AM · [Claude thread](thread url) · [Open in Claude Desktop](claude://claude.ai/project/chan_012NkY1RLtwCV1x2UmqHRuuX)`.
+- Trial ([REC-58](https://linear.app/dleanjeans/issue/REC-58), DJ 2026-12-16, untested until DJ clicks it): next to the Claude thread link add `[Open in Claude Desktop](claude://claude.ai/project/chan_012NkY1RLtwCV1x2UmqHRuuX)` (the project link; Claude has no deep link to a single thread), e.g. `Pushed: 3:26 AM · [Claude thread](thread url) · [Claude session](session url) · [Open in Claude Desktop](claude://claude.ai/project/chan_012NkY1RLtwCV1x2UmqHRuuX)`.
 
 - When a run ends, change its line to `- [Build name](run url) ✅ 3:29 AM`.
 - Icons: ✅ passed, ❌ failed, ⏳ running, ⏭️ skipped. The icon is the only status; no separate "CI passed" comment.
