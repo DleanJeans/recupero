@@ -48,7 +48,7 @@ Pushed: 3:26 AM · [Claude thread](thread url)
 
 ## Coordinator sync (DJ, 2026-12-14, updated 2026-12-15)
 - Threads file and update their own issues (see above). The sync only keeps threads and issues in step; it never files issues.
-- Whenever a new message from DJ arrives in the project at least 5 minutes after the previous one, the coordinator first runs the Linear sync for team REC via the thread "Run Linear sync for REC".
+- Whenever a new message from DJ arrives in the project and at least 5 minutes have passed since the last sync (not since DJ's previous message), the coordinator first runs the Linear sync for team REC via the thread "Run Linear sync for REC" (DJ, 2026-12-16).
 - The sync thread only: starts a thread titled "REC-n: …" for each Todo issue that has none, reopens a resolved thread if its issue moved back to Todo, passes new comments not written by Claude on In Review issues to the matching thread, and resolves open threads whose issue is Done.
 - It never resolves a thread just because its work finished. Nothing runs while DJ is away.
 - The sync also sets any In Review issue back to In Progress while its thread is still working (DJ, 2026-12-16).
