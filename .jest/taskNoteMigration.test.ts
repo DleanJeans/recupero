@@ -48,7 +48,7 @@ describe('convertTaskNamedNotes', () => {
     expect(r.report).toMatchObject({ converted: 0, ambiguous: 1, archived: 1 });
     expect(r.behaviors[0].logs[0].metadata).toEqual({ notes: 'Dup' });
   });
-  it('adds a Task field to a category without one, and skips behaviours without a category', () => {
+  it('adds a Task field to a category without one, and links behaviours without a category in the log itself', () => {
     const r = convertTaskNamedNotes(
       [
         behavior([log('a', { notes: 'X' })]),
@@ -58,7 +58,8 @@ describe('convertTaskNamedNotes', () => {
       [task('t1', 'X')],
     );
     expect(r.categories[0].metadataFields?.[0].key).toBe(MIGRATION_TASK_FIELD_KEY);
-    expect(r.report).toMatchObject({ converted: 1, noCategory: 1, categoriesGainedField: 1 });
+    expect(r.report).toMatchObject({ converted: 2, categoriesGainedField: 1 });
+    expect(r.behaviors[1].logs[0].metadata).toEqual({ [MIGRATION_TASK_FIELD_KEY]: 't1' });
   });
   it('is idempotent', () => {
     const first = convertTaskNamedNotes([behavior([log('a', { notes: 'X' })])], [noField], [task('t1', 'X')]);

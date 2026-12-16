@@ -11,8 +11,6 @@ export interface TaskNoteMigrationReport {
   ambiguous: number;
   /** Notes left alone because the only task with that name is archived. */
   archived: number;
-  /** Notes left alone because the behaviour has no category to hold a Task field. */
-  noCategory: number;
   /** Categories that got a Task field so the link has somewhere to live. */
   categoriesGainedField: number;
   /** When it ran (ms). */
@@ -42,7 +40,6 @@ export function convertTaskNamedNotes(
     converted: 0,
     ambiguous: 0,
     archived: 0,
-    noCategory: 0,
     categoriesGainedField: 0,
     at: now,
   };
@@ -69,15 +66,16 @@ export function convertTaskNamedNotes(
         report.archived++;
         return log;
       }
-      if (!behavior.categoryId || !categories.some(c => c.id === behavior.categoryId)) {
-        report.noCategory++;
-        return log;
-      }
-      let key = fieldKeyByCategory.get(behavior.categoryId);
-      if (!key) {
-        key = MIGRATION_TASK_FIELD_KEY;
-        fieldKeyByCategory.set(behavior.categoryId, key);
-        gained.add(behavior.categoryId);
+      // A behaviour without a category keeps the link straight in the log under the default key.
+      const hasCategory = behavior.categoryId != null && categories.some(c => c.id === behavior.categoryId);
+      let key = MIGRATION_TASK_FIELD_KEY;
+      if (hasCategory && behavior.categoryId) {
+        const existing = fieldKeyByCategory.get(behavior.categoryId);
+        if (existing) key = existing;
+        else {
+          fieldKeyByCategory.set(behavior.categoryId, key);
+          gained.add(behavior.categoryId);
+        }
       }
       if (log.metadata?.[key]) return log;
       const { notes: _removed, ...rest } = log.metadata ?? {};

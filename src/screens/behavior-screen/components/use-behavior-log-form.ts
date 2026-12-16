@@ -198,9 +198,9 @@ export function useBehaviorLogForm({
         : getDefaultSubId(behavior),
   );
 
-  /** Editing a log in a category without a Task field still offers one; saving a task adds the field to the category. */
+  /** Editing a log without a Task field (or category) still offers one; with a category, saving a task adds the field to it. */
   const categoryFields = useMemo(
-    () => (editLogId && category ? withTaskField(category.metadataFields) : (category?.metadataFields ?? [])),
+    () => (editLogId ? withTaskField(category?.metadataFields) : (category?.metadataFields ?? [])),
     [category, editLogId],
   );
   /** Fields (with "Unit from Base" resolved for this behaviour), the Base amount field and the "None" amount opt-out. */

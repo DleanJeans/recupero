@@ -7,6 +7,7 @@ import { useBehaviorStore } from '../../../store/behavior-store';
 import type { LogEntry, MetadataField } from '../../../types/behavior';
 import { Colors } from '../../../utils/colors';
 import { buildLogLinkChips, LINK_TYPE_EMOJIS } from '../../../utils/metadata-link-utils';
+import { withTaskField } from '../../../utils/task-note-migration-utils';
 
 interface LogLinkChipsProps {
   fields: MetadataField[];
@@ -22,7 +23,7 @@ export function LogLinkChips({ fields, metadata, logId }: LogLinkChipsProps) {
     logId ? state.tasks?.find(task => task.timeLogIds?.includes(logId)) : undefined,
   );
   const chips = useMemo(() => {
-    const list = buildLogLinkChips(fields, metadata, targets);
+    const list = buildLogLinkChips(withTaskField(fields), metadata, targets);
     const hasTaskChip = list.some(chip => chip.type === 'task');
     if (timedTask && !hasTaskChip) {
       list.push({

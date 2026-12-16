@@ -1107,12 +1107,12 @@ export const useBehaviorStore = create<BehaviorStore>()(
     {
       name: 'recupero-behaviors',
       storage: createJSONStorage(() => AsyncStorage),
-      version: 9,
+      version: 10,
       // v0 → v1: rename `xp` field to `xpEnabled` and drop the old key.
       // v1 → v2: backfill `cooldownEnabled` from `cooldownMinutes` (old logs had no opt-in flag).
       // v2 → v3: add persisted tasks.
       // v3 → v4: opt existing behaviors into retrospective money effects.
-      // v8 → v9: logs whose note is exactly one task's name get linked to that task (once; old note kept in migratedNote).
+      // v8 → v10: (v9 skipped behaviours without a category) logs whose note is exactly one task's name get linked to that task (once; old note kept in migratedNote).
       // v7 → v8: behaviors linked to an app or website get Track duration and Track XP.
       // v4 → v5: replace the legacy money opt-in with editable default rates.
       // v5 → v6: give the ingredients of existing meal batches a log each.
@@ -1193,13 +1193,16 @@ export const useBehaviorStore = create<BehaviorStore>()(
             ),
           };
         }
-        if (version < 9) {
+        if (version < 10) {
           const result = convertTaskNamedNotes(state.behaviors ?? [], state.categories ?? [], state.tasks ?? []);
           state = {
             ...state,
             behaviors: result.behaviors,
             categories: result.categories,
-            taskNoteMigration: result.report,
+            taskNoteMigration: {
+              ...result.report,
+              converted: result.report.converted + (state.taskNoteMigration?.converted ?? 0),
+            },
           };
         }
         return state;

@@ -16,6 +16,7 @@ import {
   notesEqualTaskTitle,
   orderTasksForLog,
 } from '../../../utils/task-match-utils';
+import { MIGRATION_TASK_FIELD_KEY } from '../../../utils/task-note-migration-utils';
 
 interface Props {
   behavior: BehaviorEntry;
@@ -63,12 +64,11 @@ export function MatchNotesToTasks({ behavior, onClose }: Props) {
     });
 
   const apply = () => {
-    if (!category) return;
     const store = useBehaviorStore.getState();
     let field: MetadataField | undefined = taskField;
     if (!field) {
-      field = { key: `field_${Date.now()}`, type: 'task', label: 'Task' };
-      store.updateCategoryMetadataFields(category.id, [...(category.metadataFields ?? []), field]);
+      field = { key: MIGRATION_TASK_FIELD_KEY, type: 'task', label: 'Task' };
+      if (category) store.updateCategoryMetadataFields(category.id, [...(category.metadataFields ?? []), field]);
     }
     const rows = [...groups.exact, ...groups.close, ...groups.none];
     const links = rows.flatMap(row => {
@@ -119,15 +119,13 @@ export function MatchNotesToTasks({ behavior, onClose }: Props) {
             Match notes to tasks
           </Text>
         </View>
-        {!category ? (
-          <Text style={styles.info}>Give this behaviour a category first, so its logs can have a Task field.</Text>
-        ) : total === 0 ? (
+        {total === 0 ? (
           <Text style={styles.info}>No {behavior.name} logs have notes without a task. Nothing to match.</Text>
         ) : (
           <>
             <Text style={styles.info}>
               {behavior.name} logs with notes and no task. Ticked ones get the task set when you apply.
-              {taskField ? '' : ` This also adds a Task field to ${category.name}.`}
+              {taskField || !category ? '' : ` This also adds a Task field to ${category.name}.`}
             </Text>
             <SectionList
               sections={sections}
