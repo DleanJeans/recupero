@@ -37,6 +37,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-16',
     items: [
+      'The side menu now shows on narrower windows (600px and up), in portrait too.',
       'The "Update ready · restart" menu row shows the same red dot as the ⋮ button.',
       'The rank up dialog now shows the old rank, then pops the new rank in, and no longer shows a Lv number.',
       'On web, the rank up confetti now covers the whole window and starts from its left edge.',

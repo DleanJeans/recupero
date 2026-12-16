@@ -15,13 +15,15 @@ describe('getNavLayout', () => {
     expect(getNavLayout(390, 844)).toBe('bottom');
     expect(getNavLayout(430, 932)).toBe('bottom');
   });
-  it('keeps the bottom tab bar on tall tablets and narrow windows', () => {
-    expect(getNavLayout(820, 1180)).toBe('bottom');
-    expect(getNavLayout(650, 400)).toBe('bottom');
+  it('keeps the bottom tab bar on narrow windows', () => {
+    expect(getNavLayout(599, 400)).toBe('bottom');
+    expect(getNavLayout(412, 915)).toBe('bottom');
   });
   it('uses the icon rail in phone landscape and small wide windows', () => {
     expect(getNavLayout(844, 390)).toBe('rail');
     expect(getNavLayout(1024, 700)).toBe('rail');
+    expect(getNavLayout(600, 900)).toBe('rail');
+    expect(getNavLayout(820, 1180)).toBe('rail');
   });
   it('uses the sidebar on desktop widths', () => {
     expect(getNavLayout(1100, 700)).toBe('sidebar');

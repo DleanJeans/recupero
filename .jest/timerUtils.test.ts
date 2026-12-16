@@ -90,6 +90,7 @@ describe('wide timer helpers', () => {
     expect(getTimerLayout(false, 1400)).toBe('phone');
     expect(getTimerLayout(true, 1000)).toBe('wide');
     expect(getTimerLayout(true, 700)).toBe('medium');
+    expect(getTimerLayout(true, 520)).toBe('medium');
     expect(getTimerLayout(true, 400)).toBe('narrow');
   });
 

@@ -1,17 +1,17 @@
 /**
  * Where the five main tabs sit:
  * - bottom: the phone tab bar (portrait, narrow windows)
- * - rail: icon-only column on the left (phone landscape, small browser windows)
+ * - rail: icon-only column on the left (windows at least RAIL_MIN_WIDTH wide, any orientation)
  * - sidebar: labelled column on the left (desktop browser windows)
  */
 export type NavLayout = 'bottom' | 'rail' | 'sidebar';
 
-export const RAIL_MIN_WIDTH = 700;
+export const RAIL_MIN_WIDTH = 600;
 export const SIDEBAR_MIN_WIDTH = 1100;
 
-export function getNavLayout(width: number, height: number): NavLayout {
+export function getNavLayout(width: number, _height?: number): NavLayout {
   if (width >= SIDEBAR_MIN_WIDTH) return 'sidebar';
-  if (width >= RAIL_MIN_WIDTH && width > height) return 'rail';
+  if (width >= RAIL_MIN_WIDTH) return 'rail';
   return 'bottom';
 }
 

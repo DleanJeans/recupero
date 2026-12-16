@@ -81,7 +81,7 @@ export type TimerLayout = 'phone' | 'wide' | 'medium' | 'narrow';
 /** Content width from which the wide timer uses three columns (ring | cards | cards). */
 export const TIMER_THREE_COLUMN_MIN = 900;
 /** Content width from which the wide timer keeps the ring beside the cards. */
-export const TIMER_TWO_COLUMN_MIN = 560;
+export const TIMER_TWO_COLUMN_MIN = 520;
 
 export function getTimerLayout(isWide: boolean, width: number): TimerLayout {
   if (!isWide) return 'phone';
