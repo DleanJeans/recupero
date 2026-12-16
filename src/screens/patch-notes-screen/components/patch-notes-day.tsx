@@ -60,6 +60,7 @@ export function PatchNotesDay({ day, newTexts }: { day: PatchNotesDayData; newTe
         const text = patchNotesItemText(item);
         const done = checked.includes(text);
         const isNew = newTexts.includes(text);
+        const webOnly = typeof item !== 'string' && !!item.web;
         return (
           <View
             key={text}
@@ -77,34 +78,32 @@ export function PatchNotesDay({ day, newTexts }: { day: PatchNotesDayData; newTe
                 size={22}
                 color={done ? Colors.text.primary : Colors.border.light}
               />
-              <View style={styles.itemBody}>
-                <Text style={styles.item}>
+              {isNew || webOnly ? (
+                <View style={styles.badges}>
                   {isNew ? (
-                    <>
-                      <View style={styles.newPill}>
-                        <Text
-                          style={styles.newPillText}
-                          numberOfLines={1}
-                        >
-                          NEW
-                        </Text>
-                      </View>{' '}
-                    </>
+                    <View style={styles.newPill}>
+                      <Text
+                        style={styles.newPillText}
+                        numberOfLines={1}
+                      >
+                        NEW
+                      </Text>
+                    </View>
                   ) : null}
-                  {typeof item !== 'string' && item.web ? (
-                    <>
-                      <View style={styles.webPill}>
-                        <Text
-                          style={styles.newPillText}
-                          numberOfLines={1}
-                        >
-                          Web
-                        </Text>
-                      </View>{' '}
-                    </>
+                  {webOnly ? (
+                    <View style={styles.webPill}>
+                      <Text
+                        style={styles.newPillText}
+                        numberOfLines={1}
+                      >
+                        Web
+                      </Text>
+                    </View>
                   ) : null}
-                  {renderText(item, text, done)}
-                </Text>
+                </View>
+              ) : null}
+              <View style={styles.itemBody}>
+                <Text style={styles.item}>{renderText(item, text, done)}</Text>
               </View>
             </Pressable>
           </View>
@@ -122,20 +121,17 @@ const styles = StyleSheet.create({
   item: { color: Colors.text.white, fontSize: 14, lineHeight: 22 },
   itemDone: { opacity: 0.5, textDecorationLine: 'line-through' },
   itemBody: { flex: 1 },
+  badges: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 22 },
   newPill: {
     borderRadius: 999,
     paddingHorizontal: 8,
     paddingVertical: 1,
-    marginRight: 4,
-    transform: [{ translateY: 3 }],
     backgroundColor: Colors.status.success,
   },
   webPill: {
     borderRadius: 999,
     paddingHorizontal: 8,
     paddingVertical: 1,
-    marginRight: 4,
-    transform: [{ translateY: 3 }],
     backgroundColor: '#2f7fd8',
   },
   newPillText: { color: Colors.text.white, fontSize: 11, fontWeight: '800', letterSpacing: 0.5 },
