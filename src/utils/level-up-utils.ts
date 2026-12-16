@@ -158,7 +158,7 @@ const RANK_POP_PEAK_AT = 0.6;
 export function getRankPopScale(fromXp: number, toXp: number, t: number): number {
   const first = buildSegments(fromXp, toXp)[0];
   if (!first?.crosses) return 1;
-  const p = Math.min(1, Math.max(0, (t - LEVEL_UP_START_DELAY) / segmentSeconds(first)));
+  const p = Math.min(1, Math.max(0, fillClock(buildSegments(fromXp, toXp), t) / segmentSeconds(first)));
   if (p >= 1) return 1;
   if (p < RANK_POP_PEAK_AT) {
     const x = p / RANK_POP_PEAK_AT;
@@ -178,44 +178,57 @@ export interface LevelUpFrame {
   levelsGained: number;
 }
 
+/** Seconds the whole bar spends filling, across every level it passes. */
+function totalFillSeconds(segments: Segment[]): number {
+  return segments.reduce((sum, segment) => sum + segmentSeconds(segment), 0);
+}
+
+/**
+ * Time spent filling the bar at `t`. One ease runs over the whole fill (not one per level), so the bar
+ * does not slow down and speed up again where it wraps from 100% to 0%. Past the fill it keeps counting in real time.
+ */
+function fillClock(segments: Segment[], t: number): number {
+  const clock = Math.max(0, t - LEVEL_UP_START_DELAY);
+  const total = totalFillSeconds(segments);
+  if (total <= 0) return clock;
+  return clock < total ? easeInOut(clock / total) * total : clock;
+}
+
 /** Total length of the bar animation, in seconds. */
 export function getLevelUpDuration(fromXp: number, toXp: number): number {
-  let total = LEVEL_UP_START_DELAY;
-  for (const segment of buildSegments(fromXp, toXp)) {
-    total += segmentSeconds(segment) + (segment.crosses ? LEVEL_UP_POP_SECONDS : 0);
-  }
-  return total;
+  const segments = buildSegments(fromXp, toXp);
+  const crossings = segments.filter(segment => segment.crosses).length;
+  // The last rank pill pop only needs room after the fill when it is not the first (that one lands with the fill).
+  return LEVEL_UP_START_DELAY + totalFillSeconds(segments) + (crossings > 1 ? LEVEL_UP_POP_SECONDS : 0);
 }
 
 /** Bar, level and pill pop at `t` seconds after the dialog opened. */
 export function getLevelUpFrame(fromXp: number, toXp: number, t: number): LevelUpFrame {
   const segments = buildSegments(fromXp, toXp);
-  let clock = t - LEVEL_UP_START_DELAY;
+  let clock = fillClock(segments, t);
   let levelsGained = 0;
+  let pillScale = 1;
   for (const segment of segments) {
     const fill = segmentSeconds(segment);
     const required = xpRequiredForLevel(segment.level);
     const base = cumulativeXpForLevel(segment.level);
     if (clock < fill) {
-      const xp = segment.from + (segment.to - segment.from) * easeInOut(Math.max(0, clock) / fill);
-      return { xp, level: segment.level, progress: (xp - base) / required, pillScale: 1, levelsGained };
+      const xp = segment.from + (segment.to - segment.from) * (Math.max(0, clock) / fill);
+      return { xp, level: segment.level, progress: (xp - base) / required, pillScale, levelsGained };
     }
     clock -= fill;
+    pillScale = 1;
     if (!segment.crosses) continue;
     levelsGained++;
-    if (clock < LEVEL_UP_POP_SECONDS) {
-      const pillScale = 1 + 0.45 * Math.sin((Math.PI * clock) / LEVEL_UP_POP_SECONDS);
-      const reached = segment.level + 1;
-      return { xp: segment.to, level: reached, progress: reached >= MAX_RANK_LEVEL ? 1 : 0, pillScale, levelsGained };
-    }
-    clock -= LEVEL_UP_POP_SECONDS;
+    // Ranks after the first bump the pill right as the bar wraps; the first one pops in along its fill instead.
+    pillScale = clock < LEVEL_UP_POP_SECONDS ? 1 + 0.45 * Math.sin((Math.PI * clock) / LEVEL_UP_POP_SECONDS) : 1;
   }
   const level = getRankLevel(toXp);
   return {
     xp: toXp,
     level,
     progress: level >= MAX_RANK_LEVEL ? 1 : (toXp - cumulativeXpForLevel(level)) / xpRequiredForLevel(level),
-    pillScale: 1,
+    pillScale,
     levelsGained: level - getRankLevel(fromXp),
   };
 }

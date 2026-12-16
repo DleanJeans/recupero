@@ -96,18 +96,29 @@ describe('level-up frames', () => {
     expect(end).toMatchObject({ xp: toXp, level: 2, levelsGained: 2, pillScale: 1 });
   });
 
-  it('fills each level then pops the new rank with an empty bar', () => {
+  it('bumps the pill for later ranks as the bar passes them', () => {
     let sawPop = false;
     for (let t = LEVEL_UP_START_DELAY; t < getLevelUpDuration(fromXp, toXp); t += 0.05) {
       const frame = getLevelUpFrame(fromXp, toXp, t);
       expect(frame.progress).toBeGreaterThanOrEqual(0);
       expect(frame.progress).toBeLessThanOrEqual(1);
-      if (frame.pillScale > 1.2) {
-        sawPop = true;
-        expect(frame.progress).toBe(0);
-      }
+      if (frame.pillScale > 1.2) sawPop = true;
     }
     expect(sawPop).toBe(true);
+  });
+
+  it('wraps from 100% to 0% without pausing (one ease over the whole fill)', () => {
+    const wrapFrom = cumulativeXpForLevel(2) - 5;
+    const wrapTo = cumulativeXpForLevel(2) + 5;
+    const wrapEnd = getLevelUpDuration(wrapFrom, wrapTo);
+    let previous = getLevelUpFrame(wrapFrom, wrapTo, LEVEL_UP_START_DELAY);
+    let stalled = 0;
+    for (let t = LEVEL_UP_START_DELAY + 0.02; t <= wrapEnd; t += 0.02) {
+      const frame = getLevelUpFrame(wrapFrom, wrapTo, t);
+      if (frame.xp === previous.xp && frame.xp < wrapTo) stalled++;
+      previous = frame;
+    }
+    expect(stalled).toBe(0);
   });
 });
 
