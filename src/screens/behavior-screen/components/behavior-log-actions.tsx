@@ -1,12 +1,17 @@
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
-import { ActivityIndicator, StyleSheet } from 'react-native';
+import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
 import { Button } from '../../../components/button';
 import { LogRewardPreview } from '../../../components/log-reward-preview';
 import { Text } from '../../../components/text';
+import { useCtrlHeld } from '../../../hooks/use-ctrl-held';
+import { useWebLogShortcuts } from '../../../hooks/use-web-log-shortcuts';
+import { useIsLandscape } from '../../../hooks/use-wide-layout';
 import { Colors } from '../../../utils/colors';
+import { getModifierLabel } from '../../../utils/web-shortcut-utils';
 import { FabButtonRow } from '../../components/fab-button-row';
 import { SplitLogButton } from '../../components/split-log-button';
+import { BehaviorSaveLaterButton } from './behavior-save-later-button';
 import type { BehaviorLogFormModel } from './use-behavior-log-form';
 
 interface Props {
@@ -31,11 +36,23 @@ export function BehaviorLogActions({ form }: Props) {
     stackedLogs,
   } = form;
 
+  const isWeb = Platform.OS === 'web';
+  const landscape = useIsLandscape();
+  const wideBar = isWeb && landscape;
+  const ctrlHeld = useCtrlHeld();
+  const modifier = getModifierLabel(isWeb && typeof navigator !== 'undefined' ? navigator.platform : '');
+  useWebLogShortcuts({
+    onLog: handleConfirm,
+    onSaveLater: editLogId ? undefined : handleSaveForLater,
+    disabled: pending,
+  });
+
   const label = editLogId ? 'Save' : stackedLogs.length > 0 ? `Log ${stackedLogs.length + 1}` : 'Log';
   const showTimerSegment = !editLogId && !hasTimerRange && behavior.durationXpEnabled === true;
 
+  const Row = wideBar ? WideRow : FabButtonRow;
   return (
-    <FabButtonRow>
+    <Row>
       {editLogId && (
         <Button
           variant="icon"
@@ -51,7 +68,15 @@ export function BehaviorLogActions({ form }: Props) {
           />
         </Button>
       )}
-      {!editLogId && (
+      {!editLogId && wideBar && (
+        <BehaviorSaveLaterButton
+          onPress={handleSaveForLater}
+          disabled={pending}
+          shortcut={`${modifier} S`}
+          ctrlHeld={ctrlHeld}
+        />
+      )}
+      {!editLogId && !wideBar && (
         <Button
           variant="icon"
           style={styles.deleteButton}
@@ -67,7 +92,9 @@ export function BehaviorLogActions({ form }: Props) {
         </Button>
       )}
       <SplitLogButton
-        style={styles.logButton}
+        style={wideBar ? undefined : styles.logButton}
+        shortcut={wideBar ? `${modifier} ↵` : undefined}
+        showShortcut={ctrlHeld}
         onPress={handleConfirm}
         disabled={pending}
         accessibilityLabel={label}
@@ -93,11 +120,24 @@ export function BehaviorLogActions({ form }: Props) {
           animate={pending}
         />
       </SplitLogButton>
-    </FabButtonRow>
+    </Row>
   );
 }
 
+/** Web landscape: buttons keep their own width in a cluster at the bottom right instead of spanning the window. */
+function WideRow({ children }: { children: React.ReactNode }) {
+  return <View style={styles.wideRow}>{children}</View>;
+}
+
 const styles = StyleSheet.create({
+  wideRow: {
+    position: 'absolute',
+    right: 20,
+    bottom: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
   logButton: {
     flex: 1,
   },

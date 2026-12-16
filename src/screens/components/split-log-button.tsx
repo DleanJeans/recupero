@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
-import React from 'react';
+import React, { useState } from 'react';
 import { Pressable, type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
+import { KeyHint } from '../../components/key-hint';
 import { Text } from '../../components/text';
 import { Colors } from '../../utils/colors';
 
@@ -19,6 +20,9 @@ interface SplitLogButtonProps {
   onSegmentPress?: () => void;
   segmentAccessibilityLabel?: string;
   disabled?: boolean;
+  /** Web: keyboard shortcut text (e.g. "Ctrl ↵") shown on the main part while hovered or `showShortcut` is true. */
+  shortcut?: string;
+  showShortcut?: boolean;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -33,14 +37,19 @@ export function SplitLogButton({
   onSegmentPress,
   segmentAccessibilityLabel,
   disabled,
+  shortcut,
+  showShortcut,
   style,
 }: SplitLogButtonProps) {
+  const [hovered, setHovered] = useState(false);
   const hasSegment = onSegmentPress != null && (segmentIcon != null || segmentLabel != null);
   return (
     <View style={[styles.container, disabled && styles.disabled, style]}>
       <Pressable
         style={({ pressed }) => [styles.main, pressed && styles.pressed]}
         onPress={onPress}
+        onHoverIn={() => setHovered(true)}
+        onHoverOut={() => setHovered(false)}
         disabled={disabled}
         accessibilityRole="button"
         accessibilityLabel={accessibilityLabel}
@@ -54,6 +63,12 @@ export function SplitLogButton({
           />
         )}
         {typeof children === 'string' ? <Text style={styles.label}>{children}</Text> : children}
+        {shortcut != null && (hovered || showShortcut) && (
+          <KeyHint
+            label={shortcut}
+            onLight
+          />
+        )}
       </Pressable>
       {hasSegment && (
         <Pressable
