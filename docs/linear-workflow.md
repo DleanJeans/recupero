@@ -17,7 +17,7 @@ Several people may work on a project. Times in Linear comments are GMT+7.
 - If one thread takes on several issues, put every key in the thread title: "REC-28 REC-32: …".
 
 ## Status
-- In Progress when coding starts (the thread sets it), In Review after pushing (the thread sets it, together with the push comment). Mark Done only when DJ resolves the thread (DJ, 2026-12-16); the coordinator sync does this for resolved threads.
+- In Progress when coding starts (the thread sets it). Keep it In Progress while the thread is working or has a push whose CI is not yet green. Set In Review only when the thread is finished and waiting on DJ (the thread sets it, together with the final push comment). Mark Done only when DJ resolves the thread (DJ, 2026-12-16); the coordinator sync does this for resolved threads.
 
 ## Shipping
 - New UI: show a mockup first (HTML artifact) and wait for the requester's approval before coding.
@@ -51,4 +51,5 @@ Pushed: 3:26 AM · [Claude thread](thread url)
 - Whenever a new message from DJ arrives in the project at least 5 minutes after the previous one, the coordinator first runs the Linear sync for team REC via the thread "Run Linear sync for REC".
 - The sync thread only: starts a thread titled "REC-n: …" for each Todo issue that has none, reopens a resolved thread if its issue moved back to Todo, passes new comments not written by Claude on In Review issues to the matching thread, and resolves open threads whose issue is Done.
 - It never resolves a thread just because its work finished. Nothing runs while DJ is away.
+- The sync also sets any In Review issue back to In Progress while its thread is still working (DJ, 2026-12-16).
 - When DJ resolves a REC thread, the sync sets its Linear issue to Done (DJ, 2026-12-16). Check resolved "REC-n: …" threads whose issue is not Done, canceled or Backlog.
