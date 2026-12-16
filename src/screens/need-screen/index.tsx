@@ -24,7 +24,7 @@ import { ScreenFrame } from '../../components/screen-frame';
 import { Text, TextInput } from '../../components/text';
 import { wideContentStyle } from '../../components/wide-container';
 import { useNeedLevels } from '../../hooks/use-need-levels';
-import { useIsWide, useMeasuredWidth } from '../../hooks/use-wide-layout';
+import { useIsLandscape, useIsWide, useMeasuredWidth } from '../../hooks/use-wide-layout';
 import { useBehaviorStore } from '../../store/behavior-store';
 import { useNeedsStore } from '../../store/needs-store';
 import { useSettingsStore } from '../../store/settings-store';
@@ -62,7 +62,6 @@ import {
   formatTime,
   formatTimeRange,
 } from '../../utils/time-utils';
-import { isTwoPane } from '../../utils/wide-layout-utils';
 
 const MAX_SEARCH_RESULTS = 6;
 
@@ -93,9 +92,10 @@ export function NeedScreen() {
   const [query, setQuery] = useState('');
   const scrollRef = useRef<ScrollView>(null);
   const wide = useIsWide();
+  const landscape = useIsLandscape();
   const [width, onLayout] = useMeasuredWidth();
   // Wide windows: how the need is (history, check-in, updates, logs) on the left; what helps on the right.
-  const twoPane = wide && isTwoPane(width);
+  const twoPane = landscape;
   const searchY = useRef(0);
   const [filter, setFilter] = useState('');
 
@@ -665,7 +665,7 @@ export function NeedScreen() {
           onLayout={onLayout}
           contentContainerStyle={[
             styles.content,
-            wideContentStyle(wide),
+            wideContentStyle(wide, undefined, landscape),
             { paddingBottom: styles.content.paddingBottom + insets.bottom },
           ]}
           keyboardShouldPersistTaps="handled"

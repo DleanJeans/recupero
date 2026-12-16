@@ -1,9 +1,9 @@
 import React from 'react';
 import { StyleSheet } from 'react-native';
 import Animated, { LinearTransition } from 'react-native-reanimated';
-import { useIsWide, useMeasuredWidth } from '../../../hooks/use-wide-layout';
+import { useIsLandscape, useMeasuredWidth } from '../../../hooks/use-wide-layout';
 import type { DailyMetadataContribution, DailyMetadataTotal } from '../../../utils/behavior-utils';
-import { gridColumns } from '../../../utils/wide-layout-utils';
+import { getGridColumns } from '../../../utils/wide-layout-utils';
 import { MetadataTotalCard } from './metadata-total-card';
 
 interface MetadataDashboardGridProps {
@@ -23,10 +23,10 @@ export function MetadataDashboardGrid({
   contributionsByGoal,
   onToggle,
 }: MetadataDashboardGridProps) {
-  const wide = useIsWide();
+  const landscape = useIsLandscape();
   const [width, onLayout] = useMeasuredWidth();
-  // Wide windows: as many even columns as fit, so there is no gap on the right. Phones keep two at 48%.
-  const columns = wide ? gridColumns(width, CELL_MIN, GAP) : 2;
+  // Landscape: as many even columns as fit, so there is no gap on the right. Portrait keeps two small tiles at 48%.
+  const columns = getGridColumns(landscape, width, CELL_MIN, GAP, 6, 2);
   const cellWidth = columns > 2 ? Math.floor((width - GAP * (columns - 1)) / columns) : undefined;
   const expandedIndex = expandedKey ? items.findIndex(item => getTotalKey(item) === expandedKey) : -1;
   const hasOrphanBeforeExpanded = expandedIndex > 0 && expandedIndex % 2 === 1;

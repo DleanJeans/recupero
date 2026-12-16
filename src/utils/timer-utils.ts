@@ -2,6 +2,7 @@ import type { BehaviorEntry, LogEntry } from '../types/behavior';
 import { addDaysToDateString, getDayStartTimestamp, toDateString } from './date-utils';
 import { getLogDurationMs, hasTimedLogRange } from './log-utils';
 import { getDefaultSubId } from './sub-behavior-utils';
+import { getColumns } from './wide-layout-utils';
 import { cumulativeXpForLevel, getRankLevel, MAX_RANK_LEVEL, xpRequiredForLevel } from './xp-utils';
 
 /** Pausing sooner than this after starting (e.g. a double tap) saves no log. */
@@ -78,16 +79,15 @@ export function resolveTimerStartFromSeconds(currentStart: number, totalSeconds:
 
 /** How the running timer is laid out: the phone's single column, or the wide-window grid at three sizes. */
 export type TimerLayout = 'phone' | 'wide' | 'medium' | 'narrow';
-/** Content width from which the wide timer uses three columns (ring | cards | cards). */
-export const TIMER_THREE_COLUMN_MIN = 900;
-/** Content width from which the wide timer keeps the ring beside the cards. */
-export const TIMER_TWO_COLUMN_MIN = 520;
-
-export function getTimerLayout(isWide: boolean, width: number): TimerLayout {
-  if (!isWide) return 'phone';
-  if (width >= TIMER_THREE_COLUMN_MIN) return 'wide';
-  if (width >= TIMER_TWO_COLUMN_MIN) return 'medium';
-  return 'narrow';
+/**
+ * Timer layout by the shared column rule (REC-60): portrait is one column (the phone layout, or the wide-window
+ * column beside the rail), landscape keeps the ring beside the cards and adds a third column from THREE_COLUMN_MIN.
+ */
+export function getTimerLayout(isWide: boolean, landscape: boolean, width: number): TimerLayout {
+  const columns = getColumns(landscape, width, 3);
+  if (columns === 3) return 'wide';
+  if (columns === 2) return 'medium';
+  return isWide ? 'narrow' : 'phone';
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;

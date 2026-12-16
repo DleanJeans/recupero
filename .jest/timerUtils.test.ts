@@ -86,12 +86,15 @@ describe('wide timer helpers', () => {
   const dayStart = new Date(2026, 11, 14, 4, 0, 0, 0).getTime();
   const hour = 60 * 60 * 1000;
 
-  it('picks a layout from the window width', () => {
-    expect(getTimerLayout(false, 1400)).toBe('phone');
-    expect(getTimerLayout(true, 1000)).toBe('wide');
-    expect(getTimerLayout(true, 700)).toBe('medium');
-    expect(getTimerLayout(true, 520)).toBe('medium');
-    expect(getTimerLayout(true, 400)).toBe('narrow');
+  it('picks a layout by orientation and content width', () => {
+    // Portrait: one column, the phone layout or the wide-window column beside the rail
+    expect(getTimerLayout(false, false, 400)).toBe('phone');
+    expect(getTimerLayout(true, false, 1400)).toBe('narrow');
+    // Landscape: never one column; three from 1000px of content
+    expect(getTimerLayout(true, true, 1000)).toBe('wide');
+    expect(getTimerLayout(true, true, 999)).toBe('medium');
+    expect(getTimerLayout(true, true, 400)).toBe('medium');
+    expect(getTimerLayout(false, true, 500)).toBe('medium');
   });
 
   it('finds the operational day start', () => {

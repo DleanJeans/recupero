@@ -13,7 +13,7 @@ import { Text } from '../../components/text';
 import { wideContentStyle } from '../../components/wide-container';
 import { useCustomCueOptions } from '../../hooks/use-custom-cue-options';
 import { useFabCollapse } from '../../hooks/use-fab-collapse';
-import { useIsWide, useMeasuredWidth } from '../../hooks/use-wide-layout';
+import { useIsLandscape, useIsWide, useMeasuredWidth } from '../../hooks/use-wide-layout';
 import { useBehaviorStore } from '../../store/behavior-store';
 import { useCuesStore } from '../../store/cues-store';
 import type { CueSourceKind, CueTriggerType } from '../../types/cue';
@@ -30,7 +30,6 @@ import {
   getRecentBodySensation,
 } from '../../utils/cue-utils';
 import { iconText } from '../../utils/icon-utils';
-import { isTwoPane } from '../../utils/wide-layout-utils';
 import { AddBehaviorFab } from '../home-screen/components/add-behavior-fab';
 import { ActivityPreview } from './components/activity-preview';
 import { CueCard } from './components/cue-card';
@@ -60,8 +59,9 @@ export function CuesScreen() {
   const [tab, setTab] = useState<CuesTab>('cues');
   const { collapsed: fabCollapsed, onScroll } = useFabCollapse();
   const wide = useIsWide();
+  const landscape = useIsLandscape();
   const [width, onLayout] = useMeasuredWidth();
-  const twoPane = wide && isTwoPane(width);
+  const twoPane = landscape;
 
   return (
     <SafeAreaView
@@ -69,7 +69,7 @@ export function CuesScreen() {
       edges={['top', 'left', 'right']}
     >
       <TabHeader title="Cues" />
-      <View style={[styles.tabs, wideContentStyle(wide)]}>
+      <View style={[styles.tabs, wideContentStyle(wide, undefined, landscape)]}>
         <CueSegmentedControl
           value={tab}
           options={TABS}
@@ -79,7 +79,11 @@ export function CuesScreen() {
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         onLayout={onLayout}
-        contentContainerStyle={[styles.content, tab === 'reminders' && styles.contentWithFab, wideContentStyle(wide)]}
+        contentContainerStyle={[
+          styles.content,
+          tab === 'reminders' && styles.contentWithFab,
+          wideContentStyle(wide, undefined, landscape),
+        ]}
         onScroll={onScroll}
         scrollEventThrottle={16}
       >
@@ -355,8 +359,8 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   panes: { flexDirection: 'row', alignItems: 'flex-start', gap: 20 },
-  sidePane: { width: 420, flexShrink: 0, gap: 16 },
-  mainPane: { flex: 1, minWidth: 0, gap: 16 },
+  sidePane: { flex: 2, flexBasis: 0, minWidth: 0, maxWidth: 420, gap: 16 },
+  mainPane: { flex: 3, flexBasis: 0, minWidth: 0, gap: 16 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   gridCell: { flexGrow: 1, flexBasis: 240 },
   sectionHeader: {

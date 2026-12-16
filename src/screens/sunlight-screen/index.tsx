@@ -19,7 +19,7 @@ import { wideContentStyle } from '../../components/wide-container';
 import { resyncReminders } from '../../hooks/use-reminder-engine';
 import { useSunlight } from '../../hooks/use-sunlight';
 import { useSunlightTimeline } from '../../hooks/use-sunlight-timeline';
-import { useIsWide, useMeasuredWidth } from '../../hooks/use-wide-layout';
+import { useIsLandscape, useIsWide, useMeasuredWidth } from '../../hooks/use-wide-layout';
 import { useSunlightStore } from '../../store/sunlight-store';
 import type { SunlightRange, SunlightStretch } from '../../types/sunlight';
 import { Colors } from '../../utils/colors';
@@ -27,7 +27,6 @@ import { requestBackgroundLocationPermission } from '../../utils/reminder-geofen
 import { syncSunlight } from '../../utils/sunlight-sync';
 import { formatLux, formatSunlightMinutes } from '../../utils/sunlight-utils';
 import { formatTime } from '../../utils/time-utils';
-import { isTwoPane } from '../../utils/wide-layout-utils';
 
 /** Sunlight in four sections: Now (status, minutes, light dose, actions), Today (route + timeline), week, Settings. */
 export function SunlightScreen() {
@@ -47,9 +46,10 @@ export function SunlightScreen() {
   const [adding, setAdding] = useState<SunlightRange | null>(null);
   const locationAllowed = sunlight.locationAllowed || justAllowed;
   const wide = useIsWide();
+  const landscape = useIsLandscape();
   const [width, onLayout] = useMeasuredWidth();
   // Wide windows: Now, Past week and Settings on the left; the picked day (chart, map, timeline) on the right.
-  const twoPane = wide && isTwoPane(width);
+  const twoPane = landscape;
 
   useEffect(() => {
     // Only the phone checks where you are and fetches the forecast; the web shows what it synced.
@@ -206,7 +206,11 @@ export function SunlightScreen() {
         <ScrollView
           ref={scrollRef}
           onLayout={onLayout}
-          contentContainerStyle={[styles.content, wideContentStyle(wide), { paddingBottom: 32 + insets.bottom }]}
+          contentContainerStyle={[
+            styles.content,
+            wideContentStyle(wide, undefined, landscape),
+            { paddingBottom: 32 + insets.bottom },
+          ]}
         >
           <View style={styles.header}>
             <Text style={styles.headerEmoji}>☀️</Text>

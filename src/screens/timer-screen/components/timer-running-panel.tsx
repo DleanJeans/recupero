@@ -7,14 +7,15 @@ import { LogRewardPreview } from '../../../components/log-reward-preview';
 import { MoneyBalance } from '../../../components/money-balance';
 import { ScreenTitle } from '../../../components/screen-title';
 import { Text } from '../../../components/text';
-import { useIsWide, useMeasuredWidth } from '../../../hooks/use-wide-layout';
+import { useIsLandscape, useIsWide, useMeasuredWidth } from '../../../hooks/use-wide-layout';
 import { useBehaviorStore } from '../../../store/behavior-store';
 import { useSettingsStore } from '../../../store/settings-store';
 import type { BehaviorEntry, Category } from '../../../types/behavior';
 import { Colors } from '../../../utils/colors';
 import { iconText } from '../../../utils/icon-utils';
 import { getMoneyRewardForLog, getStarMoneyMultiplierForLog } from '../../../utils/money-utils';
-import { getTimerLayout, getTimerLevelProgress, TIMER_THREE_COLUMN_MIN } from '../../../utils/timer-utils';
+import { getTimerLayout, getTimerLevelProgress } from '../../../utils/timer-utils';
+import { THREE_COLUMN_MIN } from '../../../utils/wide-layout-utils';
 import { getEffectiveXp, getTimerXp } from '../../../utils/xp-utils';
 import { TimerLevelCard } from './timer-level-card';
 import { TimerLevelRing } from './timer-level-ring';
@@ -93,9 +94,10 @@ export function TimerRunningPanel({
   );
 
   const isWide = useIsWide();
+  const landscape = useIsLandscape();
   const [measuredWidth, onLayout] = useMeasuredWidth();
   // Until the panel is measured, assume the widest layout (the common case on a desktop window).
-  const layout = getTimerLayout(isWide, measuredWidth || TIMER_THREE_COLUMN_MIN);
+  const layout = getTimerLayout(isWide, landscape, measuredWidth || THREE_COLUMN_MIN);
   const status = isRunning ? 'Running' : isPaused ? 'Paused' : hasStopped ? 'Stopped' : 'Ready';
   const reward =
     rewardXp != null || rewardMoney != null ? (

@@ -15,7 +15,7 @@ import { TabHeader } from '../../components/tab-header';
 import { Text, TextInput } from '../../components/text';
 import { wideContentStyle } from '../../components/wide-container';
 import { type CopingUrgeItem, useCopingUrges } from '../../hooks/use-coping-urges';
-import { useIsWide, useMeasuredWidth } from '../../hooks/use-wide-layout';
+import { useIsLandscape, useIsWide, useMeasuredWidth } from '../../hooks/use-wide-layout';
 import { useBehaviorActionSheetStore } from '../../store/behavior-action-sheet-store';
 import { useBehaviorStore } from '../../store/behavior-store';
 import { useCravingsStore } from '../../store/cravings-store';
@@ -39,7 +39,6 @@ import {
 } from '../../utils/craving-utils';
 import { formatStopwatchDuration } from '../../utils/stopwatch-utils';
 import { formatElapsedNumeric } from '../../utils/time-utils';
-import { isTwoPane } from '../../utils/wide-layout-utils';
 import { StackBehaviorPickerModal } from '../behavior-screen/components/stack-behavior-picker-modal';
 import { UrgesByNeed } from './components/urges-by-need';
 
@@ -107,8 +106,9 @@ export function CravingsScreen() {
   const editingCravingBehavior = editingCraving ? behaviorById.get(editingCraving.behaviorId) : undefined;
 
   const wide = useIsWide();
+  const landscape = useIsLandscape();
   const [width, onLayout] = useMeasuredWidth();
-  const twoPane = wide && isTwoPane(width);
+  const twoPane = landscape;
 
   const renderUrge = (item: CopingUrgeItem, showCopesFor = true) => (
     <UrgeRow
@@ -343,7 +343,7 @@ export function CravingsScreen() {
       <BehaviorActionSheet />
       <ScrollView
         onLayout={onLayout}
-        contentContainerStyle={[styles.content, wideContentStyle(wide)]}
+        contentContainerStyle={[styles.content, wideContentStyle(wide, undefined, landscape)]}
         keyboardShouldPersistTaps="handled"
       >
         {twoPane ? (

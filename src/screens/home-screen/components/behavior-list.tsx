@@ -3,7 +3,7 @@ import { type NativeScrollEvent, type NativeSyntheticEvent, SectionList, StyleSh
 import type { PlaceLogNoteData } from '../../../components/place-log-note';
 import { Text } from '../../../components/text';
 import { useDetectHerePlace } from '../../../hooks/use-detect-here-place';
-import { useIsWide, useMeasuredWidth } from '../../../hooks/use-wide-layout';
+import { useIsLandscape, useMeasuredWidth } from '../../../hooks/use-wide-layout';
 import { useBehaviorStore } from '../../../store/behavior-store';
 import { useCuesStore } from '../../../store/cues-store';
 import { useScreenUiStore } from '../../../store/screen-ui-store';
@@ -25,7 +25,7 @@ import {
   sortBehaviorsByPlace,
 } from '../../../utils/place-sort-utils';
 import { Label } from '../../../utils/strings';
-import { BEHAVIOR_CARD_MIN, chunk, gridColumns } from '../../../utils/wide-layout-utils';
+import { BEHAVIOR_CARD_MIN, chunk, getGridColumns } from '../../../utils/wide-layout-utils';
 import { BehaviorCard } from './behavior-card';
 import { SectionHeader } from './section-header';
 import { SortedSectionHeader } from './sorted-section-header';
@@ -117,10 +117,10 @@ export const BehaviorList = React.memo(function BehaviorList({
     return notes;
   }, [categories, placeSort]);
 
-  const wide = useIsWide();
+  const landscape = useIsLandscape();
   const [listWidth, onListLayout] = useMeasuredWidth();
-  // Wide windows lay cards out in a grid; phone portrait keeps one column (16px side margins, 11px gaps)
-  const columns = wide ? gridColumns(listWidth - GRID_SIDE * 2, BEHAVIOR_CARD_MIN, GRID_GAP) : 1;
+  // Landscape lays cards out in a grid of at least two; portrait keeps one column (16px side margins, 11px gaps)
+  const columns = getGridColumns(landscape, listWidth - GRID_SIDE * 2, BEHAVIOR_CARD_MIN, GRID_GAP);
 
   const sections = useMemo(
     () =>

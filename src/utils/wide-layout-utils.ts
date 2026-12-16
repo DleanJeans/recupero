@@ -1,5 +1,6 @@
 /**
- * Wide-window layouts (web, tablets, landscape). Phone portrait (bottom tab bar) keeps one full-width column.
+ * Wide-window layouts (web, tablets, landscape). One rule for every screen (REC-60):
+ * portrait windows get one column, landscape windows always get at least two, and three from THREE_COLUMN_MIN.
  */
 
 /** Widest a multi-pane screen grows before it centres with margins. */
@@ -10,8 +11,8 @@ export const NARROW_CONTENT_MAX = 760;
 export const BEHAVIOR_CARD_MIN = 320;
 /** Widest a sheet grows when shown as a centred dialog on wide windows (e.g. the mood / body check-in). */
 export const WIDE_DIALOG_MAX = 560;
-/** Width at which a screen splits into two panes (side panel + main). */
-export const TWO_PANE_MIN = 900;
+/** Content width from which screens with three things to show (Timer, Tasks, lists) use three columns. */
+export const THREE_COLUMN_MIN = 1000;
 
 /** How many columns of at least `minItem` wide fit in `width` with `gap` between them (1..maxCols). */
 export function gridColumns(width: number, minItem: number, gap = 0, maxCols = 6): number {
@@ -28,9 +29,40 @@ export function chunk<T>(items: readonly T[], size: number): T[][] {
   return rows;
 }
 
-/** Whether a content area of this width should use two panes. */
-export function isTwoPane(width: number): boolean {
-  return width >= TWO_PANE_MIN;
+/** A window wider than it is tall. Android phones are locked to portrait, so this means web windows and tablets. */
+export function isLandscape(width: number, height: number): boolean {
+  return width > height;
+}
+
+/**
+ * Columns a screen uses: one in portrait, two in landscape, and three from THREE_COLUMN_MIN of content when the
+ * screen has three things to show (`maxCols` 3).
+ */
+export function getColumns(landscape: boolean, contentWidth: number, maxCols: 2 | 3 = 2): 1 | 2 | 3 {
+  if (!landscape) return 1;
+  if (maxCols >= 3 && contentWidth >= THREE_COLUMN_MIN) return 3;
+  return 2;
+}
+
+/**
+ * Columns of a card grid: as many `minItem` cards as fit, never fewer than two in landscape, `portraitCols` in
+ * portrait (one unless the screen has always shown small tiles side by side).
+ */
+export function getGridColumns(
+  landscape: boolean,
+  width: number,
+  minItem: number,
+  gap = 0,
+  maxCols = 6,
+  portraitCols = 1,
+): number {
+  if (!landscape) return portraitCols;
+  return Math.max(2, gridColumns(width, minItem, gap, maxCols));
+}
+
+/** Widest the content grows: a reading column in portrait, the screen's own max in landscape. */
+export function contentMaxWidth(landscape: boolean, maxWidth = WIDE_CONTENT_MAX): number {
+  return landscape ? maxWidth : Math.min(maxWidth, NARROW_CONTENT_MAX);
 }
 
 /** Order of timeline rows: oldest first (Now at the bottom), or flipped with Now on top. */

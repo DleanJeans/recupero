@@ -6,14 +6,13 @@ import { Button } from '../../../components/button';
 import { CuePicker } from '../../../components/cues/cue-picker';
 import { DatePicker } from '../../../components/date-picker';
 import { Text, TextInput } from '../../../components/text';
-import { useIsWide, useMeasuredWidth } from '../../../hooks/use-wide-layout';
+import { useIsLandscape, useIsWide, useMeasuredWidth } from '../../../hooks/use-wide-layout';
 import { useBehaviorStore } from '../../../store/behavior-store';
 import { Colors } from '../../../utils/colors';
 import { formatMetadataFieldLabel, getMetadataFieldCalculation } from '../../../utils/metadata-calculation-utils';
 import { getSubColor } from '../../../utils/sub-behavior-utils';
 import { findTaskForNotes, notesEqualTaskTitle } from '../../../utils/task-match-utils';
 import { formatDuration } from '../../../utils/time-utils';
-import { isTwoPane } from '../../../utils/wide-layout-utils';
 import { BehaviorMetadataFields } from './behavior-metadata-fields';
 import { SavedAgeBanner } from './saved-age-banner';
 import { StackedBehaviorsSection } from './stacked-behaviors-section';
@@ -104,8 +103,9 @@ export function BehaviorLogForm({ form }: Props) {
   }, [behavior.logs]);
 
   const wide = useIsWide();
+  const landscape = useIsLandscape();
   const [bodyWidth, onBodyLayout] = useMeasuredWidth();
-  const twoPane = wide && isTwoPane(bodyWidth);
+  const twoPane = landscape;
 
   return (
     <View style={styles.flex}>

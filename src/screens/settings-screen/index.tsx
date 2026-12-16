@@ -4,9 +4,8 @@ import { BackButton } from '../../components/back-button';
 import { SafeAreaView } from '../../components/safe-area-view';
 import { ScreenTitle } from '../../components/screen-title';
 import { wideContentStyle } from '../../components/wide-container';
-import { useIsWide, useMeasuredWidth } from '../../hooks/use-wide-layout';
+import { useIsLandscape, useIsWide, useMeasuredWidth } from '../../hooks/use-wide-layout';
 import { Colors } from '../../utils/colors';
-import { isTwoPane } from '../../utils/wide-layout-utils';
 import { AppLogMergeGap } from './components/app-log-merge-gap';
 import { AppVersionSection } from './components/app-version-section';
 import { AwayAnimationSection } from './components/away-animation-section';
@@ -27,8 +26,9 @@ import { TimeFormatPicker } from './components/time-format-picker';
 
 export function SettingsScreen() {
   const wide = useIsWide();
+  const landscape = useIsLandscape();
   const [width, onLayout] = useMeasuredWidth();
-  const twoColumns = wide && isTwoPane(width);
+  const twoColumns = landscape;
   const left = (
     <>
       <CloudSyncSection />
@@ -57,14 +57,14 @@ export function SettingsScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={[styles.header, wideContentStyle(wide)]}>
+      <View style={[styles.header, wideContentStyle(wide, undefined, landscape)]}>
         <BackButton />
         <ScreenTitle>Settings</ScreenTitle>
       </View>
 
       <ScrollView
         onLayout={onLayout}
-        contentContainerStyle={[styles.content, wideContentStyle(wide)]}
+        contentContainerStyle={[styles.content, wideContentStyle(wide, undefined, landscape)]}
         keyboardShouldPersistTaps="handled"
       >
         {twoColumns ? (

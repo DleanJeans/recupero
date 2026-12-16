@@ -10,12 +10,12 @@ import { ScreenFrame } from '../../components/screen-frame';
 import { Text } from '../../components/text';
 import { wideContentStyle } from '../../components/wide-container';
 import { useTidiness } from '../../hooks/use-tidiness';
-import { useIsWide, useMeasuredWidth } from '../../hooks/use-wide-layout';
+import { useIsLandscape, useIsWide, useMeasuredWidth } from '../../hooks/use-wide-layout';
 import { useTidinessStore } from '../../store/tidiness-store';
 import type { RootStackParamList } from '../../types/navigation';
 import { Colors } from '../../utils/colors';
 import { getRoomLevel } from '../../utils/tidiness-utils';
-import { gridColumns, isTwoPane } from '../../utils/wide-layout-utils';
+import { getGridColumns } from '../../utils/wide-layout-utils';
 import { FloorPlan } from './components/floor-plan';
 import { FloorPlanEditor } from './components/floor-plan-editor';
 import { RoomCard } from './components/room-card';
@@ -45,11 +45,12 @@ export function TidinessScreen() {
   const listY = useRef(0);
   const panesY = useRef(0);
   const wide = useIsWide();
+  const landscape = useIsLandscape();
   const [width, onLayout] = useMeasuredWidth();
   const [listWidth, onListLayout] = useMeasuredWidth();
   // Wide windows: floor plan on the left, rooms as a grid of cards on the right.
-  const twoPane = wide && isTwoPane(width);
-  const roomCols = wide ? gridColumns(listWidth, ROOM_CARD_MIN, LIST_GAP, 3) : 1;
+  const twoPane = landscape;
+  const roomCols = getGridColumns(landscape, listWidth, ROOM_CARD_MIN, LIST_GAP, 3);
   const roomWidth = roomCols > 1 ? (listWidth - LIST_GAP * (roomCols - 1)) / roomCols : undefined;
 
   const roomLevels = useMemo(
@@ -166,7 +167,11 @@ export function TidinessScreen() {
       <ScrollView
         ref={scrollRef}
         onLayout={onLayout}
-        contentContainerStyle={[styles.content, wideContentStyle(wide), { paddingBottom: 32 + insets.bottom }]}
+        contentContainerStyle={[
+          styles.content,
+          wideContentStyle(wide, undefined, landscape),
+          { paddingBottom: 32 + insets.bottom },
+        ]}
       >
         {rooms.length === 0 ? (
           <TidinessSetup onStartEmpty={() => setRoomDialog({})} />

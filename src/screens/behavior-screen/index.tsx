@@ -8,13 +8,13 @@ import { BehaviorGroupChips } from '../../components/behavior-group-chips';
 import { PendingLogsStrip } from '../../components/pending-logs-strip';
 import { SafeAreaView } from '../../components/safe-area-view';
 import { Text } from '../../components/text';
-import { useIsWide, useMeasuredWidth } from '../../hooks/use-wide-layout';
+import { useIsLandscape, useIsWide, useMeasuredWidth } from '../../hooks/use-wide-layout';
 import { useBehaviorStore } from '../../store/behavior-store';
 import type { RootStackParamList } from '../../types/navigation';
 import { isArchived } from '../../utils/archive-utils';
 import { Colors } from '../../utils/colors';
 import { findSub, getSubView } from '../../utils/sub-behavior-utils';
-import { DETAILS_SIDE_PANE_WIDTH, isTwoPane } from '../../utils/wide-layout-utils';
+import { DETAILS_SIDE_PANE_WIDTH } from '../../utils/wide-layout-utils';
 import { BehaviorHeader } from '../components/behavior-header';
 import { BehaviorScreenLayout } from '../components/behavior-screen-layout';
 import { ArchivedBanner } from './components/archived-banner';
@@ -54,8 +54,9 @@ export function BehaviorScreen() {
   /** Sub-behavior the details view is narrowed to (undefined = All). */
   const [subFilter, setSubFilter] = useState<string>();
   const wide = useIsWide();
+  const landscape = useIsLandscape();
   const [detailsWidth, onDetailsLayout] = useMeasuredWidth();
-  const twoPane = wide && isTwoPane(detailsWidth);
+  const twoPane = landscape;
   const [tagLogId, setTagLogId] = useState<string>();
   const shownBehavior = useMemo(
     () => (behavior && findSub(behavior, subFilter) ? getSubView(behavior, subFilter as string) : behavior),
@@ -321,16 +322,18 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   sidePane: {
-    flexGrow: 0,
-    flexShrink: 0,
-    flexBasis: DETAILS_SIDE_PANE_WIDTH,
+    flex: 2,
+    flexBasis: 0,
+    minWidth: 0,
+    maxWidth: DETAILS_SIDE_PANE_WIDTH,
   },
   sidePaneContent: {
     gap: 12,
     paddingBottom: 24,
   },
   logsPane: {
-    flex: 1,
+    flex: 3,
+    flexBasis: 0,
     minWidth: 0,
   },
   title: {

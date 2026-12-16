@@ -17,7 +17,7 @@ import { ScreenTitle } from '../../components/screen-title';
 import { Text, TextInput } from '../../components/text';
 import { useStarMoneyMultipliersForm } from '../../hooks/use-star-money-multipliers-form';
 import { useStarThresholdsForm } from '../../hooks/use-star-thresholds-form';
-import { useIsWide, useMeasuredWidth } from '../../hooks/use-wide-layout';
+import { useIsLandscape, useIsWide, useMeasuredWidth } from '../../hooks/use-wide-layout';
 import { useXPDecayForm } from '../../hooks/use-xp-decay-form';
 import { useBehaviorStore } from '../../store/behavior-store';
 import { useCravingsStore } from '../../store/cravings-store';
@@ -39,7 +39,7 @@ import {
   resolveMetadataRateBasis,
 } from '../../utils/metadata-calculation-utils';
 import { getMoneyRewardAmount, parseVndInput, sanitizeVndInput } from '../../utils/money-utils';
-import { FORM_CONTENT_MAX, isTwoPane } from '../../utils/wide-layout-utils';
+import { FORM_CONTENT_MAX } from '../../utils/wide-layout-utils';
 import { AutoTrackAppField } from './components/auto-track-app-field';
 import { AutoTrackSiteField } from './components/auto-track-site-field';
 import { BehaviorGroupField } from './components/behavior-group-field';
@@ -170,9 +170,10 @@ export function BehaviorFormScreen() {
   const siteDomainInvalid = siteTrackEnabled && !normalizedSiteDomain;
   const [isKeyboardOpen, setIsKeyboardOpen] = useState(false);
   const wide = useIsWide();
+  const landscape = useIsLandscape();
   const [width, onLayout] = useMeasuredWidth();
   // Wide windows: what the behaviour is on the left; how it tracks (cooldown, stars, XP…) on the right.
-  const twoPane = wide && isTwoPane(width);
+  const twoPane = landscape;
   const capped = wide ? styles.capped : undefined;
   const parsedFlatXp = parseDecimalInput(flatXpText);
   const flatLogXpToSave =
@@ -887,8 +888,10 @@ const styles = StyleSheet.create({
     gap: 20,
   },
   trackingPane: {
-    flex: 0,
-    flexBasis: 400,
+    // 2 : 3 beside the main pane (flex 1), capped so it stays a side column
+    flex: 2 / 3,
+    flexBasis: 0,
+    maxWidth: 400,
     gap: 10,
   },
   footerWide: {

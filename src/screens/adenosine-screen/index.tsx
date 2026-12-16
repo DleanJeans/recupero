@@ -9,7 +9,7 @@ import { ScreenFrame } from '../../components/screen-frame';
 import { Text } from '../../components/text';
 import { wideContentStyle } from '../../components/wide-container';
 import { useAdenosine } from '../../hooks/use-adenosine';
-import { useIsWide, useMeasuredWidth } from '../../hooks/use-wide-layout';
+import { useIsLandscape, useIsWide, useMeasuredWidth } from '../../hooks/use-wide-layout';
 import { useAdenosineStore } from '../../store/adenosine-store';
 import {
   ADENOSINE_LOOKBACK_CHOICES,
@@ -20,7 +20,6 @@ import {
 } from '../../utils/adenosine-utils';
 import { Colors } from '../../utils/colors';
 import { PANEL_EXTRA_ROWS } from '../../utils/need-utils';
-import { isTwoPane } from '../../utils/wide-layout-utils';
 import { AdenosineHowItWorks } from './components/adenosine-how-it-works';
 import { AdenosineNowCard } from './components/adenosine-now-card';
 import { AdenosineSleepsCard } from './components/adenosine-sleeps-card';
@@ -45,9 +44,10 @@ export function AdenosineScreen() {
   const howY = useRef(0);
   const panesY = useRef(0);
   const wide = useIsWide();
+  const landscape = useIsLandscape();
   const [width, onLayout] = useMeasuredWidth();
   // Wide windows: Now and Sleeps on the left; the chart and How it works on the right.
-  const twoPane = wide && isTwoPane(width);
+  const twoPane = landscape;
   const { emoji, label } = PANEL_EXTRA_ROWS.adenosine;
   const { now, points, sleeps } = adenosine;
   const from = now - lookbackDays * MS_PER_DAY;
@@ -135,7 +135,11 @@ export function AdenosineScreen() {
       <ScrollView
         ref={scrollRef}
         onLayout={onLayout}
-        contentContainerStyle={[styles.content, wideContentStyle(wide), { paddingBottom: 32 + insets.bottom }]}
+        contentContainerStyle={[
+          styles.content,
+          wideContentStyle(wide, undefined, landscape),
+          { paddingBottom: 32 + insets.bottom },
+        ]}
       >
         <View style={styles.header}>
           <Text style={styles.headerEmoji}>{emoji}</Text>

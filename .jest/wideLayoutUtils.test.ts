@@ -1,12 +1,15 @@
 import {
   chunk,
+  contentMaxWidth,
   DETAILS_SIDE_PANE_WIDTH,
   FORM_CONTENT_MAX,
+  getColumns,
+  getGridColumns,
   gridColumns,
-  isTwoPane,
+  isLandscape,
   NARROW_CONTENT_MAX,
   orderTimeline,
-  TWO_PANE_MIN,
+  THREE_COLUMN_MIN,
   WIDE_CONTENT_MAX,
   WIDE_DIALOG_MAX,
 } from '../src/utils/wide-layout-utils';
@@ -33,10 +36,37 @@ describe('chunk', () => {
   });
 });
 
-describe('isTwoPane', () => {
-  it('splits only from 900px', () => {
-    expect(isTwoPane(899)).toBe(false);
-    expect(isTwoPane(900)).toBe(true);
+describe('shared column rule (REC-60)', () => {
+  it('uses one column in portrait at any width', () => {
+    expect(isLandscape(820, 1180)).toBe(false);
+    expect(getColumns(false, 1400, 3)).toBe(1);
+    expect(getColumns(false, 300)).toBe(1);
+  });
+  it('never uses one column in landscape', () => {
+    expect(isLandscape(915, 412)).toBe(true);
+    expect(getColumns(true, 0)).toBe(2);
+    expect(getColumns(true, 480, 3)).toBe(2);
+    expect(getColumns(true, 2000)).toBe(2);
+  });
+  it('adds a third column from THREE_COLUMN_MIN for screens that have three', () => {
+    expect(getColumns(true, THREE_COLUMN_MIN - 1, 3)).toBe(2);
+    expect(getColumns(true, THREE_COLUMN_MIN, 3)).toBe(3);
+    // A 1280px browser with the 232px sidebar has 1048px of content
+    expect(getColumns(true, 1280 - 232, 3)).toBe(3);
+    // A 1024px window with the 68px rail has 956px
+    expect(getColumns(true, 1024 - 68, 3)).toBe(2);
+  });
+  it('keeps card grids at two or more in landscape and one in portrait', () => {
+    expect(getGridColumns(true, 400, 320, 11)).toBe(2);
+    expect(getGridColumns(true, 1300, 320, 11)).toBe(3);
+    expect(getGridColumns(true, 10000, 100, 0, 4)).toBe(4);
+    expect(getGridColumns(false, 1300, 320, 11)).toBe(1);
+    expect(getGridColumns(false, 1300, 230, 8, 6, 2)).toBe(2);
+  });
+  it('caps portrait content at a reading width', () => {
+    expect(contentMaxWidth(false)).toBe(NARROW_CONTENT_MAX);
+    expect(contentMaxWidth(true)).toBe(WIDE_CONTENT_MAX);
+    expect(contentMaxWidth(false, 500)).toBe(500);
   });
 });
 
@@ -57,12 +87,8 @@ describe('WIDE_DIALOG_MAX', () => {
 
 describe('need screens on wide windows', () => {
   it('splits a capped wide screen into two panes and puts rooms two across', () => {
-    // A sidebar window: content capped at WIDE_CONTENT_MAX minus padding.
-    expect(isTwoPane(WIDE_CONTENT_MAX - 32)).toBe(true);
     // Right pane of that split (~564px) fits two 230px room cards with an 8px gap.
     expect(gridColumns((WIDE_CONTENT_MAX - 32 - 20) / 2, 230, 8, 3)).toBe(2);
-    // A narrow window keeps one column.
-    expect(isTwoPane(700)).toBe(false);
   });
 });
 
@@ -70,15 +96,11 @@ describe('FORM_CONTENT_MAX', () => {
   it('caps the two-column behaviour form between a reading column and full wide content', () => {
     expect(FORM_CONTENT_MAX).toBeGreaterThan(NARROW_CONTENT_MAX);
     expect(FORM_CONTENT_MAX).toBeLessThanOrEqual(WIDE_CONTENT_MAX);
-    // Both columns fit side by side at the cap.
-    expect(isTwoPane(FORM_CONTENT_MAX - 32)).toBe(true);
   });
 });
 
 describe('DETAILS_SIDE_PANE_WIDTH', () => {
   it('leaves the logs at least a reading column’s worth of room once Behavior Details splits', () => {
-    // The narrowest split width still gives the log list over 500px for one-line rows.
-    expect(TWO_PANE_MIN - DETAILS_SIDE_PANE_WIDTH).toBeGreaterThan(500);
     expect(DETAILS_SIDE_PANE_WIDTH).toBeLessThan(WIDE_CONTENT_MAX / 2);
   });
 });
