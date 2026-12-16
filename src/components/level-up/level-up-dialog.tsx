@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
 import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
@@ -6,7 +7,7 @@ import type { BehaviorEntry } from '../../types/behavior';
 import { Colors } from '../../utils/colors';
 import { getLevelUpDuration, getLevelUpFrame, type LevelUpEvent } from '../../utils/level-up-utils';
 import { getRankColor } from '../../utils/rank-utils';
-import { cumulativeXpForLevel, MAX_RANK_LEVEL, xpRequiredForLevel } from '../../utils/xp-utils';
+import { cumulativeXpForLevel, getRankLevel, MAX_RANK_LEVEL, xpRequiredForLevel } from '../../utils/xp-utils';
 import { AppModal } from '../app-modal';
 import { BehaviorIcon } from '../behavior-icon';
 import { Button } from '../button';
@@ -32,7 +33,7 @@ export function LevelUpDialog({ event, behavior, remaining, onNext, onOpen }: Le
   // The bar width and the pill pop run on the UI thread (shared values); React only re-renders for the text and level.
   const progress = useSharedValue(getLevelUpFrame(event.fromXp, event.toXp, 0).progress);
   const pillScale = useSharedValue(1);
-  // The new rank pill starts hidden (the old rank would just repeat it) and pops in once the rank is reached.
+  // The new rank pill starts empty (D -> blank, not D -> D) and pops in once the rank is reached.
   const pillAppear = useSharedValue(0);
   const [view, setView] = useState(() => {
     const first = getLevelUpFrame(event.fromXp, event.toXp, 0);
@@ -86,6 +87,7 @@ export function LevelUpDialog({ event, behavior, remaining, onNext, onOpen }: Le
   const barStyle = useAnimatedStyle(() => ({ width: `${Math.min(1, Math.max(0, progress.value)) * 100}%` }));
   const pillStyle = useAnimatedStyle(() => ({ transform: [{ scale: pillScale.value * pillAppear.value }] }));
 
+  const fromLevel = getRankLevel(event.fromXp);
   const color = getRankColor(view.level);
   const required = xpRequiredForLevel(view.level);
   const inLevel = view.level >= MAX_RANK_LEVEL ? required : Math.round(view.xp - cumulativeXpForLevel(view.level));
@@ -124,6 +126,17 @@ export function LevelUpDialog({ event, behavior, remaining, onNext, onOpen }: Le
             {behavior.name}
           </Text>
           <View style={styles.ranks}>
+            <RankPill
+              level={fromLevel}
+              size="md"
+              style={{ alignSelf: 'center' }}
+            />
+            <Ionicons
+              name="arrow-forward"
+              size={16}
+              color={Colors.text.muted}
+            />
+            {/* Scaled to 0 (keeps its space empty) until the new rank is reached, then pops in. */}
             <Animated.View style={pillStyle}>
               <RankPill
                 level={view.level}
