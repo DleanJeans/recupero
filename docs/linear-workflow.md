@@ -17,7 +17,7 @@ Several people may work on a project. Times in Linear comments are GMT+7.
 - If one thread takes on several issues, put every key in the thread title: "REC-28 REC-32: …".
 
 ## Status
-- In Progress when coding starts (the thread sets it), In Review after pushing (the thread sets it, together with the push comment). Never mark Done; the requester does.
+- In Progress when coding starts (the thread sets it), In Review after pushing (the thread sets it, together with the push comment). Mark Done only when DJ resolves the thread (DJ, 2026-12-16); the coordinator sync does this for resolved threads.
 
 ## Shipping
 - New UI: show a mockup first (HTML artifact) and wait for the requester's approval before coding.
