@@ -7,6 +7,7 @@ import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { BackButton } from '../../components/back-button';
 import { BehaviorIcon } from '../../components/behavior-icon';
 import { Button } from '../../components/button';
+import { ColumnFlow } from '../../components/column-flow';
 import { CuePicker } from '../../components/cues/cue-picker';
 import { CueSectionLabel } from '../../components/cues/cue-section-label';
 import { SafeAreaView } from '../../components/safe-area-view';
@@ -187,55 +188,56 @@ export function RideItOutScreen() {
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
       >
-        <Text style={[styles.toneTitle, { color: tone.accent }]}>{tone.title}</Text>
-        <RideStopwatch
-          craving={craving}
-          elapsedMs={elapsedMs}
-          tone={tone}
-          longestMs={longestMs}
-        />
-        <CravingStartChip
-          startedAt={craving.startedAt}
-          onChange={startedAt => updateCraving(craving.id, { startedAt })}
-        />
-
-        <View style={styles.section}>
-          <CueSectionLabel>{latestUrge == null ? tone.firstUrgeQuestion : "Right now it's…"}</CueSectionLabel>
-          <UrgeScale
-            value={latestUrge}
-            onSelect={level => rateUrge(craving.id, level)}
+        <ColumnFlow gap={18}>
+          <Text style={[styles.toneTitle, { color: tone.accent }]}>{tone.title}</Text>
+          <RideStopwatch
+            craving={craving}
+            elapsedMs={elapsedMs}
             tone={tone}
+            longestMs={longestMs}
           />
-        </View>
+          <CravingStartChip
+            startedAt={craving.startedAt}
+            onChange={startedAt => updateCraving(craving.id, { startedAt })}
+          />
 
-        <View style={styles.section}>
-          <Pressable
-            style={styles.cuesToggle}
-            onPress={() => setCuesOpen(open => !open)}
-            accessibilityRole="button"
-          >
-            <CueSectionLabel>What set it off?{cues.length ? ` · ${cues.length}` : ''}</CueSectionLabel>
-            <Ionicons
-              name={cuesOpen ? 'chevron-up' : 'chevron-down'}
-              size={16}
-              color={Colors.text.faint}
+          <View style={styles.section}>
+            <CueSectionLabel>{latestUrge == null ? tone.firstUrgeQuestion : "Right now it's…"}</CueSectionLabel>
+            <UrgeScale
+              value={latestUrge}
+              onSelect={level => rateUrge(craving.id, level)}
+              tone={tone}
             />
-          </Pressable>
-          {cuesOpen && (
-            <CuePicker
-              selected={cues}
-              onToggle={toggleCue}
-            />
-          )}
-        </View>
+          </View>
 
-        <CravingAlternatives
-          cravedBehaviorId={behaviorId}
-          onLog={handleLogInstead}
-          onTime={handleTimeInstead}
-          label={tone.alternativesLabel}
-        />
+          <View style={styles.section}>
+            <Pressable
+              style={styles.cuesToggle}
+              onPress={() => setCuesOpen(open => !open)}
+              accessibilityRole="button"
+            >
+              <CueSectionLabel>What set it off?{cues.length ? ` · ${cues.length}` : ''}</CueSectionLabel>
+              <Ionicons
+                name={cuesOpen ? 'chevron-up' : 'chevron-down'}
+                size={16}
+                color={Colors.text.faint}
+              />
+            </Pressable>
+            {cuesOpen && (
+              <CuePicker
+                selected={cues}
+                onToggle={toggleCue}
+              />
+            )}
+          </View>
 
+          <CravingAlternatives
+            cravedBehaviorId={behaviorId}
+            onLog={handleLogInstead}
+            onTime={handleTimeInstead}
+            label={tone.alternativesLabel}
+          />
+        </ColumnFlow>
         <View style={styles.actions}>
           {tone.doingIsGood ? (
             <>

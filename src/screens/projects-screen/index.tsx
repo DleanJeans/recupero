@@ -5,6 +5,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppIcon } from '../../components/app-icon';
 import { Button } from '../../components/button';
+import { ColumnFlow } from '../../components/column-flow';
 import { CueScreenHeader } from '../../components/cues/cue-screen-header';
 import { SafeAreaView } from '../../components/safe-area-view';
 import { Text } from '../../components/text';
@@ -31,75 +32,77 @@ export function ProjectsScreen() {
         showBalance={false}
       />
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: 32 + insets.bottom }]}>
-        {projects.length === 0 && (
-          <View style={styles.emptyWrap}>
-            <Text style={styles.emptyEmoji}>🌳</Text>
-            <Text style={styles.empty}>
-              A project is a skill tree. Its nodes unlock by themselves as you log: a rank, a number of logs, a macro
-              total, goal days, or a finished task.
-            </Text>
-          </View>
-        )}
-        {projects.map(project => {
-          const summary = getProjectSummary(project, context);
-          const percent = summary.total > 0 ? Math.round((summary.unlocked / summary.total) * 100) : 0;
-          return (
-            <Pressable
-              key={project.id}
-              style={styles.card}
-              onPress={() => navigation.navigate('ProjectTree', { projectId: project.id })}
-              accessibilityRole="button"
-              accessibilityLabel={`${project.name}, ${summary.unlocked} of ${summary.total} unlocked`}
-            >
-              <View style={styles.top}>
-                <View style={[styles.emojiTile, { backgroundColor: `${project.color}33` }]}>
-                  <AppIcon
-                    value={project.emoji}
-                    style={styles.emoji}
-                  />
-                </View>
-                <Text
-                  style={styles.name}
-                  numberOfLines={1}
-                >
-                  {project.name}
-                </Text>
-                <Text
-                  style={styles.count}
-                  numberOfLines={1}
-                >
-                  {summary.unlocked}/{summary.total}
-                </Text>
-              </View>
-              <View style={styles.track}>
-                <View style={[styles.fill, { width: `${percent}%`, backgroundColor: project.color }]} />
-              </View>
-              <View style={styles.nextRow}>
-                <Text
-                  style={styles.next}
-                  numberOfLines={1}
-                >
-                  {summary.closest
-                    ? `Next: ${summary.closest.node.title}`
-                    : summary.total === 0
-                      ? 'No nodes yet'
-                      : summary.unlocked === summary.total
-                        ? 'Complete 🎉'
-                        : 'Nothing open'}
-                </Text>
-                {summary.closest && (
+        <ColumnFlow gap={10}>
+          {projects.length === 0 && (
+            <View style={styles.emptyWrap}>
+              <Text style={styles.emptyEmoji}>🌳</Text>
+              <Text style={styles.empty}>
+                A project is a skill tree. Its nodes unlock by themselves as you log: a rank, a number of logs, a macro
+                total, goal days, or a finished task.
+              </Text>
+            </View>
+          )}
+          {projects.map(project => {
+            const summary = getProjectSummary(project, context);
+            const percent = summary.total > 0 ? Math.round((summary.unlocked / summary.total) * 100) : 0;
+            return (
+              <Pressable
+                key={project.id}
+                style={styles.card}
+                onPress={() => navigation.navigate('ProjectTree', { projectId: project.id })}
+                accessibilityRole="button"
+                accessibilityLabel={`${project.name}, ${summary.unlocked} of ${summary.total} unlocked`}
+              >
+                <View style={styles.top}>
+                  <View style={[styles.emojiTile, { backgroundColor: `${project.color}33` }]}>
+                    <AppIcon
+                      value={project.emoji}
+                      style={styles.emoji}
+                    />
+                  </View>
                   <Text
-                    style={styles.nextValue}
+                    style={styles.name}
                     numberOfLines={1}
                   >
-                    {summary.closest.progress.short}
+                    {project.name}
                   </Text>
-                )}
-              </View>
-            </Pressable>
-          );
-        })}
-        <Button onPress={() => navigation.navigate('ProjectForm')}>+ New project</Button>
+                  <Text
+                    style={styles.count}
+                    numberOfLines={1}
+                  >
+                    {summary.unlocked}/{summary.total}
+                  </Text>
+                </View>
+                <View style={styles.track}>
+                  <View style={[styles.fill, { width: `${percent}%`, backgroundColor: project.color }]} />
+                </View>
+                <View style={styles.nextRow}>
+                  <Text
+                    style={styles.next}
+                    numberOfLines={1}
+                  >
+                    {summary.closest
+                      ? `Next: ${summary.closest.node.title}`
+                      : summary.total === 0
+                        ? 'No nodes yet'
+                        : summary.unlocked === summary.total
+                          ? 'Complete 🎉'
+                          : 'Nothing open'}
+                  </Text>
+                  {summary.closest && (
+                    <Text
+                      style={styles.nextValue}
+                      numberOfLines={1}
+                    >
+                      {summary.closest.progress.short}
+                    </Text>
+                  )}
+                </View>
+              </Pressable>
+            );
+          })}
+          <Button onPress={() => navigation.navigate('ProjectForm')}>+ New project</Button>
+        </ColumnFlow>
       </ScrollView>
     </SafeAreaView>
   );

@@ -4,6 +4,7 @@ import React, { useRef, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '../../components/button';
+import { ColumnFlow } from '../../components/column-flow';
 import { CueBehaviorPicker } from '../../components/cues/cue-behavior-picker';
 import { CueScreenHeader } from '../../components/cues/cue-screen-header';
 import { CueSectionLabel } from '../../components/cues/cue-section-label';
@@ -139,76 +140,77 @@ export function CueFormScreen() {
         ]}
         keyboardShouldPersistTaps="handled"
       >
-        <View style={styles.section}>
-          <CueSectionLabel>When · trigger</CueSectionLabel>
-          <TriggerTypeGrid
-            value={trigger.type}
-            onChange={changeTriggerType}
-          />
-          <View style={styles.editorCard}>
-            <TriggerEditor
-              value={trigger}
-              onChange={setTrigger}
+        <ColumnFlow gap={18}>
+          <View style={styles.section}>
+            <CueSectionLabel>When · trigger</CueSectionLabel>
+            <TriggerTypeGrid
+              value={trigger.type}
+              onChange={changeTriggerType}
             />
-          </View>
-        </View>
-
-        <View style={styles.section}>
-          <CueSectionLabel>Conditions · optional</CueSectionLabel>
-          <AdditionalConditionsEditor
-            conditions={conditions}
-            combiner={combiner}
-            onConditionsChange={setConditions}
-            onCombinerChange={setCombiner}
-          />
-        </View>
-
-        <View style={styles.section}>
-          <CueSectionLabel>Then · suggest · optional</CueSectionLabel>
-          <View style={styles.editorCard}>
-            <CueBehaviorPicker
-              selectedIds={behaviorIds}
-              onChange={setBehaviorIds}
-            />
-            {behaviorIds.length === 0 && (
-              <Text style={styles.notifyDetail}>
-                No behaviour selected: the reminder is just a notification with the message you type below.
-              </Text>
-            )}
-          </View>
-        </View>
-
-        <View style={styles.section}>
-          <CueSectionLabel>Details</CueSectionLabel>
-          <View style={styles.editorCard}>
-            <Text style={styles.fieldLabel}>
-              {behaviorIds.length === 0 ? 'Notification message' : 'Cue name · optional'}
-            </Text>
-            <TextInput
-              style={styles.input}
-              value={name}
-              onChangeText={setName}
-              // The name box sits near the bottom; once the keyboard has padded the list, scroll it above the keyboard.
-              onFocus={() => setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 250)}
-              placeholder={behaviorIds.length === 0 ? 'e.g. Buy milk' : 'e.g. Evening groceries'}
-              placeholderTextColor={Colors.text.faint}
-            />
-            <View style={styles.notifyRow}>
-              <View style={styles.notifyCopy}>
-                <Text style={styles.notifyTitle}>Send push notification</Text>
-                <Text style={styles.notifyDetail}>{notifyDetail}</Text>
-              </View>
-              <CueToggle
-                value={canNotify && push}
-                accent={getCueAccent(trigger.type)}
-                onValueChange={setPush}
-                disabled={!canNotify}
-                accessibilityLabel="Send push notification"
+            <View style={styles.editorCard}>
+              <TriggerEditor
+                value={trigger}
+                onChange={setTrigger}
               />
             </View>
           </View>
-        </View>
 
+          <View style={styles.section}>
+            <CueSectionLabel>Conditions · optional</CueSectionLabel>
+            <AdditionalConditionsEditor
+              conditions={conditions}
+              combiner={combiner}
+              onConditionsChange={setConditions}
+              onCombinerChange={setCombiner}
+            />
+          </View>
+
+          <View style={styles.section}>
+            <CueSectionLabel>Then · suggest · optional</CueSectionLabel>
+            <View style={styles.editorCard}>
+              <CueBehaviorPicker
+                selectedIds={behaviorIds}
+                onChange={setBehaviorIds}
+              />
+              {behaviorIds.length === 0 && (
+                <Text style={styles.notifyDetail}>
+                  No behaviour selected: the reminder is just a notification with the message you type below.
+                </Text>
+              )}
+            </View>
+          </View>
+
+          <View style={styles.section}>
+            <CueSectionLabel>Details</CueSectionLabel>
+            <View style={styles.editorCard}>
+              <Text style={styles.fieldLabel}>
+                {behaviorIds.length === 0 ? 'Notification message' : 'Cue name · optional'}
+              </Text>
+              <TextInput
+                style={styles.input}
+                value={name}
+                onChangeText={setName}
+                // The name box sits near the bottom; once the keyboard has padded the list, scroll it above the keyboard.
+                onFocus={() => setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 250)}
+                placeholder={behaviorIds.length === 0 ? 'e.g. Buy milk' : 'e.g. Evening groceries'}
+                placeholderTextColor={Colors.text.faint}
+              />
+              <View style={styles.notifyRow}>
+                <View style={styles.notifyCopy}>
+                  <Text style={styles.notifyTitle}>Send push notification</Text>
+                  <Text style={styles.notifyDetail}>{notifyDetail}</Text>
+                </View>
+                <CueToggle
+                  value={canNotify && push}
+                  accent={getCueAccent(trigger.type)}
+                  onValueChange={setPush}
+                  disabled={!canNotify}
+                  accessibilityLabel="Send push notification"
+                />
+              </View>
+            </View>
+          </View>
+        </ColumnFlow>
         <Button
           variant="primary"
           onPress={handleSave}

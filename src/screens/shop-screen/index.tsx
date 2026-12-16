@@ -4,6 +4,7 @@ import React, { useMemo, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackButton } from '../../components/back-button';
+import { ColumnFlow } from '../../components/column-flow';
 import { SafeAreaView } from '../../components/safe-area-view';
 import { ScreenTitle } from '../../components/screen-title';
 import { Text } from '../../components/text';
@@ -118,72 +119,74 @@ export function ShopScreen() {
         onScroll={onScroll}
         scrollEventThrottle={16}
       >
-        <View style={styles.balanceCard}>
-          <Text style={styles.balanceLabel}>Available</Text>
-          <Text
-            selectable
-            style={styles.balanceValue}
-          >
-            {formatVnd(balance)}
-          </Text>
-          <View style={styles.statsRow}>
-            <Text style={[styles.stat, styles.earnedStat]}>Earned {formatVnd(earned)}</Text>
-            <Text style={[styles.stat, styles.lostStat]}>Lost {formatVnd(penalties)}</Text>
-            <Text style={[styles.stat, styles.spentStat]}>Spent {formatVnd(spent)}</Text>
-          </View>
-          <MoneyLogButton onPress={() => navigation.navigate('MoneyLog')} />
-        </View>
-
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Items</Text>
-          </View>
-          {itemFormMode && (
-            <AddShopItemForm
-              name={itemName}
-              cost={itemCost}
-              onNameChange={setItemName}
-              onCostChange={setItemCost}
-              onSubmit={handleSubmitItem}
-              onCancel={resetItemForm}
-              oneTime={itemOneTime}
-              onOneTimeChange={() => setItemOneTime(value => !value)}
-              title={itemFormMode === 'add' ? 'Add item' : 'Edit item'}
-              submitLabel={itemFormMode === 'add' ? 'Add item' : 'Save'}
-            />
-          )}
-          {items.length === 0 ? (
-            <Text style={styles.empty}>Add a reward to start your shop.</Text>
-          ) : (
-            items.map(item => (
-              <ShopItemRow
-                key={item.id}
-                item={item}
-                balance={balance}
-                onBuy={() => handleBuyItem(item)}
-                onEdit={() => handleEditItem(item)}
-                onDelete={() => handleDeleteItem(item)}
-              />
-            ))
-          )}
-        </View>
-
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Purchase log</Text>
-          {recentPurchases.length === 0 ? (
-            <Text style={styles.empty}>Bought items will appear here.</Text>
-          ) : (
-            <View style={styles.purchaseList}>
-              {recentPurchases.map(purchase => (
-                <PurchaseLogRow
-                  key={purchase.id}
-                  purchase={purchase}
-                  onUndo={() => undoPurchase(purchase.id)}
-                />
-              ))}
+        <ColumnFlow gap={16}>
+          <View style={styles.balanceCard}>
+            <Text style={styles.balanceLabel}>Available</Text>
+            <Text
+              selectable
+              style={styles.balanceValue}
+            >
+              {formatVnd(balance)}
+            </Text>
+            <View style={styles.statsRow}>
+              <Text style={[styles.stat, styles.earnedStat]}>Earned {formatVnd(earned)}</Text>
+              <Text style={[styles.stat, styles.lostStat]}>Lost {formatVnd(penalties)}</Text>
+              <Text style={[styles.stat, styles.spentStat]}>Spent {formatVnd(spent)}</Text>
             </View>
-          )}
-        </View>
+            <MoneyLogButton onPress={() => navigation.navigate('MoneyLog')} />
+          </View>
+
+          <View style={styles.section}>
+            <View style={styles.sectionHeader}>
+              <Text style={styles.sectionTitle}>Items</Text>
+            </View>
+            {itemFormMode && (
+              <AddShopItemForm
+                name={itemName}
+                cost={itemCost}
+                onNameChange={setItemName}
+                onCostChange={setItemCost}
+                onSubmit={handleSubmitItem}
+                onCancel={resetItemForm}
+                oneTime={itemOneTime}
+                onOneTimeChange={() => setItemOneTime(value => !value)}
+                title={itemFormMode === 'add' ? 'Add item' : 'Edit item'}
+                submitLabel={itemFormMode === 'add' ? 'Add item' : 'Save'}
+              />
+            )}
+            {items.length === 0 ? (
+              <Text style={styles.empty}>Add a reward to start your shop.</Text>
+            ) : (
+              items.map(item => (
+                <ShopItemRow
+                  key={item.id}
+                  item={item}
+                  balance={balance}
+                  onBuy={() => handleBuyItem(item)}
+                  onEdit={() => handleEditItem(item)}
+                  onDelete={() => handleDeleteItem(item)}
+                />
+              ))
+            )}
+          </View>
+
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Purchase log</Text>
+            {recentPurchases.length === 0 ? (
+              <Text style={styles.empty}>Bought items will appear here.</Text>
+            ) : (
+              <View style={styles.purchaseList}>
+                {recentPurchases.map(purchase => (
+                  <PurchaseLogRow
+                    key={purchase.id}
+                    purchase={purchase}
+                    onUndo={() => undoPurchase(purchase.id)}
+                  />
+                ))}
+              </View>
+            )}
+          </View>
+        </ColumnFlow>
       </ScrollView>
       {itemFormMode == null && (
         <View

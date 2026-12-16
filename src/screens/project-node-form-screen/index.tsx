@@ -8,6 +8,7 @@ import { AppIcon } from '../../components/app-icon';
 import { BehaviorIcon } from '../../components/behavior-icon';
 import { Button } from '../../components/button';
 import { CheckboxRow } from '../../components/checkbox-row';
+import { ColumnFlow } from '../../components/column-flow';
 import { CueScreenHeader } from '../../components/cues/cue-screen-header';
 import { CueSectionLabel } from '../../components/cues/cue-section-label';
 import { EmojiPicker } from '../../components/emoji-picker';
@@ -236,248 +237,249 @@ export function ProjectNodeFormScreen() {
         contentContainerStyle={[styles.content, { paddingBottom: 32 + insets.bottom }]}
         keyboardShouldPersistTaps="handled"
       >
-        <View style={styles.nameRow}>
-          <EmojiPicker
-            value={emoji}
-            onChangeText={setEmoji}
-            nameHint={title}
-            style={styles.emojiInput}
-          />
-          <TextInput
-            style={[styles.input, styles.flex]}
-            value={title}
-            onChangeText={setTitle}
-            placeholder="e.g. Gym regular"
-            placeholderTextColor={Colors.text.faint}
-            maxLength={24}
-          />
-        </View>
+        <ColumnFlow gap={18}>
+          <View style={styles.nameRow}>
+            <EmojiPicker
+              value={emoji}
+              onChangeText={setEmoji}
+              nameHint={title}
+              style={styles.emojiInput}
+            />
+            <TextInput
+              style={[styles.input, styles.flex]}
+              value={title}
+              onChangeText={setTitle}
+              placeholder="e.g. Gym regular"
+              placeholderTextColor={Colors.text.faint}
+              maxLength={24}
+            />
+          </View>
 
-        <View style={styles.section}>
-          <CueSectionLabel>Unlocks when</CueSectionLabel>
-          <KindChips
-            value={draft.kind}
-            color={color}
-            onChange={kind => patch({ kind })}
-          />
-        </View>
-
-        {draft.kind !== 'manual' && (
           <View style={styles.section}>
-            <CueSectionLabel>Target</CueSectionLabel>
-            {usesBehavior && (
-              <PickRow
-                label="Behaviour"
-                value={behavior?.name}
-                placeholder="Pick"
-                icon={
-                  behavior ? (
-                    <BehaviorIcon
-                      behavior={behavior}
-                      size={20}
-                    />
-                  ) : undefined
-                }
-                onPress={() => setPicker('behavior')}
-              />
-            )}
-            {usesBehavior && behavior?.group && (
-              <CheckboxRow
-                label={`Count any ${behavior.group}`}
-                hint="Adds up every behaviour in the group"
-                checked={draft.wholeGroup}
-                onToggle={() => patch({ wholeGroup: !draft.wholeGroup })}
-              />
-            )}
-            {draft.kind === 'rank' && (
-              <View style={styles.ranks}>
-                {RANKS.map((rank, level) =>
-                  level === 0 ? null : (
-                    <Pressable
-                      key={rank}
-                      style={[
-                        styles.rank,
-                        draft.level === level && { borderColor: color, backgroundColor: `${color}22` },
-                      ]}
-                      onPress={() => patch({ level })}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Rank ${rank}`}
-                      accessibilityState={{ selected: draft.level === level }}
-                    >
-                      <Text
-                        style={[styles.rankText, draft.level === level && { color }]}
-                        numberOfLines={1}
-                      >
-                        {rank}
-                      </Text>
-                    </Pressable>
-                  ),
-                )}
-              </View>
-            )}
-            {usesField && (
-              <PickRow
-                label="Field"
-                value={
-                  fieldInfo
-                    ? `${fieldInfo.category.emoji} ${fieldInfo.field.label}${fieldInfo.field.unit ? ` (${fieldInfo.field.unit})` : ''}`
-                    : undefined
-                }
-                placeholder="Pick"
-                onPress={() => setPicker('field')}
-              />
-            )}
-            {draft.kind === 'task' && (
-              <PickRow
-                label="Task"
-                value={task?.title}
-                placeholder="None (mark complete by hand)"
-                onPress={() => setPicker('task')}
-              />
-            )}
-            {draft.kind === 'checklist' && (
-              <PickRow
-                label="Checklist"
-                value={checklist ? `${checklist.emoji ?? '📋'} ${checklist.name}` : undefined}
-                placeholder="Pick"
-                onPress={() => setPicker('checklist')}
-              />
-            )}
-            {amountLabel && (
-              <View style={styles.amountRow}>
-                <Text
-                  style={styles.amountLabel}
-                  numberOfLines={1}
-                >
-                  {amountLabel}
-                </Text>
-                <TextInput
-                  style={[styles.input, styles.amountInput]}
-                  value={draft.amount}
-                  onChangeText={amount => patch({ amount })}
-                  keyboardType="decimal-pad"
-                  placeholder="0"
-                  placeholderTextColor={Colors.text.faint}
+            <CueSectionLabel>Unlocks when</CueSectionLabel>
+            <KindChips
+              value={draft.kind}
+              color={color}
+              onChange={kind => patch({ kind })}
+            />
+          </View>
+
+          {draft.kind !== 'manual' && (
+            <View style={styles.section}>
+              <CueSectionLabel>Target</CueSectionLabel>
+              {usesBehavior && (
+                <PickRow
+                  label="Behaviour"
+                  value={behavior?.name}
+                  placeholder="Pick"
+                  icon={
+                    behavior ? (
+                      <BehaviorIcon
+                        behavior={behavior}
+                        size={20}
+                      />
+                    ) : undefined
+                  }
+                  onPress={() => setPicker('behavior')}
                 />
-                {draft.kind === 'metadataTotal' && fieldInfo?.field.unit ? (
-                  <Text style={styles.unit}>{fieldInfo.field.unit}</Text>
-                ) : null}
-              </View>
-            )}
-            {draft.kind === 'goalDays' && (
-              <>
+              )}
+              {usesBehavior && behavior?.group && (
+                <CheckboxRow
+                  label={`Count any ${behavior.group}`}
+                  hint="Adds up every behaviour in the group"
+                  checked={draft.wholeGroup}
+                  onToggle={() => patch({ wholeGroup: !draft.wholeGroup })}
+                />
+              )}
+              {draft.kind === 'rank' && (
+                <View style={styles.ranks}>
+                  {RANKS.map((rank, level) =>
+                    level === 0 ? null : (
+                      <Pressable
+                        key={rank}
+                        style={[
+                          styles.rank,
+                          draft.level === level && { borderColor: color, backgroundColor: `${color}22` },
+                        ]}
+                        onPress={() => patch({ level })}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Rank ${rank}`}
+                        accessibilityState={{ selected: draft.level === level }}
+                      >
+                        <Text
+                          style={[styles.rankText, draft.level === level && { color }]}
+                          numberOfLines={1}
+                        >
+                          {rank}
+                        </Text>
+                      </Pressable>
+                    ),
+                  )}
+                </View>
+              )}
+              {usesField && (
+                <PickRow
+                  label="Field"
+                  value={
+                    fieldInfo
+                      ? `${fieldInfo.category.emoji} ${fieldInfo.field.label}${fieldInfo.field.unit ? ` (${fieldInfo.field.unit})` : ''}`
+                      : undefined
+                  }
+                  placeholder="Pick"
+                  onPress={() => setPicker('field')}
+                />
+              )}
+              {draft.kind === 'task' && (
+                <PickRow
+                  label="Task"
+                  value={task?.title}
+                  placeholder="None (mark complete by hand)"
+                  onPress={() => setPicker('task')}
+                />
+              )}
+              {draft.kind === 'checklist' && (
+                <PickRow
+                  label="Checklist"
+                  value={checklist ? `${checklist.emoji ?? '📋'} ${checklist.name}` : undefined}
+                  placeholder="Pick"
+                  onPress={() => setPicker('checklist')}
+                />
+              )}
+              {amountLabel && (
                 <View style={styles.amountRow}>
                   <Text
                     style={styles.amountLabel}
                     numberOfLines={1}
                   >
-                    Daily goal
+                    {amountLabel}
                   </Text>
                   <TextInput
                     style={[styles.input, styles.amountInput]}
-                    value={draft.goal}
-                    onChangeText={goal => patch({ goal })}
+                    value={draft.amount}
+                    onChangeText={amount => patch({ amount })}
                     keyboardType="decimal-pad"
-                    placeholder={fieldInfo?.field.dailyGoal != null ? String(fieldInfo.field.dailyGoal) : '0'}
+                    placeholder="0"
                     placeholderTextColor={Colors.text.faint}
                   />
+                  {draft.kind === 'metadataTotal' && fieldInfo?.field.unit ? (
+                    <Text style={styles.unit}>{fieldInfo.field.unit}</Text>
+                  ) : null}
                 </View>
-                <CheckboxRow
-                  label="In a row"
-                  hint="Skipped goal days don't break the streak"
-                  checked={draft.inARow}
-                  onToggle={() => patch({ inARow: !draft.inARow })}
-                />
-              </>
-            )}
-            {draft.kind === 'task' && (
-              <Text style={styles.hint}>
-                Optional. Link a task to unlock when it's done, or leave it empty and mark the node complete yourself.
-              </Text>
-            )}
-          </View>
-        )}
-
-        {windowed && (
-          <View style={styles.section}>
-            <CueSectionLabel>Counts from</CueSectionLabel>
-            <View style={styles.segment}>
-              {(['sinceOpen', 'allTime'] as const).map(mode => (
-                <Pressable
-                  key={mode}
-                  style={[styles.segmentItem, windowMode === mode && styles.segmentOn]}
-                  onPress={() => setWindowMode(mode)}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: windowMode === mode }}
-                >
-                  <Text
-                    style={[styles.segmentText, windowMode === mode && styles.segmentTextOn]}
-                    numberOfLines={1}
-                  >
-                    {mode === 'sinceOpen' ? 'When it opens' : 'All time'}
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
-          </View>
-        )}
-
-        <View style={styles.section}>
-          <CueSectionLabel>Needed first</CueSectionLabel>
-          <View style={styles.chips}>
-            {parentIds.map(id => {
-              const parent = project.nodes.find(node => node.id === id);
-              if (!parent) return null;
-              return (
-                <Pressable
-                  key={id}
-                  style={[styles.chip, { backgroundColor: `${color}22` }]}
-                  onPress={() => setParentIds(current => current.filter(item => item !== id))}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Remove ${parent.title}`}
-                >
-                  <Text
-                    style={[styles.chipText, { color }]}
-                    numberOfLines={1}
-                  >
-                    {parent.emoji || '⭐'} {parent.title}
-                  </Text>
-                  <Ionicons
-                    name="close"
-                    size={14}
-                    color={color}
+              )}
+              {draft.kind === 'goalDays' && (
+                <>
+                  <View style={styles.amountRow}>
+                    <Text
+                      style={styles.amountLabel}
+                      numberOfLines={1}
+                    >
+                      Daily goal
+                    </Text>
+                    <TextInput
+                      style={[styles.input, styles.amountInput]}
+                      value={draft.goal}
+                      onChangeText={goal => patch({ goal })}
+                      keyboardType="decimal-pad"
+                      placeholder={fieldInfo?.field.dailyGoal != null ? String(fieldInfo.field.dailyGoal) : '0'}
+                      placeholderTextColor={Colors.text.faint}
+                    />
+                  </View>
+                  <CheckboxRow
+                    label="In a row"
+                    hint="Skipped goal days don't break the streak"
+                    checked={draft.inARow}
+                    onToggle={() => patch({ inARow: !draft.inARow })}
                   />
-                </Pressable>
-              );
-            })}
-            <Pressable
-              style={styles.chip}
-              onPress={() => setPicker('parent')}
-              accessibilityRole="button"
-            >
-              <Text
-                style={styles.chipText}
-                numberOfLines={1}
+                </>
+              )}
+              {draft.kind === 'task' && (
+                <Text style={styles.hint}>
+                  Optional. Link a task to unlock when it's done, or leave it empty and mark the node complete yourself.
+                </Text>
+              )}
+            </View>
+          )}
+
+          {windowed && (
+            <View style={styles.section}>
+              <CueSectionLabel>Counts from</CueSectionLabel>
+              <View style={styles.segment}>
+                {(['sinceOpen', 'allTime'] as const).map(mode => (
+                  <Pressable
+                    key={mode}
+                    style={[styles.segmentItem, windowMode === mode && styles.segmentOn]}
+                    onPress={() => setWindowMode(mode)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: windowMode === mode }}
+                  >
+                    <Text
+                      style={[styles.segmentText, windowMode === mode && styles.segmentTextOn]}
+                      numberOfLines={1}
+                    >
+                      {mode === 'sinceOpen' ? 'When it opens' : 'All time'}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+            </View>
+          )}
+
+          <View style={styles.section}>
+            <CueSectionLabel>Needed first</CueSectionLabel>
+            <View style={styles.chips}>
+              {parentIds.map(id => {
+                const parent = project.nodes.find(node => node.id === id);
+                if (!parent) return null;
+                return (
+                  <Pressable
+                    key={id}
+                    style={[styles.chip, { backgroundColor: `${color}22` }]}
+                    onPress={() => setParentIds(current => current.filter(item => item !== id))}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Remove ${parent.title}`}
+                  >
+                    <Text
+                      style={[styles.chipText, { color }]}
+                      numberOfLines={1}
+                    >
+                      {parent.emoji || '⭐'} {parent.title}
+                    </Text>
+                    <Ionicons
+                      name="close"
+                      size={14}
+                      color={color}
+                    />
+                  </Pressable>
+                );
+              })}
+              <Pressable
+                style={styles.chip}
+                onPress={() => setPicker('parent')}
+                accessibilityRole="button"
               >
-                + Add
-              </Text>
-            </Pressable>
+                <Text
+                  style={styles.chipText}
+                  numberOfLines={1}
+                >
+                  + Add
+                </Text>
+              </Pressable>
+            </View>
+            {parentIds.length === 0 && <Text style={styles.hint}>None: this node is open from the start.</Text>}
           </View>
-          {parentIds.length === 0 && <Text style={styles.hint}>None: this node is open from the start.</Text>}
-        </View>
 
-        <View style={styles.section}>
-          <CueSectionLabel>Note</CueSectionLabel>
-          <TextInput
-            style={[styles.input, styles.note]}
-            value={note}
-            onChangeText={setNote}
-            placeholder="Optional"
-            placeholderTextColor={Colors.text.faint}
-            multiline
-          />
-        </View>
-
+          <View style={styles.section}>
+            <CueSectionLabel>Note</CueSectionLabel>
+            <TextInput
+              style={[styles.input, styles.note]}
+              value={note}
+              onChangeText={setNote}
+              placeholder="Optional"
+              placeholderTextColor={Colors.text.faint}
+              multiline
+            />
+          </View>
+        </ColumnFlow>
         <Button
           variant="primary"
           onPress={handleSave}

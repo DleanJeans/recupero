@@ -6,6 +6,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackButton } from '../../components/back-button';
 import { Button } from '../../components/button';
+import { ColumnFlow } from '../../components/column-flow';
 import { SafeAreaView } from '../../components/safe-area-view';
 import { ScreenTitle } from '../../components/screen-title';
 import { Text } from '../../components/text';
@@ -120,21 +121,23 @@ export function ChecklistRunScreen() {
       </View>
 
       <ScrollView contentContainerStyle={styles.list}>
-        {items.map(item => {
-          const behavior =
-            item.kind === 'behavior' ? behaviors.find(candidate => candidate.id === item.behaviorId) : undefined;
-          return (
-            <ChecklistRunRow
-              key={item.id}
-              label={item.kind === 'plain' ? item.label : (behavior?.name ?? '')}
-              behavior={behavior}
-              tick={run?.ticks[item.id]}
-              onToggle={() => handleToggle(item)}
-              onPress={() => handleRowPress(item)}
-              onLongPress={() => toggleSkip(item)}
-            />
-          );
-        })}
+        <ColumnFlow gap={0}>
+          {items.map(item => {
+            const behavior =
+              item.kind === 'behavior' ? behaviors.find(candidate => candidate.id === item.behaviorId) : undefined;
+            return (
+              <ChecklistRunRow
+                key={item.id}
+                label={item.kind === 'plain' ? item.label : (behavior?.name ?? '')}
+                behavior={behavior}
+                tick={run?.ticks[item.id]}
+                onToggle={() => handleToggle(item)}
+                onPress={() => handleRowPress(item)}
+                onLongPress={() => toggleSkip(item)}
+              />
+            );
+          })}
+        </ColumnFlow>
         {items.length === 0 && <Text style={styles.empty}>Nothing to do here. Edit the checklist to add items.</Text>}
         <Text style={styles.hint}>Long-press an item to skip it. Ticks reset tomorrow.</Text>
       </ScrollView>

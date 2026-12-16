@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
+import { ColumnFlow } from '../../components/column-flow';
 import { CueScreenHeader } from '../../components/cues/cue-screen-header';
 import { CueSectionLabel } from '../../components/cues/cue-section-label';
 import { SafeAreaView } from '../../components/safe-area-view';
@@ -39,32 +40,34 @@ export function CheckInScreen() {
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={styles.content}
       >
-        <CheckInStats checkIn={checkIn} />
+        <ColumnFlow gap={12}>
+          <CheckInStats checkIn={checkIn} />
 
-        <View style={styles.section}>
-          <CueSectionLabel>Last 2 weeks</CueSectionLabel>
-          <CheckInCalendar days={days} />
-        </View>
+          <View style={styles.section}>
+            <CueSectionLabel>Last 2 weeks</CueSectionLabel>
+            <CheckInCalendar days={days} />
+          </View>
 
-        <View style={styles.section}>
-          <CueSectionLabel>Mood mix · 30 days</CueSectionLabel>
-          <CheckInMoodMix />
-        </View>
+          <View style={styles.section}>
+            <CueSectionLabel>Mood mix · 30 days</CueSectionLabel>
+            <CheckInMoodMix />
+          </View>
 
-        <View style={styles.section}>
-          <CueSectionLabel>Recent logs</CueSectionLabel>
-          {recent.map(event => (
-            <CheckInLogRow
-              key={event.id}
-              event={event}
-            />
-          ))}
-        </View>
+          <View style={styles.section}>
+            <CueSectionLabel>Recent logs</CueSectionLabel>
+            {recent.map(event => (
+              <CheckInLogRow
+                key={event.id}
+                event={event}
+              />
+            ))}
+          </View>
 
-        <View style={styles.section}>
-          <CueSectionLabel>Settings</CueSectionLabel>
-          <CheckInSettings />
-        </View>
+          <View style={styles.section}>
+            <CueSectionLabel>Settings</CueSectionLabel>
+            <CheckInSettings />
+          </View>
+        </ColumnFlow>
       </ScrollView>
     </SafeAreaView>
   );

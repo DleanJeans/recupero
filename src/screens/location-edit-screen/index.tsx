@@ -5,6 +5,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '../../components/button';
+import { ColumnFlow } from '../../components/column-flow';
 import { CueScreenHeader } from '../../components/cues/cue-screen-header';
 import { CueToggle } from '../../components/cues/cue-toggle';
 import { EmojiPicker } from '../../components/emoji-picker';
@@ -141,100 +142,105 @@ export function LocationEditScreen() {
         contentContainerStyle={[styles.content, { paddingBottom: 96 + insets.bottom }]}
         keyboardShouldPersistTaps="handled"
       >
-        <View style={styles.searchBar}>
-          <Ionicons
-            name="search-outline"
-            size={18}
-            color={Colors.text.faint}
-          />
-          <TextInput
-            style={styles.searchInput}
-            value={address}
-            onChangeText={setAddress}
-            placeholder="Search address or place"
-            placeholderTextColor={Colors.text.faint}
-            returnKeyType="search"
-            onSubmitEditing={handleSearch}
-            editable={!isSearching}
-          />
-          {isSearching && (
-            <ActivityIndicator
-              size="small"
-              color={Colors.text.faint}
-            />
-          )}
-        </View>
+        <ColumnFlow gap={14}>
+          <View style={{ gap: 14 }}>
+            <View style={styles.searchBar}>
+              <Ionicons
+                name="search-outline"
+                size={18}
+                color={Colors.text.faint}
+              />
+              <TextInput
+                style={styles.searchInput}
+                value={address}
+                onChangeText={setAddress}
+                placeholder="Search address or place"
+                placeholderTextColor={Colors.text.faint}
+                returnKeyType="search"
+                onSubmitEditing={handleSearch}
+                editable={!isSearching}
+              />
+              {isSearching && (
+                <ActivityIndicator
+                  size="small"
+                  color={Colors.text.faint}
+                />
+              )}
+            </View>
 
-        <GeofenceMap
-          point={point}
-          radiusM={radiusM}
-          isLocating={isLocating}
-          onChangePoint={next => dropPin(next, true)}
-          onLocateMe={() => handleLocateMe()}
-          icon={emoji.trim() || (isHome ? '🏠' : '📍')}
-        />
-
-        <View style={styles.fieldCard}>
-          <Text style={styles.fieldLabel}>Name</Text>
-          <View style={styles.nameRow}>
-            <EmojiPicker
-              value={emoji}
-              onChangeText={setEmoji}
-              nameHint={name}
-              style={styles.emojiBox}
-            />
-            <TextInput
-              style={[styles.input, styles.nameInput]}
-              value={name}
-              onChangeText={setName}
-              placeholder="Home, Office, Gym…"
-              placeholderTextColor={Colors.text.faint}
+            <GeofenceMap
+              point={point}
+              radiusM={radiusM}
+              isLocating={isLocating}
+              onChangePoint={next => dropPin(next, true)}
+              onLocateMe={() => handleLocateMe()}
+              icon={emoji.trim() || (isHome ? '🏠' : '📍')}
             />
           </View>
-          {emoji ? (
-            <Text
-              style={styles.clearEmoji}
-              onPress={() => setEmoji('')}
-              accessibilityRole="button"
-            >
-              Use the default pin instead
-            </Text>
-          ) : null}
-        </View>
+          <View style={{ gap: 14 }}>
+            <View style={styles.fieldCard}>
+              <Text style={styles.fieldLabel}>Name</Text>
+              <View style={styles.nameRow}>
+                <EmojiPicker
+                  value={emoji}
+                  onChangeText={setEmoji}
+                  nameHint={name}
+                  style={styles.emojiBox}
+                />
+                <TextInput
+                  style={[styles.input, styles.nameInput]}
+                  value={name}
+                  onChangeText={setName}
+                  placeholder="Home, Office, Gym…"
+                  placeholderTextColor={Colors.text.faint}
+                />
+              </View>
+              {emoji ? (
+                <Text
+                  style={styles.clearEmoji}
+                  onPress={() => setEmoji('')}
+                  accessibilityRole="button"
+                >
+                  Use the default pin instead
+                </Text>
+              ) : null}
+            </View>
 
-        <RadiusSlider
-          value={radiusM}
-          onChange={setRadiusM}
-        />
-
-        <View style={styles.homeRow}>
-          <View style={styles.homeIcon}>
-            <Ionicons
-              name="home-outline"
-              size={20}
-              color={Colors.cue.location}
+            <RadiusSlider
+              value={radiusM}
+              onChange={setRadiusM}
             />
-          </View>
-          <View style={styles.homeCopy}>
-            <Text style={styles.homeTitle}>Set as Home</Text>
-            <Text style={styles.homeDetail}>Home stays pinned at the top of saved places.</Text>
-          </View>
-          <CueToggle
-            value={isHome}
-            accent={Colors.cue.location}
-            onValueChange={setIsHome}
-            accessibilityLabel="Set as Home"
-          />
-        </View>
 
-        {existingPlace && (
-          <Button
-            variant="danger"
-            onPress={handleDelete}
-          >
-            Delete location
-          </Button>
-        )}
+            <View style={styles.homeRow}>
+              <View style={styles.homeIcon}>
+                <Ionicons
+                  name="home-outline"
+                  size={20}
+                  color={Colors.cue.location}
+                />
+              </View>
+              <View style={styles.homeCopy}>
+                <Text style={styles.homeTitle}>Set as Home</Text>
+                <Text style={styles.homeDetail}>Home stays pinned at the top of saved places.</Text>
+              </View>
+              <CueToggle
+                value={isHome}
+                accent={Colors.cue.location}
+                onValueChange={setIsHome}
+                accessibilityLabel="Set as Home"
+              />
+            </View>
+
+            {existingPlace && (
+              <Button
+                variant="danger"
+                onPress={handleDelete}
+              >
+                Delete location
+              </Button>
+            )}
+          </View>
+        </ColumnFlow>
       </ScrollView>
       {showSave && (
         <Button

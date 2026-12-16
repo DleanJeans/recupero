@@ -6,6 +6,7 @@ import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { v4 as uuidv4 } from 'uuid';
 import { Button } from '../../components/button';
+import { ColumnFlow } from '../../components/column-flow';
 import { CueScreenHeader } from '../../components/cues/cue-screen-header';
 import { CueSectionLabel } from '../../components/cues/cue-section-label';
 import { EmojiPicker } from '../../components/emoji-picker';
@@ -136,89 +137,90 @@ export function ChecklistFormScreen() {
         keyboardShouldPersistTaps="handled"
         scrollEnabled={drag === null}
       >
-        <View style={styles.nameRow}>
-          <EmojiPicker
-            value={emoji}
-            onChangeText={setEmoji}
-            nameHint={name}
-            style={styles.emojiInput}
-          />
-          <TextInput
-            style={[styles.input, styles.nameInput]}
-            value={name}
-            onChangeText={setName}
-            placeholder="e.g. Morning routine"
-            placeholderTextColor={Colors.text.faint}
-          />
-        </View>
-
-        <View style={styles.section}>
-          <CueSectionLabel>{items.length > 1 ? 'Items · drag to reorder' : 'Items'}</CueSectionLabel>
-          <View>
-            {items.map((item, index) => {
-              const behavior =
-                item.kind === 'behavior' ? behaviors.find(candidate => candidate.id === item.behaviorId) : undefined;
-              const label = item.kind === 'plain' ? item.label : (behavior?.name ?? 'Deleted behaviour');
-              const subtitle =
-                item.kind === 'plain'
-                  ? 'Plain item · just a tick'
-                  : behavior
-                    ? 'Behaviour · ticking logs it'
-                    : 'Remove it';
-              return (
-                <ChecklistItemRow
-                  key={item.key}
-                  index={index}
-                  count={items.length}
-                  behavior={behavior}
-                  label={label}
-                  subtitle={subtitle}
-                  shift={getDragShift(index, drag)}
-                  dragActive={drag !== null}
-                  dragging={drag?.from === index}
-                  onDragStart={handleDragStart}
-                  onDragMove={handleDragMove}
-                  onDragEnd={handleDragEnd}
-                  onRemove={() => removeItem(item.key)}
-                />
-              );
-            })}
-            {items.length === 0 && (
-              <Text style={styles.empty}>Add the behaviours you do, in order. Plain items suit packing lists.</Text>
-            )}
-          </View>
-          <Button
-            onPress={() => setPickerOpen(true)}
-            accessibilityLabel="Add behaviours"
-          >
-            + Behaviours
-          </Button>
-          <View style={styles.plainRow}>
-            <TextInput
-              style={[styles.input, styles.plainInput]}
-              value={plainLabel}
-              onChangeText={setPlainLabel}
-              onSubmitEditing={addPlainItem}
-              placeholder="Plain item, e.g. Keys"
-              placeholderTextColor={Colors.text.faint}
-              returnKeyType="done"
-              submitBehavior="submit"
+        <ColumnFlow gap={18}>
+          <View style={styles.nameRow}>
+            <EmojiPicker
+              value={emoji}
+              onChangeText={setEmoji}
+              nameHint={name}
+              style={styles.emojiInput}
             />
-            <Button
-              variant="icon"
-              onPress={addPlainItem}
-              disabled={!plainLabel.trim()}
-              accessibilityLabel="Add plain item"
-            >
-              <Ionicons
-                name="add-circle"
-                size={30}
-                color={plainLabel.trim() ? Colors.text.primary : Colors.text.dim}
-              />
-            </Button>
+            <TextInput
+              style={[styles.input, styles.nameInput]}
+              value={name}
+              onChangeText={setName}
+              placeholder="e.g. Morning routine"
+              placeholderTextColor={Colors.text.faint}
+            />
           </View>
-        </View>
 
+          <View style={styles.section}>
+            <CueSectionLabel>{items.length > 1 ? 'Items · drag to reorder' : 'Items'}</CueSectionLabel>
+            <View>
+              {items.map((item, index) => {
+                const behavior =
+                  item.kind === 'behavior' ? behaviors.find(candidate => candidate.id === item.behaviorId) : undefined;
+                const label = item.kind === 'plain' ? item.label : (behavior?.name ?? 'Deleted behaviour');
+                const subtitle =
+                  item.kind === 'plain'
+                    ? 'Plain item · just a tick'
+                    : behavior
+                      ? 'Behaviour · ticking logs it'
+                      : 'Remove it';
+                return (
+                  <ChecklistItemRow
+                    key={item.key}
+                    index={index}
+                    count={items.length}
+                    behavior={behavior}
+                    label={label}
+                    subtitle={subtitle}
+                    shift={getDragShift(index, drag)}
+                    dragActive={drag !== null}
+                    dragging={drag?.from === index}
+                    onDragStart={handleDragStart}
+                    onDragMove={handleDragMove}
+                    onDragEnd={handleDragEnd}
+                    onRemove={() => removeItem(item.key)}
+                  />
+                );
+              })}
+              {items.length === 0 && (
+                <Text style={styles.empty}>Add the behaviours you do, in order. Plain items suit packing lists.</Text>
+              )}
+            </View>
+            <Button
+              onPress={() => setPickerOpen(true)}
+              accessibilityLabel="Add behaviours"
+            >
+              + Behaviours
+            </Button>
+            <View style={styles.plainRow}>
+              <TextInput
+                style={[styles.input, styles.plainInput]}
+                value={plainLabel}
+                onChangeText={setPlainLabel}
+                onSubmitEditing={addPlainItem}
+                placeholder="Plain item, e.g. Keys"
+                placeholderTextColor={Colors.text.faint}
+                returnKeyType="done"
+                submitBehavior="submit"
+              />
+              <Button
+                variant="icon"
+                onPress={addPlainItem}
+                disabled={!plainLabel.trim()}
+                accessibilityLabel="Add plain item"
+              >
+                <Ionicons
+                  name="add-circle"
+                  size={30}
+                  color={plainLabel.trim() ? Colors.text.primary : Colors.text.dim}
+                />
+              </Button>
+            </View>
+          </View>
+        </ColumnFlow>
         <Button
           variant="primary"
           onPress={handleSave}

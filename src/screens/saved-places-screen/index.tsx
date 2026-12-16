@@ -3,6 +3,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useMemo } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ColumnFlow } from '../../components/column-flow';
 import { CueScreenHeader } from '../../components/cues/cue-screen-header';
 import { CueSectionLabel } from '../../components/cues/cue-section-label';
 import { SafeAreaView } from '../../components/safe-area-view';
@@ -38,31 +39,33 @@ export function SavedPlacesScreen() {
         onScroll={onScroll}
         scrollEventThrottle={16}
       >
-        {home && (
-          <View style={styles.section}>
-            <CueSectionLabel>Home</CueSectionLabel>
-            <SavedPlaceRow
-              place={home}
-              onPress={() => navigation.navigate('LocationEdit', { placeId: home.id })}
-            />
-          </View>
-        )}
-        <View style={styles.section}>
-          <CueSectionLabel>{home ? 'Saved places' : 'Places'}</CueSectionLabel>
-          {others.length === 0 && !home && (
-            <View style={styles.emptyCard}>
-              <Text style={styles.emptyTitle}>No saved places</Text>
-              <Text style={styles.emptyBody}>Drop a geofence pin to use location cues.</Text>
+        <ColumnFlow gap={16}>
+          {home && (
+            <View style={styles.section}>
+              <CueSectionLabel>Home</CueSectionLabel>
+              <SavedPlaceRow
+                place={home}
+                onPress={() => navigation.navigate('LocationEdit', { placeId: home.id })}
+              />
             </View>
           )}
-          {others.map(place => (
-            <SavedPlaceRow
-              key={place.id}
-              place={place}
-              onPress={() => navigation.navigate('LocationEdit', { placeId: place.id })}
-            />
-          ))}
-        </View>
+          <View style={styles.section}>
+            <CueSectionLabel>{home ? 'Saved places' : 'Places'}</CueSectionLabel>
+            {others.length === 0 && !home && (
+              <View style={styles.emptyCard}>
+                <Text style={styles.emptyTitle}>No saved places</Text>
+                <Text style={styles.emptyBody}>Drop a geofence pin to use location cues.</Text>
+              </View>
+            )}
+            {others.map(place => (
+              <SavedPlaceRow
+                key={place.id}
+                place={place}
+                onPress={() => navigation.navigate('LocationEdit', { placeId: place.id })}
+              />
+            ))}
+          </View>
+        </ColumnFlow>
       </ScrollView>
       <View
         style={[styles.fab, { bottom: 12 + insets.bottom }]}

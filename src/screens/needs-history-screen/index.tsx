@@ -4,6 +4,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { BackButton } from '../../components/back-button';
+import { ColumnFlow } from '../../components/column-flow';
 import { CueSegmentedControl } from '../../components/cues/cue-segmented-control';
 import { SafeAreaView } from '../../components/safe-area-view';
 import { ScreenTitle } from '../../components/screen-title';
@@ -81,65 +82,70 @@ export function NeedsHistoryScreen() {
         <ScreenTitle>Needs history</ScreenTitle>
       </View>
       <ScrollView contentContainerStyle={styles.content}>
-        <CueSegmentedControl
-          value={range}
-          options={RANGES}
-          onChange={changeRange}
-        />
-        <View style={styles.period}>
-          <Pressable
-            onPress={() => setOffset(value => value + 1)}
-            hitSlop={10}
-            accessibilityRole="button"
-            accessibilityLabel="Earlier"
-          >
-            <Ionicons
-              name="chevron-back"
-              size={20}
-              color={Colors.text.light}
+        <ColumnFlow gap={12}>
+          <View style={{ gap: 12 }}>
+            <CueSegmentedControl
+              value={range}
+              options={RANGES}
+              onChange={changeRange}
             />
-          </Pressable>
-          <Text style={styles.periodLabel}>{periodLabel}</Text>
-          <Pressable
-            onPress={() => setOffset(value => Math.max(0, value - 1))}
-            disabled={offset === 0}
-            hitSlop={10}
-            accessibilityRole="button"
-            accessibilityLabel="Later"
-          >
-            <Ionicons
-              name="chevron-forward"
-              size={20}
-              color={offset === 0 ? Colors.text.dim : Colors.text.light}
+            <View style={styles.period}>
+              <Pressable
+                onPress={() => setOffset(value => value + 1)}
+                hitSlop={10}
+                accessibilityRole="button"
+                accessibilityLabel="Earlier"
+              >
+                <Ionicons
+                  name="chevron-back"
+                  size={20}
+                  color={Colors.text.light}
+                />
+              </Pressable>
+              <Text style={styles.periodLabel}>{periodLabel}</Text>
+              <Pressable
+                onPress={() => setOffset(value => Math.max(0, value - 1))}
+                disabled={offset === 0}
+                hitSlop={10}
+                accessibilityRole="button"
+                accessibilityLabel="Later"
+              >
+                <Ionicons
+                  name="chevron-forward"
+                  size={20}
+                  color={offset === 0 ? Colors.text.dim : Colors.text.light}
+                />
+              </Pressable>
+            </View>
+            <CueSegmentedControl
+              value={display}
+              options={DISPLAYS}
+              onChange={setDisplay}
             />
-          </Pressable>
-        </View>
-        <CueSegmentedControl
-          value={display}
-          options={DISPLAYS}
-          onChange={setDisplay}
-        />
-
-        {ids.length === 0 ? (
-          <Text style={styles.empty}>All needs are turned off in Settings.</Text>
-        ) : display === 'lanes' ? (
-          <NeedsLanes
-            histories={histories}
-            range={range}
-            from={from}
-            to={to}
-            dayStarts={dayStarts}
-            onOpen={needId => navigation.navigate('Need', { needId })}
-          />
-        ) : (
-          <NeedsOverlay
-            histories={histories}
-            range={range}
-            from={from}
-            to={to}
-            dayStarts={dayStarts}
-          />
-        )}
+          </View>
+          <View style={{ gap: 12 }}>
+            {ids.length === 0 ? (
+              <Text style={styles.empty}>All needs are turned off in Settings.</Text>
+            ) : display === 'lanes' ? (
+              <NeedsLanes
+                histories={histories}
+                range={range}
+                from={from}
+                to={to}
+                dayStarts={dayStarts}
+                onOpen={needId => navigation.navigate('Need', { needId })}
+              />
+            ) : (
+              <NeedsOverlay
+                histories={histories}
+                range={range}
+                from={from}
+                to={to}
+                dayStarts={dayStarts}
+              />
+            )}
+          </View>
+        </ColumnFlow>
       </ScrollView>
     </SafeAreaView>
   );

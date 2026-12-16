@@ -9,6 +9,7 @@ import { BackButton } from '../../components/back-button';
 import { Button } from '../../components/button';
 import { CategoryForm } from '../../components/category-picker/category-form';
 import { CategoryRestTimerField } from '../../components/category-picker/category-rest-timer-field';
+import { ColumnFlow } from '../../components/column-flow';
 import { SafeAreaView } from '../../components/safe-area-view';
 import { ScreenTitle } from '../../components/screen-title';
 import { Text } from '../../components/text';
@@ -141,25 +142,27 @@ export function CategoryFormScreen() {
             contentContainerStyle={styles.content}
             keyboardShouldPersistTaps="handled"
           >
-            <CategoryForm
-              categoryId={categoryId}
-              emoji={emoji}
-              name={name}
-              isEditing={isEditing}
-              onEmojiChange={setEmoji}
-              onNameChange={setName}
-              metadataFields={metadataFields}
-              metadataResetNonce={metadataResetNonce}
-              onMetadataFieldsChange={setMetadataFields}
-              sharedTargets={sharedTargets}
-              onSharedTargetsChange={setSharedTargets}
-              onSave={handleSave}
-            />
-            <CategoryRestTimerField
-              categoryId={categoryId}
-              value={restTimer}
-              onChange={setRestTimer}
-            />
+            <ColumnFlow gap={16}>
+              <CategoryForm
+                categoryId={categoryId}
+                emoji={emoji}
+                name={name}
+                isEditing={isEditing}
+                onEmojiChange={setEmoji}
+                onNameChange={setName}
+                metadataFields={metadataFields}
+                metadataResetNonce={metadataResetNonce}
+                onMetadataFieldsChange={setMetadataFields}
+                sharedTargets={sharedTargets}
+                onSharedTargetsChange={setSharedTargets}
+                onSave={handleSave}
+              />
+              <CategoryRestTimerField
+                categoryId={categoryId}
+                value={restTimer}
+                onChange={setRestTimer}
+              />
+            </ColumnFlow>
           </ScrollView>
         </KeyboardAvoidingView>
 

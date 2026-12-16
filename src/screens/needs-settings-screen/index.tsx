@@ -2,6 +2,7 @@ import { type RouteProp, useRoute } from '@react-navigation/native';
 import React, { useRef } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { BackButton } from '../../components/back-button';
+import { ColumnFlow } from '../../components/column-flow';
 import { SafeAreaView } from '../../components/safe-area-view';
 import { ScreenTitle } from '../../components/screen-title';
 import type { RootStackParamList } from '../../types/navigation';
@@ -25,11 +26,13 @@ export function NeedsSettingsScreen() {
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
       >
-        <NeedsSection
-          focusNeedId={focusNeedId}
-          scrollRef={scrollRef}
-        />
-        <GoogleHealthSection />
+        <ColumnFlow gap={0}>
+          <NeedsSection
+            focusNeedId={focusNeedId}
+            scrollRef={scrollRef}
+          />
+          <GoogleHealthSection />
+        </ColumnFlow>
       </ScrollView>
     </SafeAreaView>
   );

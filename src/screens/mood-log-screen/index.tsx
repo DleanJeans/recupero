@@ -3,6 +3,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Button } from '../../components/button';
+import { ColumnFlow } from '../../components/column-flow';
 import { CueScreenHeader } from '../../components/cues/cue-screen-header';
 import { CueSectionLabel } from '../../components/cues/cue-section-label';
 import { SafeAreaView } from '../../components/safe-area-view';
@@ -50,35 +51,36 @@ export function MoodLogScreen() {
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
       >
-        <View style={styles.section}>
-          <CueSectionLabel>How are you feeling?</CueSectionLabel>
-          <MoodGrid
-            selectedMood={selectedMood}
-            onSelect={handleMoodSelect}
-          />
-          <Text style={styles.immediateHint}>Selecting a mood logs it immediately.</Text>
-        </View>
-
-        {selectedMood && (
+        <ColumnFlow gap={18}>
           <View style={styles.section}>
-            <CueSectionLabel>Suggested for this mood</CueSectionLabel>
-            <MoodSuggestions mood={selectedMood} />
+            <CueSectionLabel>How are you feeling?</CueSectionLabel>
+            <MoodGrid
+              selectedMood={selectedMood}
+              onSelect={handleMoodSelect}
+            />
+            <Text style={styles.immediateHint}>Selecting a mood logs it immediately.</Text>
           </View>
-        )}
 
-        <View style={styles.section}>
-          <CueSectionLabel>Note · optional</CueSectionLabel>
-          <TextInput
-            style={styles.noteInput}
-            value={note}
-            onChangeText={setNote}
-            placeholder="What's on your mind?"
-            placeholderTextColor={Colors.text.faint}
-            multiline
-            textAlignVertical="top"
-          />
-        </View>
+          {selectedMood && (
+            <View style={styles.section}>
+              <CueSectionLabel>Suggested for this mood</CueSectionLabel>
+              <MoodSuggestions mood={selectedMood} />
+            </View>
+          )}
 
+          <View style={styles.section}>
+            <CueSectionLabel>Note · optional</CueSectionLabel>
+            <TextInput
+              style={styles.noteInput}
+              value={note}
+              onChangeText={setNote}
+              placeholder="What's on your mind?"
+              placeholderTextColor={Colors.text.faint}
+              multiline
+              textAlignVertical="top"
+            />
+          </View>
+        </ColumnFlow>
         <Button
           variant="primary"
           onPress={handleDone}

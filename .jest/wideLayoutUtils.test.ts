@@ -9,6 +9,7 @@ import {
   isLandscape,
   NARROW_CONTENT_MAX,
   orderTimeline,
+  splitIntoColumns,
   THREE_COLUMN_MIN,
   WIDE_CONTENT_MAX,
   WIDE_DIALOG_MAX,
@@ -102,5 +103,17 @@ describe('FORM_CONTENT_MAX', () => {
 describe('DETAILS_SIDE_PANE_WIDTH', () => {
   it('leaves the logs at least a reading column’s worth of room once Behavior Details splits', () => {
     expect(DETAILS_SIDE_PANE_WIDTH).toBeLessThan(WIDE_CONTENT_MAX / 2);
+  });
+});
+
+describe('splitIntoColumns', () => {
+  it('fills columns top to bottom in reading order, as even as possible', () => {
+    expect(splitIntoColumns([1, 2, 3, 4, 5], 2)).toEqual([
+      [1, 2, 3],
+      [4, 5],
+    ]);
+    expect(splitIntoColumns([1, 2, 3, 4], 3)).toEqual([[1, 2], [3], [4]]);
+    expect(splitIntoColumns([1], 3)).toEqual([[1]]);
+    expect(splitIntoColumns([], 2)).toEqual([]);
   });
 });

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { BackButton } from '../../components/back-button';
+import { ColumnFlow } from '../../components/column-flow';
 import { SafeAreaView } from '../../components/safe-area-view';
 import { ScreenTitle } from '../../components/screen-title';
 import { PATCH_NOTES } from '../../data/patch-notes';
@@ -27,13 +28,18 @@ export function PatchNotesScreen() {
       </View>
 
       <ScrollView contentContainerStyle={styles.content}>
-        {days.map(day => (
-          <PatchNotesDay
-            key={day.date}
-            day={day}
-            newTexts={newTexts}
-          />
-        ))}
+        <ColumnFlow
+          gap={0}
+          maxCols={3}
+        >
+          {days.map(day => (
+            <PatchNotesDay
+              key={day.date}
+              day={day}
+              newTexts={newTexts}
+            />
+          ))}
+        </ColumnFlow>
       </ScrollView>
     </SafeAreaView>
   );

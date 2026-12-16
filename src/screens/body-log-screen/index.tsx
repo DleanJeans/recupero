@@ -3,6 +3,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Button } from '../../components/button';
+import { ColumnFlow } from '../../components/column-flow';
 import { CueScreenHeader } from '../../components/cues/cue-screen-header';
 import { CueSectionLabel } from '../../components/cues/cue-section-label';
 import { SafeAreaView } from '../../components/safe-area-view';
@@ -53,47 +54,48 @@ export function BodyLogScreen() {
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
       >
-        <View style={styles.section}>
-          <CueSectionLabel>What is your body telling you?</CueSectionLabel>
-          <BodySensationGrid
-            selected={selected}
-            onSelect={handleSelect}
-          />
-          <Text style={styles.immediateHint}>Tapping a sensation logs it immediately.</Text>
-        </View>
-
-        {selected && (
+        <ColumnFlow gap={18}>
           <View style={styles.section}>
-            <CueSectionLabel>Suggested for this sensation</CueSectionLabel>
-            <BodySuggestions sensation={selected} />
-          </View>
-        )}
-
-        {selected && bodyLogId && bodyLogTs != null && (
-          <View style={styles.section}>
-            <CueSectionLabel>When did it start?</CueSectionLabel>
-            <BodyStartTime
-              ts={bodyLogTs}
-              onChange={ts => updateBodyLogTime(bodyLogId, ts)}
+            <CueSectionLabel>What is your body telling you?</CueSectionLabel>
+            <BodySensationGrid
+              selected={selected}
+              onSelect={handleSelect}
             />
+            <Text style={styles.immediateHint}>Tapping a sensation logs it immediately.</Text>
           </View>
-        )}
 
-        {selected && (
-          <View style={styles.section}>
-            <CueSectionLabel>Note · optional</CueSectionLabel>
-            <TextInput
-              style={styles.noteInput}
-              value={note}
-              onChangeText={setNote}
-              placeholder="Where, how strong, since when?"
-              placeholderTextColor={Colors.text.faint}
-              multiline
-              textAlignVertical="top"
-            />
-          </View>
-        )}
+          {selected && (
+            <View style={styles.section}>
+              <CueSectionLabel>Suggested for this sensation</CueSectionLabel>
+              <BodySuggestions sensation={selected} />
+            </View>
+          )}
 
+          {selected && bodyLogId && bodyLogTs != null && (
+            <View style={styles.section}>
+              <CueSectionLabel>When did it start?</CueSectionLabel>
+              <BodyStartTime
+                ts={bodyLogTs}
+                onChange={ts => updateBodyLogTime(bodyLogId, ts)}
+              />
+            </View>
+          )}
+
+          {selected && (
+            <View style={styles.section}>
+              <CueSectionLabel>Note · optional</CueSectionLabel>
+              <TextInput
+                style={styles.noteInput}
+                value={note}
+                onChangeText={setNote}
+                placeholder="Where, how strong, since when?"
+                placeholderTextColor={Colors.text.faint}
+                multiline
+                textAlignVertical="top"
+              />
+            </View>
+          )}
+        </ColumnFlow>
         <Button
           variant="primary"
           onPress={handleDone}

@@ -75,3 +75,16 @@ export const FORM_CONTENT_MAX = 1080;
 
 /** Side panel (stats, subs, actions) on wide Behavior Details; the logs take the rest. */
 export const DETAILS_SIDE_PANE_WIDTH = 380;
+
+/** Splits items into `columns` runs in reading order (top to bottom, then the next column), as even as possible. */
+export function splitIntoColumns<T>(items: readonly T[], columns: number): T[][] {
+  const n = Math.max(1, Math.floor(columns));
+  const result: T[][] = [];
+  let start = 0;
+  for (let col = 0; col < n; col++) {
+    const size = Math.ceil((items.length - start) / (n - col));
+    result.push(items.slice(start, start + size));
+    start += size;
+  }
+  return result.filter(run => run.length > 0);
+}

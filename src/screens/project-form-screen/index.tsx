@@ -4,6 +4,7 @@ import React, { useCallback, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '../../components/button';
+import { ColumnFlow } from '../../components/column-flow';
 import { CueScreenHeader } from '../../components/cues/cue-screen-header';
 import { CueSectionLabel } from '../../components/cues/cue-section-label';
 import { EmojiPicker } from '../../components/emoji-picker';
@@ -72,37 +73,39 @@ export function ProjectFormScreen() {
         contentContainerStyle={[styles.content, { paddingBottom: 32 + insets.bottom }]}
         keyboardShouldPersistTaps="handled"
       >
-        <View style={styles.nameRow}>
-          <EmojiPicker
-            value={emoji}
-            onChangeText={setEmoji}
-            nameHint={name}
-            style={styles.emojiInput}
-          />
-          <TextInput
-            style={styles.input}
-            value={name}
-            onChangeText={setName}
-            placeholder="e.g. Get fit"
-            placeholderTextColor={Colors.text.faint}
-            maxLength={32}
-          />
-        </View>
-        <View style={styles.section}>
-          <CueSectionLabel>Colour</CueSectionLabel>
-          <View style={styles.colors}>
-            {PROJECT_COLORS.map(item => (
-              <Pressable
-                key={item}
-                style={[styles.swatch, { backgroundColor: item }, item === color && styles.swatchOn]}
-                onPress={() => setColor(item)}
-                accessibilityRole="button"
-                accessibilityLabel={`Colour ${item}`}
-                accessibilityState={{ selected: item === color }}
-              />
-            ))}
+        <ColumnFlow gap={18}>
+          <View style={styles.nameRow}>
+            <EmojiPicker
+              value={emoji}
+              onChangeText={setEmoji}
+              nameHint={name}
+              style={styles.emojiInput}
+            />
+            <TextInput
+              style={styles.input}
+              value={name}
+              onChangeText={setName}
+              placeholder="e.g. Get fit"
+              placeholderTextColor={Colors.text.faint}
+              maxLength={32}
+            />
           </View>
-        </View>
+          <View style={styles.section}>
+            <CueSectionLabel>Colour</CueSectionLabel>
+            <View style={styles.colors}>
+              {PROJECT_COLORS.map(item => (
+                <Pressable
+                  key={item}
+                  style={[styles.swatch, { backgroundColor: item }, item === color && styles.swatchOn]}
+                  onPress={() => setColor(item)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Colour ${item}`}
+                  accessibilityState={{ selected: item === color }}
+                />
+              ))}
+            </View>
+          </View>
+        </ColumnFlow>
         <Button
           variant="primary"
           onPress={handleSave}
