@@ -42,6 +42,7 @@ import { applySubMarksToLogs, splitLogAt } from '../utils/sub-behavior-utils';
 import { resolveChains } from '../utils/task-chain-utils';
 import {
   convertTaskNamedNotes,
+  TASK_NOTE_CUTOFF,
   type TaskNoteMigrationReport,
   undoTaskNoteConversion,
 } from '../utils/task-note-migration-utils';
@@ -1117,6 +1118,24 @@ export const useBehaviorStore = create<BehaviorStore>()(
       // v4 → v5: replace the legacy money opt-in with editable default rates.
       // v5 → v6: give the ingredients of existing meal batches a log each.
       // v6 → v7: every task pays stars now, so open tasks that had 0 stars (linked to a behavior) get 1.
+      // Cloud sync can bring in older, unmigrated copies of behaviours (e.g. from a phone not yet updated), and a
+      // version-gated migration never sees them. Linking is idempotent and limited to old logs, so it runs after
+      // every load and every sync too.
+      onRehydrateStorage: () => () => {
+        setTimeout(() => {
+          const { behaviors, categories, tasks, taskNoteMigration } = useBehaviorStore.getState();
+          const result = convertTaskNamedNotes(behaviors, categories, tasks ?? [], Date.now(), TASK_NOTE_CUTOFF);
+          if (result.report.converted === 0) return;
+          useBehaviorStore.setState({
+            behaviors: result.behaviors,
+            categories: result.categories,
+            taskNoteMigration: {
+              ...result.report,
+              converted: result.report.converted + (taskNoteMigration?.converted ?? 0),
+            },
+          });
+        }, 0);
+      },
       migrate: (persistedState, version) => {
         let state = persistedState as BehaviorStore & { tasks?: TaskEntry[] };
         if (version < 1) {
@@ -1194,7 +1213,13 @@ export const useBehaviorStore = create<BehaviorStore>()(
           };
         }
         if (version < 10) {
-          const result = convertTaskNamedNotes(state.behaviors ?? [], state.categories ?? [], state.tasks ?? []);
+          const result = convertTaskNamedNotes(
+            state.behaviors ?? [],
+            state.categories ?? [],
+            state.tasks ?? [],
+            Date.now(),
+            TASK_NOTE_CUTOFF,
+          );
           state = {
             ...state,
             behaviors: result.behaviors,

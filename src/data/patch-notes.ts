@@ -47,6 +47,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
       'In the log list, the duration is now small gray text next to the start-end time.',
       'Old logs whose note was exactly a task name are now linked to that task instead.',
       'Edit log now always has a Task field, even if the category had none.',
+      'On web, the Match notes to tasks dialog is now a centered window instead of full width.',
     ],
   },
   {

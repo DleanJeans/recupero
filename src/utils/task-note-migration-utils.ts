@@ -35,6 +35,8 @@ export function convertTaskNamedNotes(
   categories: ReadonlyArray<Category>,
   tasks: ReadonlyArray<TaskEntry>,
   now = Date.now(),
+  /** Only logs made before this time (ms) are looked at, so notes typed today are never turned into links. */
+  before = Infinity,
 ): TaskNoteMigrationResult {
   const report: TaskNoteMigrationReport = {
     converted: 0,
@@ -54,6 +56,7 @@ export function convertTaskNamedNotes(
   const nextBehaviors = behaviors.map(behavior => {
     let changed = false;
     const logs = behavior.logs.map(log => {
+      if (log.timestamp >= before) return log;
       const note = log.metadata?.notes != null ? String(log.metadata.notes) : '';
       if (note.trim() === '') return log;
       const named = candidates.filter(task => sameName(task.title, note));
@@ -124,3 +127,6 @@ export function withTaskField(fields: MetadataField[] | undefined): MetadataFiel
   if (list.some(field => field.type === 'task')) return list;
   return [...list, { key: MIGRATION_TASK_FIELD_KEY, type: 'task', label: 'Task' }];
 }
+
+/** Logs from before this moment (2026-12-16 00:40 UTC) are the old ones whose notes may name a task. */
+export const TASK_NOTE_CUTOFF = Date.UTC(2026, 11, 16, 0, 40);

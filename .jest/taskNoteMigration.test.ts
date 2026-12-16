@@ -74,6 +74,18 @@ describe('convertTaskNamedNotes', () => {
   });
 });
 
+describe('cutoff', () => {
+  it('leaves logs made at or after the cutoff alone', () => {
+    const logs = [
+      { ...log('old', { notes: 'X' }), timestamp: 5 },
+      { ...log('new', { notes: 'X' }), timestamp: 20 },
+    ];
+    const r = convertTaskNamedNotes([behavior(logs)], [withField], [task('t1', 'X')], 0, 10);
+    expect(r.behaviors[0].logs[0].metadata).toEqual({ f1: 't1' });
+    expect(r.behaviors[0].logs[1].metadata).toEqual({ notes: 'X' });
+  });
+});
+
 describe('withTaskField', () => {
   it('adds one only when missing', () => {
     expect(withTaskField(undefined)).toHaveLength(1);
