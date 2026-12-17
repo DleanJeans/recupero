@@ -1,6 +1,7 @@
 import {
   buildAwayPreviewReport,
   buildAwayReport,
+  countRowsBelow,
   filterLogsUpTo,
   formatAwayAnimationSeconds,
   formatAwayShortDuration,
@@ -11,7 +12,6 @@ import {
   getAwayTotalXpLost,
   getBehaviorRowFrame,
   getNeedRowFrame,
-  countRowsBelow,
   getVisibleRowKeys,
   roundAwayAnimationSeconds,
   scheduleRowStarts,
