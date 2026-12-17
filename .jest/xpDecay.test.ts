@@ -1,4 +1,5 @@
 import type { BehaviorEntry, LogEntry } from '../src/types/behavior';
+import { setWakeIndex, type WakeIndex } from '../src/utils/wake-bonus-utils';
 import {
   decayEveryInDays,
   getBehaviorXp,
@@ -870,5 +871,50 @@ describe('per-day decay (REC-70)', () => {
     expect(getHighestEffectiveXp(b, NOW_TS)).toBeGreaterThanOrEqual(getEffectiveXp(b, NOW_TS));
     // Peak was days 9 and 8 (25 XP) before the missed days 7 and 6 took both.
     expect(getHighestEffectiveXp(b, NOW_TS)).toBe(25);
+  });
+});
+
+describe('per-day decay follows the Sleep log (REC-70)', () => {
+  const daily = { every: 1, unit: 'days' as const };
+  function at(daysAgo: number, hour: number, minute = 0): number {
+    const d = new Date(NOW_TS);
+    d.setDate(d.getDate() - daysAgo);
+    d.setHours(hour, minute, 0, 0);
+    return d.getTime();
+  }
+  // 2 logs late on day 5, a 2 AM log before waking on day 4, 2 more that afternoon, day 3 missed, days 2 and 1 met.
+  const logs = [
+    makeLog(at(5, 22)),
+    makeLog(at(5, 22, 30)),
+    makeLog(at(4, 2)),
+    makeLog(at(4, 12)),
+    makeLog(at(4, 13)),
+    makeLog(at(2, 12)),
+    makeLog(at(1, 12)),
+  ];
+  const b = makeBehavior({ xpEnabled: true, xpDecay: daily, logs, lastTimestamp: at(1, 12) });
+  function sleepIndex(start: number, end: number): WakeIndex {
+    return {
+      anchors: [{ kind: 'sleep', start, end, asleepHours: 7, clock: 1, adjustHours: 1 }],
+      sleepBehaviorIds: new Set(),
+      settings: { enabled: false, plateauHours: 1, targetSleepHours: 8 },
+    } as WakeIndex;
+  }
+
+  afterEach(() => setWakeIndex(undefined));
+
+  it('without a Sleep log the day starts at the cut-off', () => {
+    setWakeIndex(undefined);
+    expect(getDecayLogCount(b, NOW_TS)).toBe(2);
+  });
+
+  it('a log before waking counts as the day before, so it goes with that day', () => {
+    setWakeIndex(sleepIndex(at(4, 3), at(4, 10)));
+    expect(getDecayLogCount(b, NOW_TS)).toBe(3);
+  });
+
+  it('a log after waking starts the new day', () => {
+    setWakeIndex(sleepIndex(at(4, 0, 30), at(4, 1, 30)));
+    expect(getDecayLogCount(b, NOW_TS)).toBe(2);
   });
 });

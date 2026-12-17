@@ -1,4 +1,5 @@
 import type { BehaviorEntry, LogEntry, XpDecayUnit } from '../types/behavior';
+import { getWakeIndexVersion } from './wake-bonus-utils';
 import { getBehaviorXp, getEffectiveXp, getTimeUntilNextDecay, operationalDayIndex } from './xp-utils';
 
 /** Routines > Behaviors list order. 'recent' keeps the Today / Yesterday / … sections. */
@@ -57,8 +58,8 @@ export function getOverrideXp(
     const xp = getEffectiveXp(target, now, dayCutoffHour);
     return { xp, lostXp: Math.max(0, getBehaviorXp(target) - xp) };
   }
-  // Day/week/month decay only changes when the day does, so cache per log list and day.
-  const key = `${override}|${dayCutoffHour}|${operationalDayIndex(now, dayCutoffHour)}`;
+  // Day/week/month decay only changes when the day (or the Sleep logs and wake-up bonus) does.
+  const key = `${override}|${dayCutoffHour}|${operationalDayIndex(now, dayCutoffHour)}|${getWakeIndexVersion()}`;
   let byKey = overrideXpCache.get(behavior.logs);
   const cached = byKey?.get(key);
   if (cached) return cached;

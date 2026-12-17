@@ -7,12 +7,13 @@ import {
   getLogStartTimestamp,
   LEGACY_LOG_XP,
 } from './log-utils';
-import { getLogWakeMultiplier, getWakeIndexVersion } from './wake-bonus-utils';
+import { getLogWakeMultiplier, getWakeIndex, getWakeIndexVersion } from './wake-bonus-utils';
 
 export const XP_PER_LOG = LEGACY_LOG_XP;
 /** Version of the XP decay rules. Bump it when a change makes XP saved before it (away snapshots) not comparable.
- *  2 (REC-70): each missed period loses every log of the oldest day with logs, not one log. */
-export const XP_DECAY_RULE = 2;
+ *  2 (REC-70): each missed period loses every log of the oldest day with logs, not one log.
+ *  3 (REC-70): those days start when you wake from the Sleep log, else at the day cut-off. */
+export const XP_DECAY_RULE = 3;
 const MS_PER_HOUR = 60 * 60 * 1000;
 const MS_PER_MINUTE = 60 * 1000;
 const behaviorXpCache = new WeakMap<LogEntry[], { version: number; xp: number }>();
@@ -102,12 +103,36 @@ export function getDecayLogCount(behavior: BehaviorEntry, now: number = Date.now
   );
 }
 
+/** Wake-up time (end of the first main sleep) of each operational day, from the wake index's Sleep logs. */
+let wakeByDay: { version: number; dayCutoffHour: number; map: Map<number, number> } | undefined;
+
+function getWakeByDay(dayCutoffHour: number): Map<number, number> {
+  const version = getWakeIndexVersion();
+  if (wakeByDay && wakeByDay.version === version && wakeByDay.dayCutoffHour === dayCutoffHour) return wakeByDay.map;
+  const map = new Map<number, number>();
+  for (const anchor of getWakeIndex()?.anchors ?? []) {
+    if (anchor.kind !== 'sleep') continue;
+    const day = operationalDayIndex(anchor.end, dayCutoffHour);
+    if (!map.has(day)) map.set(day, anchor.end);
+  }
+  wakeByDay = { version, dayCutoffHour, map };
+  return map;
+}
+
+/** The day a log belongs to when decay takes whole days (REC-70): a day starts when you wake from that day's
+ *  Sleep log, so a late night still counts as the day before. Days with no Sleep log start at the cut-off. */
+export function decayDayIndex(timestamp: number, dayCutoffHour: number): number {
+  const day = operationalDayIndex(timestamp, dayCutoffHour);
+  const wake = getWakeByDay(dayCutoffHour).get(day);
+  return wake !== undefined && timestamp < wake ? day - 1 : day;
+}
+
 /** Log counts at the end of each operational day of chronological logs, e.g. [2, 3, 6] for 2, 1 and 3 logs. */
 function getDayEnds(sorted: LogEntry[], dayCutoffHour: number): number[] {
   const ends: number[] = [];
   let day: number | undefined;
   for (let i = 0; i < sorted.length; i++) {
-    const logDay = operationalDayIndex(getLogStartTimestamp(sorted[i]), dayCutoffHour);
+    const logDay = decayDayIndex(getLogStartTimestamp(sorted[i]), dayCutoffHour);
     if (day !== undefined && logDay !== day) ends.push(i);
     day = logDay;
   }
@@ -327,7 +352,7 @@ export function getHighestEffectiveXp(behavior: BehaviorEntry, now: number = Dat
     let lastDay: number | undefined;
 
     for (const log of sorted) {
-      const day = operationalDayIndex(getLogStartTimestamp(log), dayCutoffHour);
+      const day = decayDayIndex(getLogStartTimestamp(log), dayCutoffHour);
       if (lastDay !== undefined && day !== lastDay) dayEnds.push(prefixXp.length - 1);
       lastDay = day;
       const period = decayPeriodIndex(getLogStartTimestamp(log), everyDays, dayCutoffHour);
@@ -361,8 +386,8 @@ export function getHighestEffectiveXp(behavior: BehaviorEntry, now: number = Dat
 
   for (let i = 0; i < sorted.length; i++) {
     if (i > 0) {
-      const day = operationalDayIndex(getLogStartTimestamp(sorted[i]), dayCutoffHour);
-      if (day !== operationalDayIndex(getLogStartTimestamp(sorted[i - 1]), dayCutoffHour)) dayEnds.push(i);
+      const day = decayDayIndex(getLogStartTimestamp(sorted[i]), dayCutoffHour);
+      if (day !== decayDayIndex(getLogStartTimestamp(sorted[i - 1]), dayCutoffHour)) dayEnds.push(i);
       const gapDecay = decayForGap(
         getLogEndTimestamp(sorted[i - 1]),
         getLogStartTimestamp(sorted[i]),
