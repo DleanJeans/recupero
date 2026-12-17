@@ -57,18 +57,20 @@ export function TimerLevelRing({
         );
       })}
       <View style={styles.center}>
-        <RankPill
-          level={progress.level}
-          size="lg"
-          style={styles.pill}
-        />
         <Text style={[styles.time, { fontSize: Math.round(48 * scale) }, paused && styles.timePaused]}>
           {paused ? 'Paused' : formatStopwatchDuration(elapsedMs)}
         </Text>
-        <Text style={[styles.eta, { color: getRankColor(progress.level + 1) }]}>
-          {isTopRank(progress.level) ? 'Next level' : getRank(progress.level + 1)} in{' '}
-          {formatLevelEta(progress.minutesToNext)}
-        </Text>
+        <View style={styles.etaRow}>
+          <RankPill
+            level={progress.level}
+            size="sm"
+          />
+          <Text style={[styles.eta, { color: getRankColor(progress.level + 1) }]}>
+            {'→ '}
+            {isTopRank(progress.level) ? 'Next level' : getRank(progress.level + 1)} in{' '}
+            {formatLevelEta(progress.minutesToNext)}
+          </Text>
+        </View>
         {startTimestamp != null && (
           <View style={styles.startedRow}>
             <TimerStartTime
@@ -97,9 +99,6 @@ const styles = StyleSheet.create({
     height: RING_SIZE,
     alignItems: 'center',
   },
-  pill: {
-    alignSelf: 'center',
-  },
   tick: {
     width: 5,
     height: 16,
@@ -123,6 +122,11 @@ const styles = StyleSheet.create({
     color: Colors.type.desirable,
     fontSize: 14,
     fontWeight: '700',
+  },
+  etaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
   },
   startedRow: {
     marginTop: 2,

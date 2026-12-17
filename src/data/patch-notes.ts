@@ -41,7 +41,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2026-12-17',
     items: [
       {
-        text: 'The rank letter on the Timer screen now sits centered above the time.',
+        text: 'Timer screen: your current rank now sits next to the next-rank time instead of floating off to the side.',
         screen: 'Timer',
         linkPhrase: 'Timer screen',
       },
