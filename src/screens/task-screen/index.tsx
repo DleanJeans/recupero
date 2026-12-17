@@ -1304,7 +1304,7 @@ const styles = StyleSheet.create({
     borderLeftWidth: 1,
     borderLeftColor: Colors.border.default,
   },
-  sidePaneContent: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 32 },
+  sidePaneContent: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 32, gap: 6 },
   container: {
     flex: 1,
     backgroundColor: Colors.bg.primary,
