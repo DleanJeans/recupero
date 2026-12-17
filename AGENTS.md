@@ -20,7 +20,7 @@
 11. Value/number text on a row (e.g. "0/30m" at the right of a need bar) must stay on ONE line: give it `numberOfLines={1}`, `flexShrink: 0` and a `minWidth` (never a fixed `width`), so the bar track shrinks instead of the unit wrapping onto a second line.
 12. Metadata inputs of a behaviour's log (Base amount, Manual numbers, Formula rows, Task/Behavior/Person links, Calculated values) are rendered ONLY by `BehaviorMetadataFields` (src/screens/behavior-screen/components/behavior-metadata-fields.tsx), and what gets saved is built ONLY by `buildBehaviorFormMetadata` and its helpers in src/utils/metadata-form-utils.ts. The main log form and the Stack cards both use them, so a new field kind, formula option or layout change is made there once. Never copy field rendering or save logic into a screen or card.
 
-13. Pick the model per thread by complexity and say why. Opus for a new design or redesign (big overhaul) and for complex bugs or features (hard-to-diagnose bugs, cross-cutting changes). Sonnet for contained bugs and features. Don't name any person in repo docs; write "the requester" or "the owner".
+13. Pick the model per thread by complexity and say why. Use the most capable model for a new design or redesign (big overhaul) and for complex bugs or features (hard-to-diagnose bugs, cross-cutting changes); use a faster, cheaper model for contained bugs and features. With Claude models: Opus for the first, Sonnet for the second. Don't name any person in repo docs; write "the requester" or "the owner".
 
 When creating an icon Button, use variant="icon"
 
