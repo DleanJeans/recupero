@@ -1,5 +1,5 @@
 import type { NeedId } from '../types/need';
-import { cumulativeXpForLevel, getLevelProgress, getRankLevel, MAX_RANK_LEVEL } from './xp-utils';
+import { cumulativeXpForLevel, getLevelProgress, getRankLevel, MAX_RANK_LEVEL, XP_DECAY_RULE } from './xp-utils';
 
 /** Effective XP of each behavior and level of each need, saved when the app goes to the background. */
 export interface AwaySnapshot {
@@ -8,6 +8,8 @@ export interface AwaySnapshot {
   needs: Record<NeedId, number>;
   /** Wake-up bonus rules the XP was worked out with; a snapshot from other rules can't be compared. */
   wakeKey?: string;
+  /** XP_DECAY_RULE the XP was worked out with. Missing = before REC-70 (one log lost at a time). */
+  decayRule?: number;
 }
 
 export interface AwayBehaviorItem {
@@ -71,7 +73,9 @@ export function buildAwayReport(
   needs.sort((a, b) => b.from - b.to - (a.from - a.to));
 
   const behaviors: AwayBehaviorItem[] = [];
-  for (const [behaviorId, to] of Object.entries(currentXp)) {
+  // XP saved under older decay rules is not comparable: the loss would come from the update, not from being away.
+  const sameRule = snapshot.decayRule === XP_DECAY_RULE;
+  for (const [behaviorId, to] of sameRule ? Object.entries(currentXp) : []) {
     const from = snapshot.xp[behaviorId];
     if (from == null) continue;
     if (from - to > XP_EPSILON) behaviors.push({ behaviorId, from, to });
@@ -321,6 +325,7 @@ export function buildAwayPreviewReport(
     at: now - 5 * 60 * 60 * 1000,
     xp: Object.fromEntries(behaviors.map(item => [item.behaviorId, item.from])),
     needs: Object.fromEntries(needs.map(item => [item.needId, item.from])),
+    decayRule: XP_DECAY_RULE,
   };
   return buildAwayReport(
     snapshot,

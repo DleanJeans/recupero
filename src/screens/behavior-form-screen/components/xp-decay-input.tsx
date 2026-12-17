@@ -40,14 +40,18 @@ export function XPDecayInput({
     <View>
       <CheckboxRow
         label="Decay XP over time"
-        hint={unit === 'hours' ? 'Lose 1 log after elapsed time' : 'Lose 1 log when a period misses the target'}
+        hint={
+          unit === 'hours'
+            ? 'Lose a day of logs after elapsed time'
+            : 'Lose a day of logs when a period misses the target'
+        }
         checked={enabled}
         onToggle={onToggle}
         variant="row"
       />
       {enabled && (
         <View style={styles.inputsSection}>
-          <Text style={styles.inputsLabel}>{unit === 'hours' ? 'Lose 1 log every:' : 'Decay if under:'}</Text>
+          <Text style={styles.inputsLabel}>{unit === 'hours' ? 'Lose a day every:' : 'Decay if under:'}</Text>
           <View style={styles.inputRow}>
             <View style={styles.numberInputWrap}>
               <TextInput

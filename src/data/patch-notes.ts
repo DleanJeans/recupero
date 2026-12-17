@@ -40,6 +40,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-17',
     items: [
+      'XP decay now takes all the logs of your oldest day at once, instead of one log at a time.',
       { text: "Replacing a picture icon's background now works in the Icon Editor.", web: true },
       { text: 'Tasks side lists (To buy, Got it, Someday) now have gaps between cards.', web: true },
       {

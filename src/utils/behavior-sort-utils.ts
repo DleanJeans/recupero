@@ -142,5 +142,5 @@ export function getBehaviorSortTitle(sort: BehaviorSort, override: DecayOverride
 export function getDecayOverrideHint(override: DecayOverride): string {
   if (override === 'default') return "Uses each behavior's own decay setting.";
   const period = override === 'daily' ? 'day' : override === 'weekly' ? 'week' : 'month';
-  return `Lose 1 log of XP for each ${period} a behavior went unlogged. Doesn't change its settings.`;
+  return `Lose a day of logs for each ${period} a behavior went unlogged. Doesn't change its settings.`;
 }

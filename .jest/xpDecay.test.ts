@@ -127,12 +127,12 @@ describe('getDecayLogCount', () => {
       expect(getDecayLogCount(behaviorWithLogs(1, 5, decay), NOW_TS)).toBe(0);
     });
 
-    it('3 days apart → 2 missed completed days', () => {
-      expect(getDecayLogCount(behaviorWithLogs(3, 5, decay), NOW_TS)).toBe(2);
+    it('3 days apart → the whole day of 5 logs is lost (REC-70)', () => {
+      expect(getDecayLogCount(behaviorWithLogs(3, 5, decay), NOW_TS)).toBe(5);
     });
 
-    it('7 days apart → 6 missed completed days', () => {
-      expect(getDecayLogCount(behaviorWithLogs(7, 20, decay), NOW_TS)).toBe(6);
+    it('7 days apart → the whole day of 20 logs is lost (REC-70)', () => {
+      expect(getDecayLogCount(behaviorWithLogs(7, 20, decay), NOW_TS)).toBe(20);
     });
   });
 
@@ -166,8 +166,9 @@ describe('getDecayLogCount', () => {
     it('subtracts decayed legacy-log XP for missed daily targets', () => {
       const b = behaviorWithLogs(3, 5, decay);
 
-      expect(getDecayLogCount(b, NOW_TS)).toBe(2);
-      expect(getEffectiveXp(b, NOW_TS)).toBe(15);
+      // All 5 logs share one day, so that day is lost whole (REC-70).
+      expect(getDecayLogCount(b, NOW_TS)).toBe(5);
+      expect(getEffectiveXp(b, NOW_TS)).toBe(0);
     });
 
     it('subtracts the whole XP of each decayed timed log', () => {
@@ -300,7 +301,8 @@ describe('getDecayLogCount', () => {
         lastTimestamp: ts,
         logs: Array.from({ length: 5 }, (_, i) => makeLog(ts - i)),
       });
-      expect(getDecayLogCount(b, NOW_TS)).toBe(2);
+      // 2 cycles, but all 5 logs share one day: the day goes whole (REC-70).
+      expect(getDecayLogCount(b, NOW_TS)).toBe(5);
     });
 
     it('protects the latest hourly streak from accumulated gap decay', () => {
@@ -445,7 +447,7 @@ describe('getEffectiveLogCount', () => {
   });
 
   it('subtracts decay from raw log count', () => {
-    expect(getEffectiveLogCount(behaviorWithLogs(3, 10, { every: 1, unit: 'days' }), NOW_TS)).toBe(8);
+    expect(getEffectiveLogCount(behaviorWithLogs(3, 10, { every: 1, unit: 'days' }), NOW_TS)).toBe(0);
   });
 
   it('floors at 0 when decay exceeds logs', () => {
@@ -796,5 +798,77 @@ describe('flat XP per log', () => {
     expect(getTimerXp(0, { flatLogXp: 5 })).toBe(0);
     expect(getTimerXp(3_600_000, { flatLogXp: 5 })).toBe(5);
     expect(getTimerXp(90_000)).toBe(1.5);
+  });
+});
+
+describe('per-day decay (REC-70)', () => {
+  const daily = { every: 1, unit: 'days' as const };
+  /** Logs at noon, `counts[i]` of them on the day `daysAgo[i]` days before now. */
+  function dayLogs(entries: [daysAgo: number, count: number][]): LogEntry[] {
+    return entries
+      .flatMap(([daysAgo, count]) => Array.from({ length: count }, (_, i) => makeLog(lastLog(daysAgo) - i * 60_000)))
+      .sort((a, b) => a.timestamp - b.timestamp);
+  }
+
+  it('one missed day loses every log of the oldest day, newer days stay whole', () => {
+    // 3 logs 3 days ago, 2 logs 2 days ago, nothing yesterday: 1 missed day.
+    const logs = dayLogs([
+      [3, 3],
+      [2, 2],
+    ]);
+    const b = makeBehavior({ xpEnabled: true, xpDecay: daily, logs, lastTimestamp: logs[logs.length - 1].timestamp });
+    expect(getDecayLogCount(b, NOW_TS)).toBe(3);
+    expect(getEffectiveXp(b, NOW_TS)).toBe(10);
+  });
+
+  it('two missed days lose the two oldest days', () => {
+    const logs = dayLogs([
+      [5, 2],
+      [4, 3],
+      [3, 1],
+    ]);
+    const b = makeBehavior({ xpEnabled: true, xpDecay: daily, logs, lastTimestamp: logs[logs.length - 1].timestamp });
+    // Days 2 and 1 ago were missed.
+    expect(getDecayLogCount(b, NOW_TS)).toBe(5);
+    expect(getDecayedLogs(b, NOW_TS)).toHaveLength(5);
+  });
+
+  it('keeps the latest day whole while it is still protected', () => {
+    const logs = dayLogs([
+      [6, 2],
+      [1, 4],
+    ]);
+    const b = makeBehavior({ xpEnabled: true, xpDecay: daily, logs, lastTimestamp: logs[logs.length - 1].timestamp });
+    // 4 missed days, but only the older day can go: yesterday met the target.
+    expect(getDecayLogCount(b, NOW_TS)).toBe(2);
+  });
+
+  it('weekly decay also loses one day per missed week', () => {
+    const logs = dayLogs([
+      [30, 2],
+      [29, 3],
+    ]);
+    const b = makeBehavior({
+      xpEnabled: true,
+      xpDecay: { every: 1, unit: 'weeks' },
+      logs,
+      lastTimestamp: logs[logs.length - 1].timestamp,
+    });
+    expect(getDecayLogCount(b, NOW_TS)).toBe(5);
+    const one = makeBehavior({ ...b, logs: dayLogs([[30, 2]]) });
+    expect(getDecayLogCount(one, NOW_TS)).toBe(2);
+  });
+
+  it('the highest XP is never below the current XP', () => {
+    const logs = dayLogs([
+      [9, 2],
+      [8, 3],
+      [5, 1],
+      [4, 2],
+    ]);
+    const b = makeBehavior({ xpEnabled: true, xpDecay: daily, logs, lastTimestamp: logs[logs.length - 1].timestamp });
+    expect(getHighestEffectiveXp(b, NOW_TS)).toBeGreaterThanOrEqual(getEffectiveXp(b, NOW_TS));
+    // Peak was days 9 and 8 (25 XP) before the missed days 7 and 6 took both.
+    expect(getHighestEffectiveXp(b, NOW_TS)).toBe(25);
   });
 });

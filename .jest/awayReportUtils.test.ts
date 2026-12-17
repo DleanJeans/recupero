@@ -17,12 +17,13 @@ import {
   roundAwayAnimationSeconds,
   scheduleRowStarts,
 } from '../src/utils/away-report-utils';
-import { cumulativeXpForLevel, getLevel } from '../src/utils/xp-utils';
+import { cumulativeXpForLevel, getLevel, XP_DECAY_RULE } from '../src/utils/xp-utils';
 
 const snapshot = {
   at: 1000,
   xp: { run: 1210, read: 1000, gained: 50, same: 300 },
   needs: { hunger: 64, social: 52, comfort: 60 },
+  decayRule: XP_DECAY_RULE,
 };
 
 describe('buildAwayReport', () => {
@@ -50,6 +51,19 @@ describe('buildAwayReport', () => {
     expect(getAwayTotalXpLost(report)).toBe(85);
     expect(getAwayRankDropCount(report)).toBe(1);
     expect(getAwayNewCravingCount(report)).toBe(1);
+  });
+});
+
+describe('buildAwayReport after a decay rule change (REC-70)', () => {
+  it('skips XP saved under the old rules but still reports needs', () => {
+    const report = buildAwayReport(
+      { ...snapshot, decayRule: undefined },
+      { run: 1160, read: 965 },
+      [{ id: 'hunger', level: 18, cravingLine: 30 }],
+      5000,
+    );
+    expect(report.behaviors).toEqual([]);
+    expect(report.needs.map(n => n.needId)).toEqual(['hunger']);
   });
 });
 

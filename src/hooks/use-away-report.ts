@@ -17,7 +17,7 @@ import {
   isAwayReportEmpty,
 } from '../utils/away-report-utils';
 import { computeNeedSnapshots } from '../utils/need-level-utils';
-import { getEffectiveXp } from '../utils/xp-utils';
+import { getEffectiveXp, XP_DECAY_RULE } from '../utils/xp-utils';
 
 /** Effective XP of every behavior that can decay, and every need level, at `now`. A past `now` leaves out
  *  later logs, check-ins, tidiness marks and timers, so it shows the state as it was then. */
@@ -60,7 +60,7 @@ function takeSnapshot(now: number, past = false, current = readCurrent(now, past
   const { xp, needs } = current;
   const needLevels: AwaySnapshot['needs'] = {};
   for (const need of needs) if (need.level != null) needLevels[need.id] = need.level;
-  return { at: now, xp, needs: needLevels, wakeKey: getWakeBonusRuleKey() };
+  return { at: now, xp, needs: needLevels, wakeKey: getWakeBonusRuleKey(), decayRule: XP_DECAY_RULE };
 }
 
 /** Compare with the snapshot from the last time the app was left, show what decayed, then save a fresh snapshot. */
