@@ -38,6 +38,10 @@ export interface PatchNotesDay {
  */
 export const PATCH_NOTES: PatchNotesDay[] = [
   {
+    date: '2026-12-18',
+    items: ['Routines Timeline: flipping the order no longer starts a sync. The order is kept on each device.'],
+  },
+  {
     date: '2026-12-17',
     items: [
       'The Log button on a behaviour no longer gets cut off next to Ride it out.',

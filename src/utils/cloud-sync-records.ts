@@ -53,6 +53,40 @@ export const SYNCED_STORES: Record<string, readonly string[]> = {
 
 export const SYNCED_KEYS = Object.keys(SYNCED_STORES);
 
+/**
+ * Fields of a synced store that stay on this device: how this screen is laid out here, not data. Changing
+ * one doesn't start a sync, isn't sent, and a copy another device sent before is ignored.
+ */
+export const DEVICE_ONLY_FIELDS: Record<string, readonly string[]> = {
+  // Routines Timeline order (Now on top or at the bottom)
+  'recupero-settings': ['timelineNewestFirst'],
+};
+
+/** True when a store change touched only fields that stay on this device, so there's nothing to sync */
+export function onlyDeviceOnlyChange(key: string, state: object, prev: object): boolean {
+  const deviceOnly = DEVICE_ONLY_FIELDS[key];
+  if (!deviceOnly) return false;
+  const next = state as Record<string, unknown>;
+  const before = prev as Record<string, unknown>;
+  const changed = new Set([...Object.keys(next), ...Object.keys(before)].filter(f => next[f] !== before[f]));
+  return changed.size > 0 && [...changed].every(f => deviceOnly.includes(f));
+}
+
+/** A rest record without the fields that stay on each device (an older app version still sends them) */
+export function withoutDeviceOnly(r: SyncRecord): SyncRecord {
+  const deviceOnly = r.kind === 'rest' ? DEVICE_ONLY_FIELDS[r.id] : undefined;
+  if (!deviceOnly || r.data === null) return r;
+  try {
+    const rest = JSON.parse(r.data) as RestData;
+    if (!deviceOnly.some(f => f in (rest.state ?? {}))) return r;
+    const state = { ...rest.state };
+    for (const f of deviceOnly) delete state[f];
+    return { ...r, data: JSON.stringify({ ...rest, state }) };
+  } catch {
+    return r;
+  }
+}
+
 /** The rest record of a store: its state without the split lists, the order of those lists, and its version */
 interface RestData {
   version?: number;
@@ -104,6 +138,7 @@ export function splitStore(key: string, stored: string | null): SyncRecord[] {
     return [];
   }
   const state = toSyncShape(key, { ...(parsed.state ?? {}) });
+  for (const field of DEVICE_ONLY_FIELDS[key] ?? []) delete state[field];
   const order: Record<string, string[]> = {};
   const records: SyncRecord[] = [];
   for (const list of SYNCED_STORES[key] ?? []) {
@@ -237,7 +272,8 @@ export interface SyncPlan {
  * hashes the last sync saw. With no hashes (the first sync on a device) every record counts as changed
  * here, so whatever both sides have is merged and nothing is lost. (Lyricsionary's planSync.)
  */
-export function planSync(local: SyncRecord[], remote: SyncRecord[], lastHashes: Record<string, string>): SyncPlan {
+export function planSync(local: SyncRecord[], cloud: SyncRecord[], lastHashes: Record<string, string>): SyncPlan {
+  const remote = cloud.map(withoutDeviceOnly);
   const localById = new Map(local.map(r => [recordDocId(r), r]));
   const hashes: Record<string, string> = { ...lastHashes };
   const apply: SyncRecord[] = [];
@@ -297,6 +333,21 @@ export function applyToStore(key: string, stored: string | null, changes: SyncRe
   const mine = changes.filter(r => recordStoreKey(r) === key);
   if (mine.length === 0) return null;
   const byId = new Map(splitStore(key, stored).map(r => [recordDocId(r), r]));
-  for (const r of mine) byId.set(recordDocId(r), r);
-  return joinStore([...byId.values()]);
+  for (const r of mine) byId.set(recordDocId(r), withoutDeviceOnly(r));
+  const joined = joinStore([...byId.values()]);
+  return joined === null ? null : withDeviceOnlyFrom(key, joined, stored);
+}
+
+/** Puts this device's own values of its device-only fields back into a store's stored text */
+function withDeviceOnlyFrom(key: string, joined: string, stored: string | null): string {
+  const deviceOnly = DEVICE_ONLY_FIELDS[key];
+  if (!deviceOnly || stored === null) return joined;
+  try {
+    const here = (JSON.parse(stored) as { state?: Record<string, unknown> }).state ?? {};
+    const next = JSON.parse(joined) as { state: Record<string, unknown>; version?: number };
+    for (const f of deviceOnly) if (f in here) next.state[f] = here[f];
+    return JSON.stringify(next);
+  } catch {
+    return joined;
+  }
 }

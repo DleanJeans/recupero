@@ -39,6 +39,7 @@ import {
   applyToStore,
   hashText,
   localRecords,
+  onlyDeviceOnlyChange,
   planSync,
   type RemoteRecord,
   recordDocId,
@@ -428,10 +429,11 @@ export function startCloudSync(): void {
   });
   for (const [key, store] of Object.entries(STORES) as unknown as [
     string,
-    { subscribe: (listener: () => void) => void },
+    { subscribe: (listener: (state: object, prev: object) => void) => void },
   ][]) {
-    store.subscribe(() => {
-      if (!applying) syncSoon(BACKGROUND_STORES.has(key));
+    store.subscribe((state, prev) => {
+      // A device-only setting (the Timeline's order) has nothing to send
+      if (!applying && !onlyDeviceOnlyChange(key, state, prev)) syncSoon(BACKGROUND_STORES.has(key));
     });
   }
   AppState.addEventListener('change', appState => {

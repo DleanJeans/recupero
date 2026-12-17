@@ -5,6 +5,7 @@ import {
   joinStore,
   localRecords,
   mergeValues,
+  onlyDeviceOnlyChange,
   parseDocId,
   planSync,
   recordDocId,
@@ -234,5 +235,60 @@ describe('getSyncIndicator', () => {
     expect(describeSyncIndicator('synced', now - 5_000, now, clock)).toBe('Synced just now');
     expect(describeSyncIndicator('synced', now - 120_000, now, clock)).toBe('Synced at 12:54 AM');
     expect(describeSyncIndicator('waiting', null, now, clock)).toBe('Changes waiting…');
+  });
+});
+
+describe('device-only settings (Timeline order)', () => {
+  const SETTINGS = 'recupero-settings';
+  const restOf = (records: SyncRecord[]) => JSON.parse(records.find(r => r.kind === 'rest')?.data ?? '{}');
+
+  it('flipping the Timeline order alone is not a change to sync', () => {
+    const prev = { timeFormat: '12h', timelineNewestFirst: false };
+    expect(onlyDeviceOnlyChange(SETTINGS, { ...prev, timelineNewestFirst: true }, prev)).toBe(true);
+    expect(onlyDeviceOnlyChange(SETTINGS, { ...prev, timeFormat: '24h' }, prev)).toBe(false);
+    expect(onlyDeviceOnlyChange(SETTINGS, { timeFormat: '24h', timelineNewestFirst: true }, prev)).toBe(false);
+    expect(onlyDeviceOnlyChange(SETTINGS, prev, prev)).toBe(false);
+    expect(onlyDeviceOnlyChange(KEY, { a: 2 }, { a: 1 }), 'other stores always sync').toBe(false);
+  });
+
+  it('leaves the Timeline order out of the synced settings record', () => {
+    const flipped = splitStore(SETTINGS, stored({ timeFormat: '12h', timelineNewestFirst: true }, 1));
+    const notFlipped = splitStore(SETTINGS, stored({ timeFormat: '12h', timelineNewestFirst: false }, 1));
+    expect(restOf(flipped).state).toEqual({ timeFormat: '12h' });
+    // Same record either way, so a flip leaves nothing to send
+    expect(hashText(flipped[0].data)).toBe(hashText(notFlipped[0].data));
+  });
+
+  it("keeps this device's order when another device's settings come in, even from an older app", () => {
+    const phone = localRecords({ [SETTINGS]: stored({ timeFormat: '12h', timelineNewestFirst: true }, 1) });
+    const lastHashes = hashesOf(phone);
+    // An older web build still sends the order, along with a real settings change
+    const web: SyncRecord[] = [
+      {
+        kind: 'rest',
+        id: SETTINGS,
+        data: JSON.stringify({ version: 1, state: { timeFormat: '24h', timelineNewestFirst: false }, order: {} }),
+      },
+    ];
+    const plan = planSync(phone, web, lastHashes);
+    const next = JSON.parse(
+      applyToStore(SETTINGS, stored({ timeFormat: '12h', timelineNewestFirst: true }, 1), plan.apply) ?? '{}',
+    );
+    expect(next.state).toEqual({ timeFormat: '24h', timelineNewestFirst: true });
+    expect(plan.push).toHaveLength(0);
+  });
+
+  it('an older copy that differs only in the order is no change at all', () => {
+    const phone = localRecords({ [SETTINGS]: stored({ timeFormat: '12h', timelineNewestFirst: true }, 1) });
+    const old: SyncRecord[] = [
+      {
+        kind: 'rest',
+        id: SETTINGS,
+        data: JSON.stringify({ version: 1, state: { timeFormat: '12h', timelineNewestFirst: false }, order: {} }),
+      },
+    ];
+    const plan = planSync(phone, old, hashesOf(phone));
+    expect(plan.apply).toHaveLength(0);
+    expect(plan.push).toHaveLength(0);
   });
 });
