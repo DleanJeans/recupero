@@ -16,6 +16,7 @@ import {
   AWAY_SCROLL_STAGGER_SECONDS,
   type AwayReport,
   type AwayRowLayout,
+  countRowsBelow,
   getAwayNewCravingCount,
   getAwayRankDropCount,
   getAwayRowEnd,
@@ -42,10 +43,12 @@ interface AwayReportBodyProps {
   report: AwayReport;
   onOpenBehavior: (behaviorId: string) => void;
   onOpenNeed: (needId: NeedId) => void;
+  /** Rows still below the visible area (0 once scrolled to the end). */
+  onMoreBelowChange?: (count: number) => void;
 }
 
 /** Chips and the animated need/behavior rows of one report. Remount (new key) to replay the animation. */
-export function AwayReportBody({ report, onOpenBehavior, onOpenNeed }: AwayReportBodyProps) {
+export function AwayReportBody({ report, onOpenBehavior, onOpenNeed, onMoreBelowChange }: AwayReportBodyProps) {
   const allBehaviors = useBehaviorStore(s => s.behaviors);
   const popSeconds = useSettingsStore(s => s.awayPopSeconds);
   const barSeconds = useSettingsStore(s => s.awayBarSeconds);
@@ -80,6 +83,7 @@ export function AwayReportBody({ report, onOpenBehavior, onOpenNeed }: AwayRepor
   const [layoutCount, setLayoutCount] = useState(0);
   const [viewportHeight, setViewportHeight] = useState(0);
   const scrollTop = useRef(0);
+  const [scrollY, setScrollY] = useState(0);
   const nextSlot = useRef(0);
   const [starts, setStarts] = useState<Record<string, number>>({});
   const [clock, setClock] = useState(0);
@@ -119,10 +123,17 @@ export function AwayReportBody({ report, onOpenBehavior, onOpenNeed }: AwayRepor
   const onScroll = useCallback(
     (event: NativeSyntheticEvent<NativeScrollEvent>) => {
       scrollTop.current = event.nativeEvent.contentOffset.y;
+      setScrollY(scrollTop.current);
       if (initialized.current) startVisibleRows(now(), Math.min(AWAY_SCROLL_STAGGER_SECONDS, popSeconds));
     },
     [now, popSeconds, startVisibleRows],
   );
+
+  useEffect(() => {
+    if (!onMoreBelowChange) return;
+    if (viewportHeight <= 0) return onMoreBelowChange(0);
+    onMoreBelowChange(countRowsBelow([...layouts.current.values()], scrollY, viewportHeight));
+  }, [layoutCount, onMoreBelowChange, scrollY, viewportHeight]);
 
   // One clock for every row, running only while some row is still animating.
   useEffect(() => {

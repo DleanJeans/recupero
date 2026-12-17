@@ -39,7 +39,10 @@ export interface PatchNotesDay {
 export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-17',
-    items: ['The time buttons in While you were away are no longer cut off at the bottom.'],
+    items: [
+      'The time buttons in While you were away are no longer cut off at the bottom.',
+      { text: 'While you were away shows "x more" with an arrow when more rows are below.', web: true },
+    ],
   },
   {
     date: '2026-12-16',

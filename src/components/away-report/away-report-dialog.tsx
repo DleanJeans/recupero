@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useMemo, useState } from 'react';
-import { Modal, StyleSheet, View } from 'react-native';
+import { Modal, Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { buildAwayWindowReport } from '../../hooks/use-away-report';
 import { useIsWide } from '../../hooks/use-wide-layout';
@@ -34,6 +34,7 @@ export function AwayReportDialog({ onOpenBehavior, onOpenNeed }: AwayReportDialo
   const lastReport = useAwayStore(s => s.lastReport);
   const previewReport = useAwayStore(s => s.previewReport);
   const hour12 = useSettingsStore(s => s.timeFormat === '12h');
+  const [moreBelow, setMoreBelow] = useState(0);
   const [period, setPeriod] = useState<AwayPeriod>(lastReport ? 'last' : '1d');
 
   const report = useMemo(() => {
@@ -107,6 +108,7 @@ export function AwayReportDialog({ onOpenBehavior, onOpenNeed }: AwayReportDialo
           <AwayReportBody
             key={previewReport ? 'preview' : period}
             report={report}
+            onMoreBelowChange={Platform.OS === 'web' ? setMoreBelow : undefined}
             onOpenBehavior={behaviorId => close(() => onOpenBehavior(behaviorId))}
             onOpenNeed={needId => close(() => onOpenNeed(needId))}
           />
@@ -117,6 +119,24 @@ export function AwayReportDialog({ onOpenBehavior, onOpenNeed }: AwayReportDialo
             >
               Got it
             </Button>
+            {Platform.OS === 'web' && wide && moreBelow > 0 && !previewReport && (
+              <View
+                pointerEvents="none"
+                style={styles.moreHint}
+              >
+                <Text
+                  style={styles.moreText}
+                  numberOfLines={1}
+                >
+                  {moreBelow} more
+                </Text>
+                <Ionicons
+                  name="arrow-down"
+                  size={14}
+                  color={Colors.text.muted}
+                />
+              </View>
+            )}
           </View>
         </View>
       </View>
@@ -148,5 +168,17 @@ const styles = StyleSheet.create({
   subtitle: { color: Colors.text.muted, fontSize: 13, marginTop: 2 },
   dialogWide: { width: '100%', maxWidth: WIDE_DIALOG_MAX, alignSelf: 'center' },
   footerWide: { alignItems: 'flex-end' },
+  moreHint: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 0,
+    bottom: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+  },
+  moreText: { color: Colors.text.muted, fontSize: 13, fontWeight: '700', flexShrink: 0, minWidth: 48 },
   footer: { padding: 16, paddingTop: 12, borderTopWidth: 1, borderTopColor: '#262626' },
 });

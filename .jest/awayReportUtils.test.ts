@@ -11,6 +11,7 @@ import {
   getAwayTotalXpLost,
   getBehaviorRowFrame,
   getNeedRowFrame,
+  countRowsBelow,
   getVisibleRowKeys,
   roundAwayAnimationSeconds,
   scheduleRowStarts,
@@ -118,6 +119,11 @@ describe('row scheduling', () => {
   it('finds rows in view', () => {
     expect(getVisibleRowKeys(rows, 0, 500)).toEqual(['a', 'b']);
     expect(getVisibleRowKeys(rows, 300, 500)).toEqual(['c']);
+  });
+
+  it('counts rows below the view', () => {
+    expect(countRowsBelow(rows, 0, 500)).toBe(1);
+    expect(countRowsBelow(rows, 300, 500)).toBe(0);
   });
 
   it('starts new rows one after another and skips started ones', () => {
