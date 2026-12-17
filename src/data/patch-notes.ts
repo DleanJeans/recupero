@@ -40,6 +40,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-17',
     items: [
+      { text: 'The time picker follows your 12 or 24 hour setting, with AM and PM in 12 hour mode.', web: true },
       'Rest timer: pick Off for a behavior, and type any rest length instead of choosing from a few.',
       'The rest timer counts from the time of the log, not from when you press Log.',
       {

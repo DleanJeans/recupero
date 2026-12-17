@@ -1,8 +1,11 @@
 import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { Platform } from 'react-native';
 import { Colors } from '../utils/colors';
+import { isTime24Hour } from '../utils/time-utils';
 import {
   fromWebInputValue,
+  fromWebTimeParts,
+  toWebTimeParts,
   toWebInputValue,
   type WebPickerMode,
   webInputType,
@@ -53,14 +56,7 @@ function openWebPicker(params: OpenParams) {
   Object.assign(title.style, { color: Colors.text.secondary, fontSize: '14px', fontWeight: '600' });
   card.setAttribute('aria-label', title.textContent);
 
-  const input = document.createElement('input');
-  input.type = webInputType(mode);
-  input.value = toWebInputValue(mode, base);
-  if (input.type === 'date') {
-    if (params.minimumDate) input.min = toWebInputValue('date', params.minimumDate);
-    if (params.maximumDate) input.max = toWebInputValue('date', params.maximumDate);
-  }
-  Object.assign(input.style, {
+  const fieldStyle = {
     background: Colors.bg.input,
     color: Colors.text.primary,
     border: 'none',
@@ -71,7 +67,77 @@ function openWebPicker(params: OpenParams) {
     fontFamily: 'GoogleSans-Bold, system-ui, sans-serif',
     colorScheme: 'dark',
     fontVariantNumeric: 'tabular-nums',
-  });
+  };
+  const isDate = webInputType(mode) === 'date';
+  const hour12 = !isTime24Hour();
+  const parts = toWebTimeParts(base, hour12);
+  let readTime: () => Date | undefined = () => undefined;
+
+  // The browser's time input follows the browser locale, so the time is picked with selects that follow
+  // the app's 12 or 24 hour setting (AM/PM only in 12 hour mode).
+  let input: HTMLElement;
+  let focusTarget: HTMLElement;
+  const dateInput = document.createElement('input');
+  if (isDate) {
+    dateInput.type = 'date';
+    dateInput.value = toWebInputValue('date', base);
+    if (params.minimumDate) dateInput.min = toWebInputValue('date', params.minimumDate);
+    if (params.maximumDate) dateInput.max = toWebInputValue('date', params.maximumDate);
+    Object.assign(dateInput.style, fieldStyle);
+    input = dateInput;
+    focusTarget = dateInput;
+    readTime = () => fromWebInputValue('date', base, dateInput.value);
+  } else {
+    const makeSelect = (values: [string, number | string][], selected: number | string) => {
+      const select = document.createElement('select');
+      for (const [label, value] of values) {
+        const option = document.createElement('option');
+        option.textContent = label;
+        option.value = String(value);
+        select.append(option);
+      }
+      select.value = String(selected);
+      Object.assign(select.style, fieldStyle);
+      return select;
+    };
+    const hours = hour12 ? Array.from({ length: 12 }, (_, i) => i + 1) : Array.from({ length: 24 }, (_, i) => i);
+    const hourSelect = makeSelect(
+      hours.map(h => [String(h).padStart(2, '0'), h]),
+      parts.hour,
+    );
+    const minuteSelect = makeSelect(
+      Array.from({ length: 60 }, (_, i) => [String(i).padStart(2, '0'), i] as [string, number]),
+      parts.minute,
+    );
+    const periodSelect = hour12
+      ? makeSelect(
+          [
+            ['AM', 'AM'],
+            ['PM', 'PM'],
+          ],
+          parts.period ?? 'AM',
+        )
+      : undefined;
+    const row = document.createElement('div');
+    Object.assign(row.style, { display: 'flex', alignItems: 'center', gap: '6px' });
+    const colon = document.createElement('span');
+    colon.textContent = ':';
+    Object.assign(colon.style, { color: Colors.text.primary, fontSize: '22px', fontWeight: '700' });
+    row.append(hourSelect, colon, minuteSelect);
+    if (periodSelect) row.append(periodSelect);
+    input = row;
+    focusTarget = hourSelect;
+    readTime = () =>
+      fromWebTimeParts(
+        base,
+        {
+          hour: Number(hourSelect.value),
+          minute: Number(minuteSelect.value),
+          period: periodSelect?.value as 'AM' | 'PM' | undefined,
+        },
+        hour12,
+      );
+  }
 
   const buttons = document.createElement('div');
   Object.assign(buttons.style, { display: 'flex', justifyContent: 'flex-end', gap: '8px' });
@@ -110,9 +176,9 @@ function openWebPicker(params: OpenParams) {
     params.onChange?.(event, picked);
   };
   const confirm = () => {
-    const picked = fromWebInputValue(mode, base, input.value);
+    const picked = readTime();
     if (!picked) {
-      input.focus();
+      focusTarget.focus();
       return;
     }
     finish(picked);
@@ -135,10 +201,10 @@ function openWebPicker(params: OpenParams) {
   closeCurrent = () => finish(undefined);
 
   document.body.append(overlay);
-  input.focus();
+  focusTarget.focus();
   // Chrome and Edge pop the browser's own clock or calendar right away; others let you type or click it.
   try {
-    (input as HTMLInputElement & { showPicker?: () => void }).showPicker?.();
+    if (isDate) (dateInput as HTMLInputElement & { showPicker?: () => void }).showPicker?.();
   } catch {
     // No user gesture (e.g. the time step after a date step): the input is still there to use.
   }

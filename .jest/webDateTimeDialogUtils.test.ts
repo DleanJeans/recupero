@@ -1,5 +1,7 @@
 import {
   fromWebInputValue,
+  fromWebTimeParts,
+  toWebTimeParts,
   toWebInputValue,
   webInputType,
   webPickerTitle,
@@ -38,5 +40,23 @@ describe('web date/time dialog', () => {
   it('does not change the date it was given', () => {
     fromWebInputValue('time', base, '01:00');
     expect(base.getHours()).toBe(7);
+  });
+
+  it('splits a time into 12 or 24 hour parts', () => {
+    const evening = new Date(2026, 11, 12, 19, 51);
+    expect(toWebTimeParts(evening, false)).toEqual({ hour: 19, minute: 51 });
+    expect(toWebTimeParts(evening, true)).toEqual({ hour: 7, minute: 51, period: 'PM' });
+    expect(toWebTimeParts(new Date(2026, 11, 12, 0, 5), true)).toEqual({ hour: 12, minute: 5, period: 'AM' });
+    expect(toWebTimeParts(new Date(2026, 11, 12, 12, 0), true)).toEqual({ hour: 12, minute: 0, period: 'PM' });
+  });
+
+  it('builds a time from 12 or 24 hour parts', () => {
+    const at = (h: number, m: number) => new Date(2026, 11, 12, h, m, 0, 0);
+    expect(fromWebTimeParts(base, { hour: 7, minute: 51, period: 'PM' }, true)).toEqual(at(19, 51));
+    expect(fromWebTimeParts(base, { hour: 12, minute: 0, period: 'AM' }, true)).toEqual(at(0, 0));
+    expect(fromWebTimeParts(base, { hour: 12, minute: 30, period: 'PM' }, true)).toEqual(at(12, 30));
+    expect(fromWebTimeParts(base, { hour: 19, minute: 51 }, false)).toEqual(at(19, 51));
+    expect(fromWebTimeParts(base, { hour: 13, minute: 0, period: 'AM' }, true)).toBeUndefined();
+    expect(fromWebTimeParts(base, { hour: 24, minute: 0 }, false)).toBeUndefined();
   });
 });
