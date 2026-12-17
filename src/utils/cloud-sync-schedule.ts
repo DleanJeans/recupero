@@ -8,6 +8,8 @@ export const CHANGE_DELAY_MS = 3_000;
  */
 export const BACKGROUND_CHANGE_DELAY_MS = 5 * 60_000;
 export const BACKGROUND_STORES = new Set(['recupero-sunlight']);
+/** A change another device sent (seen live) syncs this long after, so a burst of records syncs once */
+export const REMOTE_CHANGE_DELAY_MS = 1_000;
 /** Coming back to the app syncs when the last sync is older than this */
 export const RESUME_SYNC_GAP_MS = 5 * 60_000;
 
@@ -25,4 +27,9 @@ export function shouldSyncOnAppState(appState: AppStateStatus, { dirty, lastSync
   // Back: take what the other devices changed meanwhile
   if (appState === 'active') return dirty || lastSyncAt === null || now - lastSyncAt >= RESUME_SYNC_GAP_MS;
   return false;
+}
+
+/** A record the live listener sees is this device's own write coming back when it has the text sent last */
+export function isOwnEcho(sentHash: string | undefined, remoteHash: string): boolean {
+  return sentHash !== undefined && sentHash === remoteHash;
 }

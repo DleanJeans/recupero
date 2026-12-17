@@ -5,6 +5,7 @@ import {
   getCountFromServer,
   getDocs,
   limit,
+  onSnapshot,
   orderBy,
   type QueryConstraint,
   type QueryDocumentSnapshot,
@@ -32,9 +33,11 @@ import { useSunlightStore } from '../store/sunlight-store';
 import { useSyncedAppsStore } from '../store/synced-apps-store';
 import { useSyncedImagesStore } from '../store/synced-images-store';
 import { useTidinessStore } from '../store/tidiness-store';
+import { useTimerStore } from '../store/timer-store';
 import { canSignIn, onCloudUser, signInWithGoogle, signInWithIdToken, signOutCloud } from './cloud-auth';
 import {
   applyToStore,
+  hashText,
   localRecords,
   planSync,
   type RemoteRecord,
@@ -46,12 +49,15 @@ import {
   BACKGROUND_CHANGE_DELAY_MS,
   BACKGROUND_STORES,
   CHANGE_DELAY_MS,
+  isOwnEcho,
+  REMOTE_CHANGE_DELAY_MS,
   shouldSyncOnAppState,
 } from './cloud-sync-schedule';
 import { firestore } from './firebase-app';
 import { setGoogleSignInListener } from './google-health-sync';
 import { collectSyncedApps } from './synced-apps';
 import { collectSyncedImages } from './synced-images';
+import { missingTimerFields, TIMER_STORE_KEY } from './timer-sync-utils';
 
 /** What this device last synced, kept on this device only */
 export const SYNC_STATE_KEY = 'recupero-cloud-sync-state';
@@ -88,6 +94,7 @@ const STORES: Record<string, PersistedStore> = {
   'recupero-sunlight': useSunlightStore,
   'recupero-synced-images': useSyncedImagesStore,
   'recupero-synced-apps': useSyncedAppsStore,
+  [TIMER_STORE_KEY]: useTimerStore,
 };
 
 interface SyncState {
@@ -158,6 +165,9 @@ async function pull(uid: string, cursor: number): Promise<{ records: RemoteRecor
   return { records, cursor: newest };
 }
 
+/** What this device sent last, by document id, so the live listener can tell its own writes coming back */
+const sentHashes = new Map<string, string>();
+
 async function push(uid: string, records: SyncRecord[]): Promise<number> {
   const db = firestore();
   let sent = 0;
@@ -188,6 +198,7 @@ async function push(uid: string, records: SyncRecord[]): Promise<number> {
       continue;
     }
     if (ops >= BATCH_OPS || bytes + size > BATCH_BYTES) await commit();
+    sentHashes.set(recordDocId(r), hashText(r.data));
     batch.set(doc(db, 'users', uid, 'records', recordDocId(r)), {
       kind: r.kind,
       id: r.id,
@@ -225,6 +236,9 @@ async function applyRecords(records: SyncRecord[]): Promise<void> {
       }
       // Reads the store back from storage, running its migrations when the cloud's copy is older
       await store.persist.rehydrate();
+      // A timer stopped on another device: reading back keeps what memory had for fields storage leaves out
+      if (key === TIMER_STORE_KEY)
+        useTimerStore.setState(missingTimerFields((JSON.parse(next) as { state: Record<string, unknown> }).state));
     }
   } finally {
     applying = false;
@@ -341,6 +355,41 @@ function syncSoon(background = false) {
   }, delay);
 }
 
+let stopListening: (() => void) | null = null;
+let remoteTimer: ReturnType<typeof setTimeout> | null = null;
+
+/**
+ * Listens for records other devices send while this one is open, and syncs soon after, so a timer started
+ * on the phone shows up on an open web page (and back) without waiting for the app to be reopened.
+ */
+function listenForChanges(uid: string, since: number): void {
+  stopListening?.();
+  const changes = query(recordsCollection(uid), where('serverAt', '>', Timestamp.fromMillis(since)));
+  stopListening = onSnapshot(
+    changes,
+    snapshot => {
+      const fromElsewhere = snapshot.docChanges().some(change => {
+        if (change.type === 'removed' || change.doc.metadata.hasPendingWrites) return false;
+        const v = change.doc.data();
+        return !isOwnEcho(sentHashes.get(change.doc.id), hashText(v.deleted ? null : String(v.data)));
+      });
+      if (!fromElsewhere || remoteTimer) return;
+      remoteTimer = setTimeout(() => {
+        remoteTimer = null;
+        void syncNow();
+      }, REMOTE_CHANGE_DELAY_MS);
+    },
+    e => console.warn('Cloud sync: live updates stopped', e),
+  );
+}
+
+function stopLiveUpdates(): void {
+  stopListening?.();
+  stopListening = null;
+  if (remoteTimer) clearTimeout(remoteTimer);
+  remoteTimer = null;
+}
+
 let started = false;
 
 /** Starts syncing whenever someone is signed in: on sign-in, after changes, and when the app comes back or goes away */
@@ -366,7 +415,16 @@ export function startCloudSync(): void {
   });
   onCloudUser(user => {
     useCloudSyncStore.setState({ user, authReady: true });
-    if (user) void syncNow();
+    stopLiveUpdates();
+    if (!user) return;
+    void syncNow().then(() => {
+      // Still the same account once the first sync is done
+      if (useCloudSyncStore.getState().user?.uid !== user.uid) return;
+      // From the last record pulled, but not from long ago: a first listen would read the whole cloud again
+      void readState(user.uid).then(state =>
+        listenForChanges(user.uid, Math.max(state.cursor, Date.now() - PULL_OVERLAP_MS)),
+      );
+    });
   });
   for (const [key, store] of Object.entries(STORES) as unknown as [
     string,
@@ -392,6 +450,7 @@ export async function signIn(): Promise<void> {
 
 /** Signs out, keeping this device's data; the next sign-in merges with the cloud again */
 export async function signOut(): Promise<void> {
+  stopLiveUpdates();
   await signOutCloud();
   useCloudSyncStore.setState({ user: null, pending: false, lastSyncAt: null, lastResult: null, error: null });
 }

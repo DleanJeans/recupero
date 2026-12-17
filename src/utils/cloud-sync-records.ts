@@ -1,3 +1,5 @@
+import { TIMER_STORE_KEY, timerStateFromSync, timerStateToSync } from './timer-sync-utils';
+
 /**
  * Cloud sync works on records, the same way as Lyricsionary's. Each synced store (a zustand `persist` key
  * in AsyncStorage) is cut into records: one per item of its big lists (each behavior, task, cue, mood log,
@@ -24,7 +26,7 @@ export interface RemoteRecord extends SyncRecord {
 
 /**
  * The stores that sync, by storage key, with the lists that sync item by item (every item has a string
- * `id`). What's only about this device stays out: running timers, the away report, level-up popups,
+ * `id`). What's only about this device stays out: the away report, level-up popups,
  * drafts, patch note ticks, Google Health and Deadlock sign-ins (their logs sync as behavior logs).
  */
 export const SYNCED_STORES: Record<string, readonly string[]> = {
@@ -41,6 +43,8 @@ export const SYNCED_STORES: Record<string, readonly string[]> = {
   'recupero-adenosine': [],
   'recupero-checkin': [],
   'recupero-sunlight': [],
+  // Running, paused and parked timers, one record per timer (timer-sync-utils.ts)
+  [TIMER_STORE_KEY]: ['sessions'],
   // Copies of phone-only icon pictures for the web, one record each (synced-image-utils.ts)
   'recupero-synced-images': ['images'],
   // The phone's launcher app list for the web's icon picker (synced-apps-utils.ts), one record per app
@@ -84,6 +88,12 @@ export function hashText(text: string | null): string {
   return `${(h1 >>> 0).toString(36)}${(h2 >>> 0).toString(36)}:${text.length}`;
 }
 
+/** Stores whose state is reshaped to sync (their own state has no list of items with ids) */
+const toSyncShape = (key: string, state: Record<string, unknown>) =>
+  key === TIMER_STORE_KEY ? timerStateToSync(state) : state;
+const fromSyncShape = (key: string, state: Record<string, unknown>) =>
+  key === TIMER_STORE_KEY ? timerStateFromSync(state) : state;
+
 /** Cuts one store's stored text (zustand's `{ state, version }`) into its records */
 export function splitStore(key: string, stored: string | null): SyncRecord[] {
   if (stored === null) return [];
@@ -93,7 +103,7 @@ export function splitStore(key: string, stored: string | null): SyncRecord[] {
   } catch {
     return [];
   }
-  const state = { ...(parsed.state ?? {}) };
+  const state = toSyncShape(key, { ...(parsed.state ?? {}) });
   const order: Record<string, string[]> = {};
   const records: SyncRecord[] = [];
   for (const list of SYNCED_STORES[key] ?? []) {
@@ -148,7 +158,7 @@ export function joinStore(records: SyncRecord[]): string | null {
     }
     state[list] = [...ordered, ...byId.values()];
   }
-  return JSON.stringify({ state, version: rest.version });
+  return JSON.stringify({ state: fromSyncShape(restRecord.id, state), version: rest.version });
 }
 
 /**

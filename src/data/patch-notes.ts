@@ -41,6 +41,11 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2026-12-17',
     items: [
       {
+        text: 'Running timers now sync between phone and web, and show up on the other within seconds.',
+        screen: 'Timer',
+        linkPhrase: 'Running timers',
+      },
+      {
         text: 'Timer screen: your current rank now sits next to the next-rank time instead of floating off to the side.',
         screen: 'Timer',
         linkPhrase: 'Timer screen',
