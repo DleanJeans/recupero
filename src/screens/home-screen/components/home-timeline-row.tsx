@@ -6,6 +6,7 @@ import type { DayLogEntry } from '../../../utils/behavior-utils';
 import { Colors } from '../../../utils/colors';
 import { getLogDurationMs, hasTimedLogRange } from '../../../utils/log-utils';
 import { formatDuration, formatTime } from '../../../utils/time-utils';
+import { HomeTimelineSleepCard } from './home-timeline-sleep-card';
 
 interface HomeTimelineRowProps {
   entry: DayLogEntry;
@@ -35,26 +36,33 @@ export function HomeTimelineRow({ entry, first, last, onEdit }: HomeTimelineRowP
         <View style={styles.node} />
         <View style={[styles.line, last && styles.lineHidden]} />
       </View>
-      <View style={styles.card}>
-        <BehaviorIcon
+      {log.sleep ? (
+        <HomeTimelineSleepCard
           behavior={behavior}
-          size={24}
+          log={log}
         />
-        <Text
-          style={styles.name}
-          numberOfLines={1}
-        >
-          {behavior.name}
-        </Text>
-        {hasTimedLogRange(log) && (
+      ) : (
+        <View style={styles.card}>
+          <BehaviorIcon
+            behavior={behavior}
+            size={24}
+          />
           <Text
-            style={styles.duration}
+            style={styles.name}
             numberOfLines={1}
           >
-            {formatDuration(getLogDurationMs(log))}
+            {behavior.name}
           </Text>
-        )}
-      </View>
+          {hasTimedLogRange(log) && (
+            <Text
+              style={styles.duration}
+              numberOfLines={1}
+            >
+              {formatDuration(getLogDurationMs(log))}
+            </Text>
+          )}
+        </View>
+      )}
     </Pressable>
   );
 }
