@@ -126,7 +126,7 @@ export function AdenosineScreen() {
         <CueSectionLabel>How it works</CueSectionLabel>
       </View>
       <AdenosineHowItWorks dataNote={describeAdenosineData(adenosine, formatShortDate)} />
-      <FitbitConnectRow />
+      {!twoPane && <FitbitConnectRow />}
     </>
   );
 
@@ -177,6 +177,7 @@ export function AdenosineScreen() {
           >
             <View style={styles.pane}>
               <AdenosineNowCard adenosine={adenosine} />
+              <FitbitConnectRow />
               {sleepsBlock}
             </View>
             <View style={styles.pane}>

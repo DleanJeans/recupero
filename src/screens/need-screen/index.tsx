@@ -209,6 +209,7 @@ export function NeedScreen() {
     return undefined;
   };
 
+  const fitbitRow = need.id === 'energy' || need.id === 'body' ? <FitbitConnectRow /> : null;
   const statusBlock = (
     <>
       <Text style={styles.subtitle}>
@@ -440,6 +441,7 @@ export function NeedScreen() {
           </View>
         </>
       ) : null}
+      {twoPane && fitbitRow}
     </>
   );
   const helpsBlock = (
@@ -621,7 +623,7 @@ export function NeedScreen() {
       ) : null}
 
       <NeedRateLearning needId={need.id} />
-      {(need.id === 'energy' || need.id === 'body') && <FitbitConnectRow />}
+      {!twoPane && fitbitRow}
     </>
   );
 
