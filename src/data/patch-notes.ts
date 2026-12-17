@@ -40,7 +40,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-17',
     items: [
-      { text: 'REC-68: Tasks side lists (To buy, Got it, Someday) now have gaps between cards.', web: true },
+      { text: 'Tasks side lists (To buy, Got it, Someday) now have gaps between cards.', web: true },
       'The time buttons in While you were away are no longer cut off at the bottom.',
       { text: 'While you were away shows "x more" with an arrow when more rows are below.', web: true },
       {
