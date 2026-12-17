@@ -16,11 +16,18 @@ Several people may work on a project. Times in Linear comments are GMT+7.
 - Backlink the Claude thread on the issue, labeled with the requester's name (e.g. "<name>'s Claude thread"), so threads of different people can be told apart. Mention the requester as @name.
 - If one thread takes on several issues, put every key in the thread title: "REC-28 REC-32: …".
 
+## Screenshots and mockups
+- The requester's screenshots arrive in `/mnt/project-files/uploads/hearth/`, named by id with no extension. Copy each to `/tmp` with the right extension (e.g. `.png`), upload it with `prepare_file_upload`, and embed the returned markdown. Never upload straight from `/mnt/project-files`.
+- Screenshots from the first prompt go at the top of the issue description. Screenshots from later prompts go in the comment that holds that prompt's text (see Issues).
+- A mockup is a published HTML artifact (`publish_files`), never a PNG or a text description. Match the app's dark UI colours (src/utils/colors.ts; sunlight accent `#fbbf24`). Keep the source in `/mnt/project-files/rec-n/` (e.g. `rec-n/pause-mockup.html`).
+- Put the mockup on the issue in two ways: link the artifact URL, and upload the `.html` file itself with `prepare_file_upload`. Every time the mockup changes, republish the artifact and upload the new `.html` again (DJ, 2026-12-12).
+- Screenshots from your own testing go in a comment (see Push comment).
+
 ## Status
 - In Progress when coding starts (the thread sets it). Keep it In Progress while the thread is working or has a push whose CI is not yet green. Set In Review only when the thread is finished and waiting on DJ (the thread sets it, together with the final push comment). Mark Done only when DJ resolves the thread (DJ, 2026-12-16); the coordinator sync does this for resolved threads.
 
 ## Shipping
-- New UI: show a mockup first (HTML artifact) and wait for the requester's approval before coding.
+- New UI: show a mockup first (HTML artifact, see Screenshots and mockups) and wait for the requester's approval before coding.
 - Once a change is built and tested, push it without waiting for an OK. Only the mockup approval for new UI is a gate.
 - Run `git pull --rebase` before pushing (threads push in parallel).
 - Commit message: `REC-n: Screen or UI element — description` (em dash, issue key first, no square brackets).
