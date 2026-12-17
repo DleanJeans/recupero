@@ -38,6 +38,10 @@ export interface PatchNotesDay {
  */
 export const PATCH_NOTES: PatchNotesDay[] = [
   {
+    date: '2026-12-17',
+    items: ['The time buttons in While you were away are no longer cut off at the bottom.'],
+  },
+  {
     date: '2026-12-16',
     items: [
       {

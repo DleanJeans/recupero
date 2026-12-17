@@ -48,7 +48,7 @@ export function AwayPeriodTabs({ value, lastLabel, onChange }: AwayPeriodTabsPro
 }
 
 const styles = StyleSheet.create({
-  scroll: { flexGrow: 0, marginTop: 12 },
+  scroll: { flexGrow: 0, flexShrink: 0, minHeight: 32, marginTop: 12 },
   row: { paddingHorizontal: 18, gap: 6 },
   tab: {
     height: 32,
