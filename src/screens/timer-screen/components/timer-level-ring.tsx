@@ -60,6 +60,7 @@ export function TimerLevelRing({
         <RankPill
           level={progress.level}
           size="lg"
+          style={styles.pill}
         />
         <Text style={[styles.time, { fontSize: Math.round(48 * scale) }, paused && styles.timePaused]}>
           {paused ? 'Paused' : formatStopwatchDuration(elapsedMs)}
@@ -95,6 +96,9 @@ const styles = StyleSheet.create({
     width: RING_SIZE,
     height: RING_SIZE,
     alignItems: 'center',
+  },
+  pill: {
+    alignSelf: 'center',
   },
   tick: {
     width: 5,
