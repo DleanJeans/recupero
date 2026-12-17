@@ -92,6 +92,7 @@ interface BehaviorStore {
     metadataRateBasis?: number,
     flatLogXp?: number,
     restTimer?: BehaviorRestTimer,
+    wakeBonusOff?: true,
   ) => void;
   /** Creates the behaviour for a cooked batch (see `MealBatch`) and returns its id. */
   addBatchBehavior: (input: {
@@ -135,6 +136,7 @@ interface BehaviorStore {
       durationXpEnabled?: true;
       hideTotalXp?: true;
       flatLogXp?: number | undefined;
+      wakeBonusOff?: true | undefined;
       moneyReward?: BehaviorEntry['moneyReward'];
       autoTrackApp?: AutoTrackApp | undefined;
       autoTrackSite?: AutoTrackSite | undefined;
@@ -424,6 +426,7 @@ export const useBehaviorStore = create<BehaviorStore>()(
         metadataRateBasis,
         flatLogXp,
         restTimer,
+        wakeBonusOff,
       ) =>
         set(state => ({
           behaviors: [
@@ -458,6 +461,7 @@ export const useBehaviorStore = create<BehaviorStore>()(
               autoTrackSite,
               ...(group ? { group } : {}),
               ...(restTimer != null ? { restTimer } : {}),
+              ...(wakeBonusOff ? { wakeBonusOff } : {}),
             },
           ],
         })),

@@ -16,10 +16,12 @@ interface TabHeaderProps {
   actions?: React.ReactNode;
   /** Centred in the header between the title and the actions, e.g. the Routines search field on wide windows. */
   center?: React.ReactNode;
+  /** Sits in the sync cloud's spot while nothing is syncing (the cloud takes it back while it syncs or fails). */
+  idle?: React.ReactNode;
 }
 
 /** Shared header of the five bottom-nav tabs: title, optional actions, balance and the "..." menu in the same spot. */
-export function TabHeader({ title, titleContent, actions, center }: TabHeaderProps) {
+export function TabHeader({ title, titleContent, actions, center, idle }: TabHeaderProps) {
   // Sync shows in the header's balance (or on its own when the balance is off); with a sidebar or rail it
   // shows on the sidebar's account row instead
   const { indicator } = useSyncIndicator();
@@ -27,6 +29,8 @@ export function TabHeader({ title, titleContent, actions, center }: TabHeaderPro
   const moneyRewardsEnabled = useSettingsStore(state => state.moneyRewardsEnabled);
   const balance =
     moneyRewardsEnabled || sync === 'hidden' ? <MoneyBalance sync={sync} /> : <SyncIndicatorButton indicator={sync} />;
+  // With the balance shown it carries the cloud, so the idle item simply sits before it
+  const idleItem = moneyRewardsEnabled || sync === 'hidden' ? idle : null;
   if (center) {
     // Equal-width sides keep the centre item in the middle of the header
     return (
@@ -42,6 +46,7 @@ export function TabHeader({ title, titleContent, actions, center }: TabHeaderPro
         <View style={styles.center}>{center}</View>
         <View style={[styles.side, styles.sideEnd]}>
           {actions}
+          {idleItem}
           {balance}
           <TabHeaderMenu />
         </View>
@@ -61,6 +66,7 @@ export function TabHeader({ title, titleContent, actions, center }: TabHeaderPro
         <ScreenTitle style={styles.title}>{title}</ScreenTitle>
       )}
       {actions}
+      {idleItem}
       {balance}
       <TabHeaderMenu />
     </View>

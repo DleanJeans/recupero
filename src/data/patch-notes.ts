@@ -41,6 +41,18 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2026-12-17',
     items: [
       { text: 'Tasks side lists (To buy, Got it, Someday) now have gaps between cards.', web: true },
+      { text: 'REC-68: Tasks side lists (To buy, Got it, Someday) now have gaps between cards.', web: true },
+      {
+        text: 'Logs now earn ×2 XP after you wake, fading through the day; the chip on Routines shows it now.',
+        screen: 'Home',
+        linkPhrase: 'Routines',
+      },
+      'The Log button shows a "+n Bonus XP" chip, and log cards show each log\'s wake-up multiplier.',
+      {
+        text: 'Wake-up bonus settings: how long ×2 lasts and your target sleep.',
+        screen: 'Settings',
+        linkPhrase: 'Wake-up bonus settings',
+      },
       'The time buttons in While you were away are no longer cut off at the bottom.',
       { text: 'While you were away shows "x more" with an arrow when more rows are below.', web: true },
       {

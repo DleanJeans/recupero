@@ -242,6 +242,8 @@ export interface BehaviorEntry {
   /** Flat XP per log (e.g. 5): logs earn this instead of 1 XP per minute, while duration is still tracked.
    *  Undefined = XP follows duration. */
   flatLogXp?: number;
+  /** Leave this behaviour out of the wake-up XP bonus. Undefined = it gets the bonus. */
+  wakeBonusOff?: true;
   /** Hide the lifetime Total XP bar. Undefined = show total XP when XP bars are visible. */
   hideTotalXp?: true;
   /** Opt-in money effects. Desirable logs earn, undesirable logs lose, and neutral logs do nothing. */

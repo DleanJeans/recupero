@@ -118,6 +118,7 @@ export function BehaviorFormScreen() {
   const [flatXpEnabled, setFlatXpEnabled] = useState(() => behavior?.flatLogXp != null);
   const [flatXpText, setFlatXpText] = useState(() => String(behavior?.flatLogXp ?? LEGACY_LOG_XP));
   const [hideTotalXp, setHideTotalXp] = useState(() => behavior?.hideTotalXp === true);
+  const [wakeBonus, setWakeBonus] = useState(() => behavior?.wakeBonusOff !== true);
   const moneyRewardsEnabled = useSettingsStore(s => s.moneyRewardsEnabled);
   const [moneyReward, setMoneyReward] = useState(() => behavior?.type !== 'neutral' && behavior?.moneyReward != null);
   const [moneyRewardAmount, setMoneyRewardAmount] = useState(() =>
@@ -270,6 +271,7 @@ export function BehaviorFormScreen() {
     setXpEnabled(behavior.xpEnabled === true);
     setDurationXpEnabled(behavior.durationXpEnabled === true);
     setHideTotalXp(behavior.hideTotalXp === true);
+    setWakeBonus(behavior.wakeBonusOff !== true);
     setFlatXpEnabled(behavior.flatLogXp != null);
     setFlatXpText(String(behavior.flatLogXp ?? LEGACY_LOG_XP));
     setMoneyReward(behavior.type !== 'neutral' && behavior.moneyReward != null);
@@ -349,6 +351,7 @@ export function BehaviorFormScreen() {
       xpEnabled !== (behavior.xpEnabled === true) ||
       durationXpEnabled !== (behavior.durationXpEnabled === true) ||
       hideTotalXp !== (behavior.hideTotalXp === true) ||
+      wakeBonus !== (behavior.wakeBonusOff !== true) ||
       flatLogXpToSave !== behavior.flatLogXp ||
       moneyRewardEnabled !== savedMoneyRewardEnabled ||
       moneyRewardAmountChanged ||
@@ -447,6 +450,7 @@ export function BehaviorFormScreen() {
         xpDecay: xpEnabled ? (xpDecayEnabled ? xpDecaySerialized : undefined) : behavior?.xpDecay,
         durationXpEnabled: durationXpEnabled ? true : undefined,
         hideTotalXp: xpEnabled && hideTotalXp ? true : undefined,
+        wakeBonusOff: wakeBonus ? undefined : true,
         flatLogXp: flatLogXpToSave,
         moneyReward: moneyRewardConfig,
         autoTrackApp,
@@ -486,6 +490,7 @@ export function BehaviorFormScreen() {
         rateBasisToSave,
         flatLogXpToSave,
         restTimer,
+        wakeBonus ? undefined : true,
       );
     }
     const groupName = normalizeGroupName(group);
@@ -687,6 +692,13 @@ export function BehaviorFormScreen() {
               onToggle={handleXpDecayToggle}
               onChangeEvery={handleXpDecayChangeEvery}
               onUnitChange={handleXpDecayUnitChange}
+            />
+            <CheckboxRow
+              label="Wake-up bonus"
+              hint="More XP soon after waking, less late at night"
+              checked={wakeBonus}
+              onToggle={() => setWakeBonus(v => !v)}
+              variant="row"
             />
             <CheckboxRow
               label="Hide Total XP"

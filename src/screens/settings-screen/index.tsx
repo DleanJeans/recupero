@@ -23,6 +23,7 @@ import { ReminderToastSection } from './components/reminder-toast-section';
 import { ShoppingDefaultsSection } from './components/shopping-defaults-section';
 import { ShoppingTimerAppSection } from './components/shopping-timer-app-section';
 import { TimeFormatPicker } from './components/time-format-picker';
+import { WakeBonusSection } from './components/wake-bonus-section';
 
 export function SettingsScreen() {
   const wide = useIsWide();
@@ -36,6 +37,7 @@ export function SettingsScreen() {
       <DayCutoffPicker />
       <AppLogMergeGap />
       <MoneyRewardsSection />
+      <WakeBonusSection />
       <ReminderToastSection />
       <AwayAnimationSection />
       <NeedFillPreviewSection />

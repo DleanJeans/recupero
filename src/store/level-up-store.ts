@@ -7,6 +7,9 @@ interface LevelUpStore {
   /** Last seen level and XP per behavior, kept across restarts so level-ups made while closed are caught. */
   seen: Record<string, LevelSeen>;
   setSeen: (seen: Record<string, LevelSeen>) => void;
+  /** Wake-up bonus settings `seen` was saved under. A change re-bases levels instead of celebrating them. */
+  wakeRuleKey?: string;
+  setWakeRuleKey: (key: string) => void;
   /** Level-ups waiting for the dialog; the first one is on screen while `showing`. */
   queue: LevelUpEvent[];
   /** Dialog on screen. Not persisted. */
@@ -25,6 +28,7 @@ export const useLevelUpStore = create<LevelUpStore>()(
     set => ({
       seen: {},
       setSeen: seen => set({ seen }),
+      setWakeRuleKey: wakeRuleKey => set({ wakeRuleKey }),
       queue: [],
       showing: false,
       preview: null,
@@ -40,7 +44,7 @@ export const useLevelUpStore = create<LevelUpStore>()(
     {
       name: 'recupero-level-up',
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: state => ({ seen: state.seen, queue: state.queue }),
+      partialize: state => ({ seen: state.seen, queue: state.queue, wakeRuleKey: state.wakeRuleKey }),
     },
   ),
 );

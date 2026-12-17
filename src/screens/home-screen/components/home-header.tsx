@@ -1,5 +1,6 @@
 import React from 'react';
 import { TabHeader } from '../../../components/tab-header';
+import { WakeBonusHeaderChip } from '../../../components/wake-bonus-header-chip';
 import { useScreenUiStore } from '../../../store/screen-ui-store';
 import { BehaviorSortButton } from './behavior-sort-button';
 import { HomeTabs } from './home-tabs';
@@ -27,6 +28,7 @@ export function HomeHeader({ search, actions }: HomeHeaderProps) {
         />
       }
       center={onBehaviors ? search : undefined}
+      idle={<WakeBonusHeaderChip />}
       actions={
         onBehaviors ? (
           <>

@@ -7,11 +7,12 @@ import {
   getLogStartTimestamp,
   LEGACY_LOG_XP,
 } from './log-utils';
+import { getLogWakeMultiplier, getWakeIndexVersion } from './wake-bonus-utils';
 
 export const XP_PER_LOG = LEGACY_LOG_XP;
 const MS_PER_HOUR = 60 * 60 * 1000;
 const MS_PER_MINUTE = 60 * 1000;
-const behaviorXpCache = new WeakMap<LogEntry[], number>();
+const behaviorXpCache = new WeakMap<LogEntry[], { version: number; xp: number }>();
 const chronologicalLogsCache = new WeakMap<LogEntry[], LogEntry[]>();
 
 /** Convert a `xpDecay.unit` + `every` to a day count. */
@@ -193,9 +194,18 @@ export function getFlatLogXp(behavior?: Pick<BehaviorEntry, 'flatLogXp'>): numbe
   return flat != null && Number.isFinite(flat) && flat >= 0 ? flat : undefined;
 }
 
-/** XP of one log: its minutes, or the behavior's flat XP when set ("don't count duration for XP"). */
-export function getLogXp(log: BehaviorEntry['logs'][number], behavior?: Pick<BehaviorEntry, 'flatLogXp'>): number {
+type XpBehavior = Pick<BehaviorEntry, 'flatLogXp'> & Partial<Pick<BehaviorEntry, 'id' | 'type' | 'wakeBonusOff'>>;
+
+/** XP of one log before the wake-up bonus: its minutes, or the behavior's flat XP when set. */
+export function getBaseLogXp(log: BehaviorEntry['logs'][number], behavior?: Pick<BehaviorEntry, 'flatLogXp'>): number {
   return getFlatLogXp(behavior) ?? getLogDurationMinutes(log);
+}
+
+/** XP of one log: its minutes (or the behavior's flat XP), times the wake-up bonus at that time. */
+export function getLogXp(log: BehaviorEntry['logs'][number], behavior?: XpBehavior): number {
+  const base = getBaseLogXp(log, behavior);
+  const multiplier = base > 0 ? getLogWakeMultiplier(log, behavior) : undefined;
+  return multiplier == null ? base : Number((base * multiplier).toFixed(1));
 }
 
 export function getTimerXp(durationMs: number, behavior?: Pick<BehaviorEntry, 'flatLogXp'>): number {
@@ -207,11 +217,13 @@ export function getTimerXp(durationMs: number, behavior?: Pick<BehaviorEntry, 'f
 export function getBehaviorXp(behavior: BehaviorEntry): number {
   // Flat XP changes the total without changing the logs array, so only the duration total is cached.
   const flat = getFlatLogXp(behavior) != null;
+  // The wake-up bonus reads other behaviours' sleep logs, so a cached total is only good for one index version.
+  const version = getWakeIndexVersion();
   const cached = flat ? undefined : behaviorXpCache.get(behavior.logs);
-  if (cached !== undefined) return cached;
+  if (cached && cached.version === version) return cached.xp;
 
   const xp = behavior.logs.reduce((total, log) => total + getLogXp(log, behavior), 0);
-  if (!flat) behaviorXpCache.set(behavior.logs, xp);
+  if (!flat) behaviorXpCache.set(behavior.logs, { version, xp });
   return xp;
 }
 

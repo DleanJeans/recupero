@@ -60,7 +60,8 @@ import { getMoneyRewardForLog, getStarMoneyMultiplierForLog } from '../../../uti
 import { getDefaultSubId, getSubBehaviors } from '../../../utils/sub-behavior-utils';
 import { MIGRATION_TASK_FIELD_KEY, withTaskField } from '../../../utils/task-note-migration-utils';
 import { formatDuration } from '../../../utils/time-utils';
-import { getFlatLogXp, getLogXp, XP_PER_LOG } from '../../../utils/xp-utils';
+import { getBonusXp, getLogWakeMultiplier } from '../../../utils/wake-bonus-utils';
+import { getBaseLogXp, getFlatLogXp, XP_PER_LOG } from '../../../utils/xp-utils';
 import { TimePicker } from './time-picker';
 
 export interface BehaviorLogFormProps {
@@ -493,7 +494,11 @@ export function useBehaviorLogForm({
     timestamp: rewardTimestamp,
     ...(showTimeRange ? { endTimestamp: rewardTimestamp + durationMs } : {}),
   };
-  const earnedXp = showTimeRange ? getLogXp(rewardLog, behavior) : (getFlatLogXp(behavior) ?? XP_PER_LOG);
+  // XP before the wake-up bonus (the Log button shows it) and the bonus on top (its own chip above the button)
+  const earnedBaseXp = showTimeRange ? getBaseLogXp(rewardLog, behavior) : (getFlatLogXp(behavior) ?? XP_PER_LOG);
+  const wakeMultiplier = behavior.xpEnabled ? getLogWakeMultiplier(rewardLog, behavior) : undefined;
+  const wakeBonusXp = getBonusXp(earnedBaseXp, wakeMultiplier);
+  const earnedXp = earnedBaseXp + wakeBonusXp;
   const originalMoneyRewardAmount =
     !moneyRewardsEnabled || behavior.moneyReward == null || behavior.type === 'neutral'
       ? undefined
@@ -797,6 +802,10 @@ export function useBehaviorLogForm({
     endMinute,
     endSecond,
     earnedXp,
+    earnedBaseXp,
+    wakeMultiplier,
+    wakeBonusXp,
+    rewardTimestamp,
     handleCollapseTime,
     handleConfirm,
     handleDelete,

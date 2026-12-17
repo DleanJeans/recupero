@@ -24,6 +24,7 @@ import { EffectPromptHost } from './src/components/needs/effect-prompt-host';
 import { ProjectUnlockHost } from './src/components/project-unlock-host';
 import { ReminderToastHost } from './src/components/reminder-toast-host';
 import { Text } from './src/components/text';
+import { WakeBonusSheet } from './src/components/wake-bonus-sheet';
 import { useAppFonts } from './src/hooks/use-app-fonts';
 import { useAppTimerAutoStop } from './src/hooks/use-app-timer-auto-stop';
 import { useAppUsageSync } from './src/hooks/use-app-usage-sync';
@@ -98,6 +99,7 @@ import { useShopStore } from './src/store/shop-store';
 import { useSunlightStore } from './src/store/sunlight-store';
 import { useTidinessStore } from './src/store/tidiness-store';
 import { hasRunningTimer, useTimerStore } from './src/store/timer-store';
+import { startWakeIndexSync, useWakeBonusStore } from './src/store/wake-bonus-store';
 import type { RootStackParamList } from './src/types/navigation';
 import { startCloudSync } from './src/utils/cloud-sync';
 import { Colors } from './src/utils/colors';
@@ -126,6 +128,7 @@ const PERSISTED_STORES = [
   useSunlightStore,
   useTidinessStore,
   useTimerStore,
+  useWakeBonusStore,
 ];
 
 const linking: LinkingOptions<RootStackParamList> = {
@@ -202,6 +205,11 @@ export default function App() {
   // Syncs with the cloud once the saved data is loaded, when signed in
   useEffect(() => {
     if (storesReady) startCloudSync();
+  }, [storesReady]);
+
+  // Keeps the wake-up XP bonus in step with sleep logs, so XP reads the right multiplier
+  useEffect(() => {
+    if (storesReady) startWakeIndexSync();
   }, [storesReady]);
 
   // Web: a reload rebuilds the stack from the URL alone, so keep the saved stack for Back to work
@@ -492,6 +500,7 @@ export default function App() {
               navigationRef.isReady() && navigationRef.navigate('BehaviorLog', { behaviorId })
             }
           />
+          <WakeBonusSheet onOpenSettings={() => navigationRef.isReady() && navigationRef.navigate('Settings')} />
         </SafeAreaProvider>
       </KeyboardProvider>
     </GestureHandlerRootView>

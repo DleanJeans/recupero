@@ -16,6 +16,8 @@ const styles = StyleSheet.create({
   row: {
     paddingVertical: 0,
     flexDirection: 'row',
+    // Taller items (e.g. the Log button with a bonus chip above it) grow upward; the rest stay at the bottom
+    alignItems: 'flex-end',
     gap: 12,
     bottom: 16,
   },

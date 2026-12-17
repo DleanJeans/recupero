@@ -3,14 +3,22 @@ import { AppState } from 'react-native';
 import { useBehaviorStore } from '../store/behavior-store';
 import { useLevelUpStore } from '../store/level-up-store';
 import { useSettingsStore } from '../store/settings-store';
+import { getWakeBonusRuleKey, startWakeIndexSync, useWakeBonusStore } from '../store/wake-bonus-store';
 import type { BehaviorEntry } from '../types/behavior';
 import { canCelebrateLevelUp, detectLevelUps, getLevelUpPreviewRange } from '../utils/level-up-utils';
 import { getEffectiveXp } from '../utils/xp-utils';
 
 function check(previous?: BehaviorEntry[], rebase = false) {
   const { dayCutoffHour, hidePrivate } = useSettingsStore.getState();
+  // XP depends on the wake-up bonus, so its index must be built before levels are compared
+  startWakeIndexSync();
   const store = useLevelUpStore.getState();
-  const result = detectLevelUps(useBehaviorStore.getState().behaviors, store.seen, {
+  // Turning the bonus on (or changing it) moves every behavior's XP at once: start the saved levels over
+  // instead of celebrating (or missing) a jump that no log made.
+  const ruleKey = getWakeBonusRuleKey();
+  const seen = store.wakeRuleKey === ruleKey ? store.seen : {};
+  if (store.wakeRuleKey !== ruleKey) store.setWakeRuleKey(ruleKey);
+  const result = detectLevelUps(useBehaviorStore.getState().behaviors, seen, {
     now: Date.now(),
     dayCutoffHour,
     hidePrivate,
@@ -30,11 +38,13 @@ export function useLevelUpWatch(enabled: boolean) {
     const unsubscribe = useBehaviorStore.subscribe((state, prev) => {
       if (state.behaviors !== prev.behaviors) check(prev.behaviors);
     });
+    const unsubscribeWake = useWakeBonusStore.subscribe(() => check(undefined, true));
     const subscription = AppState.addEventListener('change', state => {
       if (state === 'active') check(undefined, true);
     });
     return () => {
       unsubscribe();
+      unsubscribeWake();
       subscription.remove();
     };
   }, [enabled]);

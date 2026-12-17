@@ -4,10 +4,12 @@ import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
 import { Button } from '../../../components/button';
 import { LogRewardPreview } from '../../../components/log-reward-preview';
 import { Text } from '../../../components/text';
+import { WakeBonusChip } from '../../../components/wake-bonus-chip';
 import { useCtrlHeld } from '../../../hooks/use-ctrl-held';
 import { useWebLogShortcuts } from '../../../hooks/use-web-log-shortcuts';
 import { useIsLandscape } from '../../../hooks/use-wide-layout';
 import { Colors } from '../../../utils/colors';
+import { formatBonusXp } from '../../../utils/wake-bonus-utils';
 import { getModifierLabel } from '../../../utils/web-shortcut-utils';
 import { FabButtonRow } from '../../components/fab-button-row';
 import { SplitLogButton } from '../../components/split-log-button';
@@ -24,6 +26,10 @@ export function BehaviorLogActions({ form }: Props) {
     behavior,
     editLogId,
     earnedXp,
+    earnedBaseXp,
+    wakeMultiplier,
+    wakeBonusXp,
+    rewardTimestamp,
     handleConfirm,
     handleDelete,
     handleSaveForLater,
@@ -51,6 +57,47 @@ export function BehaviorLogActions({ form }: Props) {
   const showTimerSegment = !editLogId && !hasTimerRange && behavior.durationXpEnabled === true;
 
   const Row = wideBar ? WideRow : FabButtonRow;
+  // Wake-up bonus: its own "+n Bonus XP" chip, while the Log button keeps the XP before it
+  const showBonus = behavior.xpEnabled === true && wakeMultiplier != null && Math.round(wakeBonusXp) !== 0;
+  const bonusChip = showBonus ? (
+    <WakeBonusChip
+      multiplier={wakeMultiplier}
+      label={formatBonusXp(wakeBonusXp)}
+      at={rewardTimestamp}
+    />
+  ) : null;
+  const logButton = (
+    <SplitLogButton
+      style={wideBar || bonusChip ? undefined : styles.logButton}
+      shortcut={wideBar ? `${modifier} ↵` : undefined}
+      showShortcut={ctrlHeld}
+      onPress={handleConfirm}
+      disabled={pending}
+      accessibilityLabel={label}
+      segmentIcon={showTimerSegment ? 'stopwatch-outline' : undefined}
+      onSegmentPress={showTimerSegment ? handleStartTimer : undefined}
+      segmentAccessibilityLabel="Start a timer instead"
+    >
+      {pending ? (
+        <ActivityIndicator
+          size="small"
+          color={Colors.bg.black}
+        />
+      ) : (
+        <Text style={styles.label}>{label}</Text>
+      )}
+      <LogRewardPreview
+        variant="inline"
+        xp={behavior.xpEnabled ? (showBonus ? earnedBaseXp : earnedXp) : undefined}
+        money={moneyRewardAmount}
+        moneyOriginal={moneyRewardOriginalAmount}
+        moneyMultiplier={moneyRewardMultiplier}
+        undesirable={behavior.type === 'undesirable'}
+        animate={pending}
+      />
+    </SplitLogButton>
+  );
+
   return (
     <Row>
       {editLogId && (
@@ -91,35 +138,15 @@ export function BehaviorLogActions({ form }: Props) {
           />
         </Button>
       )}
-      <SplitLogButton
-        style={wideBar ? undefined : styles.logButton}
-        shortcut={wideBar ? `${modifier} ↵` : undefined}
-        showShortcut={ctrlHeld}
-        onPress={handleConfirm}
-        disabled={pending}
-        accessibilityLabel={label}
-        segmentIcon={showTimerSegment ? 'stopwatch-outline' : undefined}
-        onSegmentPress={showTimerSegment ? handleStartTimer : undefined}
-        segmentAccessibilityLabel="Start a timer instead"
-      >
-        {pending ? (
-          <ActivityIndicator
-            size="small"
-            color={Colors.bg.black}
-          />
-        ) : (
-          <Text style={styles.label}>{label}</Text>
-        )}
-        <LogRewardPreview
-          variant="inline"
-          xp={behavior.xpEnabled ? earnedXp : undefined}
-          money={moneyRewardAmount}
-          moneyOriginal={moneyRewardOriginalAmount}
-          moneyMultiplier={moneyRewardMultiplier}
-          undesirable={behavior.type === 'undesirable'}
-          animate={pending}
-        />
-      </SplitLogButton>
+      {wideBar && bonusChip}
+      {!wideBar && bonusChip ? (
+        <View style={styles.logColumn}>
+          <View style={styles.bonusRow}>{bonusChip}</View>
+          {logButton}
+        </View>
+      ) : (
+        logButton
+      )}
     </Row>
   );
 }
@@ -146,6 +173,8 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
   },
+  logColumn: { flex: 1, gap: 8 },
+  bonusRow: { flexDirection: 'row', justifyContent: 'flex-end' },
   deleteButton: {
     width: 48,
     height: 48,

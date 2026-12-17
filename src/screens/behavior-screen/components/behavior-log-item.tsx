@@ -4,6 +4,7 @@ import { Pressable, type StyleProp, StyleSheet, View, type ViewStyle } from 'rea
 import { AppIcon } from '../../../components/app-icon';
 import { LogRewardPreview } from '../../../components/log-reward-preview';
 import { Text } from '../../../components/text';
+import { WakeBonusChip } from '../../../components/wake-bonus-chip';
 import { useSettingsStore } from '../../../store/settings-store';
 import type { BehaviorEntry, LogEntry, MetadataField } from '../../../types/behavior';
 import type { NeedRefill } from '../../../types/need';
@@ -22,6 +23,7 @@ import { getSleepEnergyScore } from '../../../utils/need-utils';
 import { formatRestClock } from '../../../utils/rest-timer-utils';
 import { findSub, getSubColor, hasSubBehaviors } from '../../../utils/sub-behavior-utils';
 import { formatCompactTimeRange, formatDuration } from '../../../utils/time-utils';
+import { getLogWakeMultiplier } from '../../../utils/wake-bonus-utils';
 import { getLogXp } from '../../../utils/xp-utils';
 import { DeadlockHeroAvatar } from './deadlock-hero-avatar';
 import { DeadlockMatchLine } from './deadlock-match-line';
@@ -101,6 +103,8 @@ export const BehaviorLogItem = React.memo(function BehaviorLogItem({
   const hasSubs = hasSubBehaviors(behavior);
   const durationText = useMemo(() => (isRange ? formatDuration(getLogDurationMs(log)) : undefined), [log, isRange]);
   const xp = behavior.xpEnabled ? getLogXp(log, behavior) : undefined;
+  const wakeMultiplier = behavior.xpEnabled ? getLogWakeMultiplier(log, behavior) : undefined;
+  const showWakeChip = wakeMultiplier != null && wakeMultiplier !== 1;
   const moneyOriginal =
     moneyRewardsEnabled && behavior.moneyReward != null && behavior.type !== 'neutral'
       ? getMoneyRewardForLog(log, behavior.moneyReward, behavior.durationXpEnabled === true) *
@@ -217,6 +221,15 @@ export const BehaviorLogItem = React.memo(function BehaviorLogItem({
           </View>
           {hasSide ? (
             <View style={[styles.sideContent, compact && styles.compactSide]}>
+              {showWakeChip ? (
+                <View style={styles.wakeChip}>
+                  <WakeBonusChip
+                    multiplier={wakeMultiplier}
+                    size="sm"
+                    at={log.timestamp}
+                  />
+                </View>
+              ) : null}
               {hasReward ? (
                 <LogRewardPreview
                   xp={xp}
@@ -421,6 +434,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
     gap: 0,
   },
+  wakeChip: { marginBottom: 3 },
   bigValue: {
     color: Colors.text.primary,
     fontSize: 22,
