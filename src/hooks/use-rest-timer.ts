@@ -8,6 +8,7 @@ import {
   scheduleRestDoneNotification,
 } from '../utils/rest-timer-notifications';
 import {
+  buildRestSession,
   findRestTrigger,
   getBehaviorRestAlert,
   getRestPhase,
@@ -49,16 +50,10 @@ export function useRestTimer(enabled: boolean) {
       const trigger = findRestTrigger(prev.behaviors, state.behaviors, state.categories, now);
       if (!trigger) return;
       const store = useRestTimerStore.getState();
-      const taken = getRestTakenSec(store.session, now);
+      const taken = getRestTakenSec(store.session, trigger.at);
       if (taken != null) state.setLogRestSec(trigger.behaviorId, trigger.logId, taken);
       const behavior = state.behaviors.find(b => b.id === trigger.behaviorId);
-      store.start({
-        behaviorId: trigger.behaviorId,
-        startedAt: now,
-        endsAt: now + trigger.seconds * 1000,
-        totalSec: trigger.seconds,
-        alert: behavior ? getBehaviorRestAlert(behavior, state.categories) : undefined,
-      });
+      store.start(buildRestSession(trigger, behavior ? getBehaviorRestAlert(behavior, state.categories) : undefined));
     });
     const unsubscribeRest = useRestTimerStore.subscribe((state, prev) => {
       if (state.session !== prev.session) onSessionChange(state.session);

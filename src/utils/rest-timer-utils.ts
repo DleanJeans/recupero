@@ -82,6 +82,17 @@ export interface RestTrigger {
   seconds: number;
 }
 
+/** The rest counts from the log's own time (`trigger.at`), not from the moment Log was pressed. */
+export function buildRestSession(trigger: RestTrigger, alert: RestSession['alert']): RestSession {
+  return {
+    behaviorId: trigger.behaviorId,
+    startedAt: trigger.at,
+    endsAt: trigger.at + trigger.seconds * 1000,
+    totalSec: trigger.seconds,
+    alert,
+  };
+}
+
 function isManualRecentLog(log: LogEntry, now: number): boolean {
   if (log.source || log.batchBehaviorId || log.externalId) return false;
   const end = log.endTimestamp ?? log.timestamp;

@@ -1,6 +1,7 @@
 import type { BehaviorEntry, Category, LogEntry } from '../src/types/behavior';
 import {
   adjustRestSession,
+  buildRestSession,
   findRestTrigger,
   formatRestClock,
   getBehaviorRestMode,
@@ -147,5 +148,16 @@ describe('getNextSetNumber', () => {
   it("counts today's logs", () => {
     const logs = [log('y', NOW - 26 * 3_600_000), log('a', NOW - 600_000), log('b', NOW - 300_000)];
     expect(getNextSetNumber(logs, NOW, 4)).toBe(3);
+  });
+});
+
+describe('buildRestSession', () => {
+  it('counts from the log time, not from when Log was pressed', () => {
+    const at = NOW - 40_000;
+    const session = buildRestSession({ behaviorId: 'bench', logId: 'l', at, seconds: 90 }, undefined);
+    expect(session.startedAt).toBe(at);
+    expect(session.endsAt).toBe(at + 90_000);
+    expect(getRestPhase(session, NOW)).toBe('rest');
+    expect(Math.round((session.endsAt - NOW) / 1000)).toBe(50);
   });
 });
