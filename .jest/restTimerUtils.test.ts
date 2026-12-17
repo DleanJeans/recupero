@@ -9,10 +9,11 @@ import {
   getNextSetNumber,
   getRestPhase,
   getRestTakenSec,
+  parseRestInput,
   REST_GO_MS,
   REST_OVER_MAX_MS,
   type RestSession,
-  toggleBehaviorRestTimer,
+  splitRestSeconds,
 } from '../src/utils/rest-timer-utils';
 
 const NOW = new Date(2026, 11, 15, 10, 0, 0).getTime();
@@ -58,11 +59,15 @@ describe('behavior form toggle', () => {
     expect(getBehaviorRestMode({ seconds: 60 }, undefined)).toBe('off');
     expect(getBehaviorRestMode(false, 90)).toBe('off');
   });
-  it('turns off as false and back on to follow the category', () => {
-    expect(toggleBehaviorRestTimer(undefined, 90)).toBe(false);
-    expect(toggleBehaviorRestTimer({ seconds: 60 }, 90)).toBe(false);
-    expect(toggleBehaviorRestTimer(false, 90)).toBeUndefined();
-    expect(toggleBehaviorRestTimer(undefined, undefined)).toBeUndefined();
+  it('parses typed minutes and seconds, kept between 5 s and 60 min', () => {
+    expect(parseRestInput('3', '15')).toBe(195);
+    expect(parseRestInput('', '45')).toBe(45);
+    expect(parseRestInput('2', '')).toBe(120);
+    expect(parseRestInput('0', '2')).toBe(5);
+    expect(parseRestInput('99', '99')).toBe(3600);
+    expect(parseRestInput('', '')).toBeUndefined();
+    expect(parseRestInput('x', '1')).toBeUndefined();
+    expect(splitRestSeconds(195)).toEqual({ minutes: '3', seconds: '15' });
   });
 });
 

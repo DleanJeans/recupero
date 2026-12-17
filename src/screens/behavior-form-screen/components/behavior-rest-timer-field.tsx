@@ -1,12 +1,12 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
-import { CheckboxRow } from '../../../components/checkbox-row';
-import { RestLengthChips } from '../../../components/rest-length-chips';
+import { RestLengthInput } from '../../../components/rest-length-input';
 import { SelectPill } from '../../../components/select-pill';
+import { Text } from '../../../components/text';
 import { useBehaviorStore } from '../../../store/behavior-store';
 import type { BehaviorRestTimer } from '../../../types/behavior';
 import { Colors } from '../../../utils/colors';
-import { formatRestClock, getBehaviorRestMode, toggleBehaviorRestTimer } from '../../../utils/rest-timer-utils';
+import { formatRestClock, getBehaviorRestMode } from '../../../utils/rest-timer-utils';
 
 interface Props {
   categoryId: string | undefined;
@@ -14,60 +14,64 @@ interface Props {
   onChange: (value: BehaviorRestTimer | undefined) => void;
 }
 
-/** Behavior form: follow the category's rest timer, use an own length, or turn it off for this behavior. */
+/** Behavior form: follow the category's rest timer, type an own length, or turn it off for this behavior. */
 export function BehaviorRestTimerField({ categoryId, value, onChange }: Props) {
   const category = useBehaviorStore(s => (categoryId ? s.categories.find(c => c.id === categoryId) : undefined));
   const categorySeconds = category?.restTimer?.seconds;
   const mode = getBehaviorRestMode(value, categorySeconds);
   // Off by default: the setting only shows in a category that turns the rest timer on.
   if (!category || !categorySeconds) return null;
-  const categoryLabel = `${category.name} · ${formatRestClock(categorySeconds)}`;
   const hint =
     mode === 'inherit'
       ? `Count down after each log, same as ${category.name}`
       : mode === 'own'
         ? `Own length, instead of ${category.name}'s ${formatRestClock(categorySeconds)}`
-        : `Off for this behavior (${category.name} rests ${formatRestClock(categorySeconds)})`;
+        : `No rest timer for this behavior (${category.name} rests ${formatRestClock(categorySeconds)})`;
 
   return (
-    <CheckboxRow
-      label="Rest timer"
-      hint={hint}
-      checked={mode !== 'off'}
-      onToggle={() => onChange(toggleBehaviorRestTimer(value, categorySeconds))}
-    >
-      {mode !== 'off' && (
-        <View style={styles.body}>
-          <View style={styles.segment}>
-            <SelectPill
-              label={categoryLabel}
-              active={mode === 'inherit'}
-              onPress={() => onChange(undefined)}
-              activeBtnStyle={styles.segActive}
-              activeTextStyle={styles.segActiveText}
-              style={styles.segBtn}
-            />
-            <SelectPill
-              label="Custom"
-              active={mode === 'own'}
-              onPress={() => onChange(value || { seconds: categorySeconds })}
-              activeBtnStyle={styles.segActive}
-              activeTextStyle={styles.segActiveText}
-              style={styles.segBtn}
-            />
-          </View>
-          <RestLengthChips
-            value={value ? value.seconds : categorySeconds}
-            onChange={seconds => onChange({ seconds })}
-          />
-        </View>
-      )}
-    </CheckboxRow>
+    <View style={styles.card}>
+      <Text style={styles.label}>Rest timer</Text>
+      <Text style={styles.hint}>{hint}</Text>
+      <View style={styles.segment}>
+        <SelectPill
+          label={`${category.name} · ${formatRestClock(categorySeconds)}`}
+          active={mode === 'inherit'}
+          onPress={() => onChange(undefined)}
+          activeBtnStyle={styles.segActive}
+          activeTextStyle={styles.segActiveText}
+          style={styles.segBtn}
+        />
+        <SelectPill
+          label="Custom"
+          active={mode === 'own'}
+          onPress={() => onChange(value || { seconds: categorySeconds })}
+          activeBtnStyle={styles.segActive}
+          activeTextStyle={styles.segActiveText}
+          style={styles.segBtn}
+        />
+        <SelectPill
+          label="Off"
+          active={mode === 'off'}
+          onPress={() => onChange(false)}
+          activeBtnStyle={styles.segOff}
+          activeTextStyle={styles.segOffText}
+          style={styles.segBtn}
+        />
+      </View>
+      {mode === 'own' && value ? (
+        <RestLengthInput
+          value={value.seconds}
+          onChange={seconds => onChange({ seconds })}
+        />
+      ) : null}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  body: { gap: 10, paddingTop: 4 },
+  card: { backgroundColor: Colors.bg.input, borderRadius: 8, padding: 12, gap: 10 },
+  label: { color: Colors.text.secondary, fontSize: 14, fontWeight: '500' },
+  hint: { color: Colors.text.light, fontSize: 12, marginTop: -8 },
   segment: {
     flexDirection: 'row',
     alignSelf: 'flex-start',
@@ -79,4 +83,6 @@ const styles = StyleSheet.create({
   segBtn: { paddingHorizontal: 12, minHeight: 36 },
   segActive: { backgroundColor: '#13314f' },
   segActiveText: { color: '#8cc8ff', fontWeight: '600' },
+  segOff: { backgroundColor: '#3a1a1a' },
+  segOffText: { color: Colors.status.dangerLight, fontWeight: '600' },
 });

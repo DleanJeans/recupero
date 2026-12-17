@@ -40,6 +40,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-17',
     items: [
+      'Rest timer: pick Off for a behavior, and type any rest length instead of choosing from a few.',
       'The rest timer counts from the time of the log, not from when you press Log.',
       {
         text: 'Fitbit can now be connected on web from Adenosine and Brain/Body Energy; it signs out after an hour.',

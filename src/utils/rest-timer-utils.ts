@@ -1,8 +1,6 @@
 import type { BehaviorEntry, Category, CategoryRestTimer, LogEntry } from '../types/behavior';
 import { getDayStartTimestamp, toDateString } from './date-utils';
 
-/** Lengths offered as chips on the Category and Behavior forms, in seconds. */
-export const REST_LENGTH_CHOICES = [45, 60, 90, 120, 180, 300] as const;
 export const DEFAULT_REST_SECONDS = 90;
 /** How much −15 / +15 change the rest by. */
 export const REST_STEP_SECONDS = 15;
@@ -146,12 +144,21 @@ export function getBehaviorRestMode(
   return value ? 'own' : 'inherit';
 }
 
-/** The Behavior form's Rest timer checkbox (only shown when the category has it on): on → off is stored as
- *  `false`, off → on follows the category again. Without a category rest timer nothing changes. */
-export function toggleBehaviorRestTimer(
-  value: BehaviorEntry['restTimer'],
-  categorySeconds: number | undefined,
-): BehaviorEntry['restTimer'] {
-  if (!categorySeconds) return value;
-  return value === false ? undefined : false;
+export const MIN_REST_SECONDS = 5;
+export const MAX_REST_SECONDS = 60 * 60;
+
+/** 195 → { minutes: '3', seconds: '15' } for the two boxes of the rest length input. */
+export function splitRestSeconds(totalSeconds: number): { minutes: string; seconds: string } {
+  const total = Math.max(0, Math.round(totalSeconds));
+  return { minutes: String(Math.floor(total / 60)), seconds: String(total % 60) };
+}
+
+/** The typed minutes and seconds as one length, kept between 5 s and 60 min. Undefined while nothing is typed. */
+export function parseRestInput(minutesText: string, secondsText: string): number | undefined {
+  const minutes = minutesText.trim() === '' ? 0 : Number(minutesText);
+  const seconds = secondsText.trim() === '' ? 0 : Number(secondsText);
+  if (!Number.isFinite(minutes) || !Number.isFinite(seconds) || minutes < 0 || seconds < 0) return undefined;
+  if (minutesText.trim() === '' && secondsText.trim() === '') return undefined;
+  const total = Math.round(minutes * 60 + seconds);
+  return Math.min(MAX_REST_SECONDS, Math.max(MIN_REST_SECONDS, total));
 }

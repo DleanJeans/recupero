@@ -6,7 +6,7 @@ import { Colors } from '../../utils/colors';
 import { DEFAULT_REST_SECONDS, formatRestClock, getBehaviorRestMode } from '../../utils/rest-timer-utils';
 import { BehaviorIcon } from '../behavior-icon';
 import { CheckboxRow } from '../checkbox-row';
-import { RestLengthChips } from '../rest-length-chips';
+import { RestLengthInput } from '../rest-length-input';
 import { SelectPill } from '../select-pill';
 import { Text } from '../text';
 
@@ -34,7 +34,7 @@ export function CategoryRestTimerField({ categoryId, value, onChange }: Props) {
       {value && (
         <View style={styles.body}>
           <Text style={styles.label}>Length</Text>
-          <RestLengthChips
+          <RestLengthInput
             value={value.seconds}
             onChange={seconds => onChange({ ...value, seconds })}
           />
