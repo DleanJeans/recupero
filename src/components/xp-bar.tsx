@@ -10,7 +10,7 @@ import Animated, {
 import { useAnimatedXPNumbers } from '../hooks/use-animated-xp-numbers';
 import { Colors } from '../utils/colors';
 import { getRankColor } from '../utils/rank-utils';
-import { getLevel, getLevelProgress, getLevelXp, getXpToNextLevel, MAX_RANK_LEVEL } from '../utils/xp-utils';
+import { getLevel, getLevelProgress, getLevelXpNumbers, MAX_RANK_LEVEL } from '../utils/xp-utils';
 import { RankFill } from './rank-fill';
 import { RankPill } from './rank-pill';
 import { Text } from './text';
@@ -36,9 +36,7 @@ interface XPBarValues {
 export function XPBar({ xp, label, animateNumbers = false, motionEnabled = true, levelWidth }: XPBarProps) {
   const level = getLevel(xp);
   const progress = getLevelProgress(xp);
-  const currentXp = getLevelXp(xp);
-  const nextXp = getXpToNextLevel(xp);
-  const levelXp = currentXp + nextXp;
+  const { current: currentXp, required: levelXp } = getLevelXpNumbers(xp);
   const values = { totalXp: level >= MAX_RANK_LEVEL ? Math.round(xp) : null, level, progress, currentXp, levelXp };
 
   if (!motionEnabled) {

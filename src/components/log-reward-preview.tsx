@@ -73,7 +73,7 @@ export function LogRewardPreview({
             style={[styles.reward, xpStyle, decayed && styles.decayed]}
             numberOfLines={1}
           >
-            +{xp} XP
+            +{Math.round(xp)} XP
           </Text>,
           !undesirable,
         )}

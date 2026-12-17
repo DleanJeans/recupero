@@ -547,3 +547,9 @@ export function getXpToNextLevel(xp: number): number {
   if (level >= MAX_RANK_LEVEL) return 0;
   return xpRequiredForLevel(level) - (xp - cumulativeXpForLevel(level));
 }
+
+/** Whole-number "current/required" XP for a level bar; current is floored so a bar never reads full before levelling up. */
+export function getLevelXpNumbers(xp: number): { current: number; required: number } {
+  const inLevel = getLevelXp(xp);
+  return { current: Math.floor(inLevel), required: Math.round(inLevel + getXpToNextLevel(xp)) };
+}

@@ -53,6 +53,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
         screen: 'Settings',
         linkPhrase: 'Wake-up bonus settings',
       },
+      'XP bars and log XP now show whole numbers, no decimals.',
       'The time buttons in While you were away are no longer cut off at the bottom.',
       { text: 'While you were away shows "x more" with an arrow when more rows are below.', web: true },
       {

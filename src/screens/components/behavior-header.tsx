@@ -35,9 +35,8 @@ import {
   getEffectiveXp,
   getLevel,
   getLevelProgress,
-  getLevelXp,
+  getLevelXpNumbers,
   getLogXp,
-  getXpToNextLevel,
   MAX_RANK_LEVEL,
 } from '../../utils/xp-utils';
 
@@ -272,8 +271,7 @@ const PERIOD_PILLS = [
 
 function XpChip({ xp, behaviorId }: { xp: number; behaviorId: string }) {
   const level = getLevel(xp);
-  const currentXp = getLevelXp(xp);
-  const levelXp = currentXp + getXpToNextLevel(xp);
+  const { current: currentXp, required: levelXp } = getLevelXpNumbers(xp);
   return (
     <Pressable
       style={styles.chip}

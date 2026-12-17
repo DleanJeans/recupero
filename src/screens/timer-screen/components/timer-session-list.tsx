@@ -63,7 +63,7 @@ export function TimerSessionList({
             {formatTime(log.timestamp)} – {formatTime(log.endTimestamp ?? log.timestamp)}
           </Text>
           <Text style={styles.rowMeta}>
-            {formatDuration(getLogDurationMs(log))} · +{getLogXp(log, behavior)} XP
+            {formatDuration(getLogDurationMs(log))} · +{Math.round(getLogXp(log, behavior))} XP
           </Text>
         </Pressable>
       ))}
