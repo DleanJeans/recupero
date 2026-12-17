@@ -6,11 +6,13 @@ import { useNeedsStore } from '../store/needs-store';
 import { useSettingsStore } from '../store/settings-store';
 import { useTidinessStore } from '../store/tidiness-store';
 import { useTimerStore } from '../store/timer-store';
+import { getWakeBonusRuleKey, startWakeIndexSync } from '../store/wake-bonus-store';
 import {
   type AwayReport,
   type AwaySnapshot,
   buildAwayPreviewReport,
   buildAwayReport,
+  canCompareAwaySnapshot,
   filterLogsUpTo,
   isAwayReportEmpty,
 } from '../utils/away-report-utils';
@@ -20,6 +22,9 @@ import { getEffectiveXp } from '../utils/xp-utils';
 /** Effective XP of every behavior that can decay, and every need level, at `now`. A past `now` leaves out
  *  later logs, check-ins, tidiness marks and timers, so it shows the state as it was then. */
 function readCurrent(now: number, past = false) {
+  // XP includes the wake-up bonus, so the sleep index must be built first. Without this the first check on
+  // app start ran before it and every bonus log looked like it had decayed.
+  startWakeIndexSync();
   const store = useBehaviorStore.getState();
   const categories = store.categories;
   const behaviors = past ? filterLogsUpTo(store.behaviors, now) : store.behaviors;
@@ -55,7 +60,7 @@ function takeSnapshot(now: number, past = false, current = readCurrent(now, past
   const { xp, needs } = current;
   const needLevels: AwaySnapshot['needs'] = {};
   for (const need of needs) if (need.level != null) needLevels[need.id] = need.level;
-  return { at: now, xp, needs: needLevels };
+  return { at: now, xp, needs: needLevels, wakeKey: getWakeBonusRuleKey() };
 }
 
 /** Compare with the snapshot from the last time the app was left, show what decayed, then save a fresh snapshot. */
@@ -63,7 +68,7 @@ function checkSinceLastOpen() {
   const now = Date.now();
   const store = useAwayStore.getState();
   const current = readCurrent(now);
-  if (store.snapshot && !store.open) {
+  if (store.snapshot && !store.open && canCompareAwaySnapshot(store.snapshot, getWakeBonusRuleKey())) {
     const report = buildAwayReport(store.snapshot, current.xp, current.needs, now);
     if (!isAwayReportEmpty(report)) store.showReport(report);
   }

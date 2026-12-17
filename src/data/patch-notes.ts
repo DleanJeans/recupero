@@ -54,6 +54,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
         linkPhrase: 'Wake-up bonus settings',
       },
       'XP bars and log XP now show whole numbers, no decimals.',
+      'While you were away no longer lists behaviors as decayed when only the wake-up bonus was still loading.',
       'The time buttons in While you were away are no longer cut off at the bottom.',
       { text: 'While you were away shows "x more" with an arrow when more rows are below.', web: true },
       {

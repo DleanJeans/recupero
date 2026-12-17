@@ -6,6 +6,8 @@ export interface AwaySnapshot {
   at: number;
   xp: Record<string, number>;
   needs: Record<NeedId, number>;
+  /** Wake-up bonus rules the XP was worked out with; a snapshot from other rules can't be compared. */
+  wakeKey?: string;
 }
 
 export interface AwayBehaviorItem {
@@ -43,6 +45,12 @@ interface CurrentNeed {
   id: NeedId;
   level?: number;
   cravingLine: number;
+}
+
+/** False when the snapshot's XP was worked out under other wake-up bonus rules (or before the bonus existed),
+ *  so a lower XP now would be the rules changing, not decay. */
+export function canCompareAwaySnapshot(snapshot: AwaySnapshot, wakeKey: string): boolean {
+  return snapshot.wakeKey === wakeKey;
 }
 
 /** What decayed between the snapshot and now: needs that fell 5+ points, behaviors that lost XP. */

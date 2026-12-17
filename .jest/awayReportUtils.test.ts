@@ -1,6 +1,7 @@
 import {
   buildAwayPreviewReport,
   buildAwayReport,
+  canCompareAwaySnapshot,
   countRowsBelow,
   filterLogsUpTo,
   formatAwayAnimationSeconds,
@@ -178,5 +179,18 @@ describe('time tabs', () => {
     const past = filterLogsUpTo(behaviors, 20);
     expect(past[0].logs).toEqual([{ timestamp: 10 }]);
     expect(past[1]).toBe(behaviors[1]);
+  });
+});
+
+describe('canCompareAwaySnapshot', () => {
+  const base = { at: 0, xp: { a: 10 }, needs: {} as Record<string, number> };
+
+  it('compares snapshots made under the same wake-up bonus rules', () => {
+    expect(canCompareAwaySnapshot({ ...base, wakeKey: 'on:1:8' } as never, 'on:1:8')).toBe(true);
+  });
+
+  it('skips snapshots from other rules or from before the bonus', () => {
+    expect(canCompareAwaySnapshot({ ...base, wakeKey: 'off' } as never, 'on:1:8')).toBe(false);
+    expect(canCompareAwaySnapshot(base as never, 'on:1:8')).toBe(false);
   });
 });
