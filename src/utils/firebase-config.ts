@@ -2,12 +2,12 @@
 // These values only name the project; they aren't secrets, and what a signed-in user can read or write
 // is set by the Firestore rules (firestore.rules). Emptied, sign-in stays off.
 export const firebaseConfig = {
-  apiKey: 'AIzaSyCdTCdToxWd0stPjzA60B1PGQqZwKkYdqs',
-  authDomain: 'recuperolado.firebaseapp.com',
-  projectId: 'recuperolado',
-  storageBucket: 'recuperolado.firebasestorage.app',
-  messagingSenderId: '426685049579',
-  appId: '1:426685049579:web:16653998cb62effe2e2cae',
+  apiKey: 'AIzaSyCAmgIjTb1uyrR8cpMBbMCYtFvRtEg-WmI',
+  authDomain: 'recupero-app.firebaseapp.com',
+  projectId: 'recupero-app',
+  storageBucket: 'recupero-app.firebasestorage.app',
+  messagingSenderId: '988014737035',
+  appId: '1:988014737035:web:dc822de23d3f938a24868e',
 };
 
 /** Whether the Firebase project is filled in above */
