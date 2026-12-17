@@ -43,7 +43,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
       'The time buttons in While you were away are no longer cut off at the bottom.',
       { text: 'While you were away shows "x more" with an arrow when more rows are below.', web: true },
       {
-        text: 'Routines Timeline now shows your Fitbit sleep with its stages just before Wake Up.',
+        text: 'Routines Timeline now shows your Fitbit sleep with its stages, then a Wake Up node.',
         screen: 'Home',
         linkPhrase: 'Routines Timeline',
       },

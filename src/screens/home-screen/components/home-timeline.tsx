@@ -11,10 +11,11 @@ import { useSettingsStore } from '../../../store/settings-store';
 import type { RootStackParamList } from '../../../types/navigation';
 import { Colors } from '../../../utils/colors';
 import { toDateString } from '../../../utils/date-utils';
-import { getTodayTimelineEntries } from '../../../utils/home-timeline-utils';
+import { buildTimelineItems, getTodayTimelineEntries } from '../../../utils/home-timeline-utils';
 import { NARROW_CONTENT_MAX, orderTimeline } from '../../../utils/wide-layout-utils';
 import { HomeTimelineNow } from './home-timeline-now';
 import { HomeTimelineRow } from './home-timeline-row';
+import { HomeTimelineWakeRow } from './home-timeline-wake-row';
 
 /**
  * Routines Timeline tab: today's logs oldest to newest, each a node with its time. Tap one to edit it.
@@ -38,7 +39,7 @@ export function HomeTimeline() {
     () => getTodayTimelineEntries(behaviors, toDateString(new Date(), dayCutoffHour), dayCutoffHour, hidePrivate),
     [behaviors, dayCutoffHour, hidePrivate],
   );
-  const ordered = useMemo(() => orderTimeline(entries, newestFirst), [entries, newestFirst]);
+  const ordered = useMemo(() => orderTimeline(buildTimelineItems(entries), newestFirst), [entries, newestFirst]);
   const handleEdit = useCallback(
     (behaviorId: string, logId: string) => {
       navigation.navigate('BehaviorLog', { behaviorId, initialMode: 'log', logId });
@@ -72,15 +73,18 @@ export function HomeTimeline() {
       {newestFirst && nowNode}
       {entries.length === 0 && <Text style={styles.empty}>Nothing logged today yet.</Text>}
       <View>
-        {ordered.map((entry, index) => (
-          <HomeTimelineRow
-            key={entry.log.id}
-            entry={entry}
-            first={!newestFirst && index === 0}
-            last={newestFirst && index === ordered.length - 1}
-            onEdit={handleEdit}
-          />
-        ))}
+        {ordered.map((item, index) => {
+          const Row = item.wake ? HomeTimelineWakeRow : HomeTimelineRow;
+          return (
+            <Row
+              key={item.key}
+              entry={item.entry}
+              first={!newestFirst && index === 0}
+              last={newestFirst && index === ordered.length - 1}
+              onEdit={handleEdit}
+            />
+          );
+        })}
       </View>
       {!newestFirst && nowNode}
     </ScrollView>
