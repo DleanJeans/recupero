@@ -1,11 +1,72 @@
 import { useSyncedImagesStore } from '../store/synced-images-store';
 import type { ImageClear } from './icon-utils';
+import { getClearedCacheName } from './icon-utils';
+import { CLEAR_BACKGROUND_SOURCE } from './image-clear-script';
 import { clearedImageId, syncedImageFor } from './synced-image-utils';
 
 /**
- * Web: replacing a picture's background is done on the phone (in a hidden WebView). Here the result is the copy cloud
- * sync brought from the phone; until it arrives the original picture shows.
+ * Web: the picture's background is replaced right in the browser with a canvas, using the same pixel code as the
+ * phone. A copy cloud sync brought from the phone is used first. A picture the browser can't read pixels of (the host
+ * sends no CORS headers) keeps its original look.
  */
+const MAX_SIDE = 768;
+const ready = new Map<string, string>();
+const inFlight = new Map<string, Promise<string | null>>();
+const failed = new Set<string>();
+type ClearFn = (data: Uint8ClampedArray, w: number, h: number, tolerance: number, fill: number[] | null) => void;
+let clearFn: ClearFn | null = null;
+
+function getClearFn(): ClearFn {
+  if (!clearFn) clearFn = new Function(`${CLEAR_BACKGROUND_SOURCE}; return clearBackground;`)() as ClearFn;
+  return clearFn;
+}
+
+function loadImage(src: string, anonymous: boolean): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    if (anonymous) image.crossOrigin = 'anonymous';
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error('decode'));
+    image.src = src;
+  });
+}
+
+async function loadReadable(src: string): Promise<{ image: HTMLImageElement; revoke?: string }> {
+  try {
+    return { image: await loadImage(src, true) };
+  } catch {
+    // Fall back to fetching the bytes (works for same-origin or CORS-enabled hosts)
+    const blobUrl = URL.createObjectURL(await (await fetch(src)).blob());
+    return { image: await loadImage(blobUrl, false), revoke: blobUrl };
+  }
+}
+
+function hexToRgb(hex: string): number[] {
+  return [0, 2, 4].map(i => Number.parseInt(hex.slice(i, i + 2), 16));
+}
+
+async function process(sourceUri: string, clear: ImageClear): Promise<string | null> {
+  const { image, revoke } = await loadReadable(sourceUri);
+  try {
+    const scale = Math.min(1, MAX_SIDE / Math.max(image.naturalWidth, image.naturalHeight));
+    const w = Math.max(1, Math.round(image.naturalWidth * scale));
+    const h = Math.max(1, Math.round(image.naturalHeight * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const context = canvas.getContext('2d');
+    if (!context) return null;
+    context.drawImage(image, 0, 0, w, h);
+    const pixels = context.getImageData(0, 0, w, h);
+    getClearFn()(pixels.data, w, h, clear.tolerance, clear.fill ? hexToRgb(clear.fill) : null);
+    context.putImageData(pixels, 0, 0);
+    const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/png'));
+    return blob ? URL.createObjectURL(blob) : null;
+  } finally {
+    if (revoke) URL.revokeObjectURL(revoke);
+  }
+}
+
 export const CLEAR_TIMEOUT_MS = 20000;
 
 export interface ClearJob {
@@ -29,9 +90,31 @@ export function takeClearJob(): ClearJob | undefined {
 }
 
 export function getClearedUri(url: string, clear: ImageClear): string | null {
-  return syncedImageFor(useSyncedImagesStore.getState().images, clearedImageId(url, clear));
+  return (
+    syncedImageFor(useSyncedImagesStore.getState().images, clearedImageId(url, clear)) ??
+    ready.get(getClearedCacheName(url, clear)) ??
+    null
+  );
 }
 
-export function clearImageBackground(url: string, _sourceUri: string, clear: ImageClear): Promise<string | null> {
-  return Promise.resolve(getClearedUri(url, clear));
+export function clearImageBackground(url: string, sourceUri: string, clear: ImageClear): Promise<string | null> {
+  const cached = getClearedUri(url, clear);
+  if (cached) return Promise.resolve(cached);
+  const key = getClearedCacheName(url, clear);
+  if (failed.has(key) || sourceUri.startsWith('file://')) return Promise.resolve(null);
+  const pending = inFlight.get(key);
+  if (pending) return pending;
+  const work = process(sourceUri, clear)
+    .then(uri => {
+      if (uri) ready.set(key, uri);
+      else failed.add(key);
+      return uri;
+    })
+    .catch(() => {
+      failed.add(key);
+      return null;
+    })
+    .finally(() => inFlight.delete(key));
+  inFlight.set(key, work);
+  return work;
 }
