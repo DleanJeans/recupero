@@ -5,8 +5,8 @@ import { isTime24Hour } from '../utils/time-utils';
 import {
   fromWebInputValue,
   fromWebTimeParts,
-  toWebTimeParts,
   toWebInputValue,
+  toWebTimeParts,
   type WebPickerMode,
   webInputType,
   webPickerTitle,

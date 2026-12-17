@@ -1,8 +1,8 @@
 import {
   fromWebInputValue,
   fromWebTimeParts,
-  toWebTimeParts,
   toWebInputValue,
+  toWebTimeParts,
   webInputType,
   webPickerTitle,
 } from '../src/utils/web-date-time-dialog-utils';
