@@ -40,6 +40,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-17',
     items: [
+      'The Log button on a behaviour no longer gets cut off next to Ride it out.',
       {
         text: 'Running timers now sync between phone and web, and show up on the other within seconds.',
         screen: 'Timer',

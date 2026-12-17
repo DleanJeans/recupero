@@ -101,7 +101,12 @@ export function BehaviorActions({ behaviorId, onDelete, onEdit, onLog, inline }:
               size={18}
               color={Colors.typeText.undesirable}
             />
-            <Text style={styles.rideOutLabel}>Ride it out</Text>
+            <Text
+              style={styles.rideOutLabel}
+              numberOfLines={1}
+            >
+              Ride it out
+            </Text>
           </Button>
         )}
       </FabButtonRow>
@@ -129,11 +134,15 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: Colors.bg.input,
   },
+  // Log keeps the leftover space and never shrinks below its label; Ride it out sizes to its content.
   split: {
     flex: 1,
+    minWidth: 120,
   },
   rideOut: {
-    flex: 1.15,
+    flexGrow: 0,
+    flexShrink: 0,
+    paddingHorizontal: 14,
     height: 48,
     paddingVertical: 0,
     flexDirection: 'row',

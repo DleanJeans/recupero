@@ -62,7 +62,16 @@ export function SplitLogButton({
             color={Colors.bg.black}
           />
         )}
-        {typeof children === 'string' ? <Text style={styles.label}>{children}</Text> : children}
+        {typeof children === 'string' ? (
+          <Text
+            style={styles.label}
+            numberOfLines={1}
+          >
+            {children}
+          </Text>
+        ) : (
+          children
+        )}
         {shortcut != null && (
           <KeyHint
             label={shortcut}
@@ -106,6 +115,7 @@ const styles = StyleSheet.create({
   },
   main: {
     flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -120,6 +130,7 @@ const styles = StyleSheet.create({
   },
   segment: {
     width: 52,
+    flexShrink: 0,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: Colors.splitButton.segment,
