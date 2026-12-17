@@ -5,7 +5,7 @@ import { Text, TextInput } from '../../../components/text';
 import { useBehaviorStore } from '../../../store/behavior-store';
 import { useHealthStore } from '../../../store/health-store';
 import { Colors } from '../../../utils/colors';
-import { getGoogleHealthClientId } from '../../../utils/google-health-auth';
+import { isGoogleHealthAvailable } from '../../../utils/google-health-auth';
 import { connectGoogleHealth, disconnectGoogleHealth, syncGoogleHealth } from '../../../utils/google-health-sync';
 import { stepAzmGoal } from '../../../utils/google-health-utils';
 import { formatTime } from '../../../utils/time-utils';
@@ -25,7 +25,7 @@ export function GoogleHealthSection() {
   const [connectError, setConnectError] = useState<string>();
   const [picking, setPicking] = useState(false);
   const [goalText, setGoalText] = useState<string>();
-  const configured = getGoogleHealthClientId() != null;
+  const configured = isGoogleHealthAvailable();
 
   const connect = async () => {
     setConnecting(true);

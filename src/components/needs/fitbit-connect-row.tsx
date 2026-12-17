@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { useHealthStore } from '../../store/health-store';
 import { Colors } from '../../utils/colors';
-import { getGoogleHealthClientId } from '../../utils/google-health-auth';
+import { isGoogleHealthAvailable } from '../../utils/google-health-auth';
 import { connectGoogleHealth, syncGoogleHealth } from '../../utils/google-health-sync';
 import { formatTime } from '../../utils/time-utils';
 import { Button } from '../button';
@@ -16,7 +16,7 @@ export function FitbitConnectRow() {
   const lastError = useHealthStore(state => state.lastError);
   const [connecting, setConnecting] = useState(false);
   const [connectError, setConnectError] = useState<string>();
-  if (getGoogleHealthClientId() == null) return null;
+  if (!isGoogleHealthAvailable()) return null;
 
   const connect = async () => {
     setConnecting(true);

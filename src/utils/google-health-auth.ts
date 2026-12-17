@@ -1,6 +1,9 @@
 import { AuthRequest, exchangeCodeAsync, ResponseType, refreshAsync, revokeAsync } from 'expo-auth-session';
 import Constants from 'expo-constants';
+import { Platform } from 'react-native';
 import type { HealthTokens } from '../types/health';
+import { isFirebaseConfigured } from './firebase-config';
+import { signInToGoogleOnWeb } from './google-health-auth-web';
 import { GOOGLE_AUTH_DISCOVERY, GOOGLE_SIGN_IN_SCOPES, getGoogleRedirectScheme } from './google-health-utils';
 
 /** Refresh this long before the access token expires so a request doesn't race the expiry. */
@@ -10,6 +13,11 @@ const EXPIRY_MARGIN_MS = 60_000;
 export function getGoogleHealthClientId(): string | undefined {
   const id = Constants.expoConfig?.extra?.googleHealthClientId;
   return typeof id === 'string' && id.length > 0 ? id : undefined;
+}
+
+/** Whether Google sign-in can run here: the phone needs the OAuth client id, the web uses the Firebase project's. */
+export function isGoogleHealthAvailable(): boolean {
+  return Platform.OS === 'web' ? isFirebaseConfigured : getGoogleHealthClientId() != null;
 }
 
 function getRedirectUri(clientId: string): string {
@@ -38,6 +46,7 @@ export interface GoogleSignIn {
  * Undefined when the user cancels.
  */
 export async function signInToGoogle(): Promise<GoogleSignIn | undefined> {
+  if (Platform.OS === 'web') return signInToGoogleOnWeb();
   const clientId = getGoogleHealthClientId();
   if (!clientId) throw new Error('Google Health is not set up in this build.');
   const redirectUri = getRedirectUri(clientId);
@@ -70,6 +79,7 @@ export async function signInToGoogle(): Promise<GoogleSignIn | undefined> {
 /** The saved tokens if still fresh, else refreshed ones. Throws when the refresh token no longer works. */
 export async function getFreshTokens(tokens: HealthTokens): Promise<HealthTokens> {
   if (tokens.expiresAt - EXPIRY_MARGIN_MS > Date.now()) return tokens;
+  if (Platform.OS === 'web') throw new Error('The web sign-in lasts an hour. Connect Fitbit again.');
   const clientId = getGoogleHealthClientId();
   if (!clientId || !tokens.refreshToken) throw new Error('Signed out of Google Health. Connect again.');
   const response = await refreshAsync({ clientId, refreshToken: tokens.refreshToken }, GOOGLE_AUTH_DISCOVERY);
@@ -77,6 +87,12 @@ export async function getFreshTokens(tokens: HealthTokens): Promise<HealthTokens
 }
 
 export async function revokeGoogleHealth(tokens: HealthTokens): Promise<void> {
+  if (Platform.OS === 'web') {
+    await fetch(`https://oauth2.googleapis.com/revoke?token=${encodeURIComponent(tokens.accessToken)}`, {
+      method: 'POST',
+    }).catch(() => undefined);
+    return;
+  }
   const clientId = getGoogleHealthClientId();
   if (!clientId) return;
   try {

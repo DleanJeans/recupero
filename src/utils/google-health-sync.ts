@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import { useBehaviorStore } from '../store/behavior-store';
 import { useCuesStore } from '../store/cues-store';
 import { useHealthStore } from '../store/health-store';
@@ -126,7 +127,8 @@ async function runSync(): Promise<void> {
   const sleepBehavior = sleepBehaviorId
     ? useBehaviorStore.getState().behaviors.find(b => b.id === sleepBehaviorId)
     : undefined;
-  const hasWakeReminders = getWakeupReminders(useCuesStore.getState().cues).length > 0;
+  // The phone fires wake-up reminders; the web only pulls sleep and Active Zone Minutes
+  const hasWakeReminders = Platform.OS !== 'web' && getWakeupReminders(useCuesStore.getState().cues).length > 0;
   if (sleepBehavior || hasWakeReminders) {
     try {
       const sleeps = await fetchSleeps(accessToken, since);
