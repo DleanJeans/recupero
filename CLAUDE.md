@@ -6,3 +6,6 @@ Pick the model per thread by complexity and say why. Use the most capable model 
 
 ## Git
 The project is in its prototype phase, so pushing straight to main is the default. Use a branch or PR only when the requester asks for one.
+
+## Design mockups
+Publish HTML designs and mockups as an artifact (a published page the requester can open and annotate), not as a bare HTML file or attachment.
