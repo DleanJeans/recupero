@@ -184,8 +184,7 @@ class TimerOverlayService : Service() {
     }
     if (intent?.action == ACTION_APP_ENTER) {
       appTimer = parseAppTimer(intent) ?: appTimer
-      // A new app in front gets the overlay again even if the last one was swiped away.
-      dismissed = false
+      // A dismissed overlay stays dismissed when switching apps; only opening Recupero or "Show overlay" brings it back.
       wantVisible = true
       if (!enterForeground()) return START_NOT_STICKY
       handler.removeCallbacks(tick)
@@ -200,8 +199,8 @@ class TimerOverlayService : Service() {
     jsTimers = parse(json)
     if (intent.hasExtra(EXTRA_VISIBLE)) {
       val visible = intent.getBooleanExtra(EXTRA_VISIBLE, false)
-      // Coming back to Recupero ends a swipe-dismiss; the pill is allowed again next time it leaves.
-      if (!visible) dismissed = false
+      // Coming back to Recupero ends a dismiss; leaving or switching apps must not bring the pill back.
+      if (visible) dismissed = false
       wantVisible = visible
     }
     if (timers.isEmpty()) {
@@ -491,7 +490,7 @@ class TimerOverlayService : Service() {
   }
 
   fun setVisible(visible: Boolean) {
-    if (!visible) dismissed = false
+    if (visible) dismissed = false
     wantVisible = visible
     handler.post { render() }
   }

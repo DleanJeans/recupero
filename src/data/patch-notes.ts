@@ -40,6 +40,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-18',
     items: [
+      'The app timer overlay now stays dismissed when you switch apps, until you open Recupero.',
       'Routines Timeline: flipping the order no longer starts a sync. The order is kept on each device.',
       {
         text: 'New browser extension logs time on websites from your computer. Get it in Settings.',
