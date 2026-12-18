@@ -42,6 +42,7 @@ export function addSubBehaviorWatches(
   behaviors: BehaviorEntry[],
   levelOf: (view: BehaviorEntry) => { text: string; inLevel: number; forLevel: number } | undefined,
   linkFor: (behaviorId: string) => string,
+  imageOf?: (icon: string) => string | undefined,
 ): NeedAppOverlayWatch[] {
   const byPackage = new Map(watches.map(watch => [watch.packageName, watch]));
   for (const behavior of behaviors) {
@@ -53,7 +54,7 @@ export function addSubBehaviorWatches(
       name: behavior.name,
       icon: iconText(behavior.icon) || undefined,
       ...existing,
-      subs: buildOverlaySubs(behavior, levelOf),
+      subs: buildOverlaySubs(behavior, levelOf, imageOf),
       activeSubId: getDefaultSubId(behavior),
       link: linkFor(behavior.id),
     });

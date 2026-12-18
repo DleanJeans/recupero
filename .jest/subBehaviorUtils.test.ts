@@ -1,5 +1,6 @@
 import type { LogEntry } from '../src/types/behavior';
-import { applySubMarksToLogs, getSubColor, splitLogAt } from '../src/utils/sub-behavior-utils';
+import { imageIcon } from '../src/utils/icon-utils';
+import { applySubMarksToLogs, buildOverlaySubs, getSubColor, splitLogAt } from '../src/utils/sub-behavior-utils';
 
 const MIN = 60_000;
 const auto = (id: string, start: number, end: number, extra: Partial<LogEntry> = {}): LogEntry => ({
@@ -94,5 +95,27 @@ describe('getSubColor', () => {
     expect(getSubColor(behavior, 'rec')).toBe('#4ADE80');
     expect(getSubColor(behavior, 'oth')).toBe('#A3A3A3');
     expect(getSubColor(behavior, 'lyr')).toBe('#C084FC');
+  });
+});
+
+describe('buildOverlaySubs images', () => {
+  const behavior = {
+    id: 'b',
+    subBehaviors: [
+      { id: 'a', name: 'Recupero', icon: imageIcon('https://x.test/a.png') },
+      { id: 'b', name: 'Other', icon: '🔧' },
+    ],
+    logs: [],
+  } as never;
+
+  it('passes the image path only for subs whose icon is not an emoji', () => {
+    const subs = buildOverlaySubs(
+      behavior,
+      () => undefined,
+      icon => `/cache/${icon.length}`,
+    );
+    expect(subs[0].image).toEqual(expect.stringContaining('/cache/'));
+    expect(subs[1].image).toBeUndefined();
+    expect(subs[1].emoji).toBe('🔧');
   });
 });

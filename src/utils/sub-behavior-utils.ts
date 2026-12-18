@@ -139,12 +139,15 @@ export interface OverlaySub {
   emoji: string;
   label: string;
   color: string;
+  /** Local file path of the sub's image icon, when it has one (the emoji is then "•"). */
+  image?: string;
   ring?: { text: string; inLevel: number; forLevel: number };
 }
 
 export function buildOverlaySubs(
   behavior: BehaviorEntry,
   levelOf: (view: BehaviorEntry) => { text: string; inLevel: number; forLevel: number } | undefined,
+  imageOf?: (icon: string) => string | undefined,
 ): OverlaySub[] {
   return getSubBehaviors(behavior).map(sub => {
     const view = getSubView(behavior, sub.id);
@@ -153,6 +156,7 @@ export function buildOverlaySubs(
       emoji: (sub.icon ? iconText(sub.icon) : '') || '•',
       label: sub.name,
       color: getSubColor(behavior, sub.id),
+      ...(sub.icon && imageOf && !iconText(sub.icon) ? { image: imageOf(sub.icon) } : {}),
       ...(view.xpEnabled ? { ring: levelOf(view) } : {}),
     };
   });

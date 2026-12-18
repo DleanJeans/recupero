@@ -50,7 +50,7 @@ class TimerOverlayService : Service() {
   private class Level(val inLevel: Double, val forLevel: Double)
 
   /** A sub-behavior the app's time can go to (e.g. Recupero / Lyricsionary / Others under Claude). */
-  private class Sub(val id: String, val emoji: String, val label: String, val color: Int, val level: Level?, val rank: String?)
+  private class Sub(val id: String, val emoji: String, val label: String, val color: Int, val level: Level?, val rank: String?, val image: String? = null)
 
   private class Timer(val name: String, val start: Long, val fill: Fill?, val icon: String?, val level: Level?, val note: String?, val tracksApp: Boolean, val appPackage: String? = null, val moreFills: List<Fill> = emptyList(), val levelIcon: String? = null, val levelImage: String? = null, val levelColor: Int? = null, val levelLabel: String? = null, val subs: List<Sub> = emptyList(), val link: String? = null) {
     /** Every need this timer fills (a behavior can fill several). */
@@ -275,7 +275,7 @@ class TimerOverlayService : Service() {
         val color = try { Color.parseColor(item.optString("color", "#4ADE80")) } catch (error: Exception) { GREEN }
         val ring = item.optJSONObject("ring")
         val level = ring?.let { Level(it.optDouble("inLevel", 0.0), it.optDouble("forLevel", 0.0)) }?.takeIf { it.forLevel > 0 }
-        Sub(item.getString("id"), item.optString("emoji", "•"), item.optString("label", ""), color, level, ring?.optString("text", "")?.ifEmpty { null })
+        Sub(item.getString("id"), item.optString("emoji", "•"), item.optString("label", ""), color, level, ring?.optString("text", "")?.ifEmpty { null }, item.optString("image", "").ifEmpty { null })
       } catch (error: Exception) {
         null
       }
@@ -362,7 +362,12 @@ class TimerOverlayService : Service() {
       val sub = timer.subs.first { it.id == id }
       val active = id == activeSubId
       val time = totals[id]?.takeIf { it >= 60000 }?.let { " " + shortDuration(it) } ?: ""
-      chip.text = if (active) "${sub.emoji} ${sub.label}$time" else sub.emoji + time
+      val picture = sub.image?.let { subBitmap(it, dp(18)) }
+      // An image icon is drawn at the start of the chip in place of the emoji.
+      val mark = if (picture != null) "" else sub.emoji
+      chip.text = if (active) "$mark ${sub.label}$time".trim() else (mark + time).trim()
+      chip.setCompoundDrawablesRelative(picture, null, null, null)
+      chip.compoundDrawablePadding = if (picture != null && chip.text.isNotEmpty()) dp(5) else 0
       chip.typeface = if (active) android.graphics.Typeface.DEFAULT_BOLD else android.graphics.Typeface.DEFAULT
       chip.setTextColor(if (active) sub.color else Color.parseColor("#AAAAAA"))
       val background = GradientDrawable()
@@ -377,10 +382,10 @@ class TimerOverlayService : Service() {
   /** The active sub's level ring/row (XP grows 1 per minute it is active), or just its emoji on a full ring. */
   private fun subRow(timer: Timer, now: Long): RowData? {
     val sub = timer.subs.firstOrNull { it.id == activeSubId } ?: return null
-    val level = sub.level ?: return RowData(sub.emoji, sub.label, 1f, sub.color, false)
+    val level = sub.level ?: return RowData(sub.emoji, sub.label, 1f, sub.color, false, sub.image)
     val xp = level.inLevel + (subTotals(now)[sub.id] ?: 0L) / 60000.0
     val share = ((xp % level.forLevel) / level.forLevel).toFloat()
-    return RowData(sub.rank ?: sub.emoji, sub.label, share, sub.color, false, null, if (sub.rank != null) sub.color else null)
+    return RowData(sub.rank ?: sub.emoji, sub.label, share, sub.color, false, if (sub.rank != null) null else sub.image, if (sub.rank != null) sub.color else null)
   }
 
   /** True when the raw screen point lies inside the view. */
@@ -438,8 +443,9 @@ class TimerOverlayService : Service() {
     totals.entries.forEachIndexed { index, (id, ms) ->
       val sub = timer.subs.firstOrNull { it.id == id }
       if (index > 0) detail.addView(toastDetailText(" · "))
-      val emoji = sub?.emoji?.takeIf { it != "•" }
-      val appDrawable = if (emoji == null) timer.appPackage?.let { appIcon(it, "toast-sub-$index") } else null
+      val picture = sub?.image?.let { subBitmap(it, dp(14)) }
+      val emoji = if (picture != null) null else sub?.emoji?.takeIf { it != "•" }
+      val appDrawable = picture ?: if (emoji == null) timer.appPackage?.let { appIcon(it, "toast-sub-$index") } else null
       if (appDrawable != null) {
         val image = ImageView(this)
         image.setImageDrawable(appDrawable)
@@ -490,6 +496,14 @@ class TimerOverlayService : Service() {
     } catch (error: Exception) {
       Log.w(TAG, "leave toast refused", error)
     }
+  }
+
+  private val subBitmaps = mutableMapOf<String, Bitmap?>()
+
+  /** A sub's image icon file as a drawable [size] px square, or null when it can't be read. */
+  private fun subBitmap(path: String, size: Int): Drawable? {
+    val bitmap = subBitmaps.getOrPut(path) { try { BitmapFactory.decodeFile(path) } catch (error: Exception) { null } } ?: return null
+    return android.graphics.drawable.BitmapDrawable(resources, bitmap).also { it.setBounds(0, 0, size, size) }
   }
 
   private fun toastDetailText(text: String) = TextView(this).also {

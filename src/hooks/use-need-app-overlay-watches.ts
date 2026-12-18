@@ -3,6 +3,8 @@ import { useEffect, useMemo } from 'react';
 import { AppUsage } from '../../modules/app-usage';
 import { useBehaviorStore } from '../store/behavior-store';
 import { useSettingsStore } from '../store/settings-store';
+import { getCachedIconUri } from '../utils/icon-image-cache';
+import { getIconImageUrl, parseIcon } from '../utils/icon-utils';
 import { addSubBehaviorWatches, getNeedAppOverlayWatches } from '../utils/need-app-overlay-utils';
 import { getRank } from '../utils/rank-utils';
 import { getEffectiveXp, getLevelXp, getRankLevel, xpRequiredForLevel } from '../utils/xp-utils';
@@ -33,6 +35,11 @@ export function useNeedAppOverlayWatches(enabled: boolean) {
         return { text: getRank(level), inLevel: getLevelXp(xp), forLevel: xpRequiredForLevel(level) };
       },
       id => `${appScheme()}://behavior-log/${id}`,
+      icon => {
+        const url = getIconImageUrl(parseIcon(icon));
+        const uri = url ? getCachedIconUri(url) : null;
+        return uri ? uri.replace(/^file:\/\//, '') : undefined;
+      },
     );
     return JSON.stringify(watches);
   }, [needs, behaviors, now, dayCutoffHour]);
