@@ -1,6 +1,12 @@
 import type { LogEntry } from '../src/types/behavior';
 import { imageIcon } from '../src/utils/icon-utils';
-import { applySubMarksToLogs, buildOverlaySubs, getSubColor, splitLogAt } from '../src/utils/sub-behavior-utils';
+import {
+  applySubMarksToLogs,
+  buildOverlaySubs,
+  getSubColor,
+  OTHER_SUB_ID,
+  splitLogAt,
+} from '../src/utils/sub-behavior-utils';
 
 const MIN = 60_000;
 const auto = (id: string, start: number, end: number, extra: Partial<LogEntry> = {}): LogEntry => ({
@@ -117,5 +123,35 @@ describe('buildOverlaySubs images', () => {
     expect(subs[0].image).toEqual(expect.stringContaining('/cache/'));
     expect(subs[1].image).toBeUndefined();
     expect(subs[1].emoji).toBe('🔧');
+  });
+});
+
+describe('built-in Other sub', () => {
+  const withSubs = (names: string[]) =>
+    ({ id: 'b', subBehaviors: names.map((name, i) => ({ id: `s${i}`, name })), logs: [] }) as never;
+
+  it('adds an Other chip last when the behavior has subs', () => {
+    const subs = buildOverlaySubs(withSubs(['Recupero', 'Lyricsionary']), () => undefined);
+    expect(subs.map(s => s.label)).toEqual(['Recupero', 'Lyricsionary', 'Other']);
+    expect(subs[2].id).toBe(OTHER_SUB_ID);
+  });
+
+  it('does not add a second one when a sub is already called Other', () => {
+    expect(buildOverlaySubs(withSubs(['Recupero', 'other']), () => undefined)).toHaveLength(2);
+  });
+
+  it('an Other mark clears the sub tag on the log', () => {
+    const log = {
+      id: 'a',
+      timestamp: 10 * 60_000,
+      endTimestamp: 40 * 60_000,
+      metadata: {},
+      source: 'app-usage',
+      subId: 'rec',
+    } as never;
+    const marks = [{ timestamp: 5 * 60_000, packageName: 'com.claude', subId: OTHER_SUB_ID }];
+    const { logs } = applySubMarksToLogs([log], marks, new Set(['rec', OTHER_SUB_ID]), 0, () => 'x');
+    expect(logs).toHaveLength(1);
+    expect(logs[0].subId).toBeUndefined();
   });
 });

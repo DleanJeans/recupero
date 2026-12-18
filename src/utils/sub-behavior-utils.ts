@@ -76,6 +76,10 @@ export function splitLogAt(log: LogEntry, at: number, newId: string): [LogEntry,
   ];
 }
 
+/** The built-in overlay chip for time that belongs to none of the behavior's sub-behaviors; it leaves the log untagged. */
+export const OTHER_SUB_ID = '__other';
+const OTHER_NAMES = new Set(['other', 'others', 'misc']);
+
 /** The sub active at `time` for one app's sorted marks (latest mark at or before it), or undefined. */
 function subAt(marks: SubMark[], time: number): string | undefined {
   let found: string | undefined;
@@ -113,7 +117,9 @@ export function applySubMarksToLogs(
     const bounds = [log.timestamp, ...cuts, end];
     const pieces: LogEntry[] = [];
     for (let i = 0; i < bounds.length - 1; i++) {
-      const subId = subAt(sorted, bounds[i]);
+      const marked = subAt(sorted, bounds[i]);
+      // "Other" clears the tag; no mark at all keeps whatever tag the log has.
+      const subId = marked === OTHER_SUB_ID ? undefined : (marked ?? log.subId);
       const prev = pieces[pieces.length - 1];
       if (prev && prev.subId === subId) {
         prev.endTimestamp = bounds[i + 1];
@@ -124,7 +130,7 @@ export function applySubMarksToLogs(
         id: i === 0 ? log.id : createId(),
         timestamp: bounds[i],
         endTimestamp: bounds[i + 1],
-        subId: subId ?? log.subId,
+        subId,
       });
     }
     if (pieces.length !== 1 || pieces[0].subId !== log.subId) changed = true;
@@ -149,7 +155,7 @@ export function buildOverlaySubs(
   levelOf: (view: BehaviorEntry) => { text: string; inLevel: number; forLevel: number } | undefined,
   imageOf?: (icon: string) => string | undefined,
 ): OverlaySub[] {
-  return getSubBehaviors(behavior).map(sub => {
+  const subs: OverlaySub[] = getSubBehaviors(behavior).map(sub => {
     const view = getSubView(behavior, sub.id);
     return {
       id: sub.id,
@@ -160,6 +166,11 @@ export function buildOverlaySubs(
       ...(view.xpEnabled ? { ring: levelOf(view) } : {}),
     };
   });
+  // Built-in "Other" chip, unless the behavior already has a sub with a name like it.
+  if (subs.length > 0 && !getSubBehaviors(behavior).some(sub => OTHER_NAMES.has(sub.name.trim().toLowerCase()))) {
+    subs.push({ id: OTHER_SUB_ID, emoji: '📦', label: 'Other', color: '#9CA3AF' });
+  }
+  return subs;
 }
 
 /** The sub new time should default to: the one on the newest tagged log, else the first. */

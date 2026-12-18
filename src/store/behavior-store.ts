@@ -38,7 +38,7 @@ import type { SharedFieldTargets } from '../utils/metadata-share-utils';
 import { applySharedMetadataFields } from '../utils/metadata-share-utils';
 import { DEFAULT_MONEY_REWARD } from '../utils/money-utils';
 import type { SubMark } from '../utils/sub-behavior-utils';
-import { applySubMarksToLogs, splitLogAt } from '../utils/sub-behavior-utils';
+import { applySubMarksToLogs, OTHER_SUB_ID, splitLogAt } from '../utils/sub-behavior-utils';
 import { resolveChains } from '../utils/task-chain-utils';
 import {
   convertTaskNamedNotes,
@@ -642,7 +642,13 @@ export const useBehaviorStore = create<BehaviorStore>()(
             const app = b.autoTrackApp;
             if (!app || !b.subBehaviors?.length) return b;
             const own = marks.filter(mark => mark.packageName === app.packageName);
-            const result = applySubMarksToLogs(b.logs, own, new Set(b.subBehaviors.map(sub => sub.id)), fromTs, uuidv4);
+            const result = applySubMarksToLogs(
+              b.logs,
+              own,
+              new Set([...b.subBehaviors.map(sub => sub.id), OTHER_SUB_ID]),
+              fromTs,
+              uuidv4,
+            );
             if (!result.changed) return b;
             changed = true;
             return { ...b, logs: result.logs };
