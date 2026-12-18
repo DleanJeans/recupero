@@ -40,6 +40,8 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-18',
     items: [
+      'The leave-app summary now slides in from the top, sits higher, and swipes up to dismiss. Only Change opens Recupero.',
+      'The leave-app summary shows the app icon instead of a dot for sub-behaviors without an icon.',
       'The app timer overlay now stays dismissed when you switch apps, until you open Recupero.',
       'Routines Timeline: flipping the order no longer starts a sync. The order is kept on each device.',
       {

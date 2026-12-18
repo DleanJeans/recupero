@@ -105,7 +105,9 @@ class TimerOverlayService : Service() {
   private var sessionPackage: String? = null
   private var sessionStart = 0L
   private var toastView: View? = null
-  private val hideToast = Runnable { removeToast() }
+  private val hideToast = Runnable { dismissToast() }
+  private var toastLayout: WindowManager.LayoutParams? = null
+  private var toastAnim: android.animation.ValueAnimator? = null
   /** Timers Recupero hands over. */
   private var jsTimers: List<Timer> = emptyList()
   /** The app in front that helps a need (see NeedAppOverlay); drawn as one more timer unless a Recupero timer already watches it. */
@@ -391,7 +393,8 @@ class TimerOverlayService : Service() {
 
   /**
    * After leaving an app with subs: a toast for 6 s with the session's time per sub and a split bar.
-   * Tapping it opens the behavior in Recupero to change or split the session.
+   * Tapping CHANGE opens the behavior in Recupero to change or split the session. It slides down from the top of the
+   * screen, and slides back up after 6 s or when swiped up.
    */
   private fun showLeaveToast(timer: Timer, now: Long) {
     removeToast(stop = false)
@@ -412,6 +415,7 @@ class TimerOverlayService : Service() {
     top.gravity = Gravity.CENTER_VERTICAL
     root.addView(top)
     val icon = ImageView(this)
+    // The tracked app's launcher icon (also stands in for a sub without an emoji below).
     val drawable = timer.appPackage?.let { appIcon(it, "toast") }
     if (drawable != null) {
       icon.setImageDrawable(drawable)
@@ -427,14 +431,21 @@ class TimerOverlayService : Service() {
     title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
     title.text = "${timer.name} · ${shortDuration(now - timer.start)}"
     texts.addView(title)
-    val detail = TextView(this)
-    detail.setSingleLine(true)
-    detail.ellipsize = android.text.TextUtils.TruncateAt.END
-    detail.setTextColor(Color.parseColor("#BBBBBB"))
-    detail.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
-    detail.text = totals.entries.joinToString(" · ") { (id, ms) ->
+    // One entry per sub: its emoji, or the tracked app's own icon when the sub has none (the data says "•").
+    val detail = LinearLayout(this)
+    detail.orientation = LinearLayout.HORIZONTAL
+    detail.gravity = Gravity.CENTER_VERTICAL
+    totals.entries.forEachIndexed { index, (id, ms) ->
       val sub = timer.subs.firstOrNull { it.id == id }
-      "${sub?.emoji ?: ""} ${sub?.label ?: ""} ${shortDuration(ms)}".trim()
+      if (index > 0) detail.addView(toastDetailText(" · "))
+      val emoji = sub?.emoji?.takeIf { it != "•" }
+      val appDrawable = if (emoji == null) timer.appPackage?.let { appIcon(it, "toast-sub-$index") } else null
+      if (appDrawable != null) {
+        val image = ImageView(this)
+        image.setImageDrawable(appDrawable)
+        detail.addView(image, LinearLayout.LayoutParams(dp(14), dp(14)).also { it.rightMargin = dp(4) })
+      }
+      detail.addView(toastDetailText("${emoji ?: ""} ${sub?.label ?: ""} ${shortDuration(ms)}".trim()))
     }
     texts.addView(detail)
     val change = TextView(this)
@@ -442,13 +453,14 @@ class TimerOverlayService : Service() {
     change.setTextColor(GREEN)
     change.typeface = android.graphics.Typeface.DEFAULT_BOLD
     change.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
-    top.addView(change, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).also { it.leftMargin = dp(10) })
+    change.setPadding(dp(12), dp(10), dp(4), dp(10))
+    top.addView(change, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
 
     val bar = SplitBarView(this)
     bar.parts = totals.entries.map { (id, ms) -> (timer.subs.firstOrNull { it.id == id }?.color ?: GREEN) to ms.toFloat() }
     root.addView(bar, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(6)).also { it.topMargin = dp(9) })
 
-    root.setOnClickListener {
+    change.setOnClickListener {
       removeToast()
       val link = timer.link
       val intent = if (link != null) Intent(Intent.ACTION_VIEW, android.net.Uri.parse(link)).setPackage(packageName) else packageManager.getLaunchIntentForPackage(packageName)
@@ -467,18 +479,89 @@ class TimerOverlayService : Service() {
       PixelFormat.TRANSLUCENT,
     )
     layout.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-    layout.y = dp(48)
+    layout.y = -dp(200)
     try {
       windowManager?.addView(root, layout)
       toastView = root
+      toastLayout = layout
+      root.setOnTouchListener(toastSwipe(root, layout))
+      root.post { animateToastY(TOAST_Y_DP.let { dp(it) }, null) }
       handler.postDelayed(hideToast, 6000)
     } catch (error: Exception) {
       Log.w(TAG, "leave toast refused", error)
     }
   }
 
+  private fun toastDetailText(text: String) = TextView(this).also {
+    it.setSingleLine(true)
+    it.setTextColor(Color.parseColor("#BBBBBB"))
+    it.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+    it.text = text
+  }
+
+  /** Slides the toast to [y] (screen pixels from the top); [onEnd] runs when it arrives. */
+  private fun animateToastY(y: Int, onEnd: (() -> Unit)?) {
+    val view = toastView ?: return
+    val layout = toastLayout ?: return
+    toastAnim?.cancel()
+    val animator = android.animation.ValueAnimator.ofInt(layout.y, y)
+    animator.duration = 220
+    animator.addUpdateListener {
+      layout.y = it.animatedValue as Int
+      try { windowManager?.updateViewLayout(view, layout) } catch (error: Exception) { it.cancel() }
+    }
+    animator.addListener(object : android.animation.AnimatorListenerAdapter() {
+      private var cancelled = false
+      override fun onAnimationCancel(animation: android.animation.Animator) { cancelled = true }
+      override fun onAnimationEnd(animation: android.animation.Animator) { if (!cancelled) onEnd?.invoke() }
+    })
+    toastAnim = animator
+    animator.start()
+  }
+
+  /** Slides the toast up off the screen, then removes it. */
+  private fun dismissToast() {
+    handler.removeCallbacks(hideToast)
+    val view = toastView ?: return
+    animateToastY(-(view.height + dp(40))) { removeToast() }
+  }
+
+  /** Swipe up to dismiss; a short drag springs back. Taps elsewhere do nothing (only CHANGE is a button). */
+  private fun toastSwipe(view: View, layout: WindowManager.LayoutParams) = View.OnTouchListener { _, event ->
+    when (event.actionMasked) {
+      MotionEvent.ACTION_DOWN -> {
+        toastAnim?.cancel()
+        handler.removeCallbacks(hideToast)
+        toastDownY = event.rawY
+        toastStartY = layout.y
+        true
+      }
+      MotionEvent.ACTION_MOVE -> {
+        val dy = Math.min(0f, event.rawY - toastDownY)
+        layout.y = toastStartY + dy.toInt()
+        try { windowManager?.updateViewLayout(view, layout) } catch (error: Exception) { Log.w(TAG, "move toast failed", error) }
+        true
+      }
+      MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+        if (toastStartY - layout.y > dp(24)) {
+          dismissToast()
+        } else {
+          animateToastY(dp(TOAST_Y_DP), null)
+          handler.postDelayed(hideToast, 3000)
+        }
+        true
+      }
+      else -> false
+    }
+  }
+
+  private var toastDownY = 0f
+  private var toastStartY = 0
+
   private fun removeToast(stop: Boolean = true) {
     handler.removeCallbacks(hideToast)
+    toastAnim?.cancel()
+    toastAnim = null
     val view = toastView ?: return
     toastView = null
     try {
@@ -1328,6 +1411,9 @@ class TimerOverlayService : Service() {
   }
 
   companion object {
+    /** Where the leave toast rests, in dp from the top of the screen (just under the status bar). */
+    const val TOAST_Y_DP = 8
+
     /** Text size that keeps a short label (a rank like "SSS+") inside its circle or slot; one emoji keeps `base`. */
     fun fitSp(text: String, base: Float): Float = when {
       !text.all { it.code < 128 } || text.length <= 2 -> base
