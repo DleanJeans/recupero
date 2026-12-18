@@ -161,6 +161,14 @@ export const BehaviorLogItem = React.memo(function BehaviorLogItem({
                 accessibilityLabel="Logged by hand"
               />
             ) : null}
+            {log.source === 'browser-visit' ? (
+              <Ionicons
+                name="laptop-outline"
+                size={12}
+                color={Colors.text.faint}
+                accessibilityLabel="Counted by the browser extension on a computer"
+              />
+            ) : null}
             {dateText ? <View style={styles.lineBreak} /> : null}
             {dateText ? <Text style={styles.dateLine}>{dateText}</Text> : null}
             {hasSubs && !compact ? <View style={styles.lineBreak} /> : null}

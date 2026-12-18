@@ -25,7 +25,13 @@ import { useSettingsStore } from '../../store/settings-store';
 import type { BehaviorEntry, BehaviorRestTimer, BehaviorType } from '../../types/behavior';
 import type { RootStackParamList } from '../../types/navigation';
 import { syncAppUsage } from '../../utils/app-usage-sync';
-import { getAutoTrackApp, getAutoTrackSite, normalizeSiteDomain } from '../../utils/app-usage-utils';
+import {
+  getAutoTrackApp,
+  getAutoTrackSite,
+  getSiteFallbackName,
+  getSiteFaviconUri,
+  normalizeSiteDomain,
+} from '../../utils/app-usage-utils';
 import { getGroupKey, normalizeGroupName } from '../../utils/behavior-group-utils';
 import { Colors } from '../../utils/colors';
 import { LEGACY_LOG_XP } from '../../utils/log-utils';
@@ -82,6 +88,7 @@ export function BehaviorFormScreen() {
     selectedCategoryId,
     defaultName,
     defaultType,
+    defaultSiteDomain,
   } = route.params ?? {};
 
   const behavior = useBehaviorStore(
@@ -95,8 +102,12 @@ export function BehaviorFormScreen() {
   const skipInitialHydration = useRef(behavior != null);
   const appliedSelectedCategoryIdRef = useRef<string | undefined>(undefined);
 
-  const [name, setName] = useState(() => behavior?.name ?? defaultName ?? '');
-  const [icon, setIcon] = useState(() => iconFromStore(behavior?.icon));
+  const [name, setName] = useState(
+    () => behavior?.name ?? defaultName ?? (defaultSiteDomain ? getSiteFallbackName(defaultSiteDomain) : ''),
+  );
+  const [icon, setIcon] = useState(() =>
+    behavior || !defaultSiteDomain ? iconFromStore(behavior?.icon) : getSiteFaviconUri(defaultSiteDomain),
+  );
   const [categoryId, setCategoryId] = useState<string | undefined>(behavior ? behavior.categoryId : defaultCategoryId);
   const handleCategoryChange = (id: string | undefined | null) => setCategoryId(id ?? undefined);
   const [emojiKeyboardOpen, setEmojiKeyboardOpen] = useState(false);
@@ -152,8 +163,12 @@ export function BehaviorFormScreen() {
   const [autoTrackPick, setAutoTrackPick] = useState<{ packageName: string; label: string } | undefined>(
     () => behavior?.autoTrackApp,
   );
-  const [siteTrackEnabled, setSiteTrackEnabled] = useState(() => behavior?.autoTrackSite != null);
-  const [siteDomain, setSiteDomain] = useState(() => behavior?.autoTrackSite?.domain ?? '');
+  const [siteTrackEnabled, setSiteTrackEnabled] = useState(
+    () => behavior?.autoTrackSite != null || (!behavior && Boolean(defaultSiteDomain)),
+  );
+  const [siteDomain, setSiteDomain] = useState(
+    () => behavior?.autoTrackSite?.domain ?? (behavior ? '' : (defaultSiteDomain ?? '')),
+  );
   const enableDurationXp = () => {
     // Auto-tracked logs are timed sessions, so turn on both Track duration and Track XP (each can be switched off).
     setXpEnabled(true);

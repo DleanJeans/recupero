@@ -19,6 +19,7 @@
     "test:unit": "vitest run",
     "ota:android:dev": "eas update --platform android --branch development --environment development --auto",
     "ota": "bash scripts/ota.sh",
+    "build:extension": "node scripts/build-extension.js",
     "ota:android:pre": "eas update --platform android --branch preview --environment preview --auto"
   },
   "dependencies": {

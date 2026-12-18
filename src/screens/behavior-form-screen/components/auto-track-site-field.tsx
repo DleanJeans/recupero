@@ -1,6 +1,7 @@
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { AppUsage } from '../../../../modules/app-usage';
+import { BrowserExtensionStatus } from '../../../components/browser-extension-status';
 import { Button } from '../../../components/button';
 import { CheckboxRow } from '../../../components/checkbox-row';
 import { SiteWatcherDebug } from '../../../components/site-watcher-debug';
@@ -19,7 +20,8 @@ interface AutoTrackSiteFieldProps {
 export function AutoTrackSiteField({ enabled, domain, onToggle, onDomainChange }: AutoTrackSiteFieldProps) {
   const { usageAccess, siteTracking } = useAppUsagePermission();
 
-  if (!AppUsage) return null;
+  const web = Platform.OS === 'web';
+  if (!AppUsage && !web) return null;
 
   const normalized = normalizeSiteDomain(domain);
   const invalid = domain.trim() !== '' && !normalized;
@@ -27,7 +29,7 @@ export function AutoTrackSiteField({ enabled, domain, onToggle, onDomainChange }
   return (
     <CheckboxRow
       label="Auto-track website"
-      hint="Log time spent on a site in Firefox automatically"
+      hint={web ? 'Log time spent on a site automatically' : 'Log time spent on a site in Firefox automatically'}
       checked={enabled}
       onToggle={onToggle}
     >
@@ -47,7 +49,8 @@ export function AutoTrackSiteField({ enabled, domain, onToggle, onDomainChange }
           {normalized !== '' && normalized !== domain.trim() && (
             <Text style={styles.note}>Tracks {normalized} and its subdomains</Text>
           )}
-          {!usageAccess && (
+          {web && <BrowserExtensionStatus />}
+          {AppUsage && !usageAccess && (
             <>
               <Text style={styles.note}>Recupero needs usage access to know when Firefox is open.</Text>
               <Button
@@ -58,7 +61,7 @@ export function AutoTrackSiteField({ enabled, domain, onToggle, onDomainChange }
               </Button>
             </>
           )}
-          {!siteTracking && (
+          {AppUsage && !siteTracking && (
             <>
               <Text style={styles.note}>
                 Turn on "Recupero app & website watcher" in Accessibility. It reads only the site name in Firefox's
@@ -73,8 +76,12 @@ export function AutoTrackSiteField({ enabled, domain, onToggle, onDomainChange }
               </Button>
             </>
           )}
-          <SiteWatcherDebug />
-          <Text style={styles.note}>Visits of a minute or more are logged when you open Recupero.</Text>
+          {AppUsage && <SiteWatcherDebug />}
+          <Text style={styles.note}>
+            {web
+              ? 'Visits of a minute or more are logged. Time on the phone and on the computer both count.'
+              : 'Visits of a minute or more are logged when you open Recupero.'}
+          </Text>
         </View>
       )}
     </CheckboxRow>

@@ -39,7 +39,16 @@ export interface PatchNotesDay {
 export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-18',
-    items: ['Routines Timeline: flipping the order no longer starts a sync. The order is kept on each device.'],
+    items: [
+      'Routines Timeline: flipping the order no longer starts a sync. The order is kept on each device.',
+      {
+        text: 'New browser extension logs time on websites from your computer. Get it in Settings.',
+        screen: 'Settings',
+        linkPhrase: 'Settings',
+        web: true,
+      },
+      'Website logs counted on a computer show a small laptop icon.',
+    ],
   },
   {
     date: '2026-12-17',

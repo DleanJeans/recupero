@@ -152,6 +152,11 @@ interface BehaviorStore {
     syncedUntil: number,
     mediaSessions?: AppUsageSession[],
   ) => void;
+  /**
+   * Turns site visits from the browser extension into logs for behaviors that auto-track the site, then marks
+   * them synced up to `syncedUntil`. A site the extension never synced counts visits from `fallbackStart` on.
+   */
+  applyBrowserSiteSessions: (siteSessions: SiteSession[], syncedUntil: number, fallbackStart: number) => void;
   /** One-time (and repeatable) clean-up: joins back-to-back auto logs closer than `gapMs`. */
   mergeCloseAppUsageLogs: (gapMs: number, protectedIds?: ReadonlySet<string>) => void;
   /** Replaces a behaviour's sub-behaviors; logs tagged with a removed sub become untagged. */
@@ -535,6 +540,32 @@ export const useBehaviorStore = create<BehaviorStore>()(
               logs,
               autoTrackApp: app && { ...app, syncedUntil: Math.max(app.syncedUntil, syncedUntil) },
               autoTrackSite: site && { ...site, syncedUntil: Math.max(site.syncedUntil, syncedUntil) },
+            };
+          }),
+        }));
+      },
+      applyBrowserSiteSessions: (siteSessions, syncedUntil, fallbackStart) => {
+        const mergeGapMs = useSettingsStore.getState().appLogMergeGapMin * 60_000;
+        set(state => ({
+          behaviors: state.behaviors.map(b => {
+            const site = b.autoTrackSite;
+            if (!site || b.archivedAt != null) return b;
+            const from = site.computerSyncedUntil ?? fallbackStart;
+            const sessions = siteSessions.filter(session => siteMatchesDomain(session.host, site.domain));
+            const { logs } = mergeTrackedSessionsIntoLogs(b.logs, sessions, from, uuidv4, {
+              source: 'browser-visit',
+              gapMs: mergeGapMs,
+            });
+            const until = Math.max(from, syncedUntil);
+            if (logs === b.logs && until === site.computerSyncedUntil) return b;
+            return {
+              ...b,
+              lastTimestamp:
+                logs === b.logs
+                  ? b.lastTimestamp
+                  : Math.max(b.lastTimestamp ?? 0, ...logs.map(log => getLogEndTimestamp(log))),
+              logs,
+              autoTrackSite: { ...site, computerSyncedUntil: until },
             };
           }),
         }));

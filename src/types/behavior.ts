@@ -142,7 +142,8 @@ export interface LogSleepDetails {
   remMinutes?: number;
 }
 
-export type LogSource = 'app-usage' | 'site-visit' | 'google-health' | 'deadlock';
+/** 'browser-visit': time on a site counted by the Recupero browser extension on a computer. */
+export type LogSource = 'app-usage' | 'site-visit' | 'browser-visit' | 'google-health' | 'deadlock';
 
 /** Automatic logging from Android app usage (screen time). */
 export interface AutoTrackApp {
@@ -155,12 +156,14 @@ export interface AutoTrackApp {
   syncedUntil: number;
 }
 
-/** Automatic logging of time spent on a website in Firefox for Android. */
+/** Automatic logging of time spent on a website, in Firefox for Android and with the browser extension. */
 export interface AutoTrackSite {
   /** Site such as "youtube.com". Subdomains (m.youtube.com) count too. */
   domain: string;
-  /** Visits that ended at or before this time have already been turned into logs. */
+  /** Firefox (phone) visits that ended at or before this time have already been turned into logs. */
   syncedUntil: number;
+  /** Browser extension (computer) visits that ended at or before this time have already been turned into logs. */
+  computerSyncedUntil?: number;
 }
 
 /** A part of a behaviour that its logs can be tagged with, e.g. "Recupero" under Claude. Each sub with XP on gets

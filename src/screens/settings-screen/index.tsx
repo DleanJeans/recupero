@@ -9,6 +9,7 @@ import { Colors } from '../../utils/colors';
 import { AppLogMergeGap } from './components/app-log-merge-gap';
 import { AppVersionSection } from './components/app-version-section';
 import { AwayAnimationSection } from './components/away-animation-section';
+import { BrowserExtensionSection } from './components/browser-extension-section';
 import { CloudSyncSection } from './components/cloud-sync-section';
 import { CookBatchSection } from './components/cook-batch-section';
 import { DataTransferSection } from './components/data-transfer-section';
@@ -36,6 +37,7 @@ export function SettingsScreen() {
       <TimeFormatPicker />
       <DayCutoffPicker />
       <AppLogMergeGap />
+      <BrowserExtensionSection />
       <MoneyRewardsSection />
       <WakeBonusSection />
       <ReminderToastSection />

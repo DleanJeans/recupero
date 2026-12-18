@@ -38,6 +38,8 @@ export type RootStackParamList = {
     /** Prefill for a new behaviour, e.g. the search text when nothing matched. */
     defaultName?: string;
     defaultType?: BehaviorType;
+    /** Prefill for a new behaviour that auto-tracks this website (from the browser extension's Track button). */
+    defaultSiteDomain?: string;
   };
   CategoryForm: {
     categoryId?: string;

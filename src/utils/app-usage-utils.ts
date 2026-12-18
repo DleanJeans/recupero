@@ -324,7 +324,7 @@ export function mergeCloseAutoLogs(
   protectedIds: ReadonlySet<string> = new Set(),
 ): { logs: LogEntry[]; changed: boolean } {
   const isMergeable = (log: LogEntry) =>
-    (log.source === 'app-usage' || log.source === 'site-visit') &&
+    (log.source === 'app-usage' || log.source === 'site-visit' || log.source === 'browser-visit') &&
     log.endTimestamp != null &&
     log.editedAt == null &&
     !log.cues?.length &&

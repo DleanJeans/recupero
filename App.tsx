@@ -29,6 +29,7 @@ import { useAppFonts } from './src/hooks/use-app-fonts';
 import { useAppTimerAutoStop } from './src/hooks/use-app-timer-auto-stop';
 import { useAppUsageSync } from './src/hooks/use-app-usage-sync';
 import { useAwayReport } from './src/hooks/use-away-report';
+import { useBrowserExtension } from './src/hooks/use-browser-extension';
 import { useChatAutoLog } from './src/hooks/use-chat-auto-log';
 import { useCheckInNudges } from './src/hooks/use-checkin-nudges';
 import { useCravingAutoEnd } from './src/hooks/use-craving-auto-end';
@@ -185,6 +186,7 @@ export default function App() {
   useWebEscapeBack(navigationRef);
   useReminderEngine(storesReady, navigationRef);
   useNeedNudges(storesReady, navigationRef);
+  useBrowserExtension(storesReady, navigationRef);
   useChatAutoLog(phoneReady);
   useCheckInNudges(storesReady, navigationRef);
   useSunlightTracking(phoneReady);

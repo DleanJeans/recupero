@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Recupero</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header><b>Today on this computer</b><span id="since"></span></header>
+  <div id="now" class="now" hidden><span class="dot"></span><span id="now-text"></span><span id="now-time" class="t"></span></div>
+  <div id="sites"></div>
+  <p id="empty" class="note" hidden>No websites yet today.</p>
+  <p id="hint" class="note" hidden>Open Recupero once so the extension knows which sites you track.</p>
+  <footer><span id="status"></span><button id="open" class="btn g">Open Recupero</button></footer>
+  <script src="tracker-core.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

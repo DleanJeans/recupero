@@ -34,6 +34,10 @@ jobs:
           npx expo export --platform web
           # Settings > Check for updates compares the running build with this id
           echo '{"id":"${{ github.sha }}"}' > dist/build-id.json
+          # The browser extension zips that Settings > Browser extension links to
+          node scripts/build-extension.js
+          mkdir -p dist/extension
+          cp extension/dist/recupero-{chrome,firefox}.zip dist/extension/
 
       - name: Deploy
         run: |
