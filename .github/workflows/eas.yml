@@ -33,8 +33,8 @@ jobs:
       apk-profile: preview
       # Development builds are off while only the preview app is used. Remove this line to re-enable them.
       disabled-profiles: development
-      # Tapping the "OTA published" ntfy notification opens the preview app (its URL scheme) instead of the Expo page.
-      ota-click-url: exp+recupero-preview://
+      # Tapping the "OTA published" ntfy notification opens the latest APK release (download link) instead of the app.
+      ota-click-url: https://github.com/DleanJeans/recupero/releases/latest
     secrets:
       expo-token: ${{ secrets.EXPO_TOKEN }}
       ntfy-topic: ${{ secrets.NTFY_TOPIC }}
