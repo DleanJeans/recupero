@@ -13,6 +13,7 @@ import type {
   CategoryRestTimer,
   MealBatch,
   MetadataField,
+  Muscle,
   StarPeriod,
   SubBehavior,
 } from '../types/behavior';
@@ -143,6 +144,7 @@ interface BehaviorStore {
       group?: string | undefined;
       batch?: MealBatch;
       restTimer?: BehaviorRestTimer | undefined;
+      muscles?: BehaviorEntry['muscles'];
     },
   ) => void;
   /** Turns app sessions and Firefox site visits into logs for behaviors that auto-track them, then marks them synced. */
@@ -231,6 +233,7 @@ interface BehaviorStore {
       emoji?: string;
       metadataFields?: MetadataField[];
       restTimer?: CategoryRestTimer | undefined;
+      muscles?: Muscle[] | undefined;
     },
   ) => void;
   updateCategoryMetadataFields: (id: string, metadataFields: MetadataField[]) => void;

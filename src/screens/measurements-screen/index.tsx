@@ -11,9 +11,11 @@ import { BodySettingsDialog } from '../../components/measurements/body-settings-
 import { MeasurementChart, WEIGHT_COLOR } from '../../components/measurements/measurement-chart';
 import { type MeasurementStat, MeasurementStats } from '../../components/measurements/measurement-stats';
 import { RangeChips } from '../../components/measurements/range-chips';
+import { ReadyBanner } from '../../components/measurements/ready-banner';
 import { ScreenFrame } from '../../components/screen-frame';
 import { Text } from '../../components/text';
 import { wideContentStyle } from '../../components/wide-container';
+import { useRecoveryContext } from '../../hooks/use-recovery-context';
 import { useIsLandscape, useIsWide } from '../../hooks/use-wide-layout';
 import { useMeasurementsStore } from '../../store/measurements-store';
 import type { MeasurementEntry, MeasurementRange } from '../../types/measurement';
@@ -34,6 +36,7 @@ import {
   WEIGHT_ID,
   weeklyAverageAt,
 } from '../../utils/measurement-utils';
+import { describeSummary, getReadiness, type Readiness, summarizeReadiness } from '../../utils/muscle-utils';
 import { formatTime } from '../../utils/time-utils';
 import { MeasurementList } from './components/measurement-list';
 
@@ -70,6 +73,15 @@ export function MeasurementsScreen() {
   const from = rangeStart(range, now, weights);
   const average = weeklyAverageAt(weights, now);
   const rate = ratePerWeek(weights, from);
+  const { ctx: recovery, active: recoveryOn } = useRecoveryContext();
+  const readiness = useMemo(() => {
+    if (!recoveryOn) return undefined;
+    const result: Record<string, Readiness> = {};
+    for (const def of defs) result[def.id] = getReadiness(def, recovery, now);
+    return result;
+  }, [recoveryOn, defs, recovery, now]);
+  const summary = readiness ? summarizeReadiness(defs, recovery, now) : undefined;
+  const summaryText = summary && summary.tracked > 0 ? describeSummary(summary, now) : undefined;
 
   const stats: MeasurementStat[] = [
     { label: 'Weekly avg', value: average != null ? formatMeasurement(average, 'kg', units) : '–' },
@@ -161,6 +173,17 @@ export function MeasurementsScreen() {
           <Text style={styles.hint}>Dots are weigh-ins, the line is the 7-day average. Tap a dot to edit it.</Text>
         )}
 
+        {summaryText && summary && (
+          <>
+            <CueSectionLabel>Ready to measure</CueSectionLabel>
+            <ReadyBanner
+              ready={summary.readyNow >= summary.tracked}
+              title={summaryText.title}
+              sub={summaryText.sub}
+            />
+          </>
+        )}
+
         <View style={styles.sectionRow}>
           <CueSectionLabel>Measurements</CueSectionLabel>
           <Pressable
@@ -180,6 +203,7 @@ export function MeasurementsScreen() {
             now={now}
             units={units}
             direction={direction}
+            readiness={readiness}
             onOpen={id => navigation.navigate('Measurement', { measurementId: id })}
           />
         ) : (

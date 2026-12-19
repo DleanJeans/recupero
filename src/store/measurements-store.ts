@@ -2,8 +2,16 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { v4 as uuidv4 } from 'uuid';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
+import type { Muscle } from '../types/behavior';
 import type { BodyUnits, MeasurementDef, MeasurementEntry, WeightGoalDirection } from '../types/measurement';
-import { cleanValues, DEFAULT_ENABLED_MEASUREMENTS, getLatestWeightKg } from '../utils/measurement-utils';
+import {
+  cleanValues,
+  DEFAULT_ENABLED_MEASUREMENTS,
+  getLatestWeightKg,
+  getMeasurementDefs,
+} from '../utils/measurement-utils';
+import { DEFAULT_RECOVERY_HOURS, getEarlyIds, type RecoveryContext } from '../utils/muscle-utils';
+import { useBehaviorStore } from './behavior-store';
 import { useNeedsStore } from './needs-store';
 
 const MAX_ENTRIES = 5000;
@@ -18,6 +26,12 @@ export interface MeasurementsStore {
   goalKg?: number;
   goalDirection: WeightGoalDirection;
   units: BodyUnits;
+  /** Hours a tape measurement waits after the last set for its muscles (unless it has its own wait). */
+  recoveryHours: number;
+  /** Own waits in hours, by measurement id. */
+  waitHours: Record<string, number>;
+  /** Muscles picked in Body settings, by measurement id, in place of the built-in ones. */
+  muscleOverrides: Record<string, Muscle[]>;
   /** Saves a new entry; returns its id, or undefined when every value was empty. */
   addEntry: (ts: number, values: Record<string, number | undefined>) => string | undefined;
   /** Replaces an entry's time and values; an entry left with no values is deleted. */
@@ -30,6 +44,36 @@ export interface MeasurementsStore {
   removeCustomDef: (id: string) => void;
   setGoal: (goalKg: number | undefined, direction: WeightGoalDirection) => void;
   setUnits: (units: BodyUnits) => void;
+  setRecovery: (
+    recoveryHours: number,
+    waitHours: Record<string, number>,
+    muscleOverrides: Record<string, Muscle[]>,
+  ) => void;
+}
+
+/** Readiness context from the workouts and the Body settings (passed in, or the saved ones). */
+export function getRecoveryContext(
+  settings: Pick<MeasurementsStore, 'recoveryHours' | 'waitHours' | 'muscleOverrides'>,
+): RecoveryContext {
+  const { behaviors, categories } = useBehaviorStore.getState();
+  return {
+    behaviors,
+    categories,
+    muscleOverrides: settings.muscleOverrides ?? {},
+    waitHours: settings.waitHours ?? {},
+    defaultHours: settings.recoveryHours ?? DEFAULT_RECOVERY_HOURS,
+  };
+}
+
+/** The tape readings of an entry taken before their muscles had recovered. Undefined when none. */
+function earlyFor(state: MeasurementsStore, ts: number, values: Record<string, number>): string[] | undefined {
+  const early = getEarlyIds(Object.keys(values), getMeasurementDefs(state.customDefs), getRecoveryContext(state), ts);
+  return early.length ? early : undefined;
+}
+
+function withEarly(entry: MeasurementEntry, early: string[] | undefined): MeasurementEntry {
+  const { early: _old, ...rest } = entry;
+  return early ? { ...rest, early } : rest;
 }
 
 /** The weight in "Your body" (calorie balance) follows the newest weigh-in. */
@@ -50,11 +94,15 @@ export const useMeasurementsStore = create<MeasurementsStore>()(
       goalKg: undefined,
       goalDirection: 'gain',
       units: 'metric',
+      recoveryHours: DEFAULT_RECOVERY_HOURS,
+      waitHours: {},
+      muscleOverrides: {},
       addEntry: (ts, values) => {
         const clean = cleanValues(values);
         if (Object.keys(clean).length === 0) return undefined;
         const id = uuidv4();
-        const entries = [...get().entries, { id, ts, values: clean }].slice(-MAX_ENTRIES);
+        const entry = withEarly({ id, ts, values: clean }, earlyFor(get(), ts, clean));
+        const entries = [...get().entries, entry].slice(-MAX_ENTRIES);
         set({ entries });
         syncEnergyProfileWeight(entries);
         return id;
@@ -64,7 +112,9 @@ export const useMeasurementsStore = create<MeasurementsStore>()(
         const entries =
           Object.keys(clean).length === 0
             ? get().entries.filter(entry => entry.id !== id)
-            : get().entries.map(entry => (entry.id === id ? { ...entry, ts, values: clean } : entry));
+            : get().entries.map(entry =>
+                entry.id === id ? withEarly({ ...entry, ts, values: clean }, earlyFor(get(), ts, clean)) : entry,
+              );
         set({ entries });
         syncEnergyProfileWeight(entries);
       },
@@ -95,6 +145,7 @@ export const useMeasurementsStore = create<MeasurementsStore>()(
         })),
       setGoal: (goalKg, direction) => set({ goalKg, goalDirection: direction }),
       setUnits: units => set({ units }),
+      setRecovery: (recoveryHours, waitHours, muscleOverrides) => set({ recoveryHours, waitHours, muscleOverrides }),
     }),
     {
       name: 'recupero-measurements',

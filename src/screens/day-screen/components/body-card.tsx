@@ -6,6 +6,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { WEIGHT_COLOR } from '../../../components/measurements/measurement-chart';
 import { NeedLineChart } from '../../../components/needs/charts/need-line-chart';
 import { Text } from '../../../components/text';
+import { useRecoveryContext } from '../../../hooks/use-recovery-context';
 import { useMeasurementsStore } from '../../../store/measurements-store';
 import type { RootStackParamList } from '../../../types/navigation';
 import { Colors } from '../../../utils/colors';
@@ -15,12 +16,14 @@ import {
   formatChange,
   formatMeasuredAgo,
   formatMeasurement,
+  getEnabledDefs,
   getLatest,
   getSeries,
   isTowardGoal,
   WEIGHT_ID,
   weeklyAverageLine,
 } from '../../../utils/measurement-utils';
+import { summarizeReadiness } from '../../../utils/muscle-utils';
 import { STATS_SIDE_INSET } from '../../../utils/stats-layout-utils';
 
 const MONTH_MS = 30 * 24 * 60 * 60 * 1000;
@@ -31,12 +34,17 @@ export function BodyCard() {
   const entries = useMeasurementsStore(state => state.entries);
   const units = useMeasurementsStore(state => state.units);
   const direction = useMeasurementsStore(state => state.goalDirection);
+  const enabledIds = useMeasurementsStore(state => state.enabledIds);
+  const customDefs = useMeasurementsStore(state => state.customDefs);
+  const { ctx: recovery, active: recoveryOn } = useRecoveryContext();
   const now = Date.now();
   const weights = useMemo(() => getSeries(entries, WEIGHT_ID), [entries]);
   const latest = getLatest(weights);
   const change = changeSince(weights, now - MONTH_MS);
   const good = change != null && isTowardGoal(change, BUILT_IN_MEASUREMENTS[0], direction) === true;
   const spark = useMemo(() => weeklyAverageLine(weights).filter(point => point.x >= now - MONTH_MS), [weights, now]);
+  const summary = recoveryOn ? summarizeReadiness(getEnabledDefs(enabledIds, customDefs), recovery, now) : undefined;
+  const readyText = summary && summary.tracked > 0 ? ` · ${summary.readyNow} of ${summary.tracked} ready` : '';
   const sparkRange = useMemo(() => {
     const ys = spark.map(point => point.y);
     return ys.length ? { min: Math.min(...ys) - 0.1, max: Math.max(...ys) + 0.1 } : { min: 0, max: 1 };
@@ -68,7 +76,7 @@ export function BodyCard() {
               style={styles.sub}
               numberOfLines={1}
             >
-              {`Body · weighed ${formatMeasuredAgo(latest.ts, now)}`}
+              {`Body · weighed ${formatMeasuredAgo(latest.ts, now)}${readyText}`}
             </Text>
           </>
         ) : (

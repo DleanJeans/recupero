@@ -3,7 +3,8 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useKeyboardVisible } from '../../hooks/use-keyboard-visible';
 import { useMeasurementsStore } from '../../store/measurements-store';
-import type { BodyUnits, WeightGoalDirection } from '../../types/measurement';
+import type { Muscle } from '../../types/behavior';
+import type { BodyUnits, MeasurementDef, WeightGoalDirection } from '../../types/measurement';
 import { Colors } from '../../utils/colors';
 import {
   displayUnit,
@@ -13,8 +14,18 @@ import {
   toDisplay,
   WEIGHT_ID,
 } from '../../utils/measurement-utils';
+import {
+  DEFAULT_RECOVERY_HOURS,
+  formatMuscles,
+  getMeasurementMuscles,
+  MAX_RECOVERY_HOURS,
+  MIN_RECOVERY_HOURS,
+  RECOVERY_HOUR_CHOICES,
+  toggleMuscle,
+} from '../../utils/muscle-utils';
 import { AppModal } from '../app-modal';
 import { Button } from '../button';
+import { MuscleChips } from '../muscles/muscle-chips';
 import { Text, TextInput } from '../text';
 
 const DIRECTIONS: ReadonlyArray<{ value: WeightGoalDirection; label: string }> = [
@@ -39,6 +50,28 @@ export function BodySettingsDialog({ onClose }: { onClose: () => void }) {
   const [enabled, setEnabled] = useState<string[]>(store.enabledIds);
   const [newName, setNewName] = useState('');
   const defs = getMeasurementDefs(store.customDefs).filter(def => def.id !== WEIGHT_ID);
+  const [recoveryHours, setRecoveryHours] = useState(store.recoveryHours ?? DEFAULT_RECOVERY_HOURS);
+  const [waitHours, setWaitHours] = useState<Record<string, number>>(store.waitHours ?? {});
+  const [overrides, setOverrides] = useState<Record<string, Muscle[]>>(store.muscleOverrides ?? {});
+  const [expanded, setExpanded] = useState<string | null>(null);
+
+  const stepRecovery = (delta: number) =>
+    setRecoveryHours(hours => Math.min(MAX_RECOVERY_HOURS, Math.max(MIN_RECOVERY_HOURS, hours + delta)));
+
+  const toggleDefMuscle = (def: MeasurementDef, muscle: Muscle) => {
+    const next = toggleMuscle(getMeasurementMuscles(def, overrides), muscle);
+    setOverrides(prev => {
+      const { [def.id]: _old, ...rest } = prev;
+      // Back to the built-in muscles = no override.
+      return JSON.stringify(next) === JSON.stringify(def.muscles ?? []) ? rest : { ...rest, [def.id]: next };
+    });
+  };
+
+  const setDefWait = (id: string, hours: number | undefined) =>
+    setWaitHours(prev => {
+      const { [id]: _old, ...rest } = prev;
+      return hours == null ? rest : { ...rest, [id]: hours };
+    });
 
   const changeUnits = (next: BodyUnits) => {
     // Keep the typed goal meaning the same weight.
@@ -64,6 +97,7 @@ export function BodySettingsDialog({ onClose }: { onClose: () => void }) {
     store.setUnits(units);
     // Keep the built-in list order, custom ones after.
     store.setEnabledIds(defs.map(def => def.id).filter(id => enabled.includes(id)));
+    store.setRecovery(recoveryHours, waitHours, overrides);
     onClose();
   };
 
@@ -131,26 +165,107 @@ export function BodySettingsDialog({ onClose }: { onClose: () => void }) {
                 </Pressable>
               ))}
             </View>
+            <Text style={styles.label}>Wait after training</Text>
+            <View style={styles.waitRow}>
+              <Text style={styles.waitHint}>From the last set for any of a measurement’s muscles</Text>
+              <View style={styles.stepper}>
+                <Button
+                  variant="icon"
+                  onPress={() => stepRecovery(-12)}
+                  accessibilityLabel="Wait 12 hours less"
+                  style={styles.stepButton}
+                >
+                  <Text style={styles.stepText}>−</Text>
+                </Button>
+                <Text
+                  style={styles.stepValue}
+                  numberOfLines={1}
+                >{`${recoveryHours} h`}</Text>
+                <Button
+                  variant="icon"
+                  onPress={() => stepRecovery(12)}
+                  accessibilityLabel="Wait 12 hours more"
+                  style={styles.stepButton}
+                >
+                  <Text style={styles.stepText}>+</Text>
+                </Button>
+              </View>
+            </View>
             <Text style={styles.label}>Measurements to track</Text>
             <View style={styles.list}>
               {defs.map(def => {
                 const on = enabled.includes(def.id);
+                const muscles = getMeasurementMuscles(def, overrides);
+                const ownWait = waitHours[def.id];
+                const open = expanded === def.id;
                 return (
-                  <Pressable
-                    key={def.id}
-                    style={styles.row}
-                    onPress={() => toggle(def.id)}
-                    accessibilityRole="checkbox"
-                    accessibilityState={{ checked: on }}
-                  >
-                    <View style={[styles.box, on && styles.boxOn]}>{on && <Text style={styles.tick}>✓</Text>}</View>
-                    <Text
-                      style={styles.rowText}
-                      numberOfLines={1}
-                    >
-                      {def.name}
-                    </Text>
-                  </Pressable>
+                  <View key={def.id}>
+                    <View style={styles.row}>
+                      <Pressable
+                        style={styles.rowMain}
+                        onPress={() => toggle(def.id)}
+                        accessibilityRole="checkbox"
+                        accessibilityLabel={def.name}
+                        accessibilityState={{ checked: on }}
+                      >
+                        <View style={[styles.box, on && styles.boxOn]}>{on && <Text style={styles.tick}>✓</Text>}</View>
+                        <View style={styles.rowTextBox}>
+                          <Text
+                            style={styles.rowText}
+                            numberOfLines={1}
+                          >
+                            {def.name}
+                          </Text>
+                          <Text
+                            style={styles.rowSub}
+                            numberOfLines={1}
+                          >
+                            {muscles.length ? formatMuscles(muscles) : 'Not held back by workouts'}
+                          </Text>
+                        </View>
+                      </Pressable>
+                      <Pressable
+                        style={styles.waitButton}
+                        onPress={() => setExpanded(open ? null : def.id)}
+                        hitSlop={6}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Muscles and wait for ${def.name}`}
+                      >
+                        <Text
+                          style={[styles.waitText, ownWait != null && styles.waitOwn]}
+                          numberOfLines={1}
+                        >
+                          {`${ownWait != null ? `${ownWait} h` : 'Default'} ${open ? '▴' : '▾'}`}
+                        </Text>
+                      </Pressable>
+                    </View>
+                    {open && (
+                      <View style={styles.expand}>
+                        <MuscleChips
+                          value={muscles}
+                          onToggle={muscle => toggleDefMuscle(def, muscle)}
+                        />
+                        <View style={styles.waitChips}>
+                          {[undefined, ...RECOVERY_HOUR_CHOICES].map(hours => {
+                            const picked = ownWait === hours;
+                            return (
+                              <Pressable
+                                key={hours ?? 'default'}
+                                style={[styles.waitChip, picked && styles.chipOn]}
+                                onPress={() => setDefWait(def.id, hours)}
+                                accessibilityRole="radio"
+                                accessibilityState={{ selected: picked }}
+                              >
+                                <Text style={[styles.chipText, picked && styles.chipTextOn]}>
+                                  {hours == null ? `Default · ${recoveryHours} h` : `${hours} h`}
+                                </Text>
+                              </Pressable>
+                            );
+                          })}
+                        </View>
+                      </View>
+                    )}
+                  </View>
                 );
               })}
             </View>
@@ -234,6 +349,36 @@ const styles = StyleSheet.create({
   },
   boxOn: { backgroundColor: Colors.type.desirable, borderColor: Colors.type.desirable },
   tick: { color: Colors.bg.black, fontSize: 14, fontWeight: '700' },
-  rowText: { flex: 1, color: Colors.text.primary, fontSize: 14 },
+  rowMain: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48 },
+  rowTextBox: { flex: 1, minWidth: 0 },
+  rowText: { color: Colors.text.primary, fontSize: 14 },
+  rowSub: { color: Colors.text.faint, fontSize: 11 },
+  waitButton: { minHeight: 44, justifyContent: 'center', paddingLeft: 8, flexShrink: 0 },
+  waitText: { color: Colors.text.muted, fontSize: 12, fontWeight: '700' },
+  waitOwn: { color: Colors.type.neutral },
+  expand: { gap: 8, paddingBottom: 12 },
+  waitChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  waitChip: {
+    minHeight: 34,
+    paddingHorizontal: 10,
+    borderRadius: 10,
+    justifyContent: 'center',
+    backgroundColor: Colors.bg.input,
+    borderWidth: 1,
+    borderColor: 'transparent',
+  },
+  waitRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  waitHint: { flex: 1, minWidth: 0, color: Colors.text.faint, fontSize: 12 },
+  stepper: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 0 },
+  stepButton: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: Colors.bg.input,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stepText: { color: Colors.text.primary, fontSize: 18, fontWeight: '600' },
+  stepValue: { color: Colors.text.primary, fontSize: 15, fontWeight: '700', minWidth: 48, textAlign: 'center' },
   actions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8 },
 });

@@ -22,6 +22,7 @@ export const BUILT_IN_MEASUREMENTS: readonly MeasurementDef[] = [
     emoji: '💪',
     hint: 'Same arm each time, flexed hard, around the widest point.',
     growsWithGain: true,
+    muscles: ['biceps', 'triceps'],
   },
   {
     id: 'arm-relaxed',
@@ -30,6 +31,7 @@ export const BUILT_IN_MEASUREMENTS: readonly MeasurementDef[] = [
     emoji: '💪',
     hint: 'Same arm, hanging loose, halfway between shoulder and elbow.',
     growsWithGain: true,
+    muscles: ['biceps', 'triceps'],
   },
   {
     id: 'chest',
@@ -38,6 +40,7 @@ export const BUILT_IN_MEASUREMENTS: readonly MeasurementDef[] = [
     emoji: '🫁',
     hint: 'Around the nipples, arms down, after breathing out.',
     growsWithGain: true,
+    muscles: ['chest'],
   },
   {
     id: 'shoulders',
@@ -46,8 +49,16 @@ export const BUILT_IN_MEASUREMENTS: readonly MeasurementDef[] = [
     emoji: '🏋️',
     hint: 'Around the widest part of both shoulders, arms down.',
     growsWithGain: true,
+    muscles: ['shoulders', 'back'],
   },
-  { id: 'waist', name: 'Waist', unit: 'cm', emoji: '📏', hint: 'At the navel, relaxed, after breathing out.' },
+  {
+    id: 'waist',
+    name: 'Waist',
+    unit: 'cm',
+    emoji: '📏',
+    hint: 'At the navel, relaxed, after breathing out.',
+    muscles: ['abs'],
+  },
   {
     id: 'thigh',
     name: 'Thigh',
@@ -55,6 +66,7 @@ export const BUILT_IN_MEASUREMENTS: readonly MeasurementDef[] = [
     emoji: '🦵',
     hint: 'Same leg, standing, around the widest point.',
     growsWithGain: true,
+    muscles: ['quads', 'hamstrings', 'glutes'],
   },
   {
     id: 'calf',
@@ -63,9 +75,17 @@ export const BUILT_IN_MEASUREMENTS: readonly MeasurementDef[] = [
     emoji: '🦵',
     hint: 'Same leg, standing, around the widest point.',
     growsWithGain: true,
+    muscles: ['calves'],
   },
   { id: 'neck', name: 'Neck', unit: 'cm', emoji: '🧣', hint: 'Just below the Adam’s apple.' },
-  { id: 'hips', name: 'Hips', unit: 'cm', emoji: '📏', hint: 'Around the widest part of the buttocks.' },
+  {
+    id: 'hips',
+    name: 'Hips',
+    unit: 'cm',
+    emoji: '📏',
+    hint: 'Around the widest part of the buttocks.',
+    muscles: ['glutes'],
+  },
   {
     id: 'forearm',
     name: 'Forearm',
@@ -73,6 +93,7 @@ export const BUILT_IN_MEASUREMENTS: readonly MeasurementDef[] = [
     emoji: '💪',
     hint: 'Same arm, fist clenched, around the widest point.',
     growsWithGain: true,
+    muscles: ['forearms'],
   },
   { id: 'body-fat', name: 'Body fat', unit: '%', emoji: '🧈', hint: 'From the same scale or caliper each time.' },
 ];
@@ -100,14 +121,26 @@ export interface MeasurementPoint {
   ts: number;
   value: number;
   entryId: string;
+  /** Taken before its muscles had recovered (see `MeasurementEntry.early`). */
+  early?: boolean;
 }
 
 /** One measurement's values over time, oldest first. */
 export function getSeries(entries: readonly MeasurementEntry[], id: string): MeasurementPoint[] {
   return entries
     .filter(entry => Number.isFinite(entry.values[id]))
-    .map(entry => ({ ts: entry.ts, value: entry.values[id], entryId: entry.id }))
+    .map(entry => ({
+      ts: entry.ts,
+      value: entry.values[id],
+      entryId: entry.id,
+      ...(entry.early?.includes(id) ? { early: true } : {}),
+    }))
     .sort((a, b) => a.ts - b.ts);
+}
+
+/** The series without early (pumped) readings, for changes and trends. */
+export function withoutEarly(series: readonly MeasurementPoint[]): MeasurementPoint[] {
+  return series.filter(point => !point.early);
 }
 
 export function getLatest(series: readonly MeasurementPoint[]): MeasurementPoint | undefined {

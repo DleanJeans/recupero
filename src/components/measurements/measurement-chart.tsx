@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Colors } from '../../utils/colors';
 import type { MeasurementPoint } from '../../utils/measurement-utils';
-import { weeklyAverageLine } from '../../utils/measurement-utils';
+import { weeklyAverageLine, withoutEarly } from '../../utils/measurement-utils';
 import { type ChartDot, type ChartSeries, NeedLineChart } from '../needs/charts/need-line-chart';
 import { Text } from '../text';
 
@@ -50,12 +50,21 @@ export function MeasurementChart({
     const average = trend ? weeklyAverageLine(series).filter(point => point.x >= from) : [];
     const chartLines: ChartSeries[] = trend
       ? [{ key: 'avg', color, points: average, width: 2.5 }]
-      : [{ key: 'line', color, points: inRange.map(point => ({ x: point.ts, y: point.value })), width: 2 }];
+      : [
+          {
+            key: 'line',
+            color,
+            // Early (pumped) readings stay off the line; they show as rings.
+            points: withoutEarly(inRange).map(point => ({ x: point.ts, y: point.value })),
+            width: 2,
+          },
+        ];
     const chartDots: ChartDot[] = inRange.map(point => ({
       key: point.entryId,
       x: point.ts,
       y: point.value,
-      color: trend ? `${color}66` : color,
+      color: point.early ? Colors.type.neutral : trend ? `${color}66` : color,
+      ...(point.early ? { hollow: true } : {}),
     }));
     return { yMin: lo - pad, yMax: hi + pad, lines: chartLines, dots: chartDots };
   }, [inRange, series, from, goal, trend, color]);

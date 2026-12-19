@@ -24,6 +24,8 @@ export interface ChartDot {
   y: number;
   color: string;
   selected?: boolean;
+  /** Drawn as a ring in `color`, e.g. a reading that doesn't count toward the trend. */
+  hollow?: boolean;
 }
 
 interface NeedLineChartProps {
@@ -164,6 +166,7 @@ export function NeedLineChart({
                     top: sy(dot.y) - DOT / 2,
                     backgroundColor: dot.color,
                   },
+                  dot.hollow && { backgroundColor: Colors.bg.input, borderColor: dot.color },
                   dot.selected && styles.dotSelected,
                 ]}
               />

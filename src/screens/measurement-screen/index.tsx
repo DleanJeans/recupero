@@ -8,9 +8,11 @@ import { CueSectionLabel } from '../../components/cues/cue-section-label';
 import { BodyLogSheet } from '../../components/measurements/body-log-sheet';
 import { MeasurementChart, WEIGHT_COLOR } from '../../components/measurements/measurement-chart';
 import { type MeasurementStat, MeasurementStats } from '../../components/measurements/measurement-stats';
+import { ReadyBanner } from '../../components/measurements/ready-banner';
 import { ScreenFrame } from '../../components/screen-frame';
 import { Text } from '../../components/text';
 import { wideContentStyle } from '../../components/wide-container';
+import { useRecoveryContext } from '../../hooks/use-recovery-context';
 import { useIsLandscape, useIsWide } from '../../hooks/use-wide-layout';
 import { useMeasurementsStore } from '../../store/measurements-store';
 import type { MeasurementEntry } from '../../types/measurement';
@@ -27,7 +29,17 @@ import {
   isTowardGoal,
   toDisplay,
   WEIGHT_ID,
+  withoutEarly,
 } from '../../utils/measurement-utils';
+import {
+  formatMuscles,
+  formatReadyAt,
+  getMeasurementMuscles,
+  getReadiness,
+  getWaitHours,
+  muscleLabel,
+} from '../../utils/muscle-utils';
+import { formatTime } from '../../utils/time-utils';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const MAX_ROWS = 60;
@@ -47,6 +59,7 @@ export function MeasurementScreen() {
   const [logging, setLogging] = useState(false);
   const [editing, setEditing] = useState<MeasurementEntry | null>(null);
   const [showHint, setShowHint] = useState(false);
+  const { ctx: recovery, active: recoveryOn } = useRecoveryContext();
 
   const def = getMeasurementDefs(customDefs).find(item => item.id === params.measurementId);
   const series = useMemo(() => getSeries(entries, params.measurementId), [entries, params.measurementId]);
@@ -63,8 +76,31 @@ export function MeasurementScreen() {
   const color = isWeight ? WEIGHT_COLOR : Colors.type.desirable;
   const latest = getLatest(series);
   const from = series[0]?.ts ?? now - 30 * DAY_MS;
-  const sinceStart = changeSince(series, from);
-  const lastMonth = changeSince(series, now - 30 * DAY_MS);
+  const fair = withoutEarly(series);
+  const earlyCount = series.length - fair.length;
+  const sinceStart = changeSince(fair, from);
+  const lastMonth = changeSince(fair, now - 30 * DAY_MS);
+  const muscles = getMeasurementMuscles(def, recovery.muscleOverrides);
+  const readiness = recoveryOn ? getReadiness(def, recovery, now) : undefined;
+  const setWhen = (ts: number) => {
+    const ago = formatMeasuredAgo(ts, now);
+    return `${ago === 'today' || ago === 'yesterday' ? ago : new Date(ts).toLocaleDateString('en-US', { weekday: 'short' })} ${formatTime(ts)}`;
+  };
+  const banner = readiness?.tracked
+    ? readiness.ready
+      ? {
+          title: 'Ready to measure',
+          sub: readiness.lastSet
+            ? `Last trained ${setWhen(readiness.lastSet.ts)} (${readiness.lastSet.behaviorName}) · waits ${getWaitHours(def.id, recovery)} h`
+            : `Waits ${getWaitHours(def.id, recovery)} h after a set for ${formatMuscles(muscles)}`,
+        }
+      : {
+          title: readiness.readyAt != null ? `Ready ${formatReadyAt(readiness.readyAt, now)}` : 'Not ready yet',
+          sub: readiness.lastSet
+            ? `${muscleLabel(readiness.lastSet.muscle)}: ${readiness.lastSet.behaviorName}, ${setWhen(readiness.lastSet.ts)}`
+            : undefined,
+        }
+    : undefined;
   const statOf = (label: string, change: number | undefined): MeasurementStat => ({
     label,
     value: change != null ? formatChange(change, def.unit, units) : '–',
@@ -73,7 +109,9 @@ export function MeasurementScreen() {
   const stats: MeasurementStat[] = [
     statOf('Since start', sinceStart),
     statOf('Last 30 days', lastMonth),
-    { label: 'Measured', value: latest ? formatMeasuredAgo(latest.ts, now) : '–' },
+    earlyCount > 0
+      ? { label: 'Early readings', value: String(earlyCount) }
+      : { label: 'Measured', value: latest ? formatMeasuredAgo(latest.ts, now) : '–' },
   ];
   const rows = [...series].reverse().slice(0, MAX_ROWS);
   const openEntry = (entryId: string) => {
@@ -115,6 +153,7 @@ export function MeasurementScreen() {
               {latest && <Text style={{ color }}>{` · ${formatMeasurement(latest.value, def.unit, units)}`}</Text>}
             </Text>
             <Text style={styles.subtitle}>
+              {muscles.length > 0 ? `${formatMuscles(muscles)} · ` : ''}
               {series.length > 0
                 ? `${series.length} ${series.length === 1 ? 'entry' : 'entries'} since ${new Date(series[0].ts).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`
                 : 'Nothing logged yet'}
@@ -122,6 +161,13 @@ export function MeasurementScreen() {
           </View>
         </View>
         {showHint && def.hint && <Text style={styles.howTo}>{def.hint}</Text>}
+        {banner && (
+          <ReadyBanner
+            ready={readiness?.ready === true}
+            title={banner.title}
+            sub={banner.sub}
+          />
+        )}
         <MeasurementChart
           series={series}
           from={from}
@@ -138,8 +184,9 @@ export function MeasurementScreen() {
         {rows.length > 0 && (
           <View style={styles.list}>
             {rows.map((point, index) => {
-              const previous = rows[index + 1];
-              const change = previous ? point.value - previous.value : undefined;
+              // Change from the previous fair reading; an early one shows "Early" instead.
+              const previous = rows.slice(index + 1).find(row => !row.early);
+              const change = previous && !point.early ? point.value - previous.value : undefined;
               const good = change != null && isTowardGoal(change, def, direction) === true;
               return (
                 <Pressable
@@ -158,6 +205,14 @@ export function MeasurementScreen() {
                       day: 'numeric',
                     })}
                   </Text>
+                  {point.early && (
+                    <Text
+                      style={[styles.change, styles.early]}
+                      numberOfLines={1}
+                    >
+                      Early
+                    </Text>
+                  )}
                   {change != null && (
                     <Text
                       style={[styles.change, good && styles.good]}
@@ -226,6 +281,7 @@ const styles = StyleSheet.create({
   date: { flex: 1, minWidth: 0, color: Colors.text.primary, fontSize: 14 },
   change: { color: Colors.text.muted, fontSize: 12, fontWeight: '700', flexShrink: 0 },
   good: { color: Colors.type.desirable },
+  early: { color: Colors.type.neutral },
   value: {
     color: Colors.text.primary,
     fontSize: 14,

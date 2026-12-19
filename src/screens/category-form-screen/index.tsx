@@ -8,13 +8,14 @@ import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { BackButton } from '../../components/back-button';
 import { Button } from '../../components/button';
 import { CategoryForm } from '../../components/category-picker/category-form';
+import { CategoryMusclesField } from '../../components/category-picker/category-muscles-field';
 import { CategoryRestTimerField } from '../../components/category-picker/category-rest-timer-field';
 import { ColumnFlow } from '../../components/column-flow';
 import { SafeAreaView } from '../../components/safe-area-view';
 import { ScreenTitle } from '../../components/screen-title';
 import { Text } from '../../components/text';
 import { useBehaviorStore } from '../../store/behavior-store';
-import type { CategoryRestTimer, MetadataField } from '../../types/behavior';
+import type { CategoryRestTimer, MetadataField, Muscle } from '../../types/behavior';
 import type { RootStackParamList } from '../../types/navigation';
 import { Colors } from '../../utils/colors';
 import type { SharedFieldTargets } from '../../utils/metadata-share-utils';
@@ -40,6 +41,8 @@ export function CategoryFormScreen() {
   const [metadataResetNonce, setMetadataResetNonce] = useState(0);
   const [restTimer, setRestTimer] = useState<CategoryRestTimer | undefined>(() => category?.restTimer);
   const restTimerChanged = JSON.stringify(restTimer) !== JSON.stringify(category?.restTimer);
+  const [muscles, setMuscles] = useState<Muscle[] | undefined>(() => category?.muscles);
+  const musclesChanged = JSON.stringify(muscles) !== JSON.stringify(category?.muscles);
   const trimmedEmoji = emoji.trim();
   const trimmedName = name.trim();
   const metadataFieldsValid = metadataFields.every(field => field.label.trim().length > 0);
@@ -52,7 +55,8 @@ export function CategoryFormScreen() {
         trimmedName !== category.name ||
         metadataFieldsChanged ||
         sharedChanged ||
-        restTimerChanged));
+        restTimerChanged ||
+        musclesChanged));
   const canSave = trimmedEmoji.length > 0 && trimmedName.length > 0 && metadataFieldsValid && hasChanges;
 
   const handleSave = () => {
@@ -62,7 +66,13 @@ export function CategoryFormScreen() {
     const { addCategory, updateCategory } = useBehaviorStore.getState();
 
     if (categoryId) {
-      updateCategory(categoryId, { name: trimmedName, emoji: trimmedEmoji, metadataFields: metadata, restTimer });
+      updateCategory(categoryId, {
+        name: trimmedName,
+        emoji: trimmedEmoji,
+        metadataFields: metadata,
+        restTimer,
+        muscles,
+      });
       useBehaviorStore.getState().syncSharedMetadataFields(categoryId, metadataFields, sharedTargets, initialTargets);
       navigation.goBack();
       return;
@@ -71,7 +81,7 @@ export function CategoryFormScreen() {
     const beforeCount = useBehaviorStore.getState().categories.length;
     addCategory(trimmedName, trimmedEmoji, metadata);
     const newCategory = useBehaviorStore.getState().categories[beforeCount];
-    if (newCategory && restTimer) updateCategory(newCategory.id, { restTimer });
+    if (newCategory && (restTimer || muscles)) updateCategory(newCategory.id, { restTimer, muscles });
     if (newCategory) {
       useBehaviorStore.getState().syncSharedMetadataFields(newCategory.id, metadataFields, sharedTargets, {});
     }
@@ -109,6 +119,7 @@ export function CategoryFormScreen() {
     setName(category.name);
     setMetadataFields(category.metadataFields ?? []);
     setRestTimer(category.restTimer);
+    setMuscles(category.muscles);
     setSharedTargets(initialTargets);
     setMetadataResetNonce(nonce => nonce + 1);
   };
@@ -161,6 +172,11 @@ export function CategoryFormScreen() {
                 categoryId={categoryId}
                 value={restTimer}
                 onChange={setRestTimer}
+              />
+              <CategoryMusclesField
+                categoryId={categoryId}
+                value={muscles}
+                onChange={setMuscles}
               />
             </ColumnFlow>
           </ScrollView>

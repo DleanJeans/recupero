@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useKeyboardVisible } from '../../hooks/use-keyboard-visible';
+import { useRecoveryContext } from '../../hooks/use-recovery-context';
 import { useMeasurementsStore } from '../../store/measurements-store';
 import type { MeasurementEntry } from '../../types/measurement';
 import { Colors } from '../../utils/colors';
@@ -16,6 +17,7 @@ import {
   toDisplay,
   WEIGHT_ID,
 } from '../../utils/measurement-utils';
+import { describeEarlyWarning, formatTimeLeft, getReadiness, type Readiness } from '../../utils/muscle-utils';
 import { AppModal } from '../app-modal';
 import { Button } from '../button';
 import { DateTimeButton } from '../date-time-button';
@@ -82,6 +84,16 @@ export function BodyLogSheet({ entry, focusId, onClose }: BodyLogSheetProps) {
     values[def.id] = value == null ? undefined : fromDisplay(value, def.unit, units);
   }
   const hasValue = Object.values(values).some(value => value != null);
+
+  // Readiness at the entry's time: a reading before its muscles recovered is saved as early.
+  const { ctx: recovery, active: recoveryOn } = useRecoveryContext();
+  const readiness: Record<string, Readiness> = {};
+  if (recoveryOn) for (const def of defs) readiness[def.id] = getReadiness(def, recovery, ts);
+  const earlyTyped = defs.filter(def => values[def.id] != null && readiness[def.id]?.ready === false);
+  const earlyWarning = describeEarlyWarning(
+    earlyTyped.map(def => ({ name: def.name, readiness: readiness[def.id] })),
+    ts,
+  );
 
   const step = (delta: number) => {
     const base = weightKg ?? lastValues[WEIGHT_ID];
@@ -184,38 +196,53 @@ export function BodyLogSheet({ entry, focusId, onClose }: BodyLogSheetProps) {
             )}
             {defs.length > 0 && <Text style={styles.label}>Tape measurements (optional)</Text>}
             <View style={styles.grid}>
-              {defs.map(def => (
-                <View
-                  key={def.id}
-                  style={styles.field}
-                >
-                  <Text
-                    style={styles.fieldLabel}
-                    numberOfLines={1}
+              {defs.map(def => {
+                const ready = readiness[def.id];
+                const early = values[def.id] != null && ready?.ready === false;
+                return (
+                  <View
+                    key={def.id}
+                    style={styles.field}
                   >
-                    {def.name}
-                  </Text>
-                  <View style={styles.inputRow}>
-                    <TextInput
-                      style={styles.input}
-                      value={tape[def.id] ?? ''}
-                      onChangeText={text => setTape(prev => ({ ...prev, [def.id]: text }))}
-                      keyboardType="decimal-pad"
-                      placeholder={shownText(lastValues[def.id], def.unit, units)}
-                      placeholderTextColor={Colors.text.dim}
-                      autoFocus={focusId === def.id}
-                      accessibilityLabel={def.name}
-                    />
-                    <Text
-                      style={styles.suffix}
-                      numberOfLines={1}
-                    >
-                      {displayUnit(def.unit, units)}
-                    </Text>
+                    <View style={styles.fieldLabelRow}>
+                      <Text
+                        style={styles.fieldLabel}
+                        numberOfLines={1}
+                      >
+                        {def.name}
+                      </Text>
+                      {ready?.tracked && (
+                        <Text
+                          style={[styles.readyText, !ready.ready && styles.waitText]}
+                          numberOfLines={1}
+                        >
+                          {ready.ready || ready.readyAt == null ? 'Ready' : `⏱ ${formatTimeLeft(ready.readyAt - ts)}`}
+                        </Text>
+                      )}
+                    </View>
+                    <View style={styles.inputRow}>
+                      <TextInput
+                        style={[styles.input, early && styles.inputEarly]}
+                        value={tape[def.id] ?? ''}
+                        onChangeText={text => setTape(prev => ({ ...prev, [def.id]: text }))}
+                        keyboardType="decimal-pad"
+                        placeholder={shownText(lastValues[def.id], def.unit, units)}
+                        placeholderTextColor={Colors.text.dim}
+                        autoFocus={focusId === def.id}
+                        accessibilityLabel={def.name}
+                      />
+                      <Text
+                        style={styles.suffix}
+                        numberOfLines={1}
+                      >
+                        {displayUnit(def.unit, units)}
+                      </Text>
+                    </View>
                   </View>
-                </View>
-              ))}
+                );
+              })}
             </View>
+            {earlyWarning && <Text style={styles.warn}>{earlyWarning}</Text>}
             {defs.length > 0 && !entry && (
               <Text style={styles.hint}>
                 Grey numbers are last time's and aren't saved. Only what you type is logged.
@@ -305,7 +332,20 @@ const styles = StyleSheet.create({
   label: { color: Colors.text.secondary, fontSize: 13, fontWeight: '600' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   field: { width: '48%', flexGrow: 1, gap: 4 },
-  fieldLabel: { color: Colors.text.muted, fontSize: 12 },
+  fieldLabelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
+  fieldLabel: { color: Colors.text.muted, fontSize: 12, flexShrink: 1, minWidth: 0 },
+  readyText: { color: Colors.type.desirable, fontSize: 11, fontWeight: '600', flexShrink: 0 },
+  waitText: { color: Colors.type.neutral },
+  inputEarly: { borderWidth: 1, borderColor: '#8a6a17' },
+  warn: {
+    color: '#f5d58a',
+    backgroundColor: '#2a2410',
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    fontSize: 12,
+    lineHeight: 17,
+  },
   inputRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   input: {
     flex: 1,

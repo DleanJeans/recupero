@@ -26,6 +26,20 @@ export interface MetadataField {
   unitFromBase?: true;
 }
 
+/** A muscle group a workout trains. Its last set holds back the tape measurements over it (see muscle-utils). */
+export type Muscle =
+  | 'chest'
+  | 'shoulders'
+  | 'back'
+  | 'biceps'
+  | 'triceps'
+  | 'forearms'
+  | 'abs'
+  | 'glutes'
+  | 'quads'
+  | 'hamstrings'
+  | 'calves';
+
 export interface Category {
   id: string;
   name: string;
@@ -35,6 +49,9 @@ export interface Category {
   goalSkippedDates?: string[];
   /** Rest timer between sets that behaviours in this category inherit (see `BehaviorEntry.restTimer`). Undefined = off. */
   restTimer?: CategoryRestTimer;
+  /** "Muscles worked" switched on: the muscles its behaviours train unless they pick their own (see
+   *  `BehaviorEntry.muscles`). An empty list = on with no default. Undefined = off. */
+  muscles?: Muscle[];
 }
 
 /** Category default for the rest timer. `alert: 'buzz'` vibrates without sound; undefined = sound + vibration. */
@@ -266,6 +283,8 @@ export interface BehaviorEntry {
   subBehaviors?: SubBehavior[];
   /** Rest timer after each log. Undefined = use the category's rest timer (see `BehaviorRestTimer`). */
   restTimer?: BehaviorRestTimer;
+  /** Muscles each log trains: own list, `false` = none, undefined = its category's `muscles`. */
+  muscles?: Muscle[] | false;
 }
 
 export type XpDecayUnit = 'hours' | 'days' | 'weeks' | 'months';

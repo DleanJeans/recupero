@@ -50,6 +50,7 @@ import { AutoTrackAppField } from './components/auto-track-app-field';
 import { AutoTrackSiteField } from './components/auto-track-site-field';
 import { BehaviorGroupField } from './components/behavior-group-field';
 import { BehaviorMetadataEditor } from './components/behavior-metadata-editor';
+import { BehaviorMusclesField } from './components/behavior-muscles-field';
 import { BehaviorRestTimerField } from './components/behavior-rest-timer-field';
 import { BehaviorTypePicker } from './components/behavior-type-picker';
 import type { CooldownUnit } from './components/cooldown-input';
@@ -152,6 +153,7 @@ export function BehaviorFormScreen() {
   );
   const handleCooldownToggle = () => setCooldownEnabled(v => !v);
   const [restTimer, setRestTimer] = useState<BehaviorRestTimer | undefined>(() => behavior?.restTimer);
+  const [muscles, setMuscles] = useState<BehaviorEntry['muscles']>(() => behavior?.muscles);
   const [behaviorDefaultMetadata, setBehaviorDefaultMetadata] = useState<Record<string, string>>(() =>
     Object.fromEntries(Object.entries(behavior?.defaultMetadata ?? {}).map(([k, v]) => [k, String(v)])),
   );
@@ -297,6 +299,7 @@ export function BehaviorFormScreen() {
     setCooldownUnit(behavior.cooldownUnit);
     setCooldownEnabled(behavior.cooldownEnabled ?? !!behavior.cooldownMinutes);
     setRestTimer(behavior.restTimer);
+    setMuscles(behavior.muscles);
     setBehaviorDefaultMetadata(
       Object.fromEntries(Object.entries(behavior.defaultMetadata ?? {}).map(([k, v]) => [k, String(v)])),
     );
@@ -376,6 +379,7 @@ export function BehaviorFormScreen() {
       cooldownType !== (behavior.cooldownType || 'rest') ||
       cooldownUnit !== behavior.cooldownUnit ||
       JSON.stringify(restTimer) !== JSON.stringify(behavior.restTimer) ||
+      JSON.stringify(muscles) !== JSON.stringify(behavior.muscles) ||
       defaultMetadataChanged ||
       rateBasis !== getMetadataRateBasis(behavior) ||
       amountFieldKeyToSave !==
@@ -472,6 +476,7 @@ export function BehaviorFormScreen() {
         autoTrackSite,
         group: normalizeGroupName(group),
         restTimer,
+        muscles,
       });
       useCravingsStore.getState().setAlternatives(behavior.id, alternativeIds);
       useBehaviorStore.getState().setSubBehaviors(
@@ -507,6 +512,9 @@ export function BehaviorFormScreen() {
         restTimer,
         wakeBonus ? undefined : true,
       );
+      // New behaviours append, so the last one is the one just added.
+      const added = useBehaviorStore.getState().behaviors.at(-1);
+      if (added && muscles !== undefined) useBehaviorStore.getState().updateBehavior(added.id, { muscles });
     }
     const groupName = normalizeGroupName(group);
     if (groupName && groupEmoji.trim() !== savedGroupEmoji) {
@@ -624,6 +632,12 @@ export function BehaviorFormScreen() {
         categoryId={categoryId || undefined}
         value={restTimer}
         onChange={setRestTimer}
+      />
+
+      <BehaviorMusclesField
+        categoryId={categoryId || undefined}
+        value={muscles}
+        onChange={setMuscles}
       />
 
       <StarThresholdsFormField

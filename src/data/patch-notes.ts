@@ -45,6 +45,12 @@ export const PATCH_NOTES: PatchNotesDay[] = [
         screen: 'Measurements',
         linkPhrase: 'Body screen',
       },
+      'Tag workouts with the muscles they train (in the category or behavior form), and each tape measurement waits 48 h after those muscles’ last set.',
+      {
+        text: 'The Body screen shows which measurements are ready, and readings taken too soon are marked early and left out of your changes.',
+        screen: 'Measurements',
+        linkPhrase: 'Body screen',
+      },
       {
         text: 'The Adenosine chart now has a smooth trend curve through the jagged line, so the overall direction is easy to see.',
         screen: 'Adenosine',
