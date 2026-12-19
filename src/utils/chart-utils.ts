@@ -60,8 +60,9 @@ function valueAt(points: readonly TrendPoint[], x: number, hint: { i: number }):
 
 /**
  * Smooth trend through a jagged line: a centred moving average over `windowMs` of the piecewise-linear
- * signal, sampled every `windowMs / 6`. The window shrinks at both ends so the trend spans the full range.
- * With a one-day window the daily sawtooth (awake build-up, sleep drop) averages out.
+ * signal, applied twice (a bell-shaped blend, no kinks), sampled every `windowMs / 8`.
+ * The line is held flat past both ends, so the window never shrinks and the trend does not chase
+ * the raw line at the start or at "now". With a one-day window the daily sawtooth averages out.
  */
 export function movingAverageTrend(points: readonly TrendPoint[], windowMs: number): TrendPoint[] {
   if (points.length < 2) return [...points];
@@ -69,20 +70,28 @@ export function movingAverageTrend(points: readonly TrendPoint[], windowMs: numb
   const end = points[points.length - 1].x;
   if (end <= start) return [...points];
   const fine = windowMs / 24;
+  const pad = Math.ceil(windowMs / fine); // samples of flat padding on each side, for two passes
   const count = Math.ceil((end - start) / fine) + 1;
   const hint = { i: 0 };
-  // prefix[k] = sum of the first k fine samples, so any window average is O(1).
-  const prefix = new Array<number>(count + 1).fill(0);
-  for (let k = 0; k < count; k++) prefix[k + 1] = prefix[k] + valueAt(points, start + k * fine, hint);
+  const signal = Array.from({ length: count + 2 * pad }, (_, k) => valueAt(points, start + (k - pad) * fine, hint));
+  const average = (input: number[]): number[] => {
+    const half = Math.floor(windowMs / fine / 2);
+    const prefix = new Array<number>(input.length + 1).fill(0);
+    for (let k = 0; k < input.length; k++) prefix[k + 1] = prefix[k] + input[k];
+    return input.map((_, k) => {
+      const lo = Math.max(0, k - half);
+      const hi = Math.min(input.length - 1, k + half);
+      return (prefix[hi + 1] - prefix[lo]) / (hi - lo + 1);
+    });
+  };
+  const smooth = average(average(signal));
   const result: TrendPoint[] = [];
-  const step = windowMs / 6;
+  const step = windowMs / 8;
   const total = Math.max(1, Math.ceil((end - start) / step));
   for (let n = 0; n <= total; n++) {
     const x = Math.min(end, start + n * step);
-    const half = Math.min(windowMs / 2, x - start, end - x);
-    const lo = Math.max(0, Math.round((x - half - start) / fine));
-    const hi = Math.min(count - 1, Math.round((x + half - start) / fine));
-    result.push({ x, y: (prefix[hi + 1] - prefix[lo]) / (hi - lo + 1) });
+    const k = Math.min(count - 1, Math.round((x - start) / fine)) + pad;
+    result.push({ x, y: smooth[k] });
   }
   return result;
 }

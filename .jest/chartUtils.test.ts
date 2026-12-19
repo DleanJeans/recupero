@@ -53,11 +53,27 @@ describe('movingAverageTrend', () => {
     const trend = movingAverageTrend(rise, DAY);
     expect(trend[0].x).toBe(0);
     expect(trend[trend.length - 1].x).toBe(10 * DAY);
-    expect(trend[trend.length - 1].y).toBeCloseTo(100, 0);
+    expect(trend[trend.length - 1].y).toBeGreaterThan(95);
     expect(trend[Math.floor(trend.length / 2)].y).toBeCloseTo(50, 0);
   });
 
   it('returns short input unchanged', () => {
     expect(movingAverageTrend([{ x: 1, y: 2 }], DAY)).toEqual([{ x: 1, y: 2 }]);
+  });
+});
+
+describe('movingAverageTrend edges', () => {
+  const DAY = 24 * 3_600_000;
+  it('does not jump up at the end when the raw line ends on a climb', () => {
+    const saw = Array.from({ length: 6 }, (_, d) => [
+      { x: d * DAY, y: 2 },
+      { x: (d + 1) * DAY - 1, y: 10 },
+    ]).flat();
+    // Ends mid-climb.
+    const points = [...saw, { x: 6 * DAY, y: 2 }, { x: 6.4 * DAY, y: 6 }];
+    const trend = movingAverageTrend(points, DAY);
+    const last = trend[trend.length - 1].y;
+    const before = trend[trend.length - 4].y;
+    expect(Math.abs(last - before)).toBeLessThan(1);
   });
 });
