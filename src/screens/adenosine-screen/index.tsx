@@ -18,6 +18,7 @@ import {
   formatSleepDay,
   getDayStarts,
 } from '../../utils/adenosine-utils';
+import { movingAverageTrend } from '../../utils/chart-utils';
 import { Colors } from '../../utils/colors';
 import { PANEL_EXTRA_ROWS } from '../../utils/need-utils';
 import { AdenosineHowItWorks } from './components/adenosine-how-it-works';
@@ -30,6 +31,8 @@ const LABEL_INSET_MS = 3 * 3_600_000;
 const DAY_NAME_MAX_DAYS = 7;
 const SHADE_MAX_DAYS = 30;
 const DATE_LABELS = 4;
+/** The jagged real line, dimmed so the trend curve stands out. */
+const RAW_LINE_COLOR = '#7a5c13';
 
 /** Adenosine (sleep pressure): buildup now, buildup vs sleep over the look-back window, recent sleeps, and how it's counted. */
 export function AdenosineScreen() {
@@ -62,8 +65,10 @@ export function AdenosineScreen() {
       shown.unshift({ ts: from, hours: before.hours + (next.hours - before.hours) * share });
     }
     const top = Math.max(maxHours + 4, ...shown.map(point => point.hours));
+    const linePoints = shown.map(point => ({ x: point.ts, y: point.hours }));
     return {
-      points: shown.map(point => ({ x: point.ts, y: point.hours })),
+      points: linePoints,
+      trend: movingAverageTrend(linePoints, MS_PER_DAY),
       yMax: Math.ceil(top / 4) * 4,
       // Sleep bands only while they're wide enough to see.
       shade:
@@ -98,13 +103,16 @@ export function AdenosineScreen() {
               yMin={0}
               yMax={chart.yMax}
               height={140}
-              series={[{ key: 'buildup', color: Colors.type.neutral, points: chart.points }]}
+              series={[
+                { key: 'buildup', color: RAW_LINE_COLOR, points: chart.points, width: 1.5 },
+                { key: 'trend', color: Colors.type.neutral, points: chart.trend, width: 3 },
+              ]}
               guideY={maxHours}
               guideColor={Colors.type.undesirable}
               shade={chart.shade}
               xLabels={chart.xLabels}
             />
-            <Text style={styles.chartHint}>Shaded = asleep · dashed line = max</Text>
+            <Text style={styles.chartHint}>Shaded = asleep · dashed line = max · bright line = daily trend</Text>
           </View>
         </>
       )}

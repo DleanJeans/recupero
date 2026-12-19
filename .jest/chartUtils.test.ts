@@ -1,4 +1,4 @@
-import { simplifyPolyline } from '../src/utils/chart-utils';
+import { movingAverageTrend, simplifyPolyline } from '../src/utils/chart-utils';
 
 describe('simplifyPolyline', () => {
   it('keeps short lines as they are', () => {
@@ -26,5 +26,38 @@ describe('simplifyPolyline', () => {
       { x: 40, y: 30 },
     ];
     expect(simplifyPolyline(points)).toEqual([points[0], points[2], points[3], points[5]]);
+  });
+});
+
+describe('movingAverageTrend', () => {
+  const DAY = 24 * 3_600_000;
+  // Sawtooth: builds from 0 to 10 over each day, drops back at midnight.
+  const saw = Array.from({ length: 7 }, (_, d) => [
+    { x: d * DAY, y: 0 },
+    { x: (d + 1) * DAY - 1, y: 10 },
+  ]).flat();
+
+  it('flattens a daily sawtooth to its mean', () => {
+    const trend = movingAverageTrend(saw, DAY);
+    const middle = trend.filter(p => p.x > 2 * DAY && p.x < 5 * DAY);
+    expect(middle.length).toBeGreaterThan(5);
+    for (const p of middle) expect(p.y).toBeGreaterThan(4);
+    for (const p of middle) expect(p.y).toBeLessThan(6);
+  });
+
+  it('spans the whole range and follows a slow rise', () => {
+    const rise = [
+      { x: 0, y: 0 },
+      { x: 10 * DAY, y: 100 },
+    ];
+    const trend = movingAverageTrend(rise, DAY);
+    expect(trend[0].x).toBe(0);
+    expect(trend[trend.length - 1].x).toBe(10 * DAY);
+    expect(trend[trend.length - 1].y).toBeCloseTo(100, 0);
+    expect(trend[Math.floor(trend.length / 2)].y).toBeCloseTo(50, 0);
+  });
+
+  it('returns short input unchanged', () => {
+    expect(movingAverageTrend([{ x: 1, y: 2 }], DAY)).toEqual([{ x: 1, y: 2 }]);
   });
 });

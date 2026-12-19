@@ -41,3 +41,48 @@ export function simplifyPolyline<T extends PixelPoint>(points: readonly T[], tol
   }
   return points.filter((_, i) => keep[i]);
 }
+
+export interface TrendPoint {
+  x: number;
+  y: number;
+}
+
+/** Value of a piecewise-linear line at x (clamped to its ends; a jump at one x takes the later value). */
+function valueAt(points: readonly TrendPoint[], x: number, hint: { i: number }): number {
+  if (x <= points[0].x) return points[0].y;
+  const last = points[points.length - 1];
+  if (x >= last.x) return last.y;
+  while (hint.i + 1 < points.length - 1 && points[hint.i + 1].x <= x) hint.i++;
+  const a = points[hint.i];
+  const b = points[hint.i + 1];
+  return b.x === a.x ? b.y : a.y + ((b.y - a.y) * (x - a.x)) / (b.x - a.x);
+}
+
+/**
+ * Smooth trend through a jagged line: a centred moving average over `windowMs` of the piecewise-linear
+ * signal, sampled every `windowMs / 6`. The window shrinks at both ends so the trend spans the full range.
+ * With a one-day window the daily sawtooth (awake build-up, sleep drop) averages out.
+ */
+export function movingAverageTrend(points: readonly TrendPoint[], windowMs: number): TrendPoint[] {
+  if (points.length < 2) return [...points];
+  const start = points[0].x;
+  const end = points[points.length - 1].x;
+  if (end <= start) return [...points];
+  const fine = windowMs / 24;
+  const count = Math.ceil((end - start) / fine) + 1;
+  const hint = { i: 0 };
+  // prefix[k] = sum of the first k fine samples, so any window average is O(1).
+  const prefix = new Array<number>(count + 1).fill(0);
+  for (let k = 0; k < count; k++) prefix[k + 1] = prefix[k] + valueAt(points, start + k * fine, hint);
+  const result: TrendPoint[] = [];
+  const step = windowMs / 6;
+  const total = Math.max(1, Math.ceil((end - start) / step));
+  for (let n = 0; n <= total; n++) {
+    const x = Math.min(end, start + n * step);
+    const half = Math.min(windowMs / 2, x - start, end - x);
+    const lo = Math.max(0, Math.round((x - half - start) / fine));
+    const hi = Math.min(count - 1, Math.round((x + half - start) / fine));
+    result.push({ x, y: (prefix[hi + 1] - prefix[lo]) / (hi - lo + 1) });
+  }
+  return result;
+}

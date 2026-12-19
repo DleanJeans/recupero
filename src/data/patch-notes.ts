@@ -40,6 +40,11 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-19',
     items: [
+      {
+        text: 'The Adenosine chart now has a smooth trend curve through the jagged line, so the overall direction is easy to see.',
+        screen: 'Adenosine',
+        linkPhrase: 'Adenosine chart',
+      },
       'A dismissed app timer overlay now stays hidden, even after opening Recupero, until you tap Show overlay in its notification.',
       'Dragging the overlay off the screen edge opens the full card, and it now follows your finger over a fully rounded Dismiss.',
     ],
