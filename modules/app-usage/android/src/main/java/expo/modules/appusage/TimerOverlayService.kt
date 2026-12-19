@@ -123,10 +123,8 @@ class TimerOverlayService : Service() {
   private var params: WindowManager.LayoutParams? = null
   private var wantVisible = false
   private var attached = false
-  private var dismissed = false
-
-  /** The user's choice from the notification button; null = default (shown only while a timer tracks another app). */
-  private var userShown: Boolean? = null
+  /** Dismissed, or shown/hidden from the notification button. Saved, so a new service or Recupero opening keeps it. */
+  private var choice = OverlayChoice()
   private var lastNotificationText = ""
   private var posX = 0
   private var posY = 0
@@ -160,15 +158,21 @@ class TimerOverlayService : Service() {
     docked = saved.getInt("docked", 0)
     posX = saved.getInt("posX", 0)
     posY = saved.getInt("posY", dp(48))
+    choice = OverlayChoice.fromSaved(saved.getBoolean("dismissed", false), saved.getInt("userShown", -1))
+  }
+
+  private fun saveChoice() {
+    getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+      .putBoolean("dismissed", choice.dismissed).putInt("userShown", choice.userShownCode())
+      .apply()
   }
 
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
     if (intent?.action == ACTION_TOGGLE) {
-      val shown = !(overlayShown() && !dismissed)
-      userShown = shown
-      dismissed = false
+      choice.toggle(defaultShown())
+      saveChoice()
       // The button is only reachable while Recupero is in the background.
-      if (shown) wantVisible = true
+      if (overlayShown()) wantVisible = true
       handler.post {
         render()
         refreshNotification()
@@ -179,14 +183,14 @@ class TimerOverlayService : Service() {
       val left = appTimer
       appTimer = null
       handler.post {
-        if (left != null && left.subs.isNotEmpty() && !dismissed && userShown != false) showLeaveToast(left, System.currentTimeMillis())
+        if (left != null && left.subs.isNotEmpty() && choice.shown(true)) showLeaveToast(left, System.currentTimeMillis())
         if (timers.isEmpty() && toastView == null) stopSelf() else render()
       }
       return START_NOT_STICKY
     }
     if (intent?.action == ACTION_APP_ENTER) {
       appTimer = parseAppTimer(intent) ?: appTimer
-      // A dismissed overlay stays dismissed when switching apps; only opening Recupero or "Show overlay" brings it back.
+      // A dismissed overlay stays dismissed when switching apps; only "Show overlay" in its notification brings it back.
       wantVisible = true
       if (!enterForeground()) return START_NOT_STICKY
       handler.removeCallbacks(tick)
@@ -200,10 +204,8 @@ class TimerOverlayService : Service() {
     }
     jsTimers = parse(json)
     if (intent.hasExtra(EXTRA_VISIBLE)) {
-      val visible = intent.getBooleanExtra(EXTRA_VISIBLE, false)
-      // Coming back to Recupero ends a dismiss; leaving or switching apps must not bring the pill back.
-      if (visible) dismissed = false
-      wantVisible = visible
+      // Only whether Recupero is in the background; a dismiss stays until "Show overlay" is tapped.
+      wantVisible = intent.getBooleanExtra(EXTRA_VISIBLE, false)
     }
     if (timers.isEmpty()) {
       stopSelf()
@@ -587,12 +589,14 @@ class TimerOverlayService : Service() {
   }
 
   fun setVisible(visible: Boolean) {
-    if (visible) dismissed = false
     wantVisible = visible
     handler.post { render() }
   }
 
-  private fun overlayShown(): Boolean = userShown ?: timers.any { it.tracksApp }
+  private fun defaultShown(): Boolean = timers.any { it.tracksApp }
+
+  /** The user's choice applied: not dismissed, and shown (by default only while a timer tracks another app). */
+  private fun overlayShown(): Boolean = choice.shown(defaultShown())
 
   private fun refreshNotification() {
     if (timers.isEmpty()) return
@@ -601,7 +605,7 @@ class TimerOverlayService : Service() {
   }
 
   private fun render() {
-    val show = wantVisible && !dismissed && overlayShown() && timers.isNotEmpty() && Settings.canDrawOverlays(this)
+    val show = wantVisible && overlayShown() && timers.isNotEmpty() && Settings.canDrawOverlays(this)
     if (!show) {
       detach()
       return
@@ -1137,15 +1141,23 @@ class TimerOverlayService : Service() {
           if (Math.abs(dx) > dp(6) || Math.abs(dy) > dp(6)) moved = true
           if (moved) {
             showCloseTarget()
-            var x = startX + dx
-            var y = startY + dy
+            val x = startX + dx
+            val y = startY + dy
+            if (docked != 0 && awayFromEdge(x, view.width)) {
+              // Pulled off the edge: open up as the full card now instead of waiting for the drop.
+              val fromRight = docked > 0
+              val tabWidth = view.width
+              docked = 0
+              peek = false
+              handler.removeCallbacks(unpeek)
+              applyModes()
+              for (bubble in bubbles) fitBar(bubble)
+              // From the right edge the card grows leftwards, so its right side stays under the finger.
+              if (fromRight) view.post { startX -= Math.max(0, view.width - tabWidth) }
+            }
             val over = overCloseTarget(x, y, view.width, view.height)
             setCloseTargetActive(over)
-            if (over) {
-              // Snap above the Dismiss pill, a bit smaller, like a Messenger bubble.
-              x = (screenWidth() - view.width) / 2
-              y = closeCenterY() - dp(64) - view.height / 2
-            }
+            // Over the Dismiss pill it shrinks a little but keeps following the finger.
             view.scaleX = if (over) 0.62f else 1f
             view.scaleY = if (over) 0.62f else 1f
             layout.x = x
@@ -1159,13 +1171,15 @@ class TimerOverlayService : Service() {
           view.scaleX = 1f
           view.scaleY = 1f
           if (dropped) {
-            // Dropped on Dismiss: hide until Recupero is opened again or "Show overlay" is tapped. It comes back where it was.
+            // Dropped on Dismiss: hidden, also after restarts, until "Show overlay" is tapped. It comes back where it was.
             docked = wasDocked
             centered = wasCentered
             posX = wasX
             posY = wasY
+            applyModes()
             applyPlacement(layout)
-            dismissed = true
+            choice.dismiss()
+            saveChoice()
             handler.post {
               render()
               refreshNotification()
@@ -1182,6 +1196,9 @@ class TimerOverlayService : Service() {
       return true
     }
   }
+
+  /** Further than the 48 dp docking zone from both screen edges. */
+  private fun awayFromEdge(x: Int, width: Int): Boolean = x > dp(48) && x + width < screenWidth() - dp(48)
 
   /** After a drag: dock to an edge when released within 48 dp of it, otherwise stay free where it was dropped. */
   private fun settle(view: View, layout: WindowManager.LayoutParams) {
@@ -1251,6 +1268,8 @@ class TimerOverlayService : Service() {
   }
 
   private var closeView: TextView? = null
+  /** The Dismiss pill's window: padded so the pill can grow while active without its round ends being cut off. */
+  private var closeFrame: FrameLayout? = null
   private var closeShown = false
 
   private fun screenWidth(): Int = resources.displayMetrics.widthPixels
@@ -1276,6 +1295,13 @@ class TimerOverlayService : Service() {
       it.setPadding(dp(24), dp(12), dp(24), dp(12))
       closeView = it
     }
+    val frame = closeFrame ?: FrameLayout(this).also {
+      it.setPadding(dp(16), dp(8), dp(16), dp(8))
+      it.clipChildren = false
+      it.clipToPadding = false
+      it.addView(view, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT))
+      closeFrame = it
+    }
     setCloseTargetActive(false)
     val layout = WindowManager.LayoutParams(
       WindowManager.LayoutParams.WRAP_CONTENT,
@@ -1287,9 +1313,9 @@ class TimerOverlayService : Service() {
       PixelFormat.TRANSLUCENT,
     )
     layout.gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
-    layout.y = dp(84) - dp(24)
+    layout.y = dp(84) - dp(24) - dp(8)
     try {
-      windowManager?.addView(view, layout)
+      windowManager?.addView(frame, layout)
       closeShown = true
     } catch (error: Exception) {
       Log.w(TAG, "dismiss target refused", error)
@@ -1307,7 +1333,7 @@ class TimerOverlayService : Service() {
   }
 
   private fun hideCloseTarget() {
-    val view = closeView
+    val view = closeFrame
     if (view != null && closeShown) {
       try {
         windowManager?.removeView(view)
@@ -1365,7 +1391,7 @@ class TimerOverlayService : Service() {
       .setUsesChronometer(true)
       .setOnlyAlertOnce(true)
       .setOngoing(true)
-      .addAction(Notification.Action.Builder(null, if (overlayShown() && !dismissed) "Hide overlay" else "Show overlay", showIntent).build())
+      .addAction(Notification.Action.Builder(null, if (overlayShown()) "Hide overlay" else "Show overlay", showIntent).build())
     if (needs.isNotEmpty()) builder.setStyle(Notification.BigTextStyle().bigText(needs))
     return builder
       .setContentIntent(pending)

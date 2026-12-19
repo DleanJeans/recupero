@@ -38,12 +38,19 @@ export interface PatchNotesDay {
  */
 export const PATCH_NOTES: PatchNotesDay[] = [
   {
+    date: '2026-12-19',
+    items: [
+      'A dismissed app timer overlay now stays hidden, even after opening Recupero, until you tap Show overlay in its notification.',
+      'Dragging the overlay off the screen edge opens the full card, and it now follows your finger over a fully rounded Dismiss.',
+    ],
+  },
+  {
     date: '2026-12-18',
     items: [
       'The app timer overlay has an Other chip for time that is not any of your sub-behaviors.',
       'The leave-app summary now slides in from the top, sits higher, and swipes up to dismiss. Only Change opens Recupero.',
       'Sub-behavior chips on the app timer overlay show their icon (e.g. Recupero, Lyricsionary) instead of a dot.',
-      'The app timer overlay now stays dismissed when you switch apps, until you open Recupero.',
+      'The app timer overlay now stays dismissed when you switch apps.',
       'Routines Timeline: flipping the order no longer starts a sync. The order is kept on each device.',
       {
         text: 'New browser extension logs time on websites from your computer. Get it in Settings.',
