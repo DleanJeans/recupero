@@ -41,6 +41,10 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2026-12-19',
     items: [
       {
+        text: 'Recupero now opens without internet from a saved copy, with all your data, and syncs once you are back online.',
+        web: true,
+      },
+      {
         text: 'New Body screen: log your weight and tape measurements and see the weekly trend. Open it from the Stats tab.',
         screen: 'Measurements',
         linkPhrase: 'Body screen',

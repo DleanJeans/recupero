@@ -111,6 +111,7 @@ import { formatDocumentTitle } from './src/utils/document-title-utils';
 import { RAIL_WIDTH, shouldShowSideNav } from './src/utils/nav-layout-utils';
 import { consumeOpenPatchNotesFlag } from './src/utils/update-utils';
 import { loadWebNavState, saveWebNavState } from './src/utils/web-nav-state-utils';
+import { registerOfflineCache } from './src/utils/web-offline';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 const BOTTOM_NAV_ROUTES = new Set<string>(['Cues', 'Cravings', 'Home', 'Day', 'Tasks']);
@@ -206,6 +207,11 @@ export default function App() {
     const unsubscribers = PERSISTED_STORES.map(store => store.persist.onFinishHydration(checkStoresReady));
     checkStoresReady();
     return () => unsubscribers.forEach(unsubscribe => unsubscribe());
+  }, []);
+
+  // Web: keeps a copy of the app's files so it opens without internet
+  useEffect(() => {
+    if (Platform.OS === 'web') registerOfflineCache();
   }, []);
 
   // Syncs with the cloud once the saved data is loaded, when signed in

@@ -16,7 +16,7 @@ import {
   where,
   writeBatch,
 } from 'firebase/firestore';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import { useAdenosineStore } from '../store/adenosine-store';
 import { useBehaviorStore } from '../store/behavior-store';
 import { useCheckInStore } from '../store/checkin-store';
@@ -51,9 +51,11 @@ import {
   BACKGROUND_CHANGE_DELAY_MS,
   BACKGROUND_STORES,
   CHANGE_DELAY_MS,
+  isBrowserOffline,
   isOwnEcho,
   REMOTE_CHANGE_DELAY_MS,
   shouldSyncOnAppState,
+  shouldSyncOnReconnect,
 } from './cloud-sync-schedule';
 import { firestore } from './firebase-app';
 import { setGoogleSignInListener } from './google-health-sync';
@@ -296,9 +298,18 @@ export function syncNow(): Promise<SyncResult | null> {
 
 let dirty = false;
 
+/** The web version opened without internet: Firestore would wait for the network, so sync once it's back */
+const offlineNow = () =>
+  Platform.OS === 'web' && isBrowserOffline(typeof navigator === 'undefined' ? undefined : navigator);
+
 async function syncOnce(): Promise<SyncResult | null> {
   const user = useCloudSyncStore.getState().user;
   if (!user) return null;
+  if (offlineNow()) {
+    // Changes wait on this device (IndexedDB) and go with the sync when the network comes back
+    useCloudSyncStore.setState({ syncing: false, pending: dirty, progress: null });
+    return null;
+  }
   useCloudSyncStore.setState({
     syncing: true,
     pending: false,
@@ -436,6 +447,16 @@ export function startCloudSync(): void {
     store.subscribe((state, prev) => {
       // A device-only setting (the Timeline's order) has nothing to send
       if (!applying && !onlyDeviceOnlyChange(key, state, prev)) syncSoon(BACKGROUND_STORES.has(key));
+    });
+  }
+  // Web: the network came back after the app opened or ran without it
+  if (Platform.OS === 'web' && typeof window !== 'undefined') {
+    window.addEventListener('online', () => {
+      const { user, lastSyncAt } = useCloudSyncStore.getState();
+      if (!user || !shouldSyncOnReconnect({ dirty, lastSyncAt, now: Date.now() })) return;
+      if (changeTimer) clearTimeout(changeTimer);
+      changeTimer = null;
+      void syncNow();
     });
   }
   AppState.addEventListener('change', appState => {

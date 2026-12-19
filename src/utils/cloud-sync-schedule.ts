@@ -33,3 +33,13 @@ export function shouldSyncOnAppState(appState: AppStateStatus, { dirty, lastSync
 export function isOwnEcho(sentHash: string | undefined, remoteHash: string): boolean {
   return sentHash !== undefined && sentHash === remoteHash;
 }
+
+/** Whether the browser says it has no network (navigator.onLine false). Unknown counts as online. */
+export function isBrowserOffline(nav: { onLine?: boolean } | undefined): boolean {
+  return nav?.onLine === false;
+}
+
+/** Whether coming back online should sync now: as when the app comes back */
+export function shouldSyncOnReconnect(state: ScheduleState): boolean {
+  return shouldSyncOnAppState('active', state);
+}
