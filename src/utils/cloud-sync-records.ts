@@ -43,6 +43,7 @@ export const SYNCED_STORES: Record<string, readonly string[]> = {
   'recupero-adenosine': [],
   'recupero-checkin': [],
   'recupero-sunlight': [],
+  'recupero-measurements': ['entries', 'customDefs'],
   // Running, paused and parked timers, one record per timer (timer-sync-utils.ts)
   [TIMER_STORE_KEY]: ['sessions'],
   // Copies of phone-only icon pictures for the web, one record each (synced-image-utils.ts)

@@ -24,6 +24,7 @@ import { useChecklistsStore } from '../store/checklists-store';
 import { type SyncProgress, type SyncResult, useCloudSyncStore } from '../store/cloud-sync-store';
 import { useCravingsStore } from '../store/cravings-store';
 import { useCuesStore } from '../store/cues-store';
+import { useMeasurementsStore } from '../store/measurements-store';
 import { useNeedsStore } from '../store/needs-store';
 import { usePeopleStore } from '../store/people-store';
 import { useProjectsStore } from '../store/projects-store';
@@ -93,6 +94,7 @@ const STORES: Record<string, PersistedStore> = {
   'recupero-adenosine': useAdenosineStore,
   'recupero-checkin': useCheckInStore,
   'recupero-sunlight': useSunlightStore,
+  'recupero-measurements': useMeasurementsStore,
   'recupero-synced-images': useSyncedImagesStore,
   'recupero-synced-apps': useSyncedAppsStore,
   [TIMER_STORE_KEY]: useTimerStore,

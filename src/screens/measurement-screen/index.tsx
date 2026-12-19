@@ -1,0 +1,240 @@
+import { Ionicons } from '@expo/vector-icons';
+import { type RouteProp, useNavigation, useRoute } from '@react-navigation/native';
+import React, { useMemo, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Button } from '../../components/button';
+import { CueSectionLabel } from '../../components/cues/cue-section-label';
+import { BodyLogSheet } from '../../components/measurements/body-log-sheet';
+import { MeasurementChart, WEIGHT_COLOR } from '../../components/measurements/measurement-chart';
+import { type MeasurementStat, MeasurementStats } from '../../components/measurements/measurement-stats';
+import { ScreenFrame } from '../../components/screen-frame';
+import { Text } from '../../components/text';
+import { wideContentStyle } from '../../components/wide-container';
+import { useIsLandscape, useIsWide } from '../../hooks/use-wide-layout';
+import { useMeasurementsStore } from '../../store/measurements-store';
+import type { MeasurementEntry } from '../../types/measurement';
+import type { RootStackParamList } from '../../types/navigation';
+import { Colors } from '../../utils/colors';
+import {
+  changeSince,
+  formatChange,
+  formatMeasuredAgo,
+  formatMeasurement,
+  getLatest,
+  getMeasurementDefs,
+  getSeries,
+  isTowardGoal,
+  toDisplay,
+  WEIGHT_ID,
+} from '../../utils/measurement-utils';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const MAX_ROWS = 60;
+
+/** One measurement: its chart since the first entry, changes, and every entry (tap one to edit it). */
+export function MeasurementScreen() {
+  const navigation = useNavigation();
+  const { params } = useRoute<RouteProp<RootStackParamList, 'Measurement'>>();
+  const insets = useSafeAreaInsets();
+  const wide = useIsWide();
+  const landscape = useIsLandscape();
+  const entries = useMeasurementsStore(state => state.entries);
+  const customDefs = useMeasurementsStore(state => state.customDefs);
+  const units = useMeasurementsStore(state => state.units);
+  const direction = useMeasurementsStore(state => state.goalDirection);
+  const goalKg = useMeasurementsStore(state => state.goalKg);
+  const [logging, setLogging] = useState(false);
+  const [editing, setEditing] = useState<MeasurementEntry | null>(null);
+  const [showHint, setShowHint] = useState(false);
+
+  const def = getMeasurementDefs(customDefs).find(item => item.id === params.measurementId);
+  const series = useMemo(() => getSeries(entries, params.measurementId), [entries, params.measurementId]);
+  const now = Date.now();
+  if (!def) {
+    return (
+      <ScreenFrame onClose={() => navigation.goBack()}>
+        <Text style={styles.hint}>This measurement was removed.</Text>
+      </ScreenFrame>
+    );
+  }
+
+  const isWeight = def.id === WEIGHT_ID;
+  const color = isWeight ? WEIGHT_COLOR : Colors.type.desirable;
+  const latest = getLatest(series);
+  const from = series[0]?.ts ?? now - 30 * DAY_MS;
+  const sinceStart = changeSince(series, from);
+  const lastMonth = changeSince(series, now - 30 * DAY_MS);
+  const statOf = (label: string, change: number | undefined): MeasurementStat => ({
+    label,
+    value: change != null ? formatChange(change, def.unit, units) : '–',
+    good: change != null && isTowardGoal(change, def, direction) === true,
+  });
+  const stats: MeasurementStat[] = [
+    statOf('Since start', sinceStart),
+    statOf('Last 30 days', lastMonth),
+    { label: 'Measured', value: latest ? formatMeasuredAgo(latest.ts, now) : '–' },
+  ];
+  const rows = [...series].reverse().slice(0, MAX_ROWS);
+  const openEntry = (entryId: string) => {
+    const entry = entries.find(item => item.id === entryId);
+    if (entry) setEditing(entry);
+  };
+
+  return (
+    <ScreenFrame
+      onClose={() => navigation.goBack()}
+      rightContent={
+        def.hint ? (
+          <Button
+            variant="icon"
+            onPress={() => setShowHint(shown => !shown)}
+            accessibilityLabel="How to measure"
+          >
+            <Ionicons
+              name="information-circle-outline"
+              size={22}
+              color={Colors.text.light}
+            />
+          </Button>
+        ) : undefined
+      }
+    >
+      <ScrollView
+        contentContainerStyle={[
+          styles.content,
+          wideContentStyle(wide, undefined, landscape),
+          { paddingBottom: 96 + insets.bottom },
+        ]}
+      >
+        <View style={styles.header}>
+          <Text style={styles.headerEmoji}>{def.emoji}</Text>
+          <View style={styles.headerText}>
+            <Text style={styles.title}>
+              {def.name}
+              {latest && <Text style={{ color }}>{` · ${formatMeasurement(latest.value, def.unit, units)}`}</Text>}
+            </Text>
+            <Text style={styles.subtitle}>
+              {series.length > 0
+                ? `${series.length} ${series.length === 1 ? 'entry' : 'entries'} since ${new Date(series[0].ts).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`
+                : 'Nothing logged yet'}
+            </Text>
+          </View>
+        </View>
+        {showHint && def.hint && <Text style={styles.howTo}>{def.hint}</Text>}
+        <MeasurementChart
+          series={series}
+          from={from}
+          now={now}
+          height={130}
+          color={color}
+          trend={isWeight}
+          goal={isWeight ? goalKg : undefined}
+          toShown={value => toDisplay(value, def.unit, units)}
+          onDotPress={openEntry}
+        />
+        <MeasurementStats stats={stats} />
+        {rows.length > 0 && <CueSectionLabel>Entries</CueSectionLabel>}
+        {rows.length > 0 && (
+          <View style={styles.list}>
+            {rows.map((point, index) => {
+              const previous = rows[index + 1];
+              const change = previous ? point.value - previous.value : undefined;
+              const good = change != null && isTowardGoal(change, def, direction) === true;
+              return (
+                <Pressable
+                  key={point.entryId}
+                  style={[styles.row, index > 0 && styles.divider]}
+                  onPress={() => openEntry(point.entryId)}
+                  accessibilityRole="button"
+                >
+                  <Text
+                    style={styles.date}
+                    numberOfLines={1}
+                  >
+                    {new Date(point.ts).toLocaleDateString('en-US', {
+                      weekday: 'short',
+                      month: 'short',
+                      day: 'numeric',
+                    })}
+                  </Text>
+                  {change != null && (
+                    <Text
+                      style={[styles.change, good && styles.good]}
+                      numberOfLines={1}
+                    >
+                      {formatChange(change, def.unit, units)}
+                    </Text>
+                  )}
+                  <Text
+                    style={styles.value}
+                    numberOfLines={1}
+                  >
+                    {formatMeasurement(point.value, def.unit, units)}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        )}
+        {rows.length > 0 && <Text style={styles.hint}>Tap an entry to change or delete it.</Text>}
+      </ScrollView>
+      <View style={[styles.footer, { paddingBottom: 12 + insets.bottom }]}>
+        <Button
+          variant="primary"
+          size="md"
+          onPress={() => setLogging(true)}
+          style={styles.logButton}
+        >
+          {`+ Log ${def.name.toLowerCase()}`}
+        </Button>
+      </View>
+      {logging && (
+        <BodyLogSheet
+          focusId={def.id}
+          onClose={() => setLogging(false)}
+        />
+      )}
+      {editing && (
+        <BodyLogSheet
+          entry={editing}
+          onClose={() => setEditing(null)}
+        />
+      )}
+    </ScreenFrame>
+  );
+}
+
+const styles = StyleSheet.create({
+  content: { gap: 8, paddingHorizontal: 16 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  headerEmoji: { fontSize: 26 },
+  headerText: { flex: 1, gap: 2 },
+  title: { color: Colors.text.primary, fontSize: 18, fontWeight: '700' },
+  subtitle: { color: Colors.text.muted, fontSize: 12, lineHeight: 16 },
+  howTo: {
+    color: Colors.text.secondary,
+    fontSize: 13,
+    lineHeight: 18,
+    backgroundColor: Colors.bg.input,
+    borderRadius: 10,
+    padding: 10,
+  },
+  list: { backgroundColor: Colors.bg.primary, borderRadius: 12, paddingHorizontal: 12 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 },
+  divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: Colors.border.default },
+  date: { flex: 1, minWidth: 0, color: Colors.text.primary, fontSize: 14 },
+  change: { color: Colors.text.muted, fontSize: 12, fontWeight: '700', flexShrink: 0 },
+  good: { color: Colors.type.desirable },
+  value: {
+    color: Colors.text.primary,
+    fontSize: 14,
+    fontWeight: '700',
+    flexShrink: 0,
+    minWidth: 64,
+    textAlign: 'right',
+  },
+  hint: { color: Colors.text.faint, fontSize: 12, lineHeight: 17, paddingHorizontal: 4 },
+  footer: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingTop: 8 },
+  logButton: { borderRadius: 24 },
+});

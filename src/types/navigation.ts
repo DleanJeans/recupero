@@ -56,6 +56,10 @@ export type RootStackParamList = {
   /** Outdoor sunlight time: status, today's route, week, settings. */
   Sunlight: undefined;
   Adenosine: undefined;
+  /** Body: weigh-ins, weight trend and tape measurements. */
+  Measurements: undefined;
+  /** One body measurement's chart and entries. */
+  Measurement: { measurementId: string };
   /** Tidiness by room and spot, with a floor plan. */
   Tidiness: undefined;
   Cues: undefined;

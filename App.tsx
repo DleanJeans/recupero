@@ -65,6 +65,8 @@ import { DayScreen } from './src/screens/day-screen';
 import { HomeScreen } from './src/screens/home-screen';
 import { LocationEditScreen } from './src/screens/location-edit-screen';
 import { MealBatchFormScreen } from './src/screens/meal-batch-form-screen';
+import { MeasurementScreen } from './src/screens/measurement-screen';
+import { MeasurementsScreen } from './src/screens/measurements-screen';
 import { MoneyLogScreen } from './src/screens/money-log-screen';
 import { MoodLogScreen } from './src/screens/mood-log-screen';
 import { NeedScreen } from './src/screens/need-screen';
@@ -93,6 +95,7 @@ import { useCuesStore } from './src/store/cues-store';
 import { useDeadlockStore } from './src/store/deadlock-store';
 import { useHealthStore } from './src/store/health-store';
 import { useLevelUpStore } from './src/store/level-up-store';
+import { useMeasurementsStore } from './src/store/measurements-store';
 import { useNeedsStore } from './src/store/needs-store';
 import { useProjectsStore } from './src/store/projects-store';
 import { useSettingsStore } from './src/store/settings-store';
@@ -116,6 +119,7 @@ const PERSISTED_STORES = [
   useAwayStore,
   useBehaviorStore,
   useLevelUpStore,
+  useMeasurementsStore,
   useCheckInStore,
   useChecklistsStore,
   useCravingsStore,
@@ -370,6 +374,16 @@ export default function App() {
                     <Stack.Screen
                       name="Adenosine"
                       component={AdenosineScreen}
+                      options={{ animation: 'none' }}
+                    />
+                    <Stack.Screen
+                      name="Measurements"
+                      component={MeasurementsScreen}
+                      options={{ animation: 'none' }}
+                    />
+                    <Stack.Screen
+                      name="Measurement"
+                      component={MeasurementScreen}
                       options={{ animation: 'none' }}
                     />
                     <Stack.Screen

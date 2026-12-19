@@ -41,6 +41,11 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2026-12-19',
     items: [
       {
+        text: 'New Body screen: log your weight and tape measurements and see the weekly trend. Open it from the Stats tab.',
+        screen: 'Measurements',
+        linkPhrase: 'Body screen',
+      },
+      {
         text: 'The Adenosine chart now has a smooth trend curve through the jagged line, so the overall direction is easy to see.',
         screen: 'Adenosine',
         linkPhrase: 'Adenosine chart',

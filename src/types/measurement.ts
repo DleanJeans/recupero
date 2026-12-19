@@ -1,0 +1,26 @@
+/** A body measurement Recupero can track: weight, a tape measurement or body fat. */
+export interface MeasurementDef {
+  id: string;
+  name: string;
+  /** Stored unit: weight in kg, tape measurements in cm, body fat in %. */
+  unit: 'kg' | 'cm' | '%';
+  emoji: string;
+  /** How to measure it the same way each time. */
+  hint?: string;
+  /** Which way is progress when you're gaining (muscle measurements up, waist stays). Undefined = follows the weight goal. */
+  growsWithGain?: boolean;
+}
+
+/** One weigh-in or measuring session. Values by measurement id, in the stored unit. */
+export interface MeasurementEntry {
+  id: string;
+  ts: number;
+  values: Record<string, number>;
+}
+
+export type WeightGoalDirection = 'gain' | 'lose' | 'keep';
+
+export type BodyUnits = 'metric' | 'imperial';
+
+/** How far back the Body screen's chart and changes look, in days. 0 = everything. */
+export type MeasurementRange = 30 | 90 | 0;
