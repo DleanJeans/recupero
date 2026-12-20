@@ -16,6 +16,9 @@ const styles = StyleSheet.create({
   row: {
     paddingVertical: 0,
     flexDirection: 'row',
+    // A full-width child (e.g. Ride it out) drops to its own line instead of being clipped
+    flexWrap: 'wrap',
+    rowGap: 12,
     // Taller items (e.g. the Log button with a bonus chip above it) grow upward; the rest stay at the bottom
     alignItems: 'flex-end',
     gap: 12,

@@ -134,14 +134,16 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: Colors.bg.input,
   },
-  // Log keeps the leftover space and never shrinks below its label; Ride it out sizes to its content.
+  // Log keeps the leftover space and never shrinks below its label; Ride it out gets its own line below.
   split: {
     flex: 1,
     minWidth: 120,
   },
+  // Takes its own full-width line under the ⋯ / Log row so it is never clipped.
   rideOut: {
     flexGrow: 0,
     flexShrink: 0,
+    flexBasis: '100%',
     paddingHorizontal: 14,
     height: 48,
     paddingVertical: 0,

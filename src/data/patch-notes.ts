@@ -40,6 +40,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-20',
     items: [
+      'Ride it out now sits on its own line under Log so it is no longer cut off.',
       'The XP bar shrinks to keep its gap when a long rank like SSS++++ is shown.',
       'Ranks above SSS+ now show an extra + on the rank pill for each level.',
       'A rank up you already saw on your phone or the web no longer shows again on the other.',

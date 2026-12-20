@@ -7,9 +7,9 @@ describe('behaviour bottom action bar layout (REC-77)', () => {
   const actions = read('src/screens/behavior-screen/components/behavior-actions.tsx');
   const split = read('src/screens/components/split-log-button.tsx');
 
-  it('keeps Ride it out on one line and sized to its content', () => {
+  it('keeps Ride it out on its own full-width line', () => {
     expect(actions).toMatch(/rideOutLabel\}\s*numberOfLines=\{1\}/);
-    expect(actions).toMatch(/rideOut: \{\s*flexGrow: 0,\s*flexShrink: 0/);
+    expect(actions).toMatch(/rideOut: \{\s*flexGrow: 0,\s*flexShrink: 0,\s*flexBasis: '100%'/);
   });
 
   it('gives the Log split button a minimum width so its label is not clipped', () => {
