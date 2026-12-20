@@ -89,8 +89,7 @@ export function PatchNotesDay({ day, newTexts }: { day: PatchNotesDayData; newTe
                         >
                           NEW
                         </Text>
-                      </View>
-                      {' '}
+                      </View>{' '}
                     </>
                   ) : null}
                   {webOnly ? (
@@ -102,8 +101,7 @@ export function PatchNotesDay({ day, newTexts }: { day: PatchNotesDayData; newTe
                         >
                           Web
                         </Text>
-                      </View>
-                      {' '}
+                      </View>{' '}
                     </>
                   ) : null}
                   {renderText(item, text, done)}

@@ -40,7 +40,11 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-21',
     items: [
-      { text: 'The NEW badge in Patch notes now sits inside the text instead of pushing it right.', screen: 'PatchNotes', linkPhrase: 'Patch notes' },
+      {
+        text: 'The NEW badge in Patch notes now sits inside the text instead of pushing it right.',
+        screen: 'PatchNotes',
+        linkPhrase: 'Patch notes',
+      },
       'Recupero can now count which screens and features you use in PostHog, once a PostHog key is set up.',
       'Pulling the app timer overlay off the screen edge no longer makes it jump; it stays under your finger.',
     ],
