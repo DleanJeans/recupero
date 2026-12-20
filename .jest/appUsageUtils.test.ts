@@ -126,11 +126,11 @@ describe('getAutoTrackApp', () => {
     expect(getAutoTrackApp(undefined, undefined, 0, now)).toBeUndefined();
   });
 
-  it('starts a new app at the beginning of the operational day', () => {
+  it('starts a new app 7 days back so past usage is filled in', () => {
     expect(getAutoTrackApp({ packageName: 'ig', label: 'Instagram' }, undefined, 4, now)).toEqual({
       packageName: 'ig',
       label: 'Instagram',
-      syncedUntil: new Date(2026, 9, 31, 4, 0).getTime(),
+      syncedUntil: new Date(2026, 9, 24, 4, 0).getTime(),
     });
   });
 

@@ -138,7 +138,7 @@ export function getAppUsageQueryStart(syncedUntils: number[], now: number): numb
 
 /**
  * The `autoTrackApp` value to save from the behavior form. Keeps sync progress when the app is unchanged;
- * a newly chosen app starts from the beginning of today so today's usage is filled in right away.
+ * a newly chosen app starts from the last 7 days (all Android still keeps) so past usage is filled in right away.
  */
 export function getAutoTrackApp(
   picked: { packageName: string; label: string } | undefined,
@@ -148,11 +148,11 @@ export function getAutoTrackApp(
 ): AutoTrackApp | undefined {
   if (!picked) return undefined;
   if (saved?.packageName === picked.packageName) return { ...saved, label: picked.label };
-  const today = toDateString(new Date(now), dayCutoffHour);
+  const weekAgo = toDateString(new Date(now - APP_USAGE_MAX_WINDOW_MS), dayCutoffHour);
   return {
     packageName: picked.packageName,
     label: picked.label,
-    syncedUntil: getDayStartTimestamp(today, dayCutoffHour),
+    syncedUntil: getDayStartTimestamp(weekAgo, dayCutoffHour),
   };
 }
 
