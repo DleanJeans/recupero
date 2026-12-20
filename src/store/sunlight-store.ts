@@ -42,6 +42,9 @@ export interface SunlightStore {
   outdoorPlaceIds: string[];
   /** Ongoing notification counting up while you're outside in daylight (Android). */
   liveNotification: boolean;
+  /** A notification each time Sunlight sees you arrive at or leave a saved indoor place. */
+  placeAlerts: boolean;
+  setPlaceAlerts: (on: boolean) => void;
   /** Metres beyond a place's own radius you must go before you count as having left it. */
   /** Minutes you must stay inside a place before arriving there stops the outdoor count (driving past doesn't). */
   enterDwellMin: number;
@@ -135,6 +138,8 @@ export const useSunlightStore = create<SunlightStore>()(
       setLuxCalibration: factor =>
         set(state => ({ luxCalibrations: addCalibrationStep(state.luxCalibrations, Date.now(), factor) })),
       setLiveNotification: liveNotification => set({ liveNotification }),
+      placeAlerts: true,
+      setPlaceAlerts: placeAlerts => set({ placeAlerts }),
       eyeLevelFactors: [],
       setEyeLevelFactor: factor =>
         set(state => ({ eyeLevelFactors: addCalibrationStep(state.eyeLevelFactors, Date.now(), factor) })),
