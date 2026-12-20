@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
+import { trackEvent } from '../utils/analytics';
 
 /** One timer's state. The store's top-level fields are the timer open on the Timer screen; others wait in `parked`. */
 export interface TimerSession {
@@ -174,6 +175,7 @@ export const useTimerStore = create<TimerStore>()(
           pausedAt: undefined,
           parked: current ? [...state.parked, current] : state.parked,
         });
+        trackEvent('timer_started', { source: appPackage ? 'app' : taskId ? 'task' : 'manual' });
       },
       setLockedBehavior: behaviorId =>
         set(state =>

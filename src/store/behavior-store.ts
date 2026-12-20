@@ -21,6 +21,7 @@ import type { CueRef } from '../types/cue';
 import type { DeadlockMatch } from '../types/deadlock';
 import type { HealthSleep } from '../types/health';
 import type { AddTaskInput, TaskBug, TaskEntry } from '../types/task';
+import { trackEvent } from '../utils/analytics';
 import { mergeCloseAutoLogs, mergeTrackedSessionsIntoLogs, siteMatchesDomain } from '../utils/app-usage-utils';
 import { getGroupKey } from '../utils/behavior-group-utils';
 import { addMatchLogs, fillMatchDetails, getLastLogTimestamp } from '../utils/deadlock-utils';
@@ -957,7 +958,9 @@ export const useBehaviorStore = create<BehaviorStore>()(
         set(state => ({
           tasks: (state.tasks ?? []).map(task => (task.id === taskId ? { ...task, timerStartedAt: startedAt } : task)),
         })),
-      completeTaskWithLog: (taskId, dateStr, logId, completedAt) =>
+      completeTaskWithLog: (taskId, dateStr, logId, completedAt) => {
+        const task = (get().tasks ?? []).find(t => t.id === taskId);
+        if (task && !isTaskCompleteOnDate(task, dateStr)) trackEvent('task_completed', { withLog: Boolean(logId) });
         set(state => ({
           tasks: (state.tasks ?? []).map(task => {
             if (task.id !== taskId || isTaskCompleteOnDate(task, dateStr)) return task;
@@ -968,11 +971,13 @@ export const useBehaviorStore = create<BehaviorStore>()(
               completionLogIds: logId ? { ...(task.completionLogIds ?? {}), [dateStr]: logId } : task.completionLogIds,
             };
           }),
-        })),
+        }));
+      },
       toggleTaskCompletion: (taskId, dateStr, timed) =>
         set(state => {
           const task = (state.tasks ?? []).find(t => t.id === taskId);
           if (!task) return state;
+          if (!isTaskCompleteOnDate(task, dateStr)) trackEvent('task_completed', { timed: Boolean(timed) });
 
           const wasComplete = isTaskCompleteOnDate(task, dateStr);
           const logIdToRemove = wasComplete ? task.completionLogIds?.[dateStr] : undefined;

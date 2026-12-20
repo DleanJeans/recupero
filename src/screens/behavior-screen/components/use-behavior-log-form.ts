@@ -13,6 +13,7 @@ import { useTimerStore } from '../../../store/timer-store';
 import type { BehaviorEntry, LogEntry } from '../../../types/behavior';
 import type { CueRef } from '../../../types/cue';
 import type { RootStackParamList } from '../../../types/navigation';
+import { trackEvent } from '../../../utils/analytics';
 import { switchMemberMetadataValues } from '../../../utils/behavior-group-utils';
 import { placeCueRef } from '../../../utils/cue-utils';
 import { timestampForDateTime, toDateString } from '../../../utils/date-utils';
@@ -608,6 +609,7 @@ export function useBehaviorLogForm({
         }
       }
       updateLog(behaviorId, editLogId, startTimestamp, metadataOrUndefined, saveEndTimestamp, selectedCues);
+      trackEvent('log_edited');
       if (subs.length > 0 && subId !== existingLog?.subId) {
         useBehaviorStore.getState().setLogSub(behaviorId, editLogId, subId);
       }
@@ -633,6 +635,11 @@ export function useBehaviorLogForm({
       : undefined;
     const stackId = checklistRun?.stackId ?? (stackedLogs.length > 0 ? uuidv4() : undefined);
     const logId = logBehavior(behaviorId, startTimestamp, metadataOrUndefined, saveEndTimestamp, selectedCues, stackId);
+    trackEvent('log_saved', {
+      stacked: stackedLogs.length > 0,
+      fromChecklist: Boolean(checklistItem),
+      fromTimer: timerStartTimestamp != null,
+    });
     if (subId && subs.some(sub => sub.id === subId)) useBehaviorStore.getState().setLogSub(behaviorId, logId, subId);
     if (pendingLogId) usePendingLogsStore.getState().removePending(pendingLogId);
     if (batchPortion) useBehaviorStore.getState().setLogBatchPortion(behaviorId, logId, batchPortion.portionId);

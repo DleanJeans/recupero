@@ -3,6 +3,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import type { Checklist, ChecklistItemInput, ChecklistRun, ChecklistTick } from '../types/checklist';
+import { trackEvent } from '../utils/analytics';
 
 export const CHECKLISTS_STORAGE_KEY = 'recupero-checklists';
 
@@ -115,7 +116,8 @@ export const useChecklistsStore = create<ChecklistsStore>()(
           const next = tick && finishedAt != null ? { ...rest, finishedAt, ticks } : { ...rest, ticks };
           return { runs: { ...state.runs, [checklistId]: next } };
         }),
-      finishRun: (checklistId, at = Date.now()) =>
+      finishRun: (checklistId, at = Date.now()) => {
+        trackEvent('checklist_finished');
         set(state => {
           const run = state.runs[checklistId];
           return {
@@ -130,7 +132,8 @@ export const useChecklistsStore = create<ChecklistsStore>()(
                 : checklist,
             ),
           };
-        }),
+        });
+      },
     }),
     {
       name: CHECKLISTS_STORAGE_KEY,

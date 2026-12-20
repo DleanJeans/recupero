@@ -38,6 +38,10 @@ export interface PatchNotesDay {
  */
 export const PATCH_NOTES: PatchNotesDay[] = [
   {
+    date: '2026-12-21',
+    items: ['Recupero can now count which screens and features you use in PostHog, once a PostHog key is set up.'],
+  },
+  {
     date: '2026-12-20',
     items: [
       'Ride it out now sits on its own line under Log so it is no longer cut off.',

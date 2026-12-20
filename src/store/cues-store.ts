@@ -15,6 +15,7 @@ import type {
   SavedPlace,
   SavedPlaceInput,
 } from '../types/cue';
+import { trackEvent } from '../utils/analytics';
 
 export interface CuesStore {
   cues: Cue[];
@@ -119,6 +120,7 @@ export const useCuesStore = create<CuesStore>()(
           }),
         })),
       logMood: (mood, note) => {
+        trackEvent('mood_logged', { count: 1 });
         const id = uuidv4();
         const ts = Date.now();
         const activityId = uuidv4();
@@ -142,6 +144,7 @@ export const useCuesStore = create<CuesStore>()(
           };
         }),
       logMoods: moods => {
+        if (moods.length > 0) trackEvent('mood_logged', { count: moods.length });
         const ts = Date.now();
         const ids = moods.map(() => uuidv4());
         set(state => ({

@@ -5,6 +5,7 @@ import { useKeyboardVisible } from '../../hooks/use-keyboard-visible';
 import { useRecoveryContext } from '../../hooks/use-recovery-context';
 import { useMeasurementsStore } from '../../store/measurements-store';
 import type { MeasurementEntry } from '../../types/measurement';
+import { trackEvent } from '../../utils/analytics';
 import { Colors } from '../../utils/colors';
 import {
   displayUnit,
@@ -103,7 +104,10 @@ export function BodyLogSheet({ entry, focusId, onClose }: BodyLogSheetProps) {
 
   const save = () => {
     if (entry) updateEntry(entry.id, ts, values);
-    else addEntry(ts, values);
+    else {
+      addEntry(ts, values);
+      trackEvent('measurement_added');
+    }
     onClose();
   };
 

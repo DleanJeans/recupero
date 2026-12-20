@@ -30,6 +30,9 @@ jobs:
       - name: Export web
         env:
           EXPO_PUBLIC_WEB_BUILD_ID: ${{ github.sha }}
+          # PostHog usage analytics (REC-11). Unset, the app sends nothing.
+          EXPO_PUBLIC_POSTHOG_KEY: ${{ secrets.POSTHOG_KEY }}
+          EXPO_PUBLIC_POSTHOG_HOST: ${{ vars.POSTHOG_HOST }}
         run: |
           npx expo export --platform web
           # Settings > Check for updates compares the running build with this id

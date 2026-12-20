@@ -105,10 +105,12 @@ import { useTidinessStore } from './src/store/tidiness-store';
 import { hasRunningTimer, useTimerStore } from './src/store/timer-store';
 import { startWakeIndexSync, useWakeBonusStore } from './src/store/wake-bonus-store';
 import type { RootStackParamList } from './src/types/navigation';
+import { trackScreen } from './src/utils/analytics';
 import { startCloudSync } from './src/utils/cloud-sync';
 import { Colors } from './src/utils/colors';
 import { formatDocumentTitle } from './src/utils/document-title-utils';
 import { RAIL_WIDTH, shouldShowSideNav } from './src/utils/nav-layout-utils';
+import { startAnalytics } from './src/utils/posthog-client';
 import { consumeOpenPatchNotesFlag } from './src/utils/update-utils';
 import { loadWebNavState, saveWebNavState } from './src/utils/web-nav-state-utils';
 import { registerOfflineCache } from './src/utils/web-offline';
@@ -168,6 +170,10 @@ const linking: LinkingOptions<RootStackParamList> = {
 function isBottomNavRoute(routeName: string | undefined): routeName is BottomNavRoute {
   return routeName != null && BOTTOM_NAV_ROUTES.has(routeName);
 }
+
+// Sends screens opened and key actions to PostHog when the build has a key (REC-11). Started before the
+// navigator mounts, so the first screen is counted too.
+startAnalytics();
 
 export default function App() {
   const fontsReady = useAppFonts();
@@ -234,6 +240,7 @@ export default function App() {
   const syncActiveRoute = useCallback(() => {
     const routeName = navigationRef.getCurrentRoute()?.name;
     setActiveRouteName(routeName);
+    trackScreen(routeName);
     if (Platform.OS === 'web') saveWebNavState(navigationRef.getRootState(), linking.config);
     if (isBottomNavRoute(routeName)) setLastTabRoute(routeName);
     completeNavigation(routeName);
