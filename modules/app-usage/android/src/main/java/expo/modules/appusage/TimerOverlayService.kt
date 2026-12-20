@@ -1121,6 +1121,7 @@ class TimerOverlayService : Service() {
       val layout = params ?: return false
       when (event.action) {
         MotionEvent.ACTION_DOWN -> {
+          slideAnim?.cancel()
           downX = event.rawX
           downY = event.rawY
           moved = false
@@ -1144,16 +1145,14 @@ class TimerOverlayService : Service() {
             val x = startX + dx
             val y = startY + dy
             if (docked != 0 && awayFromEdge(x, view.width)) {
-              // Pulled off the edge: open up as the full card now instead of waiting for the drop.
-              val fromRight = docked > 0
-              val tabWidth = view.width
+              // Pulled off the edge: open up as the full card now instead of waiting for the drop. The card keeps
+              // its left side where the tab's was, so it stays under the finger; pulled from the right edge, the
+              // rest of it slides out from that edge as the finger moves on.
               docked = 0
               peek = false
               handler.removeCallbacks(unpeek)
               applyModes()
               for (bubble in bubbles) fitBar(bubble)
-              // From the right edge the card grows leftwards, so its right side stays under the finger.
-              if (fromRight) view.post { startX -= Math.max(0, view.width - tabWidth) }
             }
             val over = overCloseTarget(x, y, view.width, view.height)
             setCloseTargetActive(over)
@@ -1197,6 +1196,9 @@ class TimerOverlayService : Service() {
     }
   }
 
+  /** The card sliding back on screen after a drop. */
+  private var slideAnim: android.animation.ValueAnimator? = null
+
   /** Further than the 48 dp docking zone from both screen edges. */
   private fun awayFromEdge(x: Int, width: Int): Boolean = x > dp(48) && x + width < screenWidth() - dp(48)
 
@@ -1223,13 +1225,21 @@ class TimerOverlayService : Service() {
       .putBoolean("centered", centered).putInt("docked", docked).putInt("posX", posX).putInt("posY", posY)
       .apply()
     if (docked == 0) {
-      // The card is wider than the tab was: keep it on screen once it has been laid out.
+      // The card is wider than the tab was: slide it back on screen once it has been laid out.
       view.post {
         val fixed = layout.x.coerceIn(0, Math.max(0, screenWidth() - view.width))
         if (fixed != layout.x) {
-          layout.x = fixed
           posX = fixed
-          windowManager?.updateViewLayout(view, layout)
+          getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt("posX", posX).apply()
+          slideAnim?.cancel()
+          val animator = android.animation.ValueAnimator.ofInt(layout.x, fixed)
+          slideAnim = animator
+          animator.duration = 180
+          animator.addUpdateListener {
+            layout.x = it.animatedValue as Int
+            try { windowManager?.updateViewLayout(view, layout) } catch (error: Exception) { it.cancel() }
+          }
+          animator.start()
         }
       }
     }

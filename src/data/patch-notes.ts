@@ -39,7 +39,10 @@ export interface PatchNotesDay {
 export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-21',
-    items: ['Recupero can now count which screens and features you use in PostHog, once a PostHog key is set up.'],
+    items: [
+      'Recupero can now count which screens and features you use in PostHog, once a PostHog key is set up.',
+      'Pulling the app timer overlay off the screen edge no longer makes it jump; it stays under your finger.',
+    ],
   },
   {
     date: '2026-12-20',
