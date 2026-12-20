@@ -42,6 +42,11 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     items: [
       'Picking an app for auto-track fills the behavior name and icon if they are empty.',
       'A newly auto-tracked app fills in its usage from the last 7 days.',
+      {
+        text: 'Sunlight tells you when it sees you arrive at or leave a saved place. Turn it off in Sunlight settings.',
+        screen: 'Sunlight',
+        linkPhrase: 'Sunlight settings',
+      },
     ],
   },
   {

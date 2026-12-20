@@ -30,6 +30,7 @@ import {
   isReminderNotificationData,
   parseReminderAction,
 } from '../utils/reminder-utils';
+import { isSunlightPlaceAlertData } from '../utils/sunlight-place-alert-utils';
 import {
   getSunlightGeofenceRegions,
   getSunlightPinGeofenceRegions,
@@ -187,6 +188,11 @@ export function useReminderEngine(
       handledResponseIds.current.add(responseId);
       if (navigationRef.isReady()) navigationRef.navigate('Tasks');
       Notifications.dismissNotificationAsync(notification.request.identifier).catch(() => undefined);
+      return;
+    }
+    if (isSunlightPlaceAlertData(data)) {
+      handledResponseIds.current.add(responseId);
+      if (navigationRef.isReady()) navigationRef.navigate('Sunlight');
       return;
     }
     if (isTimerNotificationData(data) || isBackgroundNotificationAction({ actionIdentifier, data })) {

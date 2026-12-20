@@ -33,6 +33,7 @@ import {
 import { waitForHydration } from './store-hydration';
 import { syncSunlightNotification } from './sunlight-notification';
 import { noteSunlightTaskRun } from './sunlight-persist';
+import { notifySunlightPlaceEvent } from './sunlight-place-alert';
 import { confirmSunlightExit, rehydrateSunlight } from './sunlight-sync';
 import { getSunlightRegionPlaceId, SUNLIGHT_PIN_PLACE_ID } from './sunlight-utils';
 
@@ -114,6 +115,9 @@ async function handleGeofenceEvent({ eventType, region }: GeofenceTaskData): Pro
     // Leaving starts the live "counting sunlight" notification, arriving ends it (the geofence event lets
     // Android start its foreground service from the background).
     syncSunlightNotification();
+    await notifySunlightPlaceEvent(direction, sunlightPlaceId).catch(error =>
+      console.warn('Sunlight place alert failed', error),
+    );
     return;
   }
   await Promise.all([waitForHydration(useCuesStore), waitForHydration(useBehaviorStore)]);

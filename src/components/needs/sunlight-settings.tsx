@@ -5,6 +5,7 @@ import type { SunlightSnapshot } from '../../hooks/use-sunlight';
 import { useCuesStore } from '../../store/cues-store';
 import { useSunlightStore } from '../../store/sunlight-store';
 import { Colors } from '../../utils/colors';
+import { requestNotificationPermission } from '../../utils/reminder-notifications';
 import {
   formatSunlightMinutes,
   MAX_SUNLIGHT_ENTER_DWELL_MIN,
@@ -31,6 +32,8 @@ export function SunlightSettings({ sunlight }: SunlightSettingsProps) {
   const setGoalMinutes = useSunlightStore(state => state.setGoalMinutes);
   const liveNotification = useSunlightStore(state => state.liveNotification);
   const setLiveNotification = useSunlightStore(state => state.setLiveNotification);
+  const placeAlerts = useSunlightStore(state => state.placeAlerts);
+  const setPlaceAlerts = useSunlightStore(state => state.setPlaceAlerts);
   const enterDwellMin = useSunlightStore(state => state.enterDwellMin);
   const setEnterDwellMin = useSunlightStore(state => state.setEnterDwellMin);
   const exitExtraM = useSunlightStore(state => state.exitExtraM);
@@ -73,6 +76,22 @@ export function SunlightSettings({ sunlight }: SunlightSettingsProps) {
             <Switch
               value={liveNotification}
               onValueChange={setLiveNotification}
+              trackColor={{ true: SUNLIGHT_COLOR }}
+              thumbColor={Colors.text.primary}
+            />
+          }
+        />
+      )}
+      {process.env.EXPO_OS !== 'web' && (
+        <SunlightSettingRow
+          label="Arrive and leave alerts"
+          control={
+            <Switch
+              value={placeAlerts}
+              onValueChange={on => {
+                setPlaceAlerts(on);
+                if (on) void requestNotificationPermission();
+              }}
               trackColor={{ true: SUNLIGHT_COLOR }}
               thumbColor={Colors.text.primary}
             />
