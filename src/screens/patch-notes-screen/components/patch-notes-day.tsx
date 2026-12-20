@@ -78,32 +78,36 @@ export function PatchNotesDay({ day, newTexts }: { day: PatchNotesDayData; newTe
                 size={22}
                 color={done ? Colors.text.primary : Colors.border.light}
               />
-              {isNew || webOnly ? (
-                <View style={styles.badges}>
+              <View style={styles.itemBody}>
+                <Text style={styles.item}>
                   {isNew ? (
-                    <View style={styles.newPill}>
-                      <Text
-                        style={styles.newPillText}
-                        numberOfLines={1}
-                      >
-                        NEW
-                      </Text>
-                    </View>
+                    <>
+                      <View style={styles.newPill}>
+                        <Text
+                          style={styles.newPillText}
+                          numberOfLines={1}
+                        >
+                          NEW
+                        </Text>
+                      </View>
+                      {' '}
+                    </>
                   ) : null}
                   {webOnly ? (
-                    <View style={styles.webPill}>
-                      <Text
-                        style={styles.newPillText}
-                        numberOfLines={1}
-                      >
-                        Web
-                      </Text>
-                    </View>
+                    <>
+                      <View style={styles.webPill}>
+                        <Text
+                          style={styles.newPillText}
+                          numberOfLines={1}
+                        >
+                          Web
+                        </Text>
+                      </View>
+                      {' '}
+                    </>
                   ) : null}
-                </View>
-              ) : null}
-              <View style={styles.itemBody}>
-                <Text style={styles.item}>{renderText(item, text, done)}</Text>
+                  {renderText(item, text, done)}
+                </Text>
               </View>
             </Pressable>
           </View>
@@ -121,7 +125,6 @@ const styles = StyleSheet.create({
   item: { color: Colors.text.white, fontSize: 14, lineHeight: 22 },
   itemDone: { opacity: 0.5, textDecorationLine: 'line-through' },
   itemBody: { flex: 1 },
-  badges: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 22 },
   newPill: {
     borderRadius: 999,
     paddingHorizontal: 8,
