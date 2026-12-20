@@ -5,9 +5,11 @@ describe('rank-utils', () => {
     expect([0, 1, 2, 3, 4, 5, 6, 7, 8].map(getRank)).toEqual(['F', 'E', 'D', 'C', 'B', 'A', 'S', 'SS', 'SSS']);
   });
 
-  it('caps at SSS+ from level 9', () => {
+  it('adds one + per level above SSS+', () => {
     expect(getRank(9)).toBe('SSS+');
-    expect(getRank(40)).toBe('SSS+');
+    expect(getRank(10)).toBe('SSS++');
+    expect(getRank(12)).toBe('SSS++++');
+    expect(getRankColor(12)).toBe(RANK_COLORS['SSS+']);
     expect(isTopRank(12)).toBe(true);
     expect(isTopRank(8)).toBe(false);
   });

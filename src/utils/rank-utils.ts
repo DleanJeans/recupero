@@ -23,21 +23,29 @@ export const RANK_GOLD_TEXT = '#3d2600';
 
 export const TOP_RANK: Rank = 'SSS+';
 
-export function getRank(level: number): Rank {
+/** The rank without extra plusses: levels above SSS+ share its color and shine. */
+function getBaseRank(level: number): Rank {
   if (!Number.isFinite(level)) return RANKS[0];
   const index = Math.max(0, Math.min(RANKS.length - 1, Math.floor(level)));
   return RANKS[index];
 }
 
+/** "D" for Lv2, "SSS+" for Lv9, "SSS++" for Lv10, one more "+" for every level above. */
+export function getRank(level: number): string {
+  const base = getBaseRank(level);
+  if (base !== TOP_RANK) return base;
+  return base + '+'.repeat(Math.max(0, Math.floor(level) - (RANKS.length - 1)));
+}
+
 export function getRankColor(level: number): string {
-  return RANK_COLORS[getRank(level)];
+  return RANK_COLORS[getBaseRank(level)];
 }
 
 export function isTopRank(level: number): boolean {
-  return getRank(level) === TOP_RANK;
+  return getBaseRank(level) === TOP_RANK;
 }
 
-/** "D" for Lv2; "SSS+" for Lv9+. Screen readers get "Rank D, level 2". */
+/** Screen readers get "Rank D, level 2". */
 export function getRankAccessibilityLabel(level: number): string {
   return `Rank ${getRank(level)}, level ${Math.floor(level)}`;
 }
