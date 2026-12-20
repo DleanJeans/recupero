@@ -5,6 +5,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { TextInput as RNTextInput } from 'react-native';
 import { Alert, Keyboard, ScrollView, StyleSheet, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
+import { AppUsage } from '../../../modules/app-usage';
 import { BackButton } from '../../components/back-button';
 import { Button } from '../../components/button';
 import { CategoryPicker } from '../../components/category-picker';
@@ -26,6 +27,7 @@ import type { BehaviorEntry, BehaviorRestTimer, BehaviorType } from '../../types
 import type { RootStackParamList } from '../../types/navigation';
 import { syncAppUsage } from '../../utils/app-usage-sync';
 import {
+  getAppFormFill,
   getAutoTrackApp,
   getAutoTrackSite,
   getSiteFallbackName,
@@ -109,6 +111,10 @@ export function BehaviorFormScreen() {
   const [icon, setIcon] = useState(() =>
     behavior || !defaultSiteDomain ? iconFromStore(behavior?.icon) : getSiteFaviconUri(defaultSiteDomain),
   );
+  const nameNow = useRef(name);
+  nameNow.current = name;
+  const iconNow = useRef(icon);
+  iconNow.current = icon;
   const [categoryId, setCategoryId] = useState<string | undefined>(behavior ? behavior.categoryId : defaultCategoryId);
   const handleCategoryChange = (id: string | undefined | null) => setCategoryId(id ?? undefined);
   const [emojiKeyboardOpen, setEmojiKeyboardOpen] = useState(false);
@@ -176,9 +182,13 @@ export function BehaviorFormScreen() {
     setXpEnabled(true);
     setDurationXpEnabled(true);
   };
-  const handleAutoTrackAppChange = (app: { packageName: string; label: string }) => {
+  const handleAutoTrackAppChange = async (app: { packageName: string; label: string }) => {
     setAutoTrackPick(app);
     enableDurationXp();
+    const iconUri = await AppUsage?.getAppIcon?.(app.packageName).catch(() => null);
+    const fill = getAppFormFill(app, { name: nameNow.current, icon: iconNow.current }, iconUri);
+    if (fill.name) setName(fill.name);
+    if (fill.icon) setIcon(fill.icon);
   };
   const handleSiteTrackToggle = () => {
     if (!siteTrackEnabled) enableDurationXp();

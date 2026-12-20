@@ -38,6 +38,10 @@ export interface PatchNotesDay {
  */
 export const PATCH_NOTES: PatchNotesDay[] = [
   {
+    date: '2026-12-20',
+    items: ['Picking an app for auto-track fills the behavior name and icon if they are empty.'],
+  },
+  {
     date: '2026-12-19',
     items: [
       {

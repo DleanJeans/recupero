@@ -7,6 +7,7 @@ import {
   buildMediaSessions,
   buildSiteSessions,
   getAppClosedAt,
+  getAppFormFill,
   getAppUsageQueryStart,
   getAutoTrackApp,
   getAutoTrackSite,
@@ -321,5 +322,20 @@ describe('getAppClosedAt', () => {
       ev('shop', 'pause', 12 * min),
     ];
     expect(getAppClosedAt(events, 'shop', 0, 30 * min)).toBe(12 * min);
+  });
+});
+
+describe('getAppFormFill', () => {
+  it('fills an empty name and icon', () => {
+    expect(getAppFormFill({ label: 'Maps' }, { name: '  ', icon: '' }, 'file://i.png')).toEqual({
+      name: 'Maps',
+      icon: 'file://i.png',
+    });
+  });
+  it('keeps a name and icon the user already set', () => {
+    expect(getAppFormFill({ label: 'Maps' }, { name: 'Walk', icon: '🚶' }, 'file://i.png')).toEqual({});
+  });
+  it('skips the icon when the app has none', () => {
+    expect(getAppFormFill({ label: 'Maps' }, { name: '', icon: '' }, null)).toEqual({ name: 'Maps' });
   });
 });

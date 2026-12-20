@@ -418,3 +418,15 @@ export function getAppClosedAt(
   if (!last || now - last.end < graceMs) return undefined;
   return last.end;
 }
+
+/** What picking an app fills into a behavior form: its name and icon, only where the form has none yet. */
+export function getAppFormFill(
+  app: { label: string },
+  current: { name: string; icon: string },
+  iconUri: string | null | undefined,
+): { name?: string; icon?: string } {
+  const fill: { name?: string; icon?: string } = {};
+  if (!current.name.trim()) fill.name = app.label;
+  if (!current.icon && iconUri) fill.icon = iconUri;
+  return fill;
+}
