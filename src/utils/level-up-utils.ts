@@ -80,6 +80,51 @@ export function detectLevelUps(
   return { events, seen: next, changed };
 }
 
+/**
+ * The saved levels with the ones other devices synced (`synced`, highest level seen per behavior) folded in, so a
+ * rank up already shown on the phone isn't shown again on the web (and the other way round). The higher level wins.
+ */
+export function withSyncedLevels(
+  seen: Record<string, LevelSeen>,
+  synced: Record<string, number> | undefined,
+): Record<string, LevelSeen> {
+  if (!synced) return seen;
+  let out = seen;
+  for (const [id, level] of Object.entries(synced)) {
+    if (typeof level !== 'number') continue;
+    const last = seen[id];
+    if (last && last.level >= level) continue;
+    if (out === seen) out = { ...seen };
+    out[id] = { level, xp: Math.max(last?.xp ?? 0, cumulativeXpForLevel(level)) };
+  }
+  return out;
+}
+
+/** The levels to sync from the saved ones: just each behavior's level (XP changes too often to send). */
+export function syncedLevelsOf(seen: Record<string, LevelSeen>): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const [id, { level }] of Object.entries(seen)) out[id] = level;
+  return out;
+}
+
+/** True when two synced level maps hold the same levels. */
+export function sameSyncedLevels(a: Record<string, number> | undefined, b: Record<string, number>): boolean {
+  const aKeys = Object.keys(a ?? {});
+  return aKeys.length === Object.keys(b).length && aKeys.every(id => a?.[id] === b[id]);
+}
+
+/** Two devices' synced levels after a clash: every behavior from both, at the higher level. */
+export function mergeSyncedLevels(
+  local: Record<string, unknown> | undefined,
+  remote: Record<string, unknown> | undefined,
+): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const map of [local, remote])
+    for (const [id, level] of Object.entries(map ?? {}))
+      if (typeof level === 'number') out[id] = Math.max(out[id] ?? level, level);
+  return out;
+}
+
 /** Add events to the queue. A behavior already waiting (and not on screen) grows to the new XP instead. */
 export function mergeLevelUpEvents(
   queue: LevelUpEvent[],

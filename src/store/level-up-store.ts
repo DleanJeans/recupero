@@ -7,6 +7,12 @@ interface LevelUpStore {
   /** Last seen level and XP per behavior, kept across restarts so level-ups made while closed are caught. */
   seen: Record<string, LevelSeen>;
   setSeen: (seen: Record<string, LevelSeen>) => void;
+  /**
+   * Level per behavior as last seen on any device. The only part that syncs (the rest stays on this device), so a
+   * rank up shown on one device isn't shown again on another.
+   */
+  levels: Record<string, number>;
+  setLevels: (levels: Record<string, number>) => void;
   /** Wake-up bonus settings `seen` was saved under. A change re-bases levels instead of celebrating them. */
   wakeRuleKey?: string;
   setWakeRuleKey: (key: string) => void;
@@ -28,6 +34,8 @@ export const useLevelUpStore = create<LevelUpStore>()(
     set => ({
       seen: {},
       setSeen: seen => set({ seen }),
+      levels: {},
+      setLevels: levels => set({ levels }),
       setWakeRuleKey: wakeRuleKey => set({ wakeRuleKey }),
       queue: [],
       showing: false,
@@ -44,7 +52,12 @@ export const useLevelUpStore = create<LevelUpStore>()(
     {
       name: 'recupero-level-up',
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: state => ({ seen: state.seen, queue: state.queue, wakeRuleKey: state.wakeRuleKey }),
+      partialize: state => ({
+        seen: state.seen,
+        levels: state.levels,
+        queue: state.queue,
+        wakeRuleKey: state.wakeRuleKey,
+      }),
     },
   ),
 );

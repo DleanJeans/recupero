@@ -1,3 +1,4 @@
+import { mergeSyncedLevels } from './level-up-utils';
 import { TIMER_STORE_KEY, timerStateFromSync, timerStateToSync } from './timer-sync-utils';
 
 /**
@@ -26,7 +27,7 @@ export interface RemoteRecord extends SyncRecord {
 
 /**
  * The stores that sync, by storage key, with the lists that sync item by item (every item has a string
- * `id`). What's only about this device stays out: the away report, level-up popups,
+ * `id`). What's only about this device stays out: the away report, the level-up popup queue,
  * drafts, patch note ticks, Google Health and Deadlock sign-ins (their logs sync as behavior logs).
  */
 export const SYNCED_STORES: Record<string, readonly string[]> = {
@@ -50,6 +51,8 @@ export const SYNCED_STORES: Record<string, readonly string[]> = {
   'recupero-synced-images': ['images'],
   // The phone's launcher app list for the web's icon picker (synced-apps-utils.ts), one record per app
   'recupero-synced-apps': ['apps'],
+  // Each behavior's level as last seen, so a rank up shown on one device isn't shown again on another
+  'recupero-level-up': [],
 };
 
 export const SYNCED_KEYS = Object.keys(SYNCED_STORES);
@@ -61,6 +64,8 @@ export const SYNCED_KEYS = Object.keys(SYNCED_STORES);
 export const DEVICE_ONLY_FIELDS: Record<string, readonly string[]> = {
   // Routines Timeline order (Now on top or at the bottom)
   'recupero-settings': ['timelineNewestFirst'],
+  // Only the levels sync: the XP, the dialogs waiting and the wake-up bonus key are this device's
+  'recupero-level-up': ['seen', 'queue', 'wakeRuleKey'],
 };
 
 /** True when a store change touched only fields that stay on this device, so there's nothing to sync */
@@ -252,6 +257,15 @@ export function mergeRecord(local: SyncRecord, remote: SyncRecord, preferRemote 
         order[list] = [...order[list], ...ids.filter(id => !seen.has(id))];
       }
       merged.order = order;
+      // Rank ups seen: the higher level of the two, so neither device shows one the other already showed
+      if (local.id === 'recupero-level-up')
+        merged.state = {
+          ...(merged.state as Record<string, unknown>),
+          levels: mergeSyncedLevels(
+            (mine as RestData).state?.levels as Record<string, unknown>,
+            (theirs as RestData).state?.levels as Record<string, unknown>,
+          ),
+        };
     }
     return { ...local, data: JSON.stringify(merged) };
   } catch {

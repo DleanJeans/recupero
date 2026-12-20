@@ -24,6 +24,7 @@ import { useChecklistsStore } from '../store/checklists-store';
 import { type SyncProgress, type SyncResult, useCloudSyncStore } from '../store/cloud-sync-store';
 import { useCravingsStore } from '../store/cravings-store';
 import { useCuesStore } from '../store/cues-store';
+import { useLevelUpStore } from '../store/level-up-store';
 import { useMeasurementsStore } from '../store/measurements-store';
 import { useNeedsStore } from '../store/needs-store';
 import { usePeopleStore } from '../store/people-store';
@@ -83,6 +84,8 @@ interface PersistedStore {
 
 /** The synced stores by storage key (cloud-sync-records.ts SYNCED_STORES lists what each splits) */
 const STORES: Record<string, PersistedStore> = {
+  // Before the behaviors, so the levels another device saw are in before its new logs are compared with them
+  'recupero-level-up': useLevelUpStore,
   'recupero-behaviors': useBehaviorStore,
   'recupero-cues': useCuesStore,
   'recupero-cravings': useCravingsStore,

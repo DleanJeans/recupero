@@ -5,7 +5,14 @@ import { useLevelUpStore } from '../store/level-up-store';
 import { useSettingsStore } from '../store/settings-store';
 import { getWakeBonusRuleKey, startWakeIndexSync, useWakeBonusStore } from '../store/wake-bonus-store';
 import type { BehaviorEntry } from '../types/behavior';
-import { canCelebrateLevelUp, detectLevelUps, getLevelUpPreviewRange } from '../utils/level-up-utils';
+import {
+  canCelebrateLevelUp,
+  detectLevelUps,
+  getLevelUpPreviewRange,
+  sameSyncedLevels,
+  syncedLevelsOf,
+  withSyncedLevels,
+} from '../utils/level-up-utils';
 import { getEffectiveXp } from '../utils/xp-utils';
 
 function check(previous?: BehaviorEntry[], rebase = false) {
@@ -16,8 +23,10 @@ function check(previous?: BehaviorEntry[], rebase = false) {
   // Turning the bonus on (or changing it) moves every behavior's XP at once: start the saved levels over
   // instead of celebrating (or missing) a jump that no log made.
   const ruleKey = getWakeBonusRuleKey();
-  const seen = store.wakeRuleKey === ruleKey ? store.seen : {};
-  if (store.wakeRuleKey !== ruleKey) store.setWakeRuleKey(ruleKey);
+  const sameRule = store.wakeRuleKey === ruleKey;
+  // Levels synced from other devices count as seen, so a rank up shown there isn't shown here again
+  const seen = sameRule ? withSyncedLevels(store.seen, store.levels) : {};
+  if (!sameRule) store.setWakeRuleKey(ruleKey);
   const result = detectLevelUps(useBehaviorStore.getState().behaviors, seen, {
     now: Date.now(),
     dayCutoffHour,
@@ -25,7 +34,9 @@ function check(previous?: BehaviorEntry[], rebase = false) {
     previous,
     rebase,
   });
-  if (result.changed) store.setSeen(result.seen);
+  if (result.changed || seen !== store.seen) store.setSeen(result.seen);
+  const levels = syncedLevelsOf(result.seen);
+  if (!sameSyncedLevels(store.levels, levels)) store.setLevels(levels);
   if (result.events.length > 0) store.enqueue(result.events);
 }
 
@@ -39,12 +50,17 @@ export function useLevelUpWatch(enabled: boolean) {
       if (state.behaviors !== prev.behaviors) check(prev.behaviors);
     });
     const unsubscribeWake = useWakeBonusStore.subscribe(() => check(undefined, true));
+    // Levels from another device: fold them in so they're saved here too
+    const unsubscribeLevels = useLevelUpStore.subscribe((state, prev) => {
+      if (state.levels !== prev.levels) check();
+    });
     const subscription = AppState.addEventListener('change', state => {
       if (state === 'active') check(undefined, true);
     });
     return () => {
       unsubscribe();
       unsubscribeWake();
+      unsubscribeLevels();
       subscription.remove();
     };
   }, [enabled]);

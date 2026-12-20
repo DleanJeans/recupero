@@ -40,6 +40,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-20',
     items: [
+      'A rank up you already saw on your phone or the web no longer shows again on the other.',
       'Picking an app for auto-track fills the behavior name and icon if they are empty.',
       'A newly auto-tracked app fills in its usage from the last 7 days.',
       {
