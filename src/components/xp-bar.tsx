@@ -71,7 +71,7 @@ function StaticXPBar({ values, label, levelWidth }: StaticXPBarProps) {
     <View style={styles.container}>
       {label && <Text style={styles.title}>{label}</Text>}
       <View style={styles.row}>
-        <View style={[styles.level, levelWidth != null && { width: levelWidth }]}>
+        <View style={[styles.level, levelWidth != null && { minWidth: levelWidth }]}>
           <RankPill
             level={values.level}
             motionEnabled={false}
@@ -146,7 +146,7 @@ function AnimatedXPBar({ xp, values, label, animateNumbers, levelWidth }: Animat
     <View style={styles.container}>
       {label && <Text style={styles.title}>{label}</Text>}
       <View style={styles.row}>
-        <View style={[styles.level, levelWidth != null && { width: levelWidth }]}>
+        <View style={[styles.level, levelWidth != null && { minWidth: levelWidth }]}>
           <RankPill level={values.level} />
         </View>
         <View style={styles.track}>
@@ -181,6 +181,7 @@ const styles = StyleSheet.create({
   },
   level: {
     minWidth: 30,
+    paddingRight: 8,
     alignItems: 'flex-start',
   },
   track: {
