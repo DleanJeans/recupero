@@ -8,10 +8,12 @@ import {
   formatMeasuredAgo,
   formatMeasurement,
   fromDisplay,
+  getBothSidesDefs,
   getEnabledDefs,
   getLatestWeightKg,
   getMeasurementDefs,
   getSeries,
+  groupTapeRows,
   isTowardGoal,
   parseMeasurementInput,
   ratePerWeek,
@@ -137,7 +139,7 @@ describe('enabled measurements', () => {
   it('keeps list order, never weight, and includes custom ones', () => {
     const custom = [{ id: 'custom-1', name: 'Wrist', unit: 'cm' as const, emoji: '📏' }];
     const ids = getEnabledDefs(['custom-1', 'waist', WEIGHT_ID, 'arm-relaxed'], custom).map(def => def.id);
-    expect(ids).toEqual(['arm-relaxed', 'waist', 'custom-1']);
+    expect(ids).toEqual(['arm-relaxed:l', 'arm-relaxed:r', 'waist', 'custom-1']);
   });
 });
 
@@ -161,4 +163,25 @@ describe('left and right measurements', () => {
 
 it('measures limbs left and right by default', () => {
   expect([...DEFAULT_SPLIT_IDS].sort()).toEqual(['arm-flexed', 'arm-relaxed', 'calf', 'forearm', 'thigh']);
+});
+
+describe('log sheet rows', () => {
+  it('gives each left and right measurement its own row, two others to a row', () => {
+    const defs = getEnabledDefs(['arm-flexed', 'chest', 'shoulders', 'waist', 'thigh'], []);
+    const rows = groupTapeRows(defs);
+    expect(
+      rows.map(row => (row.kind === 'sides' ? `sides:${row.name}` : row.defs.map(def => def.id).join('+'))),
+    ).toEqual(['sides:Arm, flexed', 'chest+shoulders', 'waist', 'sides:Thigh']);
+  });
+
+  it('measures arms and legs left and right with no setting', () => {
+    const ids = getEnabledDefs(['calf', 'waist'], []).map(def => def.id);
+    expect(ids).toEqual(['waist', 'calf:l', 'calf:r']);
+  });
+
+  it('keeps readings saved for both sides at once', () => {
+    const defs = getBothSidesDefs(['arm-flexed', 'waist', 'calf:l'], []);
+    expect(defs.map(def => def.id)).toEqual(['arm-flexed']);
+    expect(defs[0].name).toBe('Arm, flexed, both');
+  });
 });

@@ -7,7 +7,6 @@ import type { BodyUnits, MeasurementDef, MeasurementEntry, WeightGoalDirection }
 import {
   cleanValues,
   DEFAULT_ENABLED_MEASUREMENTS,
-  DEFAULT_SPLIT_IDS,
   getLatestWeightKg,
   getMeasurementDefs,
 } from '../utils/measurement-utils';
@@ -24,8 +23,6 @@ export interface MeasurementsStore {
   enabledIds: string[];
   /** Measurements you added yourself. */
   customDefs: MeasurementDef[];
-  /** Measurements tracked as separate left and right (ids of built-in ones that can split). */
-  splitIds: string[];
   goalKg?: number;
   goalDirection: WeightGoalDirection;
   units: BodyUnits;
@@ -43,7 +40,6 @@ export interface MeasurementsStore {
   /** Removes one value from an entry (e.g. deleting an arm entry keeps that day's weight). */
   removeValue: (entryId: string, measurementId: string) => void;
   setEnabledIds: (ids: string[]) => void;
-  setSplitIds: (ids: string[]) => void;
   addCustomDef: (name: string, unit: MeasurementDef['unit']) => string;
   removeCustomDef: (id: string) => void;
   setGoal: (goalKg: number | undefined, direction: WeightGoalDirection) => void;
@@ -71,12 +67,7 @@ export function getRecoveryContext(
 
 /** The tape readings of an entry taken before their muscles had recovered. Undefined when none. */
 function earlyFor(state: MeasurementsStore, ts: number, values: Record<string, number>): string[] | undefined {
-  const early = getEarlyIds(
-    Object.keys(values),
-    getMeasurementDefs(state.customDefs, state.splitIds ?? []),
-    getRecoveryContext(state),
-    ts,
-  );
+  const early = getEarlyIds(Object.keys(values), getMeasurementDefs(state.customDefs), getRecoveryContext(state), ts);
   return early.length ? early : undefined;
 }
 
@@ -100,7 +91,6 @@ export const useMeasurementsStore = create<MeasurementsStore>()(
       entries: [],
       enabledIds: [...DEFAULT_ENABLED_MEASUREMENTS],
       customDefs: [],
-      splitIds: [...DEFAULT_SPLIT_IDS],
       goalKg: undefined,
       goalDirection: 'gain',
       units: 'metric',
@@ -140,7 +130,6 @@ export const useMeasurementsStore = create<MeasurementsStore>()(
         get().updateEntry(entryId, entry.ts, rest);
       },
       setEnabledIds: ids => set({ enabledIds: ids }),
-      setSplitIds: ids => set({ splitIds: ids }),
       addCustomDef: (name, unit) => {
         const id = `custom-${uuidv4()}`;
         set(state => ({

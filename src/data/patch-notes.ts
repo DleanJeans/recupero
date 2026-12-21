@@ -41,7 +41,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2026-12-21',
     items: [
       {
-        text: 'Body log: arms, thighs, calves and forearms are now measured left and right, and the sheet sits at the top.',
+        text: 'Body log: tape measurements are compact boxes, and arms and legs always show Left and Right side by side.',
         screen: 'Measurements',
         linkPhrase: 'Body log',
       },

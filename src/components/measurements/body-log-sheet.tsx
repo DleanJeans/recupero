@@ -4,16 +4,17 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useKeyboardVisible } from '../../hooks/use-keyboard-visible';
 import { useRecoveryContext } from '../../hooks/use-recovery-context';
 import { useMeasurementsStore } from '../../store/measurements-store';
-import type { MeasurementEntry } from '../../types/measurement';
+import type { MeasurementDef, MeasurementEntry } from '../../types/measurement';
 import { trackEvent } from '../../utils/analytics';
 import { Colors } from '../../utils/colors';
 import {
   displayUnit,
   fromDisplay,
+  getBothSidesDefs,
   getEnabledDefs,
   getLatest,
   getSeries,
-  LEFT_SUFFIX,
+  groupTapeRows,
   parseMeasurementInput,
   stepWeight,
   toDisplay,
@@ -24,6 +25,7 @@ import { AppModal } from '../app-modal';
 import { Button } from '../button';
 import { DateTimeButton } from '../date-time-button';
 import { Text, TextInput } from '../text';
+import { TapeField } from './tape-field';
 
 interface BodyLogSheetProps {
   /** Edit this entry; without it a new one is logged now. */
@@ -44,23 +46,22 @@ export function BodyLogSheet({ entry, focusId, onClose }: BodyLogSheetProps) {
   const entries = useMeasurementsStore(state => state.entries);
   const enabledIds = useMeasurementsStore(state => state.enabledIds);
   const customDefs = useMeasurementsStore(state => state.customDefs);
-  const splitIds = useMeasurementsStore(state => state.splitIds);
   const units = useMeasurementsStore(state => state.units);
-  const setSplitIds = useMeasurementsStore(state => state.setSplitIds);
   const addEntry = useMeasurementsStore(state => state.addEntry);
   const updateEntry = useMeasurementsStore(state => state.updateEntry);
   const removeEntry = useMeasurementsStore(state => state.removeEntry);
 
   const defs = useMemo(() => {
-    const enabled = getEnabledDefs(enabledIds, customDefs, splitIds);
-    // An edited entry shows every value it has, even of a measurement switched off since.
-    const extra = entry
-      ? getEnabledDefs(Object.keys(entry.values), customDefs, splitIds).filter(
-          def => !enabled.some(e => e.id === def.id),
-        )
-      : [];
+    const enabled = getEnabledDefs(enabledIds, customDefs);
+    // An edited entry shows every value it has, even of a measurement switched off since or one saved before
+    // arms and legs were left and right.
+    const keys = entry ? Object.keys(entry.values) : [];
+    const extra = [...getEnabledDefs(keys, customDefs), ...getBothSidesDefs(keys, customDefs)].filter(
+      def => !enabled.some(e => e.id === def.id),
+    );
     return [...enabled, ...extra];
-  }, [enabledIds, customDefs, splitIds, entry]);
+  }, [enabledIds, customDefs, entry]);
+  const rows = useMemo(() => groupTapeRows(defs), [defs]);
   const lastValues = useMemo(() => {
     const result: Record<string, number | undefined> = {};
     for (const def of [{ id: WEIGHT_ID }, ...defs]) result[def.id] = getLatest(getSeries(entries, def.id))?.value;
@@ -131,10 +132,23 @@ export function BodyLogSheet({ entry, focusId, onClose }: BodyLogSheetProps) {
     ]);
   };
 
-  const toggleSplit = (baseId: string) =>
-    setSplitIds(splitIds.includes(baseId) ? splitIds.filter(id => id !== baseId) : [...splitIds, baseId]);
-
   const weightUnit = displayUnit('kg', units);
+
+  const readyNote = (def: MeasurementDef): string | undefined => {
+    const ready = readiness[def.id];
+    if (!ready?.tracked) return undefined;
+    return ready.ready || ready.readyAt == null ? 'Ready' : `⏱ ${formatTimeLeft(ready.readyAt - ts)}`;
+  };
+
+  const fieldProps = (def: MeasurementDef) => ({
+    value: tape[def.id] ?? '',
+    placeholder: shownText(lastValues[def.id], def.unit, units),
+    unit: displayUnit(def.unit, units),
+    onChange: (text: string) => setTape(prev => ({ ...prev, [def.id]: text })),
+    early: values[def.id] != null && readiness[def.id]?.ready === false,
+    autoFocus: focusId === def.id || focusId === def.baseId,
+    accessibilityLabel: def.name,
+  });
 
   return (
     <AppModal
@@ -209,67 +223,56 @@ export function BodyLogSheet({ entry, focusId, onClose }: BodyLogSheetProps) {
               </Text>
             )}
             {defs.length > 0 && <Text style={styles.label}>Tape measurements (optional)</Text>}
-            <View style={styles.grid}>
-              {defs.map(def => {
-                const ready = readiness[def.id];
-                const early = values[def.id] != null && ready?.ready === false;
-                return (
-                  <View
-                    key={def.id}
-                    style={styles.field}
-                  >
-                    <View style={styles.fieldLabelRow}>
+            {rows.map(row =>
+              row.kind === 'sides' ? (
+                <View
+                  key={row.key}
+                  style={styles.sidesBlock}
+                >
+                  <View style={styles.sidesHeader}>
+                    <Text
+                      style={styles.sidesName}
+                      numberOfLines={1}
+                    >
+                      {row.name}
+                    </Text>
+                    {readyNote(row.left) && (
                       <Text
-                        style={styles.fieldLabel}
+                        style={[styles.readyText, readiness[row.left.id]?.ready === false && styles.waitText]}
                         numberOfLines={1}
                       >
-                        {def.name}
+                        {readyNote(row.left)}
                       </Text>
-                      {ready?.tracked && (
-                        <Text
-                          style={[styles.readyText, !ready.ready && styles.waitText]}
-                          numberOfLines={1}
-                        >
-                          {ready.ready || ready.readyAt == null ? 'Ready' : `⏱ ${formatTimeLeft(ready.readyAt - ts)}`}
-                        </Text>
-                      )}
-                    </View>
-                    <View style={styles.inputRow}>
-                      <TextInput
-                        style={[styles.input, early && styles.inputEarly]}
-                        value={tape[def.id] ?? ''}
-                        onChangeText={text => setTape(prev => ({ ...prev, [def.id]: text }))}
-                        keyboardType="decimal-pad"
-                        placeholder={shownText(lastValues[def.id], def.unit, units)}
-                        placeholderTextColor={Colors.text.dim}
-                        autoFocus={focusId === def.id}
-                        accessibilityLabel={def.name}
-                      />
-                      <Text
-                        style={styles.suffix}
-                        numberOfLines={1}
-                      >
-                        {displayUnit(def.unit, units)}
-                      </Text>
-                    </View>
-                    {(def.canSplitSides || (def.baseId && def.id.endsWith(LEFT_SUFFIX))) && (
-                      <Pressable
-                        onPress={() => toggleSplit(def.baseId ?? def.id)}
-                        hitSlop={6}
-                        accessibilityRole="button"
-                      >
-                        <Text
-                          style={styles.splitLink}
-                          numberOfLines={1}
-                        >
-                          {def.baseId ? 'Merge left and right' : 'Split left and right'}
-                        </Text>
-                      </Pressable>
                     )}
                   </View>
-                );
-              })}
-            </View>
+                  <View style={styles.row}>
+                    {[row.left, row.right].map(def => (
+                      <TapeField
+                        key={def.id}
+                        label={def.id === row.left.id ? 'Left' : 'Right'}
+                        {...fieldProps(def)}
+                      />
+                    ))}
+                  </View>
+                </View>
+              ) : (
+                <View
+                  key={row.key}
+                  style={styles.row}
+                >
+                  {row.defs.map(def => (
+                    <TapeField
+                      key={def.id}
+                      label={def.name}
+                      note={readyNote(def)}
+                      noteWaiting={readiness[def.id]?.ready === false}
+                      {...fieldProps(def)}
+                    />
+                  ))}
+                  {row.defs.length === 1 && <View style={styles.rowSpacer} />}
+                </View>
+              ),
+            )}
             {earlyWarning && <Text style={styles.warn}>{earlyWarning}</Text>}
             {defs.length > 0 && !entry && (
               <Text style={styles.hint}>
@@ -357,14 +360,8 @@ const styles = StyleSheet.create({
   weightUnit: { color: Colors.text.muted, fontSize: 15, flexShrink: 0 },
   hint: { color: Colors.text.faint, fontSize: 12, lineHeight: 17 },
   label: { color: Colors.text.secondary, fontSize: 13, fontWeight: '600' },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  field: { width: '48%', flexGrow: 1, gap: 4 },
-  fieldLabelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
-  fieldLabel: { color: Colors.text.muted, fontSize: 12, flexShrink: 1, minWidth: 0 },
-  splitLink: { color: Colors.type.neutral, fontSize: 12, fontWeight: '600' },
   readyText: { color: Colors.type.desirable, fontSize: 11, fontWeight: '600', flexShrink: 0 },
   waitText: { color: Colors.type.neutral },
-  inputEarly: { borderWidth: 1, borderColor: '#8a6a17' },
   warn: {
     color: '#f5d58a',
     backgroundColor: '#2a2410',
@@ -374,20 +371,11 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 17,
   },
-  inputRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  input: {
-    flex: 1,
-    minWidth: 0,
-    height: 42,
-    backgroundColor: Colors.bg.input,
-    color: Colors.text.primary,
-    borderRadius: 10,
-    paddingHorizontal: 10,
-    paddingVertical: 0,
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  suffix: { color: Colors.text.muted, fontSize: 13, flexShrink: 0, minWidth: 22 },
+  row: { flexDirection: 'row', gap: 8 },
+  rowSpacer: { flex: 1 },
+  sidesBlock: { gap: 4 },
+  sidesHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
+  sidesName: { color: Colors.text.muted, fontSize: 12, fontWeight: '600', flexShrink: 1, minWidth: 0 },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   spacer: { flex: 1 },
 });

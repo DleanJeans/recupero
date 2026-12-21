@@ -49,11 +49,10 @@ export function BodySettingsDialog({ onClose }: { onClose: () => void }) {
   const [goal, setGoal] = useState(store.goalKg != null ? toDisplay(store.goalKg, 'kg', store.units).toFixed(1) : '');
   const [enabled, setEnabled] = useState<string[]>(store.enabledIds);
   const [newName, setNewName] = useState('');
-  const defs = getMeasurementDefs(store.customDefs).filter(def => def.id !== WEIGHT_ID);
+  const defs = getMeasurementDefs(store.customDefs, []).filter(def => def.id !== WEIGHT_ID);
   const [recoveryHours, setRecoveryHours] = useState(store.recoveryHours ?? DEFAULT_RECOVERY_HOURS);
   const [waitHours, setWaitHours] = useState<Record<string, number>>(store.waitHours ?? {});
   const [overrides, setOverrides] = useState<Record<string, Muscle[]>>(store.muscleOverrides ?? {});
-  const [split, setSplit] = useState<string[]>(store.splitIds ?? []);
   const [expanded, setExpanded] = useState<string | null>(null);
 
   const stepRecovery = (delta: number) =>
@@ -81,9 +80,6 @@ export function BodySettingsDialog({ onClose }: { onClose: () => void }) {
     setUnits(next);
   };
 
-  const toggleSplit = (id: string) =>
-    setSplit(prev => (prev.includes(id) ? prev.filter(item => item !== id) : [...prev, id]));
-
   const toggle = (id: string) =>
     setEnabled(prev => (prev.includes(id) ? prev.filter(item => item !== id) : [...prev, id]));
 
@@ -100,7 +96,6 @@ export function BodySettingsDialog({ onClose }: { onClose: () => void }) {
     store.setGoal(value == null ? undefined : fromDisplay(value, 'kg', units), direction);
     store.setUnits(units);
     // Keep the built-in list order, custom ones after.
-    store.setSplitIds(split);
     store.setEnabledIds(defs.map(def => def.id).filter(id => enabled.includes(id)));
     store.setRecovery(recoveryHours, waitHours, overrides);
     onClose();
@@ -246,21 +241,6 @@ export function BodySettingsDialog({ onClose }: { onClose: () => void }) {
                     </View>
                     {open && (
                       <View style={styles.expand}>
-                        {def.canSplitSides && (
-                          <Pressable
-                            style={[styles.waitChip, styles.splitChip, split.includes(def.id) && styles.chipOn]}
-                            onPress={() => toggleSplit(def.id)}
-                            accessibilityRole="switch"
-                            accessibilityState={{ checked: split.includes(def.id) }}
-                          >
-                            <Text
-                              style={[styles.chipText, split.includes(def.id) && styles.chipTextOn]}
-                              numberOfLines={1}
-                            >
-                              Measure left and right separately
-                            </Text>
-                          </Pressable>
-                        )}
                         <MuscleChips
                           value={muscles}
                           onToggle={muscle => toggleDefMuscle(def, muscle)}
@@ -377,7 +357,6 @@ const styles = StyleSheet.create({
   waitText: { color: Colors.text.muted, fontSize: 12, fontWeight: '700' },
   waitOwn: { color: Colors.type.neutral },
   expand: { gap: 8, paddingBottom: 12 },
-  splitChip: { alignSelf: 'flex-start' },
   waitChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   waitChip: {
     minHeight: 34,

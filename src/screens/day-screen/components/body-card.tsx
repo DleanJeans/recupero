@@ -35,7 +35,6 @@ export function BodyCard() {
   const units = useMeasurementsStore(state => state.units);
   const direction = useMeasurementsStore(state => state.goalDirection);
   const enabledIds = useMeasurementsStore(state => state.enabledIds);
-  const splitIds = useMeasurementsStore(state => state.splitIds);
   const customDefs = useMeasurementsStore(state => state.customDefs);
   const { ctx: recovery, active: recoveryOn } = useRecoveryContext();
   const now = Date.now();
@@ -44,9 +43,7 @@ export function BodyCard() {
   const change = changeSince(weights, now - MONTH_MS);
   const good = change != null && isTowardGoal(change, BUILT_IN_MEASUREMENTS[0], direction) === true;
   const spark = useMemo(() => weeklyAverageLine(weights).filter(point => point.x >= now - MONTH_MS), [weights, now]);
-  const summary = recoveryOn
-    ? summarizeReadiness(getEnabledDefs(enabledIds, customDefs, splitIds), recovery, now)
-    : undefined;
+  const summary = recoveryOn ? summarizeReadiness(getEnabledDefs(enabledIds, customDefs), recovery, now) : undefined;
   const readyText = summary && summary.tracked > 0 ? ` · ${summary.readyNow} of ${summary.tracked} ready` : '';
   const sparkRange = useMemo(() => {
     const ys = spark.map(point => point.y);

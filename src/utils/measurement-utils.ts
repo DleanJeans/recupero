@@ -127,15 +127,15 @@ export function splitSidedDefs(defs: readonly MeasurementDef[], splitIds: readon
   });
 }
 
-/** Every measurement; the ones in `splitIds` appear as separate left and right measurements. */
-/** Limbs are measured left and right until you merge them. */
+/** Arms and legs are always measured left and right. */
 export const DEFAULT_SPLIT_IDS: readonly string[] = BUILT_IN_MEASUREMENTS.filter(def => def.canSplitSides).map(
   def => def.id,
 );
 
+/** Every measurement; arms and legs appear as separate left and right measurements. */
 export function getMeasurementDefs(
   custom: readonly MeasurementDef[],
-  splitIds: readonly string[] = [],
+  splitIds: readonly string[] = DEFAULT_SPLIT_IDS,
 ): MeasurementDef[] {
   return splitSidedDefs([...BUILT_IN_MEASUREMENTS, ...custom], splitIds);
 }
@@ -144,11 +144,58 @@ export function getMeasurementDefs(
 export function getEnabledDefs(
   enabledIds: readonly string[],
   custom: readonly MeasurementDef[],
-  splitIds: readonly string[] = [],
+  splitIds: readonly string[] = DEFAULT_SPLIT_IDS,
 ): MeasurementDef[] {
   return getMeasurementDefs(custom, splitIds).filter(
     def => def.id !== WEIGHT_ID && (enabledIds.includes(def.id) || (def.baseId && enabledIds.includes(def.baseId))),
   );
+}
+
+/**
+ * Arm and leg readings saved before they were always left and right (one value for both sides, under the
+ * plain id). Returned for the ids given that are such measurements, so old entries still show and save.
+ */
+export function getBothSidesDefs(ids: Iterable<string>, custom: readonly MeasurementDef[]): MeasurementDef[] {
+  const wanted = new Set(ids);
+  return [...BUILT_IN_MEASUREMENTS, ...custom]
+    .filter(def => def.canSplitSides && wanted.has(def.id))
+    .map(def => ({ ...def, name: `${def.name}, both` }));
+}
+
+/** Every measurement id that has a value in some entry. */
+export function getLoggedIds(entries: readonly MeasurementEntry[]): Set<string> {
+  const ids = new Set<string>();
+  for (const entry of entries) for (const id of Object.keys(entry.values)) ids.add(id);
+  return ids;
+}
+
+/** A row of the log sheet: a measurement's left and right inputs, or up to two other measurements. */
+export type TapeRow =
+  | { kind: 'sides'; key: string; name: string; left: MeasurementDef; right: MeasurementDef }
+  | { kind: 'pair'; key: string; defs: MeasurementDef[] };
+
+/** Lays the tape fields out two to a row; a left and right measurement always gets a row of its own. */
+export function groupTapeRows(defs: readonly MeasurementDef[]): TapeRow[] {
+  const rows: TapeRow[] = [];
+  let pending: MeasurementDef[] = [];
+  const flush = () => {
+    if (pending.length) rows.push({ kind: 'pair', key: pending.map(def => def.id).join('+'), defs: pending });
+    pending = [];
+  };
+  for (let i = 0; i < defs.length; i++) {
+    const def = defs[i];
+    const next = defs[i + 1];
+    if (def.baseId && def.id.endsWith(LEFT_SUFFIX) && next?.id === def.baseId + RIGHT_SUFFIX) {
+      flush();
+      rows.push({ kind: 'sides', key: def.baseId, name: def.name.replace(/, left$/, ''), left: def, right: next });
+      i++;
+      continue;
+    }
+    pending.push(def);
+    if (pending.length === 2) flush();
+  }
+  flush();
+  return rows;
 }
 
 export interface MeasurementPoint {
