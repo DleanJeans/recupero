@@ -14,6 +14,19 @@ export const APP_SESSION_MIN_MS = 60_000;
 export const APP_USAGE_LOOKBACK_MS = 6 * 60 * 60 * 1000;
 /** Android keeps detailed usage events for only a few days. */
 export const APP_USAGE_MAX_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+/** A sync mark with no new logs behind it moves only once it is this far behind (well inside the lookback). */
+export const SYNCED_MARK_STEP_MS = 60 * 60 * 1000;
+
+/**
+ * Where a behaviour's sync mark (syncedUntil) goes after a sync. It moves when the sync added or grew a log, and
+ * otherwise only once it falls an hour behind. Moving it on every sync rewrote every tracked behaviour each time
+ * the app opened, which redrew every list and saved and uploaded all of them. Sessions after a mark that stays put
+ * are read again next time and give the same result, so nothing is logged twice or lost.
+ */
+export function nextSyncedMark(previous: number, reached: number, logsChanged: boolean): number {
+  const next = Math.max(previous, reached);
+  return logsChanged || next - previous >= SYNCED_MARK_STEP_MS ? next : previous;
+}
 
 /**
  * Turns raw foreground events into per-app sessions. Only one app is in the foreground at a time,

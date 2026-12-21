@@ -22,7 +22,12 @@ import type { DeadlockMatch } from '../types/deadlock';
 import type { HealthSleep } from '../types/health';
 import type { AddTaskInput, TaskBug, TaskEntry } from '../types/task';
 import { trackEvent } from '../utils/analytics';
-import { mergeCloseAutoLogs, mergeTrackedSessionsIntoLogs, siteMatchesDomain } from '../utils/app-usage-utils';
+import {
+  mergeCloseAutoLogs,
+  mergeTrackedSessionsIntoLogs,
+  nextSyncedMark,
+  siteMatchesDomain,
+} from '../utils/app-usage-utils';
 import { getGroupKey } from '../utils/behavior-group-utils';
 import { addMatchLogs, fillMatchDetails, getLastLogTimestamp } from '../utils/deadlock-utils';
 import { mergeSleepIntoLogs } from '../utils/google-health-utils';
@@ -522,19 +527,27 @@ export const useBehaviorStore = create<BehaviorStore>()(
             const { autoTrackApp: app, autoTrackSite: site } = b;
             if (!app && !site) return b;
             let logs = b.logs;
+            let appMark = app?.syncedUntil;
+            let siteMark = site?.syncedUntil;
             if (app) {
               const sessions = (app.mediaOnly ? mediaSessions : appSessions).filter(
                 session => session.packageName === app.packageName,
               );
+              const before = logs;
               logs = mergeTrackedSessionsIntoLogs(logs, sessions, app.syncedUntil, uuidv4, { gapMs: mergeGapMs }).logs;
+              appMark = nextSyncedMark(app.syncedUntil, syncedUntil, logs !== before);
             }
             if (site) {
               const sessions = siteSessions.filter(session => siteMatchesDomain(session.host, site.domain));
+              const before = logs;
               logs = mergeTrackedSessionsIntoLogs(logs, sessions, site.syncedUntil, uuidv4, {
                 source: 'site-visit',
                 gapMs: mergeGapMs,
               }).logs;
+              siteMark = nextSyncedMark(site.syncedUntil, syncedUntil, logs !== before);
             }
+            // Nothing new: keep the same object, so lists don't redraw and nothing is saved or uploaded
+            if (logs === b.logs && appMark === app?.syncedUntil && siteMark === site?.syncedUntil) return b;
             return {
               ...b,
               lastTimestamp:
@@ -542,8 +555,8 @@ export const useBehaviorStore = create<BehaviorStore>()(
                   ? b.lastTimestamp
                   : Math.max(b.lastTimestamp ?? 0, ...logs.map(log => getLogEndTimestamp(log))),
               logs,
-              autoTrackApp: app && { ...app, syncedUntil: Math.max(app.syncedUntil, syncedUntil) },
-              autoTrackSite: site && { ...site, syncedUntil: Math.max(site.syncedUntil, syncedUntil) },
+              autoTrackApp: app && appMark !== app.syncedUntil ? { ...app, syncedUntil: appMark as number } : app,
+              autoTrackSite: site && siteMark !== site.syncedUntil ? { ...site, syncedUntil: siteMark as number } : site,
             };
           }),
         }));
@@ -560,7 +573,7 @@ export const useBehaviorStore = create<BehaviorStore>()(
               source: 'browser-visit',
               gapMs: mergeGapMs,
             });
-            const until = Math.max(from, syncedUntil);
+            const until = nextSyncedMark(from, syncedUntil, logs !== b.logs);
             if (logs === b.logs && until === site.computerSyncedUntil) return b;
             return {
               ...b,

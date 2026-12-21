@@ -15,7 +15,7 @@ interface Props {
 }
 
 /** One chip per sub-behavior: pick what the time on the clock is for. Full names when they all fit on one line, else only the picked chip shows its name. */
-export function TimerSubChips({ behavior, onSwitchSub }: Props) {
+export const TimerSubChips = React.memo(function TimerSubChips({ behavior, onSwitchSub }: Props) {
   const timerSubId = useTimerStore(state => state.subId);
   const [availableWidth, setAvailableWidth] = useState(0);
   const [fullWidth, setFullWidth] = useState(0);
@@ -87,7 +87,7 @@ export function TimerSubChips({ behavior, onSwitchSub }: Props) {
       </ScrollView>
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   measure: {

@@ -39,14 +39,18 @@ import { useTimerStore } from '../store/timer-store';
 import { canSignIn, onCloudUser, signInWithGoogle, signInWithIdToken, signOutCloud } from './cloud-auth';
 import {
   applyToStore,
+  changedItemKeys,
   hashText,
-  localRecords,
+  type ItemTextCache,
+  keepUnchangedItems,
   onlyDeviceOnlyChange,
   planSync,
   type RemoteRecord,
   recordDocId,
+  recordHash,
   SYNCED_KEYS,
   type SyncRecord,
+  splitState,
 } from './cloud-sync-records';
 import {
   BACKGROUND_CHANGE_DELAY_MS,
@@ -74,10 +78,13 @@ const BATCH_BYTES = 1_000_000;
 /** Firestore keeps up to 1 MiB in a document */
 const MAX_RECORD_CHARS = 900_000;
 
+type MergeFn = (persisted: unknown, current: never) => unknown;
+
 interface PersistedStore {
   getState: () => object;
   persist: {
-    getOptions: () => { name?: string; version?: number; partialize?: (state: never) => unknown };
+    getOptions: () => { name?: string; version?: number; partialize?: (state: never) => unknown; merge?: MergeFn };
+    setOptions: (options: { merge?: MergeFn }) => void;
     rehydrate: () => Promise<void> | void;
   };
 }
@@ -115,10 +122,23 @@ interface SyncState {
 }
 
 /** A store's data as zustand saves it ({ state, version }), from memory so it's never behind */
-function storedText(store: PersistedStore): string {
+function storedState(store: PersistedStore): { state: unknown; version: number } {
   const options = store.persist.getOptions();
   const state = options.partialize ? options.partialize(store.getState() as never) : store.getState();
-  return JSON.stringify({ state, version: options.version ?? 0 });
+  return { state, version: options.version ?? 0 };
+}
+
+function storedText(store: PersistedStore): string {
+  return JSON.stringify(storedState(store));
+}
+
+/** Each item's text and hash from the last sync, so an unchanged item isn't turned into text again */
+const itemTextCache: ItemTextCache = new WeakMap();
+
+/** A store's records, read from its state (the same records its stored text gives) */
+function storeRecords(key: string, store: PersistedStore): SyncRecord[] {
+  const { state, version } = storedState(store);
+  return splitState(key, (state ?? {}) as Record<string, unknown>, version, itemTextCache);
 }
 
 async function readState(uid: string): Promise<SyncState> {
@@ -206,7 +226,7 @@ async function push(uid: string, records: SyncRecord[]): Promise<number> {
       continue;
     }
     if (ops >= BATCH_OPS || bytes + size > BATCH_BYTES) await commit();
-    sentHashes.set(recordDocId(r), hashText(r.data));
+    sentHashes.set(recordDocId(r), recordHash(r));
     batch.set(doc(db, 'users', uid, 'records', recordDocId(r)), {
       kind: r.kind,
       id: r.id,
@@ -242,8 +262,27 @@ async function applyRecords(records: SyncRecord[]): Promise<void> {
         else useSyncedAppsStore.setState((JSON.parse(next) as { state: { apps: [] } }).state);
         continue;
       }
-      // Reads the store back from storage, running its migrations when the cloud's copy is older
-      await store.persist.rehydrate();
+      // Reads the store back from storage, running its migrations when the cloud's copy is older. Items the
+      // sync didn't touch keep their objects, so the screens showing them don't redraw.
+      const changed = changedItemKeys(key, records);
+      const { merge } = store.persist.getOptions();
+      store.persist.setOptions({
+        merge: (persisted, current) =>
+          keepUnchangedItems(
+            key,
+            (merge ? merge(persisted, current) : { ...(current as object), ...(persisted as object) }) as Record<
+              string,
+              unknown
+            >,
+            current as Record<string, unknown>,
+            changed,
+          ),
+      });
+      try {
+        await store.persist.rehydrate();
+      } finally {
+        store.persist.setOptions({ merge });
+      }
       // A timer stopped on another device: reading back keeps what memory had for fields storage leaves out
       if (key === TIMER_STORE_KEY)
         useTimerStore.setState(missingTimerFields((JSON.parse(next) as { state: Record<string, unknown> }).state));
@@ -255,11 +294,13 @@ async function applyRecords(records: SyncRecord[]): Promise<void> {
 
 /** On the phone, copies the phone-only icon pictures the stores use into the synced images store */
 async function collectImages(): Promise<void> {
+  // Phone-only pictures: the web has none to copy, so it skips reading every store
+  if (Platform.OS === 'web') return;
   try {
     await collectSyncedImages(
       Object.entries(STORES)
         .filter(([key]) => key !== 'recupero-synced-images' && key !== 'recupero-synced-apps')
-        .map(([, store]) => storedText(store)),
+        .flatMap(([key, store]) => storeRecords(key, store).map(r => r.data)),
     );
   } catch (e) {
     console.warn('Cloud sync: could not copy icon pictures', e);
@@ -272,9 +313,7 @@ async function collectImages(): Promise<void> {
 }
 
 function readLocalRecords(): SyncRecord[] {
-  const stored: Record<string, string | null> = {};
-  for (const key of SYNCED_KEYS) stored[key] = STORES[key] ? storedText(STORES[key]) : null;
-  return localRecords(stored);
+  return SYNCED_KEYS.flatMap(key => (STORES[key] ? storeRecords(key, STORES[key]) : []));
 }
 
 let running: Promise<SyncResult | null> | null = null;

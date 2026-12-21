@@ -1,0 +1,57 @@
+import type { NavigationContainerRefWithCurrent } from '@react-navigation/native';
+import { Platform } from 'react-native';
+import { useAppTimerAutoStop } from '../hooks/use-app-timer-auto-stop';
+import { useAppUsageSync } from '../hooks/use-app-usage-sync';
+import { useAwayReport } from '../hooks/use-away-report';
+import { useBrowserExtension } from '../hooks/use-browser-extension';
+import { useChatAutoLog } from '../hooks/use-chat-auto-log';
+import { useCheckInNudges } from '../hooks/use-checkin-nudges';
+import { useCravingAutoEnd } from '../hooks/use-craving-auto-end';
+import { useDeadlockSync } from '../hooks/use-deadlock-sync';
+import { useDevHandoffImport } from '../hooks/use-dev-handoff-import';
+import { useGoogleHealthSync } from '../hooks/use-google-health-sync';
+import { useLevelUpWatch } from '../hooks/use-level-up-watch';
+import { useNeedAppOverlayWatches } from '../hooks/use-need-app-overlay-watches';
+import { useNeedNudges } from '../hooks/use-need-nudges';
+import { useProjectUnlocks } from '../hooks/use-project-unlocks';
+import { useReminderEngine } from '../hooks/use-reminder-engine';
+import { useRestTimer } from '../hooks/use-rest-timer';
+import { useSunlightTracking } from '../hooks/use-sunlight-tracking';
+import { useTimerOverlay } from '../hooks/use-timer-overlay';
+import { useWebEscapeBack } from '../hooks/use-web-escape-back';
+import type { RootStackParamList } from '../types/navigation';
+
+interface Props {
+  storesReady: boolean;
+  navigationRef: NavigationContainerRefWithCurrent<RootStackParamList>;
+}
+
+/**
+ * The app's background work (syncs, overlays, nudges, watches). Kept in a component of its own that draws nothing,
+ * so the stores and clocks these hooks read redraw only this, not the whole app around the screens.
+ */
+export function AppBackgroundHooks({ storesReady, navigationRef }: Props) {
+  // What only the phone can do (app usage, overlays, location, Google Health, Deadlock, chat logs) stays
+  // off on the web: it would log the same things twice once the phone's logs sync in
+  const phoneReady = storesReady && Platform.OS !== 'web';
+  useAppUsageSync(phoneReady);
+  useTimerOverlay(phoneReady);
+  useNeedAppOverlayWatches(phoneReady);
+  useAppTimerAutoStop(phoneReady);
+  useGoogleHealthSync(phoneReady);
+  useDeadlockSync(phoneReady);
+  useWebEscapeBack(navigationRef);
+  useReminderEngine(storesReady, navigationRef);
+  useNeedNudges(storesReady, navigationRef);
+  useBrowserExtension(storesReady, navigationRef);
+  useChatAutoLog(phoneReady);
+  useCheckInNudges(storesReady, navigationRef);
+  useSunlightTracking(phoneReady);
+  useDevHandoffImport(phoneReady);
+  useProjectUnlocks(storesReady);
+  useAwayReport(storesReady);
+  useLevelUpWatch(storesReady);
+  useCravingAutoEnd(storesReady);
+  useRestTimer(storesReady);
+  return null;
+}

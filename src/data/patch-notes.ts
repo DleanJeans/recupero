@@ -40,6 +40,10 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-21',
     items: [
+      'Switching tabs no longer leaves old copies of screens running, so the app stays quick the longer you use it.',
+      { text: 'The Timer screen does less work each second while a timer runs.', screen: 'Timer', linkPhrase: 'Timer screen' },
+      'Opening the app and syncing with your other device no longer redraw every list when nothing changed.',
+      { text: 'The Cravings screen no longer redraws every second while you ride out a craving.', screen: 'Cravings', linkPhrase: 'Cravings screen' },
       {
         text: 'Opening a need from the Cravings screen no longer flashes white before it slides up.',
         screen: 'Cravings',
