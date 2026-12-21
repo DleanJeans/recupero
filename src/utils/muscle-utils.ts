@@ -123,7 +123,11 @@ export interface Readiness {
 }
 
 /** Whether a measurement has recovered at `at`: its muscles' last set plus its wait is behind us. */
-export function getReadiness(def: Pick<MeasurementDef, 'id' | 'baseId' | 'muscles'>, ctx: RecoveryContext, at: number): Readiness {
+export function getReadiness(
+  def: Pick<MeasurementDef, 'id' | 'baseId' | 'muscles'>,
+  ctx: RecoveryContext,
+  at: number,
+): Readiness {
   const muscles = getMeasurementMuscles(def, ctx.muscleOverrides);
   if (muscles.length === 0) return { tracked: false, ready: true };
   const lastSet = getLastSet(muscles, ctx, at);
