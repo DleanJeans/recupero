@@ -269,11 +269,15 @@ export function BodyLogSheet({ entry, focusId, onClose }: BodyLogSheetProps) {
                       </View>
                       <View style={styles.row}>
                         {[row.left, row.right].map(def => (
-                          <TapeField
+                          <View
                             key={def.id}
-                            label={def.id === row.left.id ? 'Left' : 'Right'}
-                            {...fieldProps(def)}
-                          />
+                            style={styles.cell}
+                          >
+                            <TapeField
+                              label={def.id === row.left.id ? 'Left' : 'Right'}
+                              {...fieldProps(def)}
+                            />
+                          </View>
                         ))}
                       </View>
                     </View>
@@ -283,15 +287,19 @@ export function BodyLogSheet({ entry, focusId, onClose }: BodyLogSheetProps) {
                       style={styles.row}
                     >
                       {row.defs.map(def => (
-                        <TapeField
+                        <View
                           key={def.id}
-                          label={def.name}
-                          note={readyNote(def)}
-                          noteWaiting={readiness[def.id]?.ready === false}
-                          {...fieldProps(def)}
-                        />
+                          style={styles.cell}
+                        >
+                          <TapeField
+                            label={def.name}
+                            note={readyNote(def)}
+                            noteWaiting={readiness[def.id]?.ready === false}
+                            {...fieldProps(def)}
+                          />
+                        </View>
                       ))}
-                      {row.defs.length === 1 && <View style={styles.rowSpacer} />}
+                      {row.defs.length === 1 && <View style={styles.cell} />}
                     </View>
                   ),
                 )}
@@ -409,8 +417,8 @@ const styles = StyleSheet.create({
     paddingTop: 4,
   },
   row: { flexDirection: 'row', gap: 8 },
-  // flexBasis 0 so a box alone on its row is as wide as a box beside another (web sizes by content otherwise).
-  rowSpacer: { flexGrow: 1, flexShrink: 1, flexBasis: 0 },
+  // Equal-width cells (flexBasis 0), also for a box alone on its row.
+  cell: { flex: 1, flexBasis: 0, minWidth: 0 },
   sidesBlock: { gap: 4 },
   sidesHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
   sidesName: { color: Colors.text.muted, fontSize: 12, fontWeight: '600', flexShrink: 1, minWidth: 0 },

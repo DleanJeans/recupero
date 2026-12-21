@@ -188,15 +188,29 @@ describe('log sheet rows', () => {
 });
 
 describe('log sheet sections', () => {
-  it('puts arms and legs first, then the torso with neck and hips, then the rest', () => {
-    const defs = getEnabledDefs(['arm-flexed', 'chest', 'neck', 'waist', 'hips', 'body-fat', 'calf'], []);
+  it('orders upper body, arm, forearm, lower body, thigh, calf, then the rest', () => {
+    const defs = getEnabledDefs(
+      ['calf', 'body-fat', 'hips', 'waist', 'neck', 'chest', 'shoulders', 'arm-flexed', 'thigh'],
+      [],
+    );
     const sections = groupTapeSections(defs);
-    expect(sections.map(section => section.title)).toEqual(['Arms and legs', 'Torso', 'Other']);
-    const torso = sections[1].rows.flatMap(row => (row.kind === 'pair' ? row.defs.map(def => def.id) : []));
-    expect(torso).toEqual(['chest', 'waist', 'neck', 'hips']);
+    expect(sections.map(section => section.title)).toEqual([
+      'Upper body',
+      'Arm',
+      'Lower body',
+      'Thigh',
+      'Calf',
+      'Other',
+    ]);
+    const ids = (title: string) =>
+      sections
+        .find(section => section.title === title)!
+        .rows.flatMap(row => (row.kind === 'pair' ? row.defs.map(def => def.id) : []));
+    expect(ids('Upper body')).toEqual(['neck', 'shoulders', 'chest']);
+    expect(ids('Lower body')).toEqual(['waist', 'hips']);
   });
 
   it('leaves out empty sections', () => {
-    expect(groupTapeSections(getEnabledDefs(['waist'], [])).map(section => section.title)).toEqual(['Torso']);
+    expect(groupTapeSections(getEnabledDefs(['waist'], [])).map(section => section.title)).toEqual(['Lower body']);
   });
 });

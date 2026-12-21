@@ -81,10 +81,8 @@ export function TapeField({
 
 const styles = StyleSheet.create({
   box: {
-    // flexBasis 0 keeps every box the same width; web would size it by the input's own width.
-    flexGrow: 1,
-    flexShrink: 1,
-    flexBasis: 0,
+    // The cell around it sets the width, so every box is the same size.
+    alignSelf: 'stretch',
     minWidth: 0,
     backgroundColor: Colors.bg.input,
     borderRadius: 10,

@@ -174,24 +174,33 @@ export type TapeRow =
   | { kind: 'sides'; key: string; name: string; left: MeasurementDef; right: MeasurementDef }
   | { kind: 'pair'; key: string; defs: MeasurementDef[] };
 
-const TORSO_IDS: readonly string[] = ['chest', 'shoulders', 'waist', 'neck', 'hips'];
-
 /** A titled group of log sheet rows. */
 export interface TapeSection {
   title: string;
   rows: TapeRow[];
 }
 
-/** The log sheet's tape fields in sections: arms and legs, torso, then the rest (body fat, your own). */
+/** The log sheet's sections in order, with the measurements each one holds (anything else goes in "Other"). */
+const TAPE_SECTIONS: readonly { title: string; ids: readonly string[] }[] = [
+  { title: 'Upper body', ids: ['neck', 'shoulders', 'chest'] },
+  { title: 'Arm', ids: ['arm-flexed', 'arm-relaxed'] },
+  { title: 'Forearm', ids: ['forearm'] },
+  { title: 'Lower body', ids: ['waist', 'hips'] },
+  { title: 'Thigh', ids: ['thigh'] },
+  { title: 'Calf', ids: ['calf'] },
+];
+
+/** The log sheet's tape fields in sections: upper body, arm, forearm, lower body, thigh, calf, then the rest. */
 export function groupTapeSections(defs: readonly MeasurementDef[]): TapeSection[] {
-  const limbs = defs.filter(def => def.baseId || def.canSplitSides);
-  const torso = defs.filter(def => !limbs.includes(def) && TORSO_IDS.includes(def.id));
-  const other = defs.filter(def => !limbs.includes(def) && !torso.includes(def));
-  return [
-    { title: 'Arms and legs', rows: groupTapeRows(limbs) },
-    { title: 'Torso', rows: groupTapeRows(torso) },
-    { title: 'Other', rows: groupTapeRows(other) },
-  ].filter(section => section.rows.length > 0);
+  const baseOf = (def: MeasurementDef) => def.baseId ?? def.id;
+  const placed = new Set<string>();
+  const sections: TapeSection[] = TAPE_SECTIONS.map(({ title, ids }) => {
+    const inSection = ids.flatMap(id => defs.filter(def => baseOf(def) === id));
+    for (const def of inSection) placed.add(def.id);
+    return { title, rows: groupTapeRows(inSection) };
+  });
+  sections.push({ title: 'Other', rows: groupTapeRows(defs.filter(def => !placed.has(def.id))) });
+  return sections.filter(section => section.rows.length > 0);
 }
 
 /** Lays the tape fields out two to a row; a left and right measurement always gets a row of its own. */
