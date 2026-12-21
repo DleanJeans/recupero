@@ -99,6 +99,7 @@ ext.runtime.onMessage.addListener((message, sender, sendResponse) => {
       sendResponse({
         visits: T.visitsToSend({ ...state, app }, app.tracked.map(t => t.domain).filter(Boolean), now),
         until: now,
+        sites: T.recentSites(state, now),
         version: ext.runtime.getManifest().version,
       });
     })();

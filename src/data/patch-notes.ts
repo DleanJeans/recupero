@@ -41,6 +41,10 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2026-12-21',
     items: [
       {
+        text: 'Auto-track website now lists the sites your browser extension saw, so you can pick one.',
+        web: true,
+      },
+      {
         text: 'Opening a need from the Cravings screen no longer flashes white before it slides up.',
         screen: 'Cravings',
         linkPhrase: 'Cravings screen',

@@ -84,6 +84,18 @@
     return [...totals].map(([host, ms]) => ({ host, ms })).sort((a, b) => b.ms - a.ms);
   }
 
+  /** Sites visited in the kept window (a week), most time first: [{ host, ms }]. Feeds the app's site picker. */
+  function recentSites(state, now) {
+    const totals = new Map();
+    const all = [...(state.visits || [])];
+    if (state.current) all.push({ host: state.current.host, start: state.current.start, end: now });
+    for (const v of all) totals.set(v.host, (totals.get(v.host) || 0) + Math.max(0, v.end - v.start));
+    return [...totals]
+      .map(([host, ms]) => ({ host, ms }))
+      .sort((a, b) => b.ms - a.ms)
+      .slice(0, 40);
+  }
+
   /** "1h 05m", "38m", "12s" */
   function formatDuration(ms) {
     const totalMin = Math.floor(ms / 60000);
@@ -106,6 +118,7 @@
     visitsToSend,
     dayStart,
     todayTotals,
+    recentSites,
     formatDuration,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

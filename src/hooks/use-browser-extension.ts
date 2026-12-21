@@ -11,6 +11,7 @@ import {
   EXTENSION_SOURCE,
   getBrowserFallbackStart,
   getExtensionTrackedSites,
+  parseExtensionSites,
   parseExtensionVisits,
 } from '../utils/browser-extension-utils';
 
@@ -47,7 +48,9 @@ export function useBrowserExtension(
         const cutoff = useSettingsStore.getState().dayCutoffHour;
         useBehaviorStore.getState().applyBrowserSiteSessions(visits, until, getBrowserFallbackStart(now, cutoff));
         const version = typeof event.data.version === 'string' ? event.data.version : 'unknown';
-        useBrowserExtensionStore.getState().setSynced(version, now);
+        useBrowserExtensionStore
+          .getState()
+          .setSynced(version, now, Array.isArray(event.data.sites) ? parseExtensionSites(event.data.sites) : undefined);
         post({ type: 'synced', until });
       }
       if (type === 'track') {

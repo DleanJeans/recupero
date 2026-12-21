@@ -27,7 +27,13 @@
         .sendMessage({ type: 'app-info', tracked: event.data.tracked, dayCutoffHour: event.data.dayCutoffHour })
         .then(response => {
           if (response)
-            post({ type: 'visits', visits: response.visits, until: response.until, version: response.version });
+            post({
+              type: 'visits',
+              visits: response.visits,
+              until: response.until,
+              sites: response.sites,
+              version: response.version,
+            });
         })
         .catch(() => {});
     }

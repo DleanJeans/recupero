@@ -1,6 +1,11 @@
 import { createRequire } from 'node:module';
 import type { BehaviorEntry } from '../src/types/behavior';
-import { getExtensionTrackedSites, parseExtensionVisits } from '../src/utils/browser-extension-utils';
+import {
+  filterExtensionSites,
+  getExtensionTrackedSites,
+  parseExtensionSites,
+  parseExtensionVisits,
+} from '../src/utils/browser-extension-utils';
 
 vi.mock('@react-native-async-storage/async-storage', () => ({
   __esModule: true,
@@ -73,6 +78,47 @@ describe('extension tracker', () => {
     expect(totals.map((t: { host: string }) => t.host)).toEqual(['b.com']);
     expect(T.todayTotals(state, now, 0)[1]).toEqual({ host: 'a.com', ms: 62 * MIN });
     expect(T.formatDuration(65 * MIN)).toBe('1h 05m');
+  });
+
+  it('lists sites seen this week by time and filters them for the picker', () => {
+    const now = 10 * 60 * MIN;
+    const state = {
+      visits: [
+        { host: 'a.com', start: 0, end: 5 * MIN },
+        { host: 'b.com', start: 6 * MIN, end: 16 * MIN },
+      ],
+      current: { host: 'a.com', start: now - 8 * MIN, lastSeen: now },
+    };
+    expect(T.recentSites(state, now)).toEqual([
+      { host: 'a.com', ms: 13 * MIN },
+      { host: 'b.com', ms: 10 * MIN },
+    ]);
+    const sites = parseExtensionSites([
+      { host: 'm.youtube.com', ms: 5 },
+      { host: 'youtube.com', ms: 10 },
+      { host: 'bad' },
+      'x',
+    ]);
+    expect(sites[0].ms).toBe(10);
+    expect(parseExtensionSites(undefined)).toEqual([]);
+    expect(
+      filterExtensionSites(
+        [
+          { domain: 'a.com', ms: 1 },
+          { domain: 'b.org', ms: 1 },
+        ],
+        'a.com',
+      ),
+    ).toEqual([]);
+    expect(
+      filterExtensionSites(
+        [
+          { domain: 'a.com', ms: 1 },
+          { domain: 'b.org', ms: 1 },
+        ],
+        'org',
+      ),
+    ).toHaveLength(1);
   });
 
   it('builds a manifest with the bridge on the app site for both browsers', () => {

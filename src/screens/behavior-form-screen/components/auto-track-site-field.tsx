@@ -1,4 +1,5 @@
-import React from 'react';
+import { Ionicons } from '@expo/vector-icons';
+import React, { useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { AppUsage } from '../../../../modules/app-usage';
 import { BrowserExtensionStatus } from '../../../components/browser-extension-status';
@@ -7,8 +8,11 @@ import { CheckboxRow } from '../../../components/checkbox-row';
 import { SiteWatcherDebug } from '../../../components/site-watcher-debug';
 import { Text, TextInput } from '../../../components/text';
 import { useAppUsagePermission } from '../../../hooks/use-app-usage-permission';
+import { useBrowserExtensionStore } from '../../../store/browser-extension-store';
 import { normalizeSiteDomain } from '../../../utils/app-usage-utils';
+import { filterExtensionSites } from '../../../utils/browser-extension-utils';
 import { Colors } from '../../../utils/colors';
+import { SitePickerList } from './site-picker-list';
 
 interface AutoTrackSiteFieldProps {
   enabled: boolean;
@@ -19,11 +23,14 @@ interface AutoTrackSiteFieldProps {
 
 export function AutoTrackSiteField({ enabled, domain, onToggle, onDomainChange }: AutoTrackSiteFieldProps) {
   const { usageAccess, siteTracking } = useAppUsagePermission();
+  const sites = useBrowserExtensionStore(state => state.sites);
+  const [pickerOpen, setPickerOpen] = useState(false);
 
   const web = Platform.OS === 'web';
   if (!AppUsage && !web) return null;
 
   const normalized = normalizeSiteDomain(domain);
+  const options = web ? filterExtensionSites(sites, domain) : [];
   const invalid = domain.trim() !== '' && !normalized;
 
   return (
@@ -35,16 +42,41 @@ export function AutoTrackSiteField({ enabled, domain, onToggle, onDomainChange }
     >
       {enabled && (
         <View style={styles.content}>
-          <TextInput
-            style={styles.input}
-            placeholder="e.g. youtube.com"
-            placeholderTextColor={Colors.text.faint}
-            value={domain}
-            onChangeText={onDomainChange}
-            autoCapitalize="none"
-            autoCorrect={false}
-            keyboardType="url"
-          />
+          <View style={styles.inputRow}>
+            <TextInput
+              style={styles.input}
+              placeholder="e.g. youtube.com"
+              placeholderTextColor={Colors.text.faint}
+              value={domain}
+              onChangeText={onDomainChange}
+              onFocus={() => setPickerOpen(true)}
+              autoCapitalize="none"
+              autoCorrect={false}
+              keyboardType="url"
+            />
+            {web && sites.length > 0 && (
+              <Button
+                variant="icon"
+                onPress={() => setPickerOpen(open => !open)}
+                accessibilityLabel="Sites seen by the extension"
+              >
+                <Ionicons
+                  name={pickerOpen ? 'chevron-up' : 'chevron-down'}
+                  size={22}
+                  color={Colors.text.muted}
+                />
+              </Button>
+            )}
+          </View>
+          {pickerOpen && options.length > 0 && (
+            <SitePickerList
+              sites={options}
+              onPick={picked => {
+                onDomainChange(picked);
+                setPickerOpen(false);
+              }}
+            />
+          )}
           {invalid && <Text style={styles.error}>Enter a site like youtube.com</Text>}
           {normalized !== '' && normalized !== domain.trim() && (
             <Text style={styles.note}>Tracks {normalized} and its subdomains</Text>
@@ -92,7 +124,13 @@ const styles = StyleSheet.create({
   content: {
     gap: 10,
   },
+  inputRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
   input: {
+    flex: 1,
     backgroundColor: Colors.bg.elevated,
     color: Colors.text.primary,
     borderRadius: 8,

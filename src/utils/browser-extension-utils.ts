@@ -47,3 +47,29 @@ export function parseExtensionVisits(value: unknown, now: number): SiteSession[]
 export function getBrowserFallbackStart(now: number, dayCutoffHour: number): number {
   return getDayStartTimestamp(toDateString(new Date(now), dayCutoffHour), dayCutoffHour);
 }
+
+/** A site the extension saw in the last week, with the time spent there. */
+export interface ExtensionSite {
+  domain: string;
+  ms: number;
+}
+
+/** Sites from an extension message (older extensions send none), cleaned and merged by domain, longest first. */
+export function parseExtensionSites(value: unknown): ExtensionSite[] {
+  if (!Array.isArray(value)) return [];
+  const byDomain = new Map<string, number>();
+  for (const item of value) {
+    if (typeof item !== 'object' || item === null) continue;
+    const { host, ms } = item as Record<string, unknown>;
+    if (typeof host !== 'string' || typeof ms !== 'number' || !Number.isFinite(ms)) continue;
+    const domain = normalizeSiteDomain(host);
+    if (domain) byDomain.set(domain, (byDomain.get(domain) ?? 0) + ms);
+  }
+  return [...byDomain].map(([domain, ms]) => ({ domain, ms })).sort((a, b) => b.ms - a.ms);
+}
+
+/** Picker options: sites matching what is typed, minus an exact match already typed. */
+export function filterExtensionSites(sites: ExtensionSite[], typed: string): ExtensionSite[] {
+  const q = typed.trim().toLowerCase();
+  return sites.filter(s => s.domain !== q && s.domain.includes(q));
+}
