@@ -41,9 +41,9 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2026-12-21',
     items: [
       {
-        text: 'Body settings can now track arms, thighs and calves for the left and right side separately.',
+        text: 'Body log: arms, thighs, calves and forearms have a Split left and right link, and the sheet sits at the top.',
         screen: 'Measurements',
-        linkPhrase: 'Body settings',
+        linkPhrase: 'Body log',
       },
       {
         text: 'Reminder toasts and unlock banners are now compact cards centred over the page, not bars across the window.',

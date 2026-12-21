@@ -13,6 +13,7 @@ import {
   getEnabledDefs,
   getLatest,
   getSeries,
+  LEFT_SUFFIX,
   parseMeasurementInput,
   stepWeight,
   toDisplay,
@@ -45,6 +46,7 @@ export function BodyLogSheet({ entry, focusId, onClose }: BodyLogSheetProps) {
   const customDefs = useMeasurementsStore(state => state.customDefs);
   const splitIds = useMeasurementsStore(state => state.splitIds);
   const units = useMeasurementsStore(state => state.units);
+  const setSplitIds = useMeasurementsStore(state => state.setSplitIds);
   const addEntry = useMeasurementsStore(state => state.addEntry);
   const updateEntry = useMeasurementsStore(state => state.updateEntry);
   const removeEntry = useMeasurementsStore(state => state.removeEntry);
@@ -129,6 +131,9 @@ export function BodyLogSheet({ entry, focusId, onClose }: BodyLogSheetProps) {
     ]);
   };
 
+  const toggleSplit = (baseId: string) =>
+    setSplitIds(splitIds.includes(baseId) ? splitIds.filter(id => id !== baseId) : [...splitIds, baseId]);
+
   const weightUnit = displayUnit('kg', units);
 
   return (
@@ -139,7 +144,7 @@ export function BodyLogSheet({ entry, focusId, onClose }: BodyLogSheetProps) {
       statusBarTranslucent
       onRequestClose={onClose}
     >
-      <View style={[styles.overlay, keyboardUp && styles.overlayTop]}>
+      <View style={styles.overlay}>
         <Pressable
           style={StyleSheet.absoluteFill}
           onPress={onClose}
@@ -148,7 +153,9 @@ export function BodyLogSheet({ entry, focusId, onClose }: BodyLogSheetProps) {
         <View
           style={[
             styles.sheet,
-            keyboardUp ? [styles.sheetTop, { paddingTop: 14 + insets.top }] : { paddingBottom: 16 + insets.bottom },
+            styles.sheetTop,
+            { paddingTop: 14 + insets.top },
+            keyboardUp ? styles.sheetKeyboard : { paddingBottom: 16 + insets.bottom },
           ]}
         >
           <View style={styles.titleRow}>
@@ -245,6 +252,20 @@ export function BodyLogSheet({ entry, focusId, onClose }: BodyLogSheetProps) {
                         {displayUnit(def.unit, units)}
                       </Text>
                     </View>
+                    {(def.canSplitSides || (def.baseId && def.id.endsWith(LEFT_SUFFIX))) && (
+                      <Pressable
+                        onPress={() => toggleSplit(def.baseId ?? def.id)}
+                        hitSlop={6}
+                        accessibilityRole="button"
+                      >
+                        <Text
+                          style={styles.splitLink}
+                          numberOfLines={1}
+                        >
+                          {def.baseId ? 'Merge left and right' : 'Split left and right'}
+                        </Text>
+                      </Pressable>
+                    )}
                   </View>
                 );
               })}
@@ -282,8 +303,7 @@ export function BodyLogSheet({ entry, focusId, onClose }: BodyLogSheetProps) {
 }
 
 const styles = StyleSheet.create({
-  overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.6)' },
-  overlayTop: { justifyContent: 'flex-start' },
+  overlay: { flex: 1, justifyContent: 'flex-start', backgroundColor: 'rgba(0,0,0,0.6)' },
   sheet: {
     backgroundColor: Colors.bg.card,
     borderTopLeftRadius: 18,
@@ -297,9 +317,9 @@ const styles = StyleSheet.create({
     borderRadius: 0,
     borderBottomLeftRadius: 18,
     borderBottomRightRadius: 18,
-    maxHeight: '58%',
-    paddingBottom: 12,
+    maxHeight: '90%',
   },
+  sheetKeyboard: { maxHeight: '58%', paddingBottom: 12 },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   title: { color: Colors.text.primary, fontSize: 17, fontWeight: '700' },
   form: { gap: 10, paddingBottom: 4 },
@@ -341,6 +361,7 @@ const styles = StyleSheet.create({
   field: { width: '48%', flexGrow: 1, gap: 4 },
   fieldLabelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
   fieldLabel: { color: Colors.text.muted, fontSize: 12, flexShrink: 1, minWidth: 0 },
+  splitLink: { color: Colors.type.neutral, fontSize: 12, fontWeight: '600' },
   readyText: { color: Colors.type.desirable, fontSize: 11, fontWeight: '600', flexShrink: 0 },
   waitText: { color: Colors.type.neutral },
   inputEarly: { borderWidth: 1, borderColor: '#8a6a17' },
