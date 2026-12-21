@@ -2,8 +2,8 @@ import { createRequire } from 'node:module';
 import type { BehaviorEntry } from '../src/types/behavior';
 import {
   filterExtensionSites,
-  isExtensionOutdated,
   getExtensionTrackedSites,
+  isExtensionOutdated,
   parseExtensionSites,
   parseExtensionVisits,
 } from '../src/utils/browser-extension-utils';
