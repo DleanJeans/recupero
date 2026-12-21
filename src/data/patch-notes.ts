@@ -77,6 +77,11 @@ export const PATCH_NOTES: PatchNotesDay[] = [
         linkPhrase: 'Adenosine',
       },
       {
+        text: 'Body and measurement titles now sit next to the back button too.',
+        screen: 'Measurements',
+        linkPhrase: 'Body',
+      },
+      {
         text: 'The NEW badge in Patch notes now sits inside the text instead of pushing it right.',
         screen: 'PatchNotes',
         linkPhrase: 'Patch notes',

@@ -115,6 +115,20 @@ export function MeasurementsScreen() {
   return (
     <ScreenFrame
       onClose={() => navigation.goBack()}
+      headerContent={
+        <>
+          <Text style={styles.headerEmoji}>📏</Text>
+          <Text
+            style={styles.title}
+            numberOfLines={1}
+          >
+            Body
+            {latest && (
+              <Text style={{ color: WEIGHT_COLOR }}>{` · ${formatMeasurement(latest.value, 'kg', units)}`}</Text>
+            )}
+          </Text>
+        </>
+      }
       rightContent={
         <Button
           variant="icon"
@@ -136,20 +150,9 @@ export function MeasurementsScreen() {
           { paddingBottom: 96 + insets.bottom },
         ]}
       >
-        <View style={styles.header}>
-          <Text style={styles.headerEmoji}>📏</Text>
-          <View style={styles.headerText}>
-            <Text style={styles.title}>
-              Body
-              {latest && (
-                <Text style={{ color: WEIGHT_COLOR }}>{` · ${formatMeasurement(latest.value, 'kg', units)}`}</Text>
-              )}
-            </Text>
-            <Text style={styles.subtitle}>
-              {latest ? `Weighed ${weighedWhen(latest.ts, now)}${goalText}` : `No weigh-ins yet${goalText}`}
-            </Text>
-          </View>
-        </View>
+        <Text style={styles.subtitle}>
+          {latest ? `Weighed ${weighedWhen(latest.ts, now)}${goalText}` : `No weigh-ins yet${goalText}`}
+        </Text>
 
         <View style={styles.sectionRow}>
           <CueSectionLabel>Weight</CueSectionLabel>
@@ -236,10 +239,8 @@ export function MeasurementsScreen() {
 
 const styles = StyleSheet.create({
   content: { gap: 8, paddingHorizontal: 16 },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  headerEmoji: { fontSize: 26 },
-  headerText: { flex: 1, gap: 2 },
-  title: { color: Colors.text.primary, fontSize: 18, fontWeight: '700' },
+  headerEmoji: { fontSize: 22 },
+  title: { flex: 1, color: Colors.text.primary, fontSize: 17, fontWeight: '700' },
   subtitle: { color: Colors.text.muted, fontSize: 12, lineHeight: 16 },
   sectionRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
   action: { color: Colors.text.light, fontSize: 12, fontWeight: '700', paddingHorizontal: 4 },

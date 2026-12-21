@@ -123,6 +123,18 @@ export function MeasurementScreen() {
   return (
     <ScreenFrame
       onClose={() => navigation.goBack()}
+      headerContent={
+        <>
+          <Text style={styles.headerEmoji}>{def.emoji}</Text>
+          <Text
+            style={styles.title}
+            numberOfLines={1}
+          >
+            {def.name}
+            {latest && <Text style={{ color }}>{` · ${formatMeasurement(latest.value, def.unit, units)}`}</Text>}
+          </Text>
+        </>
+      }
       rightContent={
         def.hint ? (
           <Button
@@ -146,21 +158,12 @@ export function MeasurementScreen() {
           { paddingBottom: 96 + insets.bottom },
         ]}
       >
-        <View style={styles.header}>
-          <Text style={styles.headerEmoji}>{def.emoji}</Text>
-          <View style={styles.headerText}>
-            <Text style={styles.title}>
-              {def.name}
-              {latest && <Text style={{ color }}>{` · ${formatMeasurement(latest.value, def.unit, units)}`}</Text>}
-            </Text>
-            <Text style={styles.subtitle}>
-              {muscles.length > 0 ? `${formatMuscles(muscles)} · ` : ''}
-              {series.length > 0
-                ? `${series.length} ${series.length === 1 ? 'entry' : 'entries'} since ${new Date(series[0].ts).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`
-                : 'Nothing logged yet'}
-            </Text>
-          </View>
-        </View>
+        <Text style={styles.subtitle}>
+          {muscles.length > 0 ? `${formatMuscles(muscles)} · ` : ''}
+          {series.length > 0
+            ? `${series.length} ${series.length === 1 ? 'entry' : 'entries'} since ${new Date(series[0].ts).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`
+            : 'Nothing logged yet'}
+        </Text>
         {showHint && def.hint && <Text style={styles.howTo}>{def.hint}</Text>}
         {banner && (
           <ReadyBanner
@@ -264,10 +267,8 @@ export function MeasurementScreen() {
 
 const styles = StyleSheet.create({
   content: { gap: 8, paddingHorizontal: 16 },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  headerEmoji: { fontSize: 26 },
-  headerText: { flex: 1, gap: 2 },
-  title: { color: Colors.text.primary, fontSize: 18, fontWeight: '700' },
+  headerEmoji: { fontSize: 22 },
+  title: { flex: 1, color: Colors.text.primary, fontSize: 17, fontWeight: '700' },
   subtitle: { color: Colors.text.muted, fontSize: 12, lineHeight: 16 },
   howTo: {
     color: Colors.text.secondary,
