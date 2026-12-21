@@ -7,6 +7,7 @@ import type { BodyUnits, MeasurementDef, MeasurementEntry, WeightGoalDirection }
 import {
   cleanValues,
   DEFAULT_ENABLED_MEASUREMENTS,
+  DEFAULT_SPLIT_IDS,
   getLatestWeightKg,
   getMeasurementDefs,
 } from '../utils/measurement-utils';
@@ -99,7 +100,7 @@ export const useMeasurementsStore = create<MeasurementsStore>()(
       entries: [],
       enabledIds: [...DEFAULT_ENABLED_MEASUREMENTS],
       customDefs: [],
-      splitIds: [],
+      splitIds: [...DEFAULT_SPLIT_IDS],
       goalKg: undefined,
       goalDirection: 'gain',
       units: 'metric',

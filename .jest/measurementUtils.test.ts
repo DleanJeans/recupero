@@ -3,6 +3,7 @@ import {
   BUILT_IN_MEASUREMENTS,
   changeSince,
   cleanValues,
+  DEFAULT_SPLIT_IDS,
   formatChange,
   formatMeasuredAgo,
   formatMeasurement,
@@ -156,4 +157,8 @@ describe('left and right measurements', () => {
     expect(defs[1].baseId).toBe('thigh');
     expect(defs[1].muscles).toEqual(['quads', 'hamstrings', 'glutes']);
   });
+});
+
+it('measures limbs left and right by default', () => {
+  expect([...DEFAULT_SPLIT_IDS].sort()).toEqual(['arm-flexed', 'arm-relaxed', 'calf', 'forearm', 'thigh']);
 });

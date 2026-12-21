@@ -128,6 +128,11 @@ export function splitSidedDefs(defs: readonly MeasurementDef[], splitIds: readon
 }
 
 /** Every measurement; the ones in `splitIds` appear as separate left and right measurements. */
+/** Limbs are measured left and right until you merge them. */
+export const DEFAULT_SPLIT_IDS: readonly string[] = BUILT_IN_MEASUREMENTS.filter(def => def.canSplitSides).map(
+  def => def.id,
+);
+
 export function getMeasurementDefs(
   custom: readonly MeasurementDef[],
   splitIds: readonly string[] = [],

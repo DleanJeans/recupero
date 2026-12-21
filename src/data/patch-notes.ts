@@ -41,7 +41,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2026-12-21',
     items: [
       {
-        text: 'Body log: arms, thighs, calves and forearms have a Split left and right link, and the sheet sits at the top.',
+        text: 'Body log: arms, thighs, calves and forearms are now measured left and right, and the sheet sits at the top.',
         screen: 'Measurements',
         linkPhrase: 'Body log',
       },
