@@ -34,6 +34,7 @@ import {
   getSiteFaviconUri,
   normalizeSiteDomain,
 } from '../../utils/app-usage-utils';
+import { getBehaviorFormKey } from '../../utils/behavior-form-sync-utils';
 import { getGroupKey, normalizeGroupName } from '../../utils/behavior-group-utils';
 import { Colors } from '../../utils/colors';
 import { LEGACY_LOG_XP } from '../../utils/log-utils';
@@ -97,6 +98,7 @@ export function BehaviorFormScreen() {
   const behavior = useBehaviorStore(
     useCallback(state => (behaviorId ? state.behaviors.find(b => b.id === behaviorId) : undefined), [behaviorId]),
   );
+  const behaviorFormKey = useMemo(() => getBehaviorFormKey(behavior), [behavior]);
   const categories = useBehaviorStore(state => state.categories);
 
   const isEdit = behavior != null;
@@ -319,7 +321,8 @@ export function BehaviorFormScreen() {
     setAutoTrackPick(behavior.autoTrackApp);
     setSiteTrackEnabled(behavior.autoTrackSite != null);
     setSiteDomain(behavior.autoTrackSite?.domain ?? '');
-  }, [behavior]);
+    // Re-run only when a saved setting changes: new logs must not wipe what is being edited (e.g. the type).
+  }, [behaviorFormKey]);
 
   useEffect(() => {
     if (!selectedCategoryId || appliedSelectedCategoryIdRef.current === selectedCategoryId) return;
