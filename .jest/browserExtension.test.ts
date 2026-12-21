@@ -2,6 +2,7 @@ import { createRequire } from 'node:module';
 import type { BehaviorEntry } from '../src/types/behavior';
 import {
   filterExtensionSites,
+  isExtensionOutdated,
   getExtensionTrackedSites,
   parseExtensionSites,
   parseExtensionVisits,
@@ -119,6 +120,13 @@ describe('extension tracker', () => {
         'org',
       ),
     ).toHaveLength(1);
+  });
+
+  it('flags extensions older than 0.2.0 as outdated', () => {
+    expect(isExtensionOutdated(null)).toBe(false);
+    expect(isExtensionOutdated('0.1.0')).toBe(true);
+    expect(isExtensionOutdated('0.2.0')).toBe(false);
+    expect(isExtensionOutdated('0.10.1')).toBe(false);
   });
 
   it('builds a manifest with the bridge on the app site for both browsers', () => {

@@ -73,3 +73,18 @@ export function filterExtensionSites(sites: ExtensionSite[], typed: string): Ext
   const q = typed.trim().toLowerCase();
   return sites.filter(s => s.domain !== q && s.domain.includes(q));
 }
+
+/** Oldest extension version that sends the sites it saw (extension/version.json) */
+export const MIN_EXTENSION_VERSION = '0.2.0';
+
+/** Whether an extension that answered with `version` is older than the app expects. Null: no extension. */
+export function isExtensionOutdated(version: string | null): boolean {
+  if (version == null) return false;
+  const parts = (v: string) => v.split('.').map(n => Number.parseInt(n, 10) || 0);
+  const a = parts(version);
+  const b = parts(MIN_EXTENSION_VERSION);
+  for (let i = 0; i < 3; i++) {
+    if ((a[i] ?? 0) !== (b[i] ?? 0)) return (a[i] ?? 0) < (b[i] ?? 0);
+  }
+  return false;
+}

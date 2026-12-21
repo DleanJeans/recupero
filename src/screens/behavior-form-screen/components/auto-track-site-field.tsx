@@ -10,7 +10,7 @@ import { Text, TextInput } from '../../../components/text';
 import { useAppUsagePermission } from '../../../hooks/use-app-usage-permission';
 import { useBrowserExtensionStore } from '../../../store/browser-extension-store';
 import { normalizeSiteDomain } from '../../../utils/app-usage-utils';
-import { filterExtensionSites } from '../../../utils/browser-extension-utils';
+import { filterExtensionSites, isExtensionOutdated } from '../../../utils/browser-extension-utils';
 import { Colors } from '../../../utils/colors';
 import { SitePickerList } from './site-picker-list';
 
@@ -84,7 +84,7 @@ export function AutoTrackSiteField({ enabled, domain, onToggle, onDomainChange }
             <Text style={styles.note}>Tracks {normalized} and its subdomains</Text>
           )}
           {web && <BrowserExtensionStatus />}
-          {web && version != null && savedSites == null && (
+          {web && isExtensionOutdated(version) && (
             <Text style={styles.note}>Update the extension in Settings to pick from the sites it saw.</Text>
           )}
           {AppUsage && !usageAccess && (

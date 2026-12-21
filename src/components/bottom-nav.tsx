@@ -12,6 +12,7 @@ import { dragSidebarWidth, shouldOpenNavTab, sidebarShowsLabels } from '../utils
 import { getUncompletedTaskCountForDate } from '../utils/task-utils';
 import { lockWebTextSelection } from '../utils/web-text-selection';
 import { Badge } from './badge';
+import { ExtensionOutdatedNotice } from './extension-outdated-notice';
 import { RunningTimerPill } from './running-timer-pill';
 import { SidebarAccount } from './sidebar-account';
 import { Text } from './text';
@@ -258,6 +259,12 @@ export function SideNav({
           <RunningTimerPill
             sidebar={labels ? 'full' : 'rail'}
             onPress={onOpenTimer}
+          />
+        )}
+        {Platform.OS === 'web' && (
+          <ExtensionOutdatedNotice
+            labels={labels}
+            onPress={onOpenSettings}
           />
         )}
         <SidebarAccount

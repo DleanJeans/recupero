@@ -40,6 +40,10 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-21',
     items: [
+      {
+        text: 'The web sidebar now warns "Extension outdated" above your account when the browser extension needs updating.',
+        web: true,
+      },
       'Edit Behavior: changing Undesirable, Neutral or Desirable now keeps the Save button enabled.',
       {
         text: 'Auto-track website now lists the sites your browser extension saw, so you can pick one.',
