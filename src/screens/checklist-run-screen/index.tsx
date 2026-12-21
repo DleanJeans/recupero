@@ -10,13 +10,16 @@ import { ColumnFlow } from '../../components/column-flow';
 import { SafeAreaView } from '../../components/safe-area-view';
 import { ScreenTitle } from '../../components/screen-title';
 import { Text } from '../../components/text';
+import { wideContentStyle } from '../../components/wide-container';
 import { useChecklistRun } from '../../hooks/use-checklist-run';
+import { useIsLandscape, useIsWide } from '../../hooks/use-wide-layout';
 import { useBehaviorStore } from '../../store/behavior-store';
 import type { ChecklistItem } from '../../types/checklist';
 import type { RootStackParamList } from '../../types/navigation';
 import { CHECKLIST_DEFAULT_EMOJI } from '../../utils/checklist-utils';
 import { Colors } from '../../utils/colors';
 import { iconText } from '../../utils/icon-utils';
+import { WIDE_TOAST_MAX } from '../../utils/wide-layout-utils';
 import { ChecklistRunRow } from './components/checklist-run-row';
 
 type ChecklistRunRoute = NativeStackScreenProps<RootStackParamList, 'ChecklistRun'>['route'];
@@ -26,6 +29,10 @@ const UNDO_MS = 4000;
 export function ChecklistRunScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const insets = useSafeAreaInsets();
+  const wide = useIsWide();
+  const landscape = useIsLandscape();
+  // Wide windows: the bar, Undo toast and buttons line up with the list column instead of spanning the page.
+  const capped = wideContentStyle(wide, undefined, landscape);
   const route = useRoute<ChecklistRunRoute>();
   const { checklistId } = route.params;
   const behaviors = useBehaviorStore(state => state.behaviors);
@@ -111,13 +118,15 @@ export function ChecklistRunScreen() {
         </Button>
       </View>
 
-      <View style={styles.progressRow}>
-        <View style={styles.track}>
-          <View style={[styles.fill, { width: `${Math.round(fraction * 100)}%` }]} />
+      <View style={capped}>
+        <View style={styles.progressRow}>
+          <View style={styles.track}>
+            <View style={[styles.fill, { width: `${Math.round(fraction * 100)}%` }]} />
+          </View>
+          <Text style={[styles.progressText, done && styles.doneText]}>
+            {done ? 'Done today' : `${progress.done + progress.skipped} of ${progress.total}`}
+          </Text>
         </View>
-        <Text style={[styles.progressText, done && styles.doneText]}>
-          {done ? 'Done today' : `${progress.done + progress.skipped} of ${progress.total}`}
-        </Text>
       </View>
 
       <ScrollView contentContainerStyle={styles.list}>
@@ -143,7 +152,7 @@ export function ChecklistRunScreen() {
       </ScrollView>
 
       {undoItem && (
-        <View style={styles.toast}>
+        <View style={[styles.toast, wide && styles.toastWide]}>
           <Text
             style={styles.toastText}
             numberOfLines={1}
@@ -160,11 +169,11 @@ export function ChecklistRunScreen() {
         </View>
       )}
 
-      <View style={[styles.footer, { paddingBottom: 16 + insets.bottom }]}>
+      <View style={[styles.footer, capped, wide && styles.footerWide, { paddingBottom: 16 + insets.bottom }]}>
         {done ? (
           <Button
             variant="primary"
-            style={styles.footerButton}
+            style={[styles.footerButton, wide && styles.footerButtonWide]}
             onPress={() => navigation.goBack()}
           >
             Back to Routines
@@ -172,7 +181,7 @@ export function ChecklistRunScreen() {
         ) : (
           <>
             <Button
-              style={styles.footerButton}
+              style={[styles.footerButton, wide && styles.footerButtonWide]}
               onPress={tickAllLeft}
               disabled={items.length === 0}
             >
@@ -180,7 +189,7 @@ export function ChecklistRunScreen() {
             </Button>
             <Button
               variant="primary"
-              style={styles.footerButton}
+              style={[styles.footerButton, wide && styles.footerButtonWide]}
               onPress={() => {
                 finish();
                 navigation.goBack();
@@ -219,7 +228,11 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: Colors.bg.elevated,
   },
+  toastWide: { width: '100%', maxWidth: WIDE_TOAST_MAX, alignSelf: 'center' },
   toastText: { flex: 1, color: Colors.text.primary, fontSize: 14, fontWeight: '600' },
   footer: { flexDirection: 'row', gap: 10, paddingHorizontal: 16, paddingTop: 4, paddingBottom: 16 },
   footerButton: { flex: 1 },
+  footerWide: { justifyContent: 'flex-end' },
+  // flexGrow/flexBasis, not flex: 0, which react-native-web squashes to the label's edge.
+  footerButtonWide: { flexGrow: 0, flexBasis: 'auto', minWidth: 160, paddingHorizontal: 28 },
 });

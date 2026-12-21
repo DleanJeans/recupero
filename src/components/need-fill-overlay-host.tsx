@@ -26,6 +26,8 @@ const HIDDEN_OFFSET = -300;
 interface Props {
   /** Fills show only while this is true (the Routines screen is in front). */
   active: boolean;
+  /** Width of the side rail or sidebar; on wide windows the card centres over the page beside it. */
+  sideNavWidth?: number;
 }
 
 /**
@@ -33,7 +35,7 @@ interface Props {
  * A behaviour's side effect that lowers a need shows the same way, draining instead.
  * A log made on the log screen waits until Routines is back in front.
  */
-export function NeedFillOverlayHost({ active }: Props) {
+export function NeedFillOverlayHost({ active, sideNavWidth = 0 }: Props) {
   const insets = useSafeAreaInsets();
   const { needs } = useNeedLevels();
   const behaviors = useBehaviorStore(state => state.behaviors);
@@ -102,7 +104,7 @@ export function NeedFillOverlayHost({ active }: Props) {
       pointerEvents="none"
       style={[
         styles.card,
-        wide && styles.cardWide,
+        wide && [styles.cardWide, { marginLeft: (sideNavWidth - NEED_FILL_WIDE_MAX_WIDTH) / 2 }],
         { top: insets.top + NEED_FILL_TOP_OFFSET, transform: [{ translateY: slide }] },
       ]}
     >
@@ -136,6 +138,5 @@ const styles = StyleSheet.create({
     left: '50%',
     right: undefined,
     width: NEED_FILL_WIDE_MAX_WIDTH,
-    marginLeft: -NEED_FILL_WIDE_MAX_WIDTH / 2,
   },
 });

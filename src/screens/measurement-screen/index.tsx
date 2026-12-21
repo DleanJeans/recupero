@@ -234,12 +234,13 @@ export function MeasurementScreen() {
         )}
         {rows.length > 0 && <Text style={styles.hint}>Tap an entry to change or delete it.</Text>}
       </ScrollView>
-      <View style={[styles.footer, { paddingBottom: 12 + insets.bottom }]}>
+      {/* Wide windows: a compact centred button instead of one across the whole page. */}
+      <View style={[styles.footer, wide && styles.footerWide, { paddingBottom: 12 + insets.bottom }]}>
         <Button
           variant="primary"
           size="md"
           onPress={() => setLogging(true)}
-          style={styles.logButton}
+          style={[styles.logButton, wide && styles.logButtonWide]}
         >
           {`+ Log ${def.name.toLowerCase()}`}
         </Button>
@@ -292,5 +293,7 @@ const styles = StyleSheet.create({
   },
   hint: { color: Colors.text.faint, fontSize: 12, lineHeight: 17, paddingHorizontal: 4 },
   footer: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingTop: 8 },
+  footerWide: { alignItems: 'center' },
   logButton: { borderRadius: 24 },
+  logButtonWide: { minWidth: 240, paddingHorizontal: 32 },
 });

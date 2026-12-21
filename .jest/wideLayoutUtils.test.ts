@@ -2,6 +2,7 @@ import {
   chunk,
   contentMaxWidth,
   DETAILS_SIDE_PANE_WIDTH,
+  floatingCardInsets,
   FORM_CONTENT_MAX,
   getColumns,
   getGridColumns,
@@ -13,6 +14,8 @@ import {
   THREE_COLUMN_MIN,
   WIDE_CONTENT_MAX,
   WIDE_DIALOG_MAX,
+  WIDE_BAR_MAX,
+  WIDE_TOAST_MAX,
 } from '../src/utils/wide-layout-utils';
 
 describe('gridColumns', () => {
@@ -115,5 +118,22 @@ describe('splitIntoColumns', () => {
     expect(splitIntoColumns([1, 2, 3, 4], 3)).toEqual([[1, 2], [3], [4]]);
     expect(splitIntoColumns([1], 3)).toEqual([[1]]);
     expect(splitIntoColumns([], 2)).toEqual([]);
+  });
+});
+
+describe('floatingCardInsets (REC-92)', () => {
+  it('keeps the phone toast between the screen edges', () => {
+    expect(floatingCardInsets(false, 10)).toEqual({ left: 10, right: 10 });
+    // A side nav width never moves the phone toast
+    expect(floatingCardInsets(false, 10, 232)).toEqual({ left: 10, right: 10 });
+  });
+  it('clears the side nav on wide windows so the card centres over the page', () => {
+    expect(floatingCardInsets(true, 10, 232)).toEqual({ left: 242, right: 10 });
+    expect(floatingCardInsets(true, 12, 68)).toEqual({ left: 80, right: 12 });
+    expect(floatingCardInsets(true, 8)).toEqual({ left: 8, right: 8 });
+  });
+  it('caps floating cards and bars at a compact width', () => {
+    expect(WIDE_TOAST_MAX).toBeLessThan(NARROW_CONTENT_MAX);
+    expect(WIDE_BAR_MAX).toBe(WIDE_DIALOG_MAX);
   });
 });

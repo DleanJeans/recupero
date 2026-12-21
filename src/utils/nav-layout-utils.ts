@@ -24,6 +24,12 @@ export function shouldShowSideNav(layout: NavLayout, onTabRoute: boolean, isWeb:
   return onTabRoute || isWeb;
 }
 
+/** Width the side rail or sidebar takes from the left of the window: 0 when it is hidden. */
+export function sideNavWidth(layout: NavLayout, shown: boolean, sidebarWidth: number): number {
+  if (!shown || layout === 'bottom') return 0;
+  return layout === 'sidebar' ? sidebarWidth : RAIL_WIDTH;
+}
+
 /** On the web, running timers sit in the side rail or sidebar instead of floating over the page. */
 export function timerPillInSidebar(layout: NavLayout, isWeb: boolean): boolean {
   return isWeb && layout !== 'bottom';

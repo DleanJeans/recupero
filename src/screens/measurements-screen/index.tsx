@@ -210,12 +210,13 @@ export function MeasurementsScreen() {
           <Text style={styles.hint}>No tape measurements on. Tap Edit list to pick some.</Text>
         )}
       </ScrollView>
-      <View style={[styles.footer, { paddingBottom: 12 + insets.bottom }]}>
+      {/* Wide windows: a compact centred button instead of one across the whole page. */}
+      <View style={[styles.footer, wide && styles.footerWide, { paddingBottom: 12 + insets.bottom }]}>
         <Button
           variant="primary"
           size="md"
           onPress={() => setLogging(true)}
-          style={styles.logButton}
+          style={[styles.logButton, wide && styles.logButtonWide]}
         >
           + Log weigh-in
         </Button>
@@ -243,5 +244,7 @@ const styles = StyleSheet.create({
   action: { color: Colors.text.light, fontSize: 12, fontWeight: '700', paddingHorizontal: 4 },
   hint: { color: Colors.text.faint, fontSize: 12, lineHeight: 17, paddingHorizontal: 4 },
   footer: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingTop: 8 },
+  footerWide: { alignItems: 'center' },
   logButton: { borderRadius: 24 },
+  logButtonWide: { minWidth: 240, paddingHorizontal: 32 },
 });
