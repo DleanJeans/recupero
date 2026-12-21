@@ -1,9 +1,4 @@
-import {
-  type LinkingOptions,
-  NavigationContainer,
-  StackActions,
-  useNavigationContainerRef,
-} from '@react-navigation/native';
+import { CommonActions, type LinkingOptions, NavigationContainer, useNavigationContainerRef } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import 'expo-dev-client';
 import './src/web/alert-shim';
@@ -13,6 +8,7 @@ import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { initialWindowMetrics, SafeAreaProvider } from 'react-native-safe-area-context';
+import { AppBackgroundHooks } from './src/components/app-background-hooks';
 import { AwayReportHost } from './src/components/away-report/away-report-host';
 import { BOTTOM_NAV_HEIGHT, BottomNav, type BottomNavRoute, SideNav } from './src/components/bottom-nav';
 import { ConfettiOverlay } from './src/components/confetti-overlay';
@@ -26,28 +22,9 @@ import { ReminderToastHost } from './src/components/reminder-toast-host';
 import { Text } from './src/components/text';
 import { WakeBonusSheet } from './src/components/wake-bonus-sheet';
 import { useAppFonts } from './src/hooks/use-app-fonts';
-import { useAppTimerAutoStop } from './src/hooks/use-app-timer-auto-stop';
-import { useAppUsageSync } from './src/hooks/use-app-usage-sync';
-import { useAwayReport } from './src/hooks/use-away-report';
-import { useBrowserExtension } from './src/hooks/use-browser-extension';
-import { useChatAutoLog } from './src/hooks/use-chat-auto-log';
-import { useCheckInNudges } from './src/hooks/use-checkin-nudges';
-import { useCravingAutoEnd } from './src/hooks/use-craving-auto-end';
-import { useDeadlockSync } from './src/hooks/use-deadlock-sync';
 import { useDeferredBottomNavNavigation } from './src/hooks/use-deferred-bottom-nav-navigation';
-import { useDevHandoffImport } from './src/hooks/use-dev-handoff-import';
-import { useGoogleHealthSync } from './src/hooks/use-google-health-sync';
-import { useLevelUpWatch } from './src/hooks/use-level-up-watch';
 import { useNavLayout } from './src/hooks/use-nav-layout';
-import { useNeedAppOverlayWatches } from './src/hooks/use-need-app-overlay-watches';
-import { useNeedNudges } from './src/hooks/use-need-nudges';
-import { useProjectUnlocks } from './src/hooks/use-project-unlocks';
-import { useReminderEngine } from './src/hooks/use-reminder-engine';
-import { useRestTimer } from './src/hooks/use-rest-timer';
 import { useSidebarWidth } from './src/hooks/use-sidebar-width';
-import { useSunlightTracking } from './src/hooks/use-sunlight-tracking';
-import { useTimerOverlay } from './src/hooks/use-timer-overlay';
-import { useWebEscapeBack } from './src/hooks/use-web-escape-back';
 import { AdenosineScreen } from './src/screens/adenosine-screen';
 import { BehaviorFormScreen } from './src/screens/behavior-form-screen';
 import { BehaviorScreen } from './src/screens/behavior-screen';
@@ -112,11 +89,19 @@ import { formatDocumentTitle } from './src/utils/document-title-utils';
 import { shouldShowSideNav, sideNavWidth } from './src/utils/nav-layout-utils';
 import { startAnalytics } from './src/utils/posthog-client';
 import { SLIDE_UP_SCREEN_OPTIONS } from './src/utils/slide-up-screen-options';
+import { routesWithTabOnTop } from './src/utils/tab-stack-utils';
 import { consumeOpenPatchNotesFlag } from './src/utils/update-utils';
 import { loadWebNavState, saveWebNavState } from './src/utils/web-nav-state-utils';
 import { registerOfflineCache } from './src/utils/web-offline';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
+/** Screens buried in the stack stop redrawing until they come back on top (the one just below keeps drawing, so a
+ *  sliding sheet still shows it live). */
+const STACK_SCREEN_OPTIONS = { headerShown: false, freezeOnBlur: true } as const;
+// Kept outside App so the navigator gets the same options object on every App render.
+const FROM_LEFT = { animation: 'ios_from_left' } as const;
+const FROM_RIGHT = { animation: 'ios_from_right' } as const;
+const FADE_FROM_BOTTOM = { animation: 'fade_from_bottom' } as const;
 const BOTTOM_NAV_ROUTES = new Set<string>(['Cues', 'Cravings', 'Home', 'Day', 'Tasks']);
 const PERSISTED_STORES = [
   useAdenosineStore,
@@ -186,28 +171,6 @@ export default function App() {
   const { pendingRouteName, deferNavigation, completeNavigation } = useDeferredBottomNavNavigation<BottomNavRoute>();
   const navLayout = useNavLayout();
   const [sidebarWidth, setSidebarWidth] = useSidebarWidth();
-  // What only the phone can do (app usage, overlays, location, Google Health, Deadlock, chat logs) stays
-  // off on the web: it would log the same things twice once the phone's logs sync in
-  const phoneReady = storesReady && Platform.OS !== 'web';
-  useAppUsageSync(phoneReady);
-  useTimerOverlay(phoneReady);
-  useNeedAppOverlayWatches(phoneReady);
-  useAppTimerAutoStop(phoneReady);
-  useGoogleHealthSync(phoneReady);
-  useDeadlockSync(phoneReady);
-  useWebEscapeBack(navigationRef);
-  useReminderEngine(storesReady, navigationRef);
-  useNeedNudges(storesReady, navigationRef);
-  useBrowserExtension(storesReady, navigationRef);
-  useChatAutoLog(phoneReady);
-  useCheckInNudges(storesReady, navigationRef);
-  useSunlightTracking(phoneReady);
-  useDevHandoffImport(phoneReady);
-  useProjectUnlocks(storesReady);
-  useAwayReport(storesReady);
-  useLevelUpWatch(storesReady);
-  useCravingAutoEnd(storesReady);
-  useRestTimer(storesReady);
 
   useEffect(() => {
     const checkStoresReady = () => setStoresReady(PERSISTED_STORES.every(store => store.persist.hasHydrated()));
@@ -269,15 +232,25 @@ export default function App() {
       setLastTabRoute(routeName);
       deferNavigation(routeName, () => {
         if (navigationRef.isReady()) {
-          // Push on top of the stack (never pop back to an older copy), so Back returns to where you were
-          navigationRef.dispatch(StackActions.push(routeName));
+          // Put the tab on top of the stack (never pop back to an older copy), so Back returns to where you were.
+          // An older copy of the same tab is taken out, so tab taps don't pile up screens that keep redrawing.
+          navigationRef.dispatch(state =>
+            CommonActions.reset({ ...state, ...routesWithTabOnTop(state.routes, routeName) }),
+          );
         }
       });
     },
     [deferNavigation, navigationRef],
   );
 
-  if (!fontsReady || !storesReady) return null;
+  const backgroundHooks = (
+    <AppBackgroundHooks
+      storesReady={storesReady}
+      navigationRef={navigationRef}
+    />
+  );
+  // Both returns keep the hooks first in a fragment, so they stay mounted when the app finishes loading
+  if (!fontsReady || !storesReady) return <>{backgroundHooks}</>;
 
   const onTabRoute = isBottomNavRoute(activeRouteName);
   const bottomNavShown = onTabRoute && navLayout === 'bottom';
@@ -285,7 +258,9 @@ export default function App() {
   const sideNavPx = sideNavWidth(navLayout, sideNavShown, sidebarWidth);
 
   return (
-    <GestureHandlerRootView
+    <>
+      {backgroundHooks}
+      <GestureHandlerRootView
       style={{
         flex: 1,
       }}
@@ -315,29 +290,27 @@ export default function App() {
                 )}
                 <View style={styles.navigator}>
                   <Stack.Navigator
-                    screenOptions={{
-                      headerShown: false,
-                    }}
+                    screenOptions={STACK_SCREEN_OPTIONS}
                   >
                     <Stack.Screen
                       name="Home"
                       component={HomeScreen}
-                      options={{ animation: 'ios_from_left' }}
+                      options={FROM_LEFT}
                     />
                     <Stack.Screen
                       name="Timer"
                       component={TimerScreen}
-                      options={{ animation: 'fade_from_bottom' }}
+                      options={FADE_FROM_BOTTOM}
                     />
                     <Stack.Screen
                       name="Day"
                       component={DayScreen}
-                      options={{ animation: 'fade_from_bottom' }}
+                      options={FADE_FROM_BOTTOM}
                     />
                     <Stack.Screen
                       name="Tasks"
                       component={TaskScreen}
-                      options={{ animation: 'ios_from_right' }}
+                      options={FROM_RIGHT}
                     />
 
                     <Stack.Screen
@@ -445,7 +418,7 @@ export default function App() {
                     <Stack.Screen
                       name="Cravings"
                       component={CravingsScreen}
-                      options={{ animation: 'fade_from_bottom' }}
+                      options={FADE_FROM_BOTTOM}
                     />
                     <Stack.Screen
                       name="RideItOut"
@@ -540,6 +513,7 @@ export default function App() {
         </SafeAreaProvider>
       </KeyboardProvider>
     </GestureHandlerRootView>
+    </>
   );
 }
 

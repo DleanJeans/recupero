@@ -50,6 +50,10 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-21',
     items: [
+      'Switching tabs no longer leaves old copies of screens running, so the app stays quick the longer you use it.',
+      { text: 'The Timer screen does less work each second while a timer runs.', screen: 'Timer', linkPhrase: 'Timer screen' },
+      'Opening the app and syncing with your other device no longer redraw every list when nothing changed.',
+      { text: 'The Cravings screen no longer redraws every second while you ride out a craving.', screen: 'Cravings', linkPhrase: 'Cravings screen' },
       {
         text: 'Body log: arms sit under Upper body and legs under Lower body, and a lone box matches the others.',
         screen: 'Measurements',

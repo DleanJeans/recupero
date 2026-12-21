@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { BehaviorActionSheet } from '../../components/behavior-action-sheet';
 import { BehaviorIcon } from '../../components/behavior-icon';
@@ -40,6 +40,7 @@ import {
 import { formatStopwatchDuration } from '../../utils/stopwatch-utils';
 import { formatElapsedNumeric } from '../../utils/time-utils';
 import { StackBehaviorPickerModal } from '../behavior-screen/components/stack-behavior-picker-modal';
+import { RidingOutDetail } from './components/riding-out-detail';
 import { UrgesByNeed } from './components/urges-by-need';
 
 export function CravingsScreen() {
@@ -90,15 +91,6 @@ export function CravingsScreen() {
       behaviors,
     );
   }, [behaviors, cravings]);
-  const [now, setNow] = useState(() => Date.now());
-  const hasUnfinished = unfinished.length > 0;
-
-  useEffect(() => {
-    if (!hasUnfinished) return;
-    const interval = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(interval);
-  }, [hasUnfinished]);
-
   const ride = (behaviorId: string, cravingId?: string) => navigation.navigate('RideItOut', { behaviorId, cravingId });
   const logNow = (behaviorId: string) => navigation.navigate('BehaviorLog', { behaviorId, initialMode: 'log' });
   const editing = urgeItems.find(item => item.urge.behaviorId === editingId);
@@ -154,13 +146,19 @@ export function CravingsScreen() {
           {unfinished.map(craving => {
             const behavior = behaviorById.get(craving.behaviorId) as BehaviorEntry;
             return (
-              <BehaviorRow
+              <RidingOutDetail
                 key={craving.id}
-                behavior={behavior}
-                detail={`Riding out · ${formatStopwatchDuration(getRideElapsedMs(craving, now))}`}
-                active
-                onPress={() => ride(craving.behaviorId, craving.id)}
-              />
+                craving={craving}
+              >
+                {detail => (
+                  <BehaviorRow
+                    behavior={behavior}
+                    detail={detail}
+                    active
+                    onPress={() => ride(craving.behaviorId, craving.id)}
+                  />
+                )}
+              </RidingOutDetail>
             );
           })}
         </View>

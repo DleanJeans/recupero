@@ -27,9 +27,11 @@ export function useTimerOverlay(enabled: boolean) {
   const behaviors = useBehaviorStore(s => s.behaviors);
   const tasks = useBehaviorStore(s => s.tasks);
   const dayCutoffHour = useSettingsStore(s => s.dayCutoffHour);
-  const { needs, now } = useNeedLevels();
+  const { needs, now } = useNeedLevels(enabled);
 
   const timersJson = useMemo(() => {
+    // Off (web, or before the stores load): skip working out XP for every behavior
+    if (!enabled) return '[]';
     const sessions = [
       ...(lockedBehaviorId
         ? [{ lockedBehaviorId, initialNotes, appPackage, startTimestamp, stopTimestamp, taskId }]
@@ -92,6 +94,7 @@ export function useTimerOverlay(enabled: boolean) {
       ),
     );
   }, [
+    enabled,
     lockedBehaviorId,
     initialNotes,
     appPackage,

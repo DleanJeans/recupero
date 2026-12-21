@@ -1,15 +1,20 @@
 import {
   applyToStore,
+  changedItemKeys,
   docId,
   hashText,
   joinStore,
+  keepUnchangedItems,
   localRecords,
+  mergeRecord,
   mergeValues,
   onlyDeviceOnlyChange,
   parseDocId,
   planSync,
   recordDocId,
+  recordHash,
   type SyncRecord,
+  splitState,
   splitStore,
 } from '../src/utils/cloud-sync-records';
 import { shouldSyncOnAppState } from '../src/utils/cloud-sync-schedule';
@@ -290,5 +295,74 @@ describe('device-only settings (Timeline order)', () => {
     const plan = planSync(phone, old, hashesOf(phone));
     expect(plan.apply).toHaveLength(0);
     expect(plan.push).toHaveLength(0);
+  });
+});
+
+describe('splitState with a text cache (REC-89)', () => {
+  it('gives the same records as the stored text', () => {
+    const state = { behaviors: [behavior('b1', [{ id: 'l1', timestamp: 5 }])], tasks: [], categories: [] };
+    const cache = new WeakMap();
+    const fromState = splitState(KEY, state, 8, cache);
+    const fromText = splitStore(KEY, stored(state));
+    expect(fromState.map(r => [r.id, r.data])).toEqual(fromText.map(r => [r.id, r.data]));
+    for (const r of fromState) expect(recordHash(r)).toBe(hashText(r.data));
+  });
+
+  it('reuses the text of an item that is the same object', () => {
+    const b1 = behavior('b1');
+    const cache = new WeakMap();
+    const first = splitState(KEY, { behaviors: [b1] }, 8, cache);
+    const second = splitState(KEY, { behaviors: [b1] }, 8, cache);
+    expect(second[0].data).toBe(first[0].data);
+    const changed = splitState(KEY, { behaviors: [{ ...b1, name: 'Walk' }] }, 8, cache);
+    expect(JSON.parse(changed[0].data ?? '').name).toBe('Walk');
+    expect(changed[0].hash).toBe(hashText(changed[0].data));
+  });
+
+  it('drops a stale hash when a merge changes the text', () => {
+    const [mine] = splitState(KEY, { behaviors: [behavior('b1', [{ id: 'a', timestamp: 1 }])] }, 8, new WeakMap());
+    const [theirs] = splitStore(KEY, stored({ behaviors: [behavior('b1', [{ id: 'b', timestamp: 2 }])] }));
+    const merged = mergeRecord(mine, theirs);
+    expect(recordHash(merged)).toBe(hashText(merged.data));
+  });
+});
+
+describe('keepUnchangedItems (REC-89)', () => {
+  it('keeps unchanged items and the list itself as the same objects', () => {
+    const b1 = behavior('b1');
+    const b2 = behavior('b2');
+    const before = { behaviors: [b1, b2], tasks: [{ id: 't1', title: 'A' }] };
+    const next = {
+      behaviors: [behavior('b1'), behavior('b2')],
+      tasks: [{ id: 't1', title: 'B' }],
+    };
+    const result = keepUnchangedItems(KEY, next, before, new Set(['tasks/t1']));
+    expect(result.behaviors).toBe(before.behaviors);
+    expect((result.tasks as { title: string }[])[0].title).toBe('B');
+  });
+
+  it('takes the new object for a changed item and keeps the others', () => {
+    const b1 = behavior('b1');
+    const b2 = behavior('b2');
+    const newB2 = behavior('b2', [{ id: 'l', timestamp: 1 }]);
+    const result = keepUnchangedItems(
+      KEY,
+      { behaviors: [behavior('b1'), newB2, behavior('b3')] },
+      { behaviors: [b1, b2] },
+      new Set(['behaviors/b2', 'behaviors/b3']),
+    );
+    const list = result.behaviors as unknown[];
+    expect(list[0]).toBe(b1);
+    expect(list[1]).toBe(newB2);
+    expect(list).toHaveLength(3);
+  });
+
+  it('lists changed items for one store only', () => {
+    const keys = changedItemKeys(KEY, [
+      { kind: 'item', id: `${KEY}/behaviors/b1`, data: '{}' },
+      { kind: 'item', id: 'recupero-cues/cues/c1', data: '{}' },
+      { kind: 'rest', id: KEY, data: '{}' },
+    ]);
+    expect([...keys]).toEqual(['behaviors/b1']);
   });
 });

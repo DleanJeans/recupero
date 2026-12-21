@@ -17,7 +17,18 @@ export interface SyncRecord {
   id: string;
   /** The record's JSON text, null for a deleted one */
   data: string | null;
+  /** `hashText(data)`, when already worked out (an unchanged item keeps it from sync to sync) */
+  hash?: string;
 }
+
+/** The record's hash, worked out only when it isn't already known */
+export const recordHash = (r: SyncRecord): string => r.hash ?? hashText(r.data);
+
+/**
+ * Each item's JSON text and hash, by the item object. Store updates replace only the items they change, so
+ * between two syncs nearly every item is the same object and its text is not built again.
+ */
+export type ItemTextCache = WeakMap<object, { data: string; hash: string }>;
 
 /** A record as the cloud has it */
 export interface RemoteRecord extends SyncRecord {
@@ -87,7 +98,7 @@ export function withoutDeviceOnly(r: SyncRecord): SyncRecord {
     if (!deviceOnly.some(f => f in (rest.state ?? {}))) return r;
     const state = { ...rest.state };
     for (const f of deviceOnly) delete state[f];
-    return { ...r, data: JSON.stringify({ ...rest, state }) };
+    return { ...r, data: JSON.stringify({ ...rest, state }), hash: undefined };
   } catch {
     return r;
   }
@@ -143,7 +154,20 @@ export function splitStore(key: string, stored: string | null): SyncRecord[] {
   } catch {
     return [];
   }
-  const state = toSyncShape(key, { ...(parsed.state ?? {}) });
+  return splitState(key, parsed.state ?? {}, parsed.version);
+}
+
+/**
+ * Cuts one store's state into its records, the same records `splitStore` gives for its stored text. With a
+ * cache, an item that is the same object as at the last sync reuses its text and hash.
+ */
+export function splitState(
+  key: string,
+  storeState: Record<string, unknown>,
+  version: number | undefined,
+  cache?: ItemTextCache,
+): SyncRecord[] {
+  const state = toSyncShape(key, { ...storeState });
   for (const field of DEVICE_ONLY_FIELDS[key] ?? []) delete state[field];
   const order: Record<string, string[]> = {};
   const records: SyncRecord[] = [];
@@ -153,10 +177,22 @@ export function splitStore(key: string, stored: string | null): SyncRecord[] {
     if (!Array.isArray(items) || !items.every(isItem)) continue;
     delete state[list];
     order[list] = items.map(item => item.id);
-    for (const item of items)
-      records.push({ kind: 'item', id: itemId(key, list, item.id), data: JSON.stringify(item) });
+    for (const item of items) {
+      const id = itemId(key, list, item.id);
+      if (!cache) {
+        records.push({ kind: 'item', id, data: JSON.stringify(item) });
+        continue;
+      }
+      let text = cache.get(item);
+      if (!text) {
+        const data = JSON.stringify(item);
+        text = { data, hash: hashText(data) };
+        cache.set(item, text);
+      }
+      records.push({ kind: 'item', id, data: text.data, hash: text.hash });
+    }
   }
-  const rest: RestData = { version: parsed.version, state, order };
+  const rest: RestData = { version, state, order };
   records.push({ kind: 'rest', id: key, data: JSON.stringify(rest) });
   return records;
 }
@@ -267,7 +303,7 @@ export function mergeRecord(local: SyncRecord, remote: SyncRecord, preferRemote 
           ),
         };
     }
-    return { ...local, data: JSON.stringify(merged) };
+    return { ...local, data: JSON.stringify(merged), hash: undefined };
   } catch {
     return local;
   }
@@ -302,7 +338,7 @@ export function planSync(local: SyncRecord[], cloud: SyncRecord[], lastHashes: R
     const id = recordDocId(r);
     const remoteHash = hashText(r.data);
     const mine = localById.get(id) ?? { kind: r.kind, id: r.id, data: null };
-    const myHash = hashText(mine.data);
+    const myHash = recordHash(mine);
     if (myHash === remoteHash) {
       settled.add(id);
       hashes[id] = remoteHash;
@@ -327,7 +363,7 @@ export function planSync(local: SyncRecord[], cloud: SyncRecord[], lastHashes: R
 
   const push: SyncRecord[] = [];
   for (const [id, r] of final) {
-    const hash = hashText(r.data);
+    const hash = recordHash(r);
     if (!settled.has(id) && hashes[id] !== hash) push.push(r);
     hashes[id] = hash;
   }
@@ -365,4 +401,44 @@ function withDeviceOnlyFrom(key: string, joined: string, stored: string | null):
   } catch {
     return joined;
   }
+}
+
+/** `<list>/<item id>` of every item record of one store that a sync changes */
+export function changedItemKeys(key: string, records: SyncRecord[]): Set<string> {
+  const changed = new Set<string>();
+  const prefix = `${key}/`;
+  for (const r of records) {
+    if (r.kind === 'item' && r.id.startsWith(prefix)) changed.add(r.id.slice(prefix.length));
+  }
+  return changed;
+}
+
+/**
+ * A store's state after a sync, with every item the sync didn't change put back as the object it was before, and a
+ * list left as the same array when none of its items changed. Read back from storage, every item would be a new
+ * object, so every memoised card and cached XP total would be worked out again although nothing changed.
+ */
+export function keepUnchangedItems(
+  key: string,
+  next: Record<string, unknown>,
+  before: Record<string, unknown>,
+  changed: ReadonlySet<string>,
+): Record<string, unknown> {
+  let result = next;
+  for (const list of SYNCED_STORES[key] ?? []) {
+    const items = next[list];
+    const old = before?.[list];
+    if (!Array.isArray(items) || !Array.isArray(old) || !items.every(isItem) || !old.every(isItem)) continue;
+    const oldById = new Map(old.map(item => [item.id, item]));
+    let sameArray = items.length === old.length;
+    const kept = items.map((item, index) => {
+      const previous = oldById.get(item.id);
+      const use = previous && !changed.has(`${list}/${item.id}`) ? previous : item;
+      if (use !== old[index]) sameArray = false;
+      return use;
+    });
+    if (result === next) result = { ...next };
+    result[list] = sameArray ? old : kept;
+  }
+  return result;
 }

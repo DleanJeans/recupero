@@ -140,7 +140,8 @@ export function TaskScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const taskTimerIds = useTaskTimerIds();
   const [now, setNow] = useState(() => new Date());
-  const { needs: needLevels } = useNeedLevels();
+  // Need levels only feed today's timeline, so other days and tabs don't redraw on the need clock
+  const { needs: needLevels } = useNeedLevels(selectedDate === todayStr && tab === 'today');
   const [schedule, setSchedule] = useState<TaskSchedule>({ scheduledDate: todayStr });
   const [isSearching, setIsSearching] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');

@@ -50,7 +50,6 @@ export function TimerScreen() {
   const pruneParked = useTimerStore(state => state.pruneParked);
   const [behaviorQuery, setBehaviorQuery] = useState('');
   const [selectedBehaviorId, setSelectedBehaviorId] = useState<string | undefined>();
-  const [nowTick, setNowTick] = useState(() => Date.now());
   const wide = useIsWide();
   const landscape = useIsLandscape();
   const [contentWidth, onContentLayout] = useMeasuredWidth();
@@ -79,13 +78,6 @@ export function TimerScreen() {
   const lockedBehavior = lockedBehaviorId ? behaviorById.get(lockedBehaviorId) : undefined;
   const isRunning = startTimestamp != null && stopTimestamp == null;
   const isPaused = pausedAt != null && startTimestamp == null;
-  const elapsedMs = startTimestamp == null ? 0 : Math.max(0, (stopTimestamp ?? nowTick) - startTimestamp);
-
-  useEffect(() => {
-    if (!isRunning) return;
-    const interval = setInterval(() => setNowTick(Date.now()), 1000);
-    return () => clearInterval(interval);
-  }, [isRunning]);
 
   // If the persisted timer references a behavior that no longer exists
   // (e.g. user deleted it while the app was closed), drop the stale state
@@ -272,12 +264,12 @@ export function TimerScreen() {
         {lockedBehavior ? (
           <TimerRunningPanel
             behavior={lockedBehavior}
-            elapsedMs={elapsedMs}
             isRunning={isRunning}
             hasStarted={startTimestamp != null}
             hasStopped={stopTimestamp != null}
             isPaused={isPaused}
             startTimestamp={startTimestamp}
+            stopTimestamp={stopTimestamp}
             dayCutoffHour={dayCutoffHour}
             onBack={leave}
             onDiscard={handleDiscard}

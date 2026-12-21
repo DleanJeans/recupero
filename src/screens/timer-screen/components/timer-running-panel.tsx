@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import React from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { BehaviorIcon } from '../../../components/behavior-icon';
 import { Button } from '../../../components/button';
@@ -25,12 +25,12 @@ import { TimerWideLayout } from './timer-wide-layout';
 
 interface TimerRunningPanelProps {
   behavior: BehaviorEntry;
-  elapsedMs: number;
   isRunning: boolean;
   hasStarted: boolean;
   hasStopped: boolean;
   isPaused: boolean;
   startTimestamp: number | undefined;
+  stopTimestamp: number | undefined;
   dayCutoffHour: number;
   onBack: () => void;
   onDiscard: () => void;
@@ -45,12 +45,12 @@ interface TimerRunningPanelProps {
 
 export function TimerRunningPanel({
   behavior,
-  elapsedMs,
   isRunning,
   hasStarted,
   hasStopped,
   isPaused,
   startTimestamp,
+  stopTimestamp,
   dayCutoffHour,
   onBack,
   onDiscard,
@@ -62,6 +62,22 @@ export function TimerRunningPanel({
   onChangeStart,
   onSwitchSub,
 }: TimerRunningPanelProps) {
+  // The clock ticks here, not in the Timer screen, so each second redraws only this panel.
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!isRunning) return;
+    setNow(Date.now());
+    const interval = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(interval);
+  }, [isRunning]);
+  const elapsedMs = startTimestamp == null ? 0 : Math.max(0, (stopTimestamp ?? now) - startTimestamp);
+  // XP already logged moves only with decay, so it is read once a minute (and on a new log), not every second.
+  const minute = Math.floor(now / 60_000);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: minute re-reads the clock
+  const loggedXp = useMemo(
+    () => getEffectiveXp(behavior, Date.now(), dayCutoffHour),
+    [behavior, dayCutoffHour, minute],
+  );
   const category = useBehaviorStore(state =>
     behavior.categoryId ? state.categories.find(item => item.id === behavior.categoryId) : undefined,
   );
@@ -89,7 +105,7 @@ export function TimerRunningPanel({
       : rewardMoneyOriginal * rewardMoneyMultiplier;
   // Logged segments are already in the behaviour's XP; only the one on the clock is added on top.
   const levelProgress = getTimerLevelProgress(
-    getEffectiveXp(behavior, Date.now(), dayCutoffHour),
+    loggedXp,
     hasStarted ? getTimerXp(elapsedMs, behavior) : 0,
   );
 
@@ -167,7 +183,7 @@ export function TimerRunningPanel({
             <TimerLevelCard
               progress={levelProgress}
               totalXp={
-                getEffectiveXp(behavior, Date.now(), dayCutoffHour) + (hasStarted ? getTimerXp(elapsedMs, behavior) : 0)
+                loggedXp + (hasStarted ? getTimerXp(elapsedMs, behavior) : 0)
               }
             />
           }
@@ -245,7 +261,7 @@ interface TimerBehaviorChipProps {
   status: string;
 }
 
-function TimerBehaviorChip({ behavior, category, status }: TimerBehaviorChipProps) {
+const TimerBehaviorChip = React.memo(function TimerBehaviorChip({ behavior, category, status }: TimerBehaviorChipProps) {
   return (
     <View style={styles.behaviorChip}>
       <BehaviorIcon
@@ -270,7 +286,7 @@ function TimerBehaviorChip({ behavior, category, status }: TimerBehaviorChipProp
       </View>
     </View>
   );
-}
+});
 
 interface TimerActionsProps {
   hasStarted: boolean;

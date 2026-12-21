@@ -24,8 +24,10 @@ function appScheme(): string {
 export function useNeedAppOverlayWatches(enabled: boolean) {
   const behaviors = useBehaviorStore(s => s.behaviors);
   const dayCutoffHour = useSettingsStore(s => s.dayCutoffHour);
-  const { needs, now } = useNeedLevels();
+  const { needs, now } = useNeedLevels(enabled);
   const json = useMemo(() => {
+    // Off (web, or before the stores load): skip working out XP for every behavior
+    if (!enabled) return '[]';
     const watches = addSubBehaviorWatches(
       getNeedAppOverlayWatches(needs, behaviors, now),
       behaviors,
@@ -42,7 +44,7 @@ export function useNeedAppOverlayWatches(enabled: boolean) {
       },
     );
     return JSON.stringify(watches);
-  }, [needs, behaviors, now, dayCutoffHour]);
+  }, [enabled, needs, behaviors, now, dayCutoffHour]);
 
   useEffect(() => {
     if (!enabled || !AppUsage?.setNeedAppOverlayWatches) return;

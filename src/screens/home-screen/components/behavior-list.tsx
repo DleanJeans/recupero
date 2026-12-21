@@ -122,6 +122,10 @@ export const BehaviorList = React.memo(function BehaviorList({
   // Landscape lays cards out in a grid of at least two; portrait keeps one column (16px side margins, 11px gaps)
   const columns = getGridColumns(landscape, listWidth - GRID_SIDE * 2, BEHAVIOR_CARD_MIN, GRID_GAP);
 
+  const todayStr = useMemo(() => toDateString(new Date(now), dayCutoffHour), [dayCutoffHour, now]);
+  // Only the sorted views move with the minute; Today / Yesterday / This week groups change once a day.
+  const sortClock = sort === 'recent' ? todayStr : now;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: sortClock stands for now (it is now whenever now is read)
   const sections = useMemo(
     () =>
       byPlace
@@ -146,7 +150,7 @@ export const BehaviorList = React.memo(function BehaviorList({
       cooldownSelected,
       dayCutoffHour,
       decayOverride,
-      now,
+      sortClock,
       placeName,
       placeSort,
       sort,
@@ -156,7 +160,6 @@ export const BehaviorList = React.memo(function BehaviorList({
     () => (columns > 1 ? sections.map(section => ({ ...section, data: chunk(section.data, columns) })) : null),
     [columns, sections],
   );
-  const todayStr = useMemo(() => toDateString(new Date(now), dayCutoffHour), [dayCutoffHour, now]);
   const yesterdayStr = useMemo(() => toDateString(yesterday(new Date(now), dayCutoffHour)), [dayCutoffHour, now]);
   const dateForSection = useCallback(
     (title: string): string | undefined => {
