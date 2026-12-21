@@ -41,6 +41,11 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2026-12-21',
     items: [
       {
+        text: 'Adenosine and Sunlight titles now sit next to the back button like other screens.',
+        screen: 'Adenosine',
+        linkPhrase: 'Adenosine',
+      },
+      {
         text: 'The NEW badge in Patch notes now sits inside the text instead of pushing it right.',
         screen: 'PatchNotes',
         linkPhrase: 'Patch notes',

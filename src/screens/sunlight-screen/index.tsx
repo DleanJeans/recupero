@@ -201,7 +201,23 @@ export function SunlightScreen() {
   );
 
   return (
-    <ScreenFrame onClose={() => navigation.goBack()}>
+    <ScreenFrame
+      onClose={() => navigation.goBack()}
+      headerContent={
+        <>
+          <Text style={styles.headerEmoji}>☀️</Text>
+          <Text
+            style={styles.title}
+            numberOfLines={1}
+          >
+            Sunlight
+            <Text style={{ color: done ? Colors.type.desirable : SUNLIGHT_COLOR }}>
+              {` · ${formatSunlightMinutes(today.minutes)} / ${formatSunlightMinutes(goalMinutes)}`}
+            </Text>
+          </Text>
+        </>
+      }
+    >
       <View style={styles.sheet}>
         <ScrollView
           ref={scrollRef}
@@ -212,22 +228,11 @@ export function SunlightScreen() {
             { paddingBottom: 32 + insets.bottom },
           ]}
         >
-          <View style={styles.header}>
-            <Text style={styles.headerEmoji}>☀️</Text>
-            <View style={styles.headerText}>
-              <Text style={styles.title}>
-                Sunlight
-                <Text style={{ color: done ? Colors.type.desirable : SUNLIGHT_COLOR }}>
-                  {` · ${formatSunlightMinutes(today.minutes)} / ${formatSunlightMinutes(goalMinutes)}`}
-                </Text>
-              </Text>
-              <Text style={styles.subtitle}>
-                {sunWindow}
-                {sunlight.luxNow != null ? ` · ${formatLux(sunlight.luxNow)} now` : ''}
-                {today.lux != null ? ` · ${formatLux(today.lux)} avg while out` : ''}
-              </Text>
-            </View>
-          </View>
+          <Text style={styles.subtitle}>
+            {sunWindow}
+            {sunlight.luxNow != null ? ` · ${formatLux(sunlight.luxNow)} now` : ''}
+            {today.lux != null ? ` · ${formatLux(today.lux)} avg while out` : ''}
+          </Text>
 
           {twoPane ? (
             <View style={styles.panes}>
@@ -277,21 +282,13 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingHorizontal: 16,
   },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
   headerEmoji: {
-    fontSize: 26,
-  },
-  headerText: {
-    flex: 1,
-    gap: 2,
+    fontSize: 22,
   },
   title: {
+    flex: 1,
     color: Colors.text.primary,
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: '700',
   },
   subtitle: {

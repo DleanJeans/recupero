@@ -139,7 +139,40 @@ export function AdenosineScreen() {
   );
 
   return (
-    <ScreenFrame onClose={() => navigation.goBack()}>
+    <ScreenFrame
+      onClose={() => navigation.goBack()}
+      headerContent={
+        <>
+          <Text style={styles.headerEmoji}>{emoji}</Text>
+          <Text
+            style={styles.title}
+            numberOfLines={1}
+          >
+            {label}
+          </Text>
+        </>
+      }
+      rightContent={
+        <Pressable
+          onPress={() =>
+            scrollRef.current?.scrollTo({
+              y: Math.max(0, (twoPane ? panesY.current : 0) + howY.current - 8),
+              animated: true,
+            })
+          }
+          hitSlop={8}
+          accessibilityRole="button"
+          style={styles.linkButton}
+        >
+          <Text
+            style={styles.link}
+            numberOfLines={1}
+          >
+            How it works
+          </Text>
+        </Pressable>
+      }
+    >
       <ScrollView
         ref={scrollRef}
         onLayout={onLayout}
@@ -149,33 +182,6 @@ export function AdenosineScreen() {
           { paddingBottom: 32 + insets.bottom },
         ]}
       >
-        <View style={styles.header}>
-          <Text style={styles.headerEmoji}>{emoji}</Text>
-          <Text
-            style={styles.title}
-            numberOfLines={1}
-          >
-            {label}
-          </Text>
-          <Pressable
-            onPress={() =>
-              scrollRef.current?.scrollTo({
-                y: Math.max(0, (twoPane ? panesY.current : 0) + howY.current - 8),
-                animated: true,
-              })
-            }
-            hitSlop={8}
-            accessibilityRole="button"
-          >
-            <Text
-              style={styles.link}
-              numberOfLines={1}
-            >
-              How it works
-            </Text>
-          </Pressable>
-        </View>
-
         {twoPane ? (
           <View
             style={styles.panes}
@@ -222,16 +228,12 @@ const styles = StyleSheet.create({
     minWidth: 0,
     gap: 8,
   },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  headerEmoji: { fontSize: 26 },
+  headerEmoji: { fontSize: 22 },
+  linkButton: { paddingHorizontal: 8, flexShrink: 0 },
   title: {
     flex: 1,
     color: Colors.text.primary,
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: '700',
   },
   link: { color: '#93c5fd', fontSize: 14, fontWeight: '700' },
