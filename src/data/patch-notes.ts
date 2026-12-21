@@ -45,7 +45,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
         web: true,
       },
       {
-        text: 'The Tasks select bar, the Log weigh-in button and checklist buttons no longer stretch across the whole window.',
+        text: 'The Tasks select bar, Log weigh-in, and checklist buttons no longer stretch across the whole window.',
         web: true,
       },
       {

@@ -12,6 +12,7 @@ import { CueSectionLabel } from '../../components/cues/cue-section-label';
 import { EmojiPicker } from '../../components/emoji-picker';
 import { SafeAreaView } from '../../components/safe-area-view';
 import { Text, TextInput } from '../../components/text';
+import { useIsWide } from '../../hooks/use-wide-layout';
 import { useBehaviorStore } from '../../store/behavior-store';
 import { useChecklistsStore } from '../../store/checklists-store';
 import type { ChecklistItemInput } from '../../types/checklist';
@@ -26,6 +27,7 @@ type DraftItem = ChecklistItemInput & { key: string };
 
 export function ChecklistFormScreen() {
   const insets = useSafeAreaInsets();
+  const wide = useIsWide();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const route = useRoute<ChecklistFormRoute>();
   const checklistId = route.params?.checklistId;
@@ -221,9 +223,11 @@ export function ChecklistFormScreen() {
             </View>
           </View>
         </ColumnFlow>
+        {/* Wide windows: a compact button at the right, not a bar across the page. */}
         <Button
           variant="primary"
           onPress={handleSave}
+          style={wide && styles.saveWide}
         >
           {existing ? 'Save checklist' : 'Create checklist'}
         </Button>
@@ -249,6 +253,7 @@ export function ChecklistFormScreen() {
 }
 
 const styles = StyleSheet.create({
+  saveWide: { alignSelf: 'flex-end', minWidth: 180, paddingHorizontal: 32 },
   container: { flex: 1, backgroundColor: Colors.bg.primary },
   content: { gap: 18, paddingHorizontal: 16 },
   section: { gap: 9 },

@@ -31,7 +31,7 @@ export function ChecklistRunScreen() {
   const insets = useSafeAreaInsets();
   const wide = useIsWide();
   const landscape = useIsLandscape();
-  // Wide windows: the bar, Undo toast and buttons line up with the list column instead of spanning the page.
+  // Wide windows: the bar, list, Undo toast and buttons share one centred column instead of spanning the page.
   const capped = wideContentStyle(wide, undefined, landscape);
   const route = useRoute<ChecklistRunRoute>();
   const { checklistId } = route.params;
@@ -129,7 +129,7 @@ export function ChecklistRunScreen() {
         </View>
       </View>
 
-      <ScrollView contentContainerStyle={styles.list}>
+      <ScrollView contentContainerStyle={[styles.list, capped]}>
         <ColumnFlow gap={0}>
           {items.map(item => {
             const behavior =
