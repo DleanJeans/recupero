@@ -41,6 +41,11 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2026-12-21',
     items: [
       {
+        text: 'Opening a need from the Cravings screen no longer flashes white before it slides up.',
+        screen: 'Cravings',
+        linkPhrase: 'Cravings screen',
+      },
+      {
         text: 'Adenosine and Sunlight titles now sit next to the back button like other screens.',
         screen: 'Adenosine',
         linkPhrase: 'Adenosine',

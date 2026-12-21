@@ -111,6 +111,7 @@ import { Colors } from './src/utils/colors';
 import { formatDocumentTitle } from './src/utils/document-title-utils';
 import { RAIL_WIDTH, shouldShowSideNav } from './src/utils/nav-layout-utils';
 import { startAnalytics } from './src/utils/posthog-client';
+import { SLIDE_UP_SCREEN_OPTIONS } from './src/utils/slide-up-screen-options';
 import { consumeOpenPatchNotesFlag } from './src/utils/update-utils';
 import { loadWebNavState, saveWebNavState } from './src/utils/web-nav-state-utils';
 import { registerOfflineCache } from './src/utils/web-offline';
@@ -377,32 +378,32 @@ export default function App() {
                     <Stack.Screen
                       name="Need"
                       component={NeedScreen}
-                      options={{ animation: 'none' }}
+                      options={SLIDE_UP_SCREEN_OPTIONS}
                     />
                     <Stack.Screen
                       name="Sunlight"
                       component={SunlightScreen}
-                      options={{ animation: 'none' }}
+                      options={SLIDE_UP_SCREEN_OPTIONS}
                     />
                     <Stack.Screen
                       name="Adenosine"
                       component={AdenosineScreen}
-                      options={{ animation: 'none' }}
+                      options={SLIDE_UP_SCREEN_OPTIONS}
                     />
                     <Stack.Screen
                       name="Measurements"
                       component={MeasurementsScreen}
-                      options={{ animation: 'none' }}
+                      options={SLIDE_UP_SCREEN_OPTIONS}
                     />
                     <Stack.Screen
                       name="Measurement"
                       component={MeasurementScreen}
-                      options={{ animation: 'none' }}
+                      options={SLIDE_UP_SCREEN_OPTIONS}
                     />
                     <Stack.Screen
                       name="Tidiness"
                       component={TidinessScreen}
-                      options={{ animation: 'none' }}
+                      options={SLIDE_UP_SCREEN_OPTIONS}
                     />
                     <Stack.Screen
                       name="Cues"
