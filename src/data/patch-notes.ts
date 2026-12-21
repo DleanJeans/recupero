@@ -41,7 +41,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2026-12-21',
     items: [
       {
-        text: 'Body log: sections are now Upper body, Arm, Forearm, Lower body, Thigh and Calf, and a lone box matches the others.',
+        text: 'Body log: arms sit under Upper body and legs under Lower body, and a lone box matches the others.',
         screen: 'Measurements',
         linkPhrase: 'Body log',
       },

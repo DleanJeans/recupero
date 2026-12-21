@@ -194,14 +194,7 @@ describe('log sheet sections', () => {
       [],
     );
     const sections = groupTapeSections(defs);
-    expect(sections.map(section => section.title)).toEqual([
-      'Upper body',
-      'Arm',
-      'Lower body',
-      'Thigh',
-      'Calf',
-      'Other',
-    ]);
+    expect(sections.map(section => section.title)).toEqual(['Upper body', 'Lower body', 'Other']);
     const ids = (title: string) =>
       sections
         .find(section => section.title === title)!

@@ -182,15 +182,11 @@ export interface TapeSection {
 
 /** The log sheet's sections in order, with the measurements each one holds (anything else goes in "Other"). */
 const TAPE_SECTIONS: readonly { title: string; ids: readonly string[] }[] = [
-  { title: 'Upper body', ids: ['neck', 'shoulders', 'chest'] },
-  { title: 'Arm', ids: ['arm-flexed', 'arm-relaxed'] },
-  { title: 'Forearm', ids: ['forearm'] },
-  { title: 'Lower body', ids: ['waist', 'hips'] },
-  { title: 'Thigh', ids: ['thigh'] },
-  { title: 'Calf', ids: ['calf'] },
+  { title: 'Upper body', ids: ['neck', 'shoulders', 'chest', 'arm-flexed', 'arm-relaxed', 'forearm'] },
+  { title: 'Lower body', ids: ['waist', 'hips', 'thigh', 'calf'] },
 ];
 
-/** The log sheet's tape fields in sections: upper body, arm, forearm, lower body, thigh, calf, then the rest. */
+/** The log sheet's tape fields in sections: upper body (with arms), lower body (with legs), then the rest. */
 export function groupTapeSections(defs: readonly MeasurementDef[]): TapeSection[] {
   const baseOf = (def: MeasurementDef) => def.baseId ?? def.id;
   const placed = new Set<string>();
