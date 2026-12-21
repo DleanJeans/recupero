@@ -7,8 +7,8 @@ import {
   settleSidebarWidth,
   shouldOpenNavTab,
   shouldShowSideNav,
-  sideNavWidth,
   sidebarShowsLabels,
+  sideNavWidth,
   timerPillInSidebar,
 } from '../src/utils/nav-layout-utils';
 

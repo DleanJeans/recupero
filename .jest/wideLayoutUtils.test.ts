@@ -2,8 +2,8 @@ import {
   chunk,
   contentMaxWidth,
   DETAILS_SIDE_PANE_WIDTH,
-  floatingCardInsets,
   FORM_CONTENT_MAX,
+  floatingCardInsets,
   getColumns,
   getGridColumns,
   gridColumns,
@@ -12,9 +12,9 @@ import {
   orderTimeline,
   splitIntoColumns,
   THREE_COLUMN_MIN,
+  WIDE_BAR_MAX,
   WIDE_CONTENT_MAX,
   WIDE_DIALOG_MAX,
-  WIDE_BAR_MAX,
   WIDE_TOAST_MAX,
 } from '../src/utils/wide-layout-utils';
 
