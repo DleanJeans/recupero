@@ -11,6 +11,10 @@ export const NARROW_CONTENT_MAX = 760;
 export const BEHAVIOR_CARD_MIN = 320;
 /** Widest a sheet grows when shown as a centred dialog on wide windows (e.g. the mood / body check-in). */
 export const WIDE_DIALOG_MAX = 560;
+/** Widest a floating toast or notice card (reminders, unlocks) grows on wide windows, centred over the page. */
+export const WIDE_TOAST_MAX = 420;
+/** Widest a bottom action bar (select mode, Log buttons) grows on wide windows, centred over the page. */
+export const WIDE_BAR_MAX = WIDE_DIALOG_MAX;
 /** Content width from which screens with three things to show (Timer, Tasks, lists) use three columns. */
 export const THREE_COLUMN_MIN = 1000;
 
@@ -87,4 +91,12 @@ export function splitIntoColumns<T>(items: readonly T[], columns: number): T[][]
     start += size;
   }
   return result.filter(run => run.length > 0);
+}
+
+/**
+ * Left and right offsets of a card that floats over the whole app (toasts, notices). On phones it spans the screen
+ * with `edgeGap` on each side; on wide windows it also clears the side nav, so it centres over the page beside it.
+ */
+export function floatingCardInsets(wide: boolean, edgeGap: number, sideNavWidth = 0): { left: number; right: number } {
+  return { left: (wide ? Math.max(0, sideNavWidth) : 0) + edgeGap, right: edgeGap };
 }

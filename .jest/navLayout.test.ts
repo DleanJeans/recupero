@@ -7,6 +7,7 @@ import {
   settleSidebarWidth,
   shouldOpenNavTab,
   shouldShowSideNav,
+  sideNavWidth,
   sidebarShowsLabels,
   timerPillInSidebar,
 } from '../src/utils/nav-layout-utils';
@@ -105,5 +106,17 @@ describe('timerPillInSidebar', () => {
   it('keeps the floating pill on phones and narrow windows', () => {
     expect(timerPillInSidebar('bottom', true)).toBe(false);
     expect(timerPillInSidebar('rail', false)).toBe(false);
+  });
+});
+
+describe('sideNavWidth (REC-92)', () => {
+  it('is 0 when no side nav shows', () => {
+    expect(sideNavWidth('bottom', false, 232)).toBe(0);
+    expect(sideNavWidth('sidebar', false, 232)).toBe(0);
+    expect(sideNavWidth('bottom', true, 232)).toBe(0);
+  });
+  it('is the rail width or the dragged sidebar width', () => {
+    expect(sideNavWidth('rail', true, 232)).toBe(RAIL_WIDTH);
+    expect(sideNavWidth('sidebar', true, 300)).toBe(300);
   });
 });

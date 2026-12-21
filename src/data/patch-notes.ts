@@ -41,6 +41,14 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2026-12-21',
     items: [
       {
+        text: 'Reminder toasts and unlock banners are now compact cards centred over the page, not bars across the window.',
+        web: true,
+      },
+      {
+        text: 'The Tasks select bar, the Log weigh-in button and checklist buttons no longer stretch across the whole window.',
+        web: true,
+      },
+      {
         text: 'The web sidebar now warns "Extension outdated" above your account when the browser extension needs updating.',
         web: true,
       },

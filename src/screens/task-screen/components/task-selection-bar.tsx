@@ -5,8 +5,10 @@ import { AppModal } from '../../../components/app-modal';
 import { SheetOption } from '../../../components/behavior-action-sheet';
 import { Button } from '../../../components/button';
 import { Text } from '../../../components/text';
+import { useIsWide } from '../../../hooks/use-wide-layout';
 import type { TaskList } from '../../../types/task';
 import { Colors } from '../../../utils/colors';
+import { WIDE_BAR_MAX } from '../../../utils/wide-layout-utils';
 
 const MOVE_TARGETS: { list: TaskList; label: string; icon: 'list-outline' | 'cart-outline' | 'moon-outline' }[] = [
   { list: 'next', label: 'Move to Today', icon: 'list-outline' },
@@ -25,40 +27,46 @@ interface TaskSelectionBarProps {
 export function TaskSelectionBar({ count, onCancel, onEdit, onMove }: TaskSelectionBarProps) {
   const insets = useSafeAreaInsets();
   const [moveOpen, setMoveOpen] = useState(false);
+  const wide = useIsWide();
 
   return (
     <>
-      {/* The bottom nav sits below this screen and already pads for the system inset. */}
-      <View style={styles.bar}>
-        <Button
-          variant="ghost"
-          size="sm"
-          onPress={onCancel}
-          accessibilityLabel="Cancel selection"
-        >
-          Cancel
-        </Button>
-        <Text
-          style={styles.count}
-          numberOfLines={1}
-        >
-          {`${count} selected`}
-        </Text>
-        <Button
-          size="sm"
-          disabled={count === 0}
-          onPress={() => setMoveOpen(true)}
-        >
-          Move
-        </Button>
-        <Button
-          variant="primary"
-          size="sm"
-          disabled={count === 0}
-          onPress={onEdit}
-        >
-          {`Edit ${count}`}
-        </Button>
+      {/* The bottom nav sits below this screen and already pads for the system inset. Wide windows: a floating bar. */}
+      <View
+        style={[styles.dock, wide && styles.dockWide]}
+        pointerEvents="box-none"
+      >
+        <View style={[styles.bar, wide && styles.barWide]}>
+          <Button
+            variant="ghost"
+            size="sm"
+            onPress={onCancel}
+            accessibilityLabel="Cancel selection"
+          >
+            Cancel
+          </Button>
+          <Text
+            style={styles.count}
+            numberOfLines={1}
+          >
+            {`${count} selected`}
+          </Text>
+          <Button
+            size="sm"
+            disabled={count === 0}
+            onPress={() => setMoveOpen(true)}
+          >
+            Move
+          </Button>
+          <Button
+            variant="primary"
+            size="sm"
+            disabled={count === 0}
+            onPress={onEdit}
+          >
+            {`Edit ${count}`}
+          </Button>
+        </View>
       </View>
       {moveOpen && (
         <AppModal
@@ -95,11 +103,9 @@ export function TaskSelectionBar({ count, onCancel, onEdit, onMove }: TaskSelect
 }
 
 const styles = StyleSheet.create({
+  dock: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+  dockWide: { alignItems: 'center', paddingHorizontal: 16, paddingBottom: 16 },
   bar: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
@@ -108,6 +114,13 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.bg.card,
     borderTopWidth: 1,
     borderTopColor: Colors.border.default,
+  },
+  barWide: {
+    width: '100%',
+    maxWidth: WIDE_BAR_MAX,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: Colors.border.default,
   },
   count: { flex: 1, color: Colors.text.primary, fontSize: 15, fontWeight: '600' },
   overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.6)' },

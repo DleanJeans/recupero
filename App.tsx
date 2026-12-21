@@ -109,7 +109,7 @@ import { trackScreen } from './src/utils/analytics';
 import { startCloudSync } from './src/utils/cloud-sync';
 import { Colors } from './src/utils/colors';
 import { formatDocumentTitle } from './src/utils/document-title-utils';
-import { RAIL_WIDTH, shouldShowSideNav } from './src/utils/nav-layout-utils';
+import { shouldShowSideNav, sideNavWidth } from './src/utils/nav-layout-utils';
 import { startAnalytics } from './src/utils/posthog-client';
 import { SLIDE_UP_SCREEN_OPTIONS } from './src/utils/slide-up-screen-options';
 import { consumeOpenPatchNotesFlag } from './src/utils/update-utils';
@@ -282,6 +282,7 @@ export default function App() {
   const onTabRoute = isBottomNavRoute(activeRouteName);
   const bottomNavShown = onTabRoute && navLayout === 'bottom';
   const sideNavShown = shouldShowSideNav(navLayout, onTabRoute, Platform.OS === 'web');
+  const sideNavPx = sideNavWidth(navLayout, sideNavShown, sidebarWidth);
 
   return (
     <GestureHandlerRootView
@@ -306,7 +307,7 @@ export default function App() {
                     activeRoute={onTabRoute ? (activeRouteName as BottomNavRoute) : lastTabRoute}
                     onTabRoute={onTabRoute}
                     onNavigate={handleBottomNavNavigate}
-                    width={navLayout === 'sidebar' ? sidebarWidth : RAIL_WIDTH}
+                    width={sideNavPx}
                     onResize={navLayout === 'sidebar' ? setSidebarWidth : undefined}
                     onOpenSettings={openSettings}
                     onOpenTimer={() => navigationRef.isReady() && navigationRef.navigate('Timer')}
@@ -494,6 +495,7 @@ export default function App() {
               <ReminderToastHost
                 navigationRef={navigationRef}
                 bottomOffset={bottomNavShown ? BOTTOM_NAV_HEIGHT : 0}
+                sideNavWidth={sideNavPx}
               />
               {/* Routines shows these above its Add behavior button instead. */}
               {onTabRoute && activeRouteName !== 'Home' && (
@@ -512,9 +514,13 @@ export default function App() {
           </NavigationContainer>
           <ConfettiOverlay />
           <ProjectUnlockHost
+            sideNavWidth={sideNavPx}
             onOpen={projectId => navigationRef.isReady() && navigationRef.navigate('ProjectTree', { projectId })}
           />
-          <NeedFillOverlayHost active={activeRouteName === 'Home'} />
+          <NeedFillOverlayHost
+            active={activeRouteName === 'Home'}
+            sideNavWidth={sideNavPx}
+          />
           <EffectPromptHost />
           <AwayReportHost
             onOpenBehavior={behaviorId =>

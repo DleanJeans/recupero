@@ -3,6 +3,7 @@ import React, { useCallback } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useKeyboardVisible } from '../hooks/use-keyboard-visible';
+import { useIsWide } from '../hooks/use-wide-layout';
 import { useReminderToastStore } from '../store/reminder-toast-store';
 import { useSettingsStore } from '../store/settings-store';
 import type { CueRef } from '../types/cue';
@@ -11,16 +12,21 @@ import { Colors } from '../utils/colors';
 import { presentToastFallbackNotification } from '../utils/reminder-toast';
 import { runToastButton } from '../utils/reminder-toast-actions';
 import { LOG_ACTION_PREFIX } from '../utils/reminder-utils';
+import { floatingCardInsets, WIDE_TOAST_MAX } from '../utils/wide-layout-utils';
 import { ReminderToastCard } from './reminder-toast-card';
 import { Text } from './text';
 
 const EDGE_GAP = 8;
+/** Gap between the toast and the window's sides. */
+const EDGE_GAP_SIDE = 10;
 const DECK_PEEK = 6;
 
 interface Props {
   navigationRef: NavigationContainerRefWithCurrent<RootStackParamList>;
   /** Height of whatever the app pins to the bottom (the nav bar), so a bottom toast sits above it. */
   bottomOffset: number;
+  /** Width of the side rail or sidebar; on wide windows the toast centres over the page beside it. */
+  sideNavWidth?: number;
 }
 
 /** Cards waiting behind the front one peek out on the side facing the screen's middle. */
@@ -29,8 +35,9 @@ function getDeckOffset(position: 'top' | 'bottom', level: number) {
 }
 
 /** Shows the first queued reminder toast at the top or bottom of the screen, with the rest stacked behind it. */
-export function ReminderToastHost({ navigationRef, bottomOffset }: Props) {
+export function ReminderToastHost({ navigationRef, bottomOffset, sideNavWidth = 0 }: Props) {
   const insets = useSafeAreaInsets();
+  const wide = useIsWide();
   const keyboardVisible = useKeyboardVisible();
   const toasts = useReminderToastStore(state => state.toasts);
   const dismiss = useReminderToastStore(state => state.dismiss);
@@ -80,30 +87,38 @@ export function ReminderToastHost({ navigationRef, bottomOffset }: Props) {
 
   return (
     <View
-      style={[styles.wrap, placement]}
+      style={[styles.wrap, floatingCardInsets(wide, EDGE_GAP_SIDE, sideNavWidth), placement]}
       pointerEvents="box-none"
     >
-      {toasts.length > 1 && (
-        <View style={[styles.badge, position === 'top' ? styles.badgeTop : styles.badgeBottom]}>
-          <Text style={styles.badgeText}>1 / {toasts.length}</Text>
-        </View>
-      )}
-      {toasts.length > 2 && <View style={[styles.deck, styles.deckFar, getDeckOffset(position, 2)]} />}
-      {toasts.length > 1 && <View style={[styles.deck, styles.deckNear, getDeckOffset(position, 1)]} />}
-      <ReminderToastCard
-        key={front.id}
-        toast={front}
-        paused={false}
-        onButton={handleButton}
-        onOpen={handleOpen}
-        onTimeout={handleTimeout}
-      />
+      {/* Phones: the full width between the gaps. Wide windows: a compact card instead of a bar across the page. */}
+      <View
+        style={[styles.column, wide && styles.columnWide]}
+        pointerEvents="box-none"
+      >
+        {toasts.length > 1 && (
+          <View style={[styles.badge, position === 'top' ? styles.badgeTop : styles.badgeBottom]}>
+            <Text style={styles.badgeText}>1 / {toasts.length}</Text>
+          </View>
+        )}
+        {toasts.length > 2 && <View style={[styles.deck, styles.deckFar, getDeckOffset(position, 2)]} />}
+        {toasts.length > 1 && <View style={[styles.deck, styles.deckNear, getDeckOffset(position, 1)]} />}
+        <ReminderToastCard
+          key={front.id}
+          toast={front}
+          paused={false}
+          onButton={handleButton}
+          onOpen={handleOpen}
+          onTimeout={handleTimeout}
+        />
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { position: 'absolute', left: 10, right: 10 },
+  wrap: { position: 'absolute', alignItems: 'center' },
+  column: { width: '100%' },
+  columnWide: { maxWidth: WIDE_TOAST_MAX },
   badge: {
     position: 'absolute',
     right: 12,
