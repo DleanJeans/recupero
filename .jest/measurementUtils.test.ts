@@ -9,6 +9,7 @@ import {
   fromDisplay,
   getEnabledDefs,
   getLatestWeightKg,
+  getMeasurementDefs,
   getSeries,
   isTowardGoal,
   parseMeasurementInput,
@@ -136,5 +137,23 @@ describe('enabled measurements', () => {
     const custom = [{ id: 'custom-1', name: 'Wrist', unit: 'cm' as const, emoji: '📏' }];
     const ids = getEnabledDefs(['custom-1', 'waist', WEIGHT_ID, 'arm-relaxed'], custom).map(def => def.id);
     expect(ids).toEqual(['arm-relaxed', 'waist', 'custom-1']);
+  });
+});
+
+describe('left and right measurements', () => {
+  it('splits only the chosen measurements that can split', () => {
+    const ids = getMeasurementDefs([], ['thigh', 'waist']).map(def => def.id);
+    expect(ids).toContain('thigh:l');
+    expect(ids).toContain('thigh:r');
+    expect(ids).not.toContain('thigh');
+    expect(ids).toContain('waist');
+    expect(ids).not.toContain('waist:l');
+  });
+
+  it('keeps a split measurement enabled when its base id is enabled', () => {
+    const defs = getEnabledDefs(['thigh', 'waist'], [], ['thigh']);
+    expect(defs.map(def => def.id)).toEqual(['waist', 'thigh:l', 'thigh:r']);
+    expect(defs[1].baseId).toBe('thigh');
+    expect(defs[1].muscles).toEqual(['quads', 'hamstrings', 'glutes']);
   });
 });

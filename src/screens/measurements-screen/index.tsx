@@ -57,6 +57,7 @@ export function MeasurementsScreen() {
   const landscape = useIsLandscape();
   const entries = useMeasurementsStore(state => state.entries);
   const enabledIds = useMeasurementsStore(state => state.enabledIds);
+  const splitIds = useMeasurementsStore(state => state.splitIds);
   const customDefs = useMeasurementsStore(state => state.customDefs);
   const units = useMeasurementsStore(state => state.units);
   const goalKg = useMeasurementsStore(state => state.goalKg);
@@ -68,7 +69,7 @@ export function MeasurementsScreen() {
 
   const now = Date.now();
   const weights = useMemo(() => getSeries(entries, WEIGHT_ID), [entries]);
-  const defs = useMemo(() => getEnabledDefs(enabledIds, customDefs), [enabledIds, customDefs]);
+  const defs = useMemo(() => getEnabledDefs(enabledIds, customDefs, splitIds), [enabledIds, customDefs, splitIds]);
   const latest = getLatest(weights);
   const from = rangeStart(range, now, weights);
   const average = weeklyAverageAt(weights, now);

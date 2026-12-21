@@ -43,19 +43,22 @@ export function BodyLogSheet({ entry, focusId, onClose }: BodyLogSheetProps) {
   const entries = useMeasurementsStore(state => state.entries);
   const enabledIds = useMeasurementsStore(state => state.enabledIds);
   const customDefs = useMeasurementsStore(state => state.customDefs);
+  const splitIds = useMeasurementsStore(state => state.splitIds);
   const units = useMeasurementsStore(state => state.units);
   const addEntry = useMeasurementsStore(state => state.addEntry);
   const updateEntry = useMeasurementsStore(state => state.updateEntry);
   const removeEntry = useMeasurementsStore(state => state.removeEntry);
 
   const defs = useMemo(() => {
-    const enabled = getEnabledDefs(enabledIds, customDefs);
+    const enabled = getEnabledDefs(enabledIds, customDefs, splitIds);
     // An edited entry shows every value it has, even of a measurement switched off since.
     const extra = entry
-      ? getEnabledDefs(Object.keys(entry.values), customDefs).filter(def => !enabled.some(e => e.id === def.id))
+      ? getEnabledDefs(Object.keys(entry.values), customDefs, splitIds).filter(
+          def => !enabled.some(e => e.id === def.id),
+        )
       : [];
     return [...enabled, ...extra];
-  }, [enabledIds, customDefs, entry]);
+  }, [enabledIds, customDefs, splitIds, entry]);
   const lastValues = useMemo(() => {
     const result: Record<string, number | undefined> = {};
     for (const def of [{ id: WEIGHT_ID }, ...defs]) result[def.id] = getLatest(getSeries(entries, def.id))?.value;

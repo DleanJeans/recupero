@@ -54,6 +54,7 @@ export function MeasurementScreen() {
   const entries = useMeasurementsStore(state => state.entries);
   const customDefs = useMeasurementsStore(state => state.customDefs);
   const units = useMeasurementsStore(state => state.units);
+  const splitIds = useMeasurementsStore(state => state.splitIds);
   const direction = useMeasurementsStore(state => state.goalDirection);
   const goalKg = useMeasurementsStore(state => state.goalKg);
   const [logging, setLogging] = useState(false);
@@ -61,7 +62,7 @@ export function MeasurementScreen() {
   const [showHint, setShowHint] = useState(false);
   const { ctx: recovery, active: recoveryOn } = useRecoveryContext();
 
-  const def = getMeasurementDefs(customDefs).find(item => item.id === params.measurementId);
+  const def = getMeasurementDefs(customDefs, splitIds).find(item => item.id === params.measurementId);
   const series = useMemo(() => getSeries(entries, params.measurementId), [entries, params.measurementId]);
   const now = Date.now();
   if (!def) {

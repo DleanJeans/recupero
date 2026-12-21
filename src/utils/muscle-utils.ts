@@ -74,10 +74,10 @@ export interface RecoveryContext {
 }
 
 export function getMeasurementMuscles(
-  def: Pick<MeasurementDef, 'id' | 'muscles'>,
+  def: Pick<MeasurementDef, 'id' | 'baseId' | 'muscles'>,
   overrides: Readonly<Record<string, Muscle[]>>,
 ): Muscle[] {
-  return overrides[def.id] ?? def.muscles ?? [];
+  return overrides[def.baseId ?? def.id] ?? def.muscles ?? [];
 }
 
 export function getWaitHours(defId: string, ctx: Pick<RecoveryContext, 'waitHours' | 'defaultHours'>): number {
@@ -123,19 +123,19 @@ export interface Readiness {
 }
 
 /** Whether a measurement has recovered at `at`: its muscles' last set plus its wait is behind us. */
-export function getReadiness(def: Pick<MeasurementDef, 'id' | 'muscles'>, ctx: RecoveryContext, at: number): Readiness {
+export function getReadiness(def: Pick<MeasurementDef, 'id' | 'baseId' | 'muscles'>, ctx: RecoveryContext, at: number): Readiness {
   const muscles = getMeasurementMuscles(def, ctx.muscleOverrides);
   if (muscles.length === 0) return { tracked: false, ready: true };
   const lastSet = getLastSet(muscles, ctx, at);
   if (!lastSet) return { tracked: true, ready: true };
-  const readyAt = lastSet.ts + getWaitHours(def.id, ctx) * HOUR_MS;
+  const readyAt = lastSet.ts + getWaitHours(def.baseId ?? def.id, ctx) * HOUR_MS;
   return readyAt > at ? { tracked: true, ready: false, readyAt, lastSet } : { tracked: true, ready: true, lastSet };
 }
 
 /** Ids among `ids` that weren't ready at `ts` (a reading then is marked early). */
 export function getEarlyIds(
   ids: readonly string[],
-  defs: readonly Pick<MeasurementDef, 'id' | 'muscles'>[],
+  defs: readonly Pick<MeasurementDef, 'id' | 'baseId' | 'muscles'>[],
   ctx: RecoveryContext,
   ts: number,
 ): string[] {
@@ -154,7 +154,7 @@ export interface ReadinessSummary {
 }
 
 export function summarizeReadiness(
-  defs: readonly Pick<MeasurementDef, 'id' | 'muscles'>[],
+  defs: readonly Pick<MeasurementDef, 'id' | 'baseId' | 'muscles'>[],
   ctx: RecoveryContext,
   now: number,
 ): ReadinessSummary {

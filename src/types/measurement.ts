@@ -13,6 +13,10 @@ export interface MeasurementDef {
   growsWithGain?: boolean;
   /** Muscles whose last set holds this measurement back until they've recovered. Undefined = none. */
   muscles?: Muscle[];
+  /** Can be tracked as separate left and right measurements (arms, legs). */
+  canSplitSides?: boolean;
+  /** Set on the left or right half of a split measurement: the id of the measurement it comes from. */
+  baseId?: string;
 }
 
 /** One weigh-in or measuring session. Values by measurement id, in the stored unit. */

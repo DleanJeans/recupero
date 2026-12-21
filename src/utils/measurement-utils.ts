@@ -17,6 +17,7 @@ export const BUILT_IN_MEASUREMENTS: readonly MeasurementDef[] = [
   { id: WEIGHT_ID, name: 'Weight', unit: 'kg', emoji: '⚖️', hint: 'In the morning, after the bathroom, before eating.' },
   {
     id: 'arm-flexed',
+    canSplitSides: true,
     name: 'Arm, flexed',
     unit: 'cm',
     emoji: '💪',
@@ -26,6 +27,7 @@ export const BUILT_IN_MEASUREMENTS: readonly MeasurementDef[] = [
   },
   {
     id: 'arm-relaxed',
+    canSplitSides: true,
     name: 'Arm, relaxed',
     unit: 'cm',
     emoji: '💪',
@@ -61,6 +63,7 @@ export const BUILT_IN_MEASUREMENTS: readonly MeasurementDef[] = [
   },
   {
     id: 'thigh',
+    canSplitSides: true,
     name: 'Thigh',
     unit: 'cm',
     emoji: '🦵',
@@ -70,6 +73,7 @@ export const BUILT_IN_MEASUREMENTS: readonly MeasurementDef[] = [
   },
   {
     id: 'calf',
+    canSplitSides: true,
     name: 'Calf',
     unit: 'cm',
     emoji: '🦵',
@@ -88,6 +92,7 @@ export const BUILT_IN_MEASUREMENTS: readonly MeasurementDef[] = [
   },
   {
     id: 'forearm',
+    canSplitSides: true,
     name: 'Forearm',
     unit: 'cm',
     emoji: '💪',
@@ -108,13 +113,37 @@ export const DEFAULT_ENABLED_MEASUREMENTS: readonly string[] = [
   'calf',
 ];
 
-export function getMeasurementDefs(custom: readonly MeasurementDef[]): MeasurementDef[] {
-  return [...BUILT_IN_MEASUREMENTS, ...custom];
+export const LEFT_SUFFIX = ':l';
+export const RIGHT_SUFFIX = ':r';
+
+/** Replaces each measurement in `splitIds` with a left and a right one (ids "thigh:l" and "thigh:r"). */
+export function splitSidedDefs(defs: readonly MeasurementDef[], splitIds: readonly string[]): MeasurementDef[] {
+  return defs.flatMap(def => {
+    if (!def.canSplitSides || !splitIds.includes(def.id)) return [def];
+    return [
+      { ...def, id: def.id + LEFT_SUFFIX, baseId: def.id, name: `${def.name}, left`, emoji: '⬅️' },
+      { ...def, id: def.id + RIGHT_SUFFIX, baseId: def.id, name: `${def.name}, right`, emoji: '➡️' },
+    ];
+  });
+}
+
+/** Every measurement; the ones in `splitIds` appear as separate left and right measurements. */
+export function getMeasurementDefs(
+  custom: readonly MeasurementDef[],
+  splitIds: readonly string[] = [],
+): MeasurementDef[] {
+  return splitSidedDefs([...BUILT_IN_MEASUREMENTS, ...custom], splitIds);
 }
 
 /** The enabled tape measurements (never weight), in list order. */
-export function getEnabledDefs(enabledIds: readonly string[], custom: readonly MeasurementDef[]): MeasurementDef[] {
-  return getMeasurementDefs(custom).filter(def => def.id !== WEIGHT_ID && enabledIds.includes(def.id));
+export function getEnabledDefs(
+  enabledIds: readonly string[],
+  custom: readonly MeasurementDef[],
+  splitIds: readonly string[] = [],
+): MeasurementDef[] {
+  return getMeasurementDefs(custom, splitIds).filter(
+    def => def.id !== WEIGHT_ID && (enabledIds.includes(def.id) || (def.baseId && enabledIds.includes(def.baseId))),
+  );
 }
 
 export interface MeasurementPoint {
