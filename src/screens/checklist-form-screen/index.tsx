@@ -223,22 +223,25 @@ export function ChecklistFormScreen() {
             </View>
           </View>
         </ColumnFlow>
-        {/* Wide windows: a compact button at the right, not a bar across the page. */}
-        <Button
-          variant="primary"
-          onPress={handleSave}
-          style={wide && styles.saveWide}
-        >
-          {existing ? 'Save checklist' : 'Create checklist'}
-        </Button>
-        {existing && (
+        {/* Wide windows: compact buttons in one row (Delete left, Save right), not bars across the page. */}
+        <View style={wide ? styles.actionsWide : styles.actions}>
           <Button
-            variant="danger"
-            onPress={handleDelete}
+            variant="primary"
+            onPress={handleSave}
+            style={wide && styles.actionWide}
           >
-            Delete checklist
+            {existing ? 'Save checklist' : 'Create checklist'}
           </Button>
-        )}
+          {existing && (
+            <Button
+              variant="danger"
+              onPress={handleDelete}
+              style={wide && styles.actionWide}
+            >
+              Delete checklist
+            </Button>
+          )}
+        </View>
       </ScrollView>
 
       <StackBehaviorPickerModal
@@ -253,7 +256,9 @@ export function ChecklistFormScreen() {
 }
 
 const styles = StyleSheet.create({
-  saveWide: { alignSelf: 'flex-end', minWidth: 180, paddingHorizontal: 32 },
+  actions: { gap: 18 },
+  actionsWide: { flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center', gap: 12 },
+  actionWide: { minWidth: 180, paddingHorizontal: 32 },
   container: { flex: 1, backgroundColor: Colors.bg.primary },
   content: { gap: 18, paddingHorizontal: 16 },
   section: { gap: 9 },
