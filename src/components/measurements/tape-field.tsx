@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import { Pressable, type TextInput as RNTextInput, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, type TextInput as RNTextInput, StyleSheet, View } from 'react-native';
 import { Colors } from '../../utils/colors';
 import { Text, TextInput } from '../text';
 
@@ -81,7 +81,10 @@ export function TapeField({
 
 const styles = StyleSheet.create({
   box: {
-    flex: 1,
+    // flexBasis 0 keeps every box the same width; web would size it by the input's own width.
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 0,
     minWidth: 0,
     backgroundColor: Colors.bg.input,
     borderRadius: 10,
@@ -99,6 +102,7 @@ const styles = StyleSheet.create({
   noteWaiting: { color: Colors.type.neutral },
   valueRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   input: {
+    ...(Platform.OS === 'web' ? ({ outlineStyle: 'none', width: 0 } as object) : null),
     flex: 1,
     minWidth: 0,
     height: 28,

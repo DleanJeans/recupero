@@ -41,10 +41,11 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2026-12-21',
     items: [
       {
-        text: 'Body log: tape measurements are compact boxes, and arms and legs always show Left and Right side by side.',
+        text: 'Body log: tape boxes sit under Arms and legs and Torso, with Left and Right side by side, all the same width.',
         screen: 'Measurements',
         linkPhrase: 'Body log',
       },
+      "Log from one measurement's screen now shows only that measurement in the sheet.",
       {
         text: 'Reminder toasts and unlock banners are now compact cards centred over the page, not bars across the window.',
         web: true,

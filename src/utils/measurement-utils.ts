@@ -174,6 +174,26 @@ export type TapeRow =
   | { kind: 'sides'; key: string; name: string; left: MeasurementDef; right: MeasurementDef }
   | { kind: 'pair'; key: string; defs: MeasurementDef[] };
 
+const TORSO_IDS: readonly string[] = ['chest', 'shoulders', 'waist', 'neck', 'hips'];
+
+/** A titled group of log sheet rows. */
+export interface TapeSection {
+  title: string;
+  rows: TapeRow[];
+}
+
+/** The log sheet's tape fields in sections: arms and legs, torso, then the rest (body fat, your own). */
+export function groupTapeSections(defs: readonly MeasurementDef[]): TapeSection[] {
+  const limbs = defs.filter(def => def.baseId || def.canSplitSides);
+  const torso = defs.filter(def => !limbs.includes(def) && TORSO_IDS.includes(def.id));
+  const other = defs.filter(def => !limbs.includes(def) && !torso.includes(def));
+  return [
+    { title: 'Arms and legs', rows: groupTapeRows(limbs) },
+    { title: 'Torso', rows: groupTapeRows(torso) },
+    { title: 'Other', rows: groupTapeRows(other) },
+  ].filter(section => section.rows.length > 0);
+}
+
 /** Lays the tape fields out two to a row; a left and right measurement always gets a row of its own. */
 export function groupTapeRows(defs: readonly MeasurementDef[]): TapeRow[] {
   const rows: TapeRow[] = [];

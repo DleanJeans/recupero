@@ -14,6 +14,7 @@ import {
   getMeasurementDefs,
   getSeries,
   groupTapeRows,
+  groupTapeSections,
   isTowardGoal,
   parseMeasurementInput,
   ratePerWeek,
@@ -183,5 +184,19 @@ describe('log sheet rows', () => {
     const defs = getBothSidesDefs(['arm-flexed', 'waist', 'calf:l'], []);
     expect(defs.map(def => def.id)).toEqual(['arm-flexed']);
     expect(defs[0].name).toBe('Arm, flexed, both');
+  });
+});
+
+describe('log sheet sections', () => {
+  it('puts arms and legs first, then the torso with neck and hips, then the rest', () => {
+    const defs = getEnabledDefs(['arm-flexed', 'chest', 'neck', 'waist', 'hips', 'body-fat', 'calf'], []);
+    const sections = groupTapeSections(defs);
+    expect(sections.map(section => section.title)).toEqual(['Arms and legs', 'Torso', 'Other']);
+    const torso = sections[1].rows.flatMap(row => (row.kind === 'pair' ? row.defs.map(def => def.id) : []));
+    expect(torso).toEqual(['chest', 'waist', 'neck', 'hips']);
+  });
+
+  it('leaves out empty sections', () => {
+    expect(groupTapeSections(getEnabledDefs(['waist'], [])).map(section => section.title)).toEqual(['Torso']);
   });
 });

@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useKeyboardVisible } from '../../hooks/use-keyboard-visible';
 import { useRecoveryContext } from '../../hooks/use-recovery-context';
@@ -13,8 +13,9 @@ import {
   getBothSidesDefs,
   getEnabledDefs,
   getLatest,
+  getMeasurementDefs,
   getSeries,
-  groupTapeRows,
+  groupTapeSections,
   parseMeasurementInput,
   stepWeight,
   toDisplay,
@@ -30,7 +31,7 @@ import { TapeField } from './tape-field';
 interface BodyLogSheetProps {
   /** Edit this entry; without it a new one is logged now. */
   entry?: MeasurementEntry;
-  /** Opened from one measurement's screen: weight starts empty unless that measurement is weight. */
+  /** Opened from one measurement's screen: the sheet shows only that measurement (both sides of an arm or leg). */
   focusId?: string;
   onClose: () => void;
 }
@@ -51,7 +52,14 @@ export function BodyLogSheet({ entry, focusId, onClose }: BodyLogSheetProps) {
   const updateEntry = useMeasurementsStore(state => state.updateEntry);
   const removeEntry = useMeasurementsStore(state => state.removeEntry);
 
+  // From one measurement's screen (not when editing): only that body part.
+  const focusBase = !entry && focusId ? focusId.replace(/:[lr]$/, '') : undefined;
+  const weightOnly = focusBase === WEIGHT_ID;
+  const tapeOnly = focusBase != null && !weightOnly;
+
   const defs = useMemo(() => {
+    if (weightOnly) return [];
+    if (tapeOnly) return getMeasurementDefs(customDefs).filter(def => def.id === focusBase || def.baseId === focusBase);
     const enabled = getEnabledDefs(enabledIds, customDefs);
     // An edited entry shows every value it has, even of a measurement switched off since or one saved before
     // arms and legs were left and right.
@@ -60,8 +68,9 @@ export function BodyLogSheet({ entry, focusId, onClose }: BodyLogSheetProps) {
       def => !enabled.some(e => e.id === def.id),
     );
     return [...enabled, ...extra];
-  }, [enabledIds, customDefs, entry]);
-  const rows = useMemo(() => groupTapeRows(defs), [defs]);
+  }, [enabledIds, customDefs, entry, focusBase, weightOnly, tapeOnly]);
+  const sections = useMemo(() => groupTapeSections(defs), [defs]);
+  const focusName = tapeOnly ? (defs[0]?.name.replace(/, (left|right)$/, '') ?? undefined) : undefined;
   const lastValues = useMemo(() => {
     const result: Record<string, number | undefined> = {};
     for (const def of [{ id: WEIGHT_ID }, ...defs]) result[def.id] = getLatest(getSeries(entries, def.id))?.value;
@@ -173,7 +182,12 @@ export function BodyLogSheet({ entry, focusId, onClose }: BodyLogSheetProps) {
           ]}
         >
           <View style={styles.titleRow}>
-            <Text style={styles.title}>{entry ? 'Edit entry' : 'Log body'}</Text>
+            <Text
+              style={styles.title}
+              numberOfLines={1}
+            >
+              {entry ? 'Edit entry' : tapeOnly && focusName ? `Log ${focusName.toLowerCase()}` : 'Log body'}
+            </Text>
             <DateTimeButton
               value={ts}
               onChange={setTs}
@@ -184,95 +198,105 @@ export function BodyLogSheet({ entry, focusId, onClose }: BodyLogSheetProps) {
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={styles.form}
           >
-            <View style={styles.weightRow}>
-              <Button
-                variant="icon"
-                onPress={() => step(-0.1)}
-                accessibilityLabel={`Weight down 0.1 ${weightUnit}`}
-                style={styles.stepButton}
-              >
-                <Text style={styles.stepText}>−</Text>
-              </Button>
-              <View style={styles.weightBox}>
-                <TextInput
-                  style={styles.weightInput}
-                  value={weight}
-                  onChangeText={setWeight}
-                  keyboardType="decimal-pad"
-                  placeholder={shownText(lastValues[WEIGHT_ID], 'kg', units) || 'Weight'}
-                  placeholderTextColor={Colors.text.dim}
-                  selectTextOnFocus
-                  accessibilityLabel="Weight"
-                />
-                <Text style={styles.weightUnit}>{weightUnit}</Text>
+            {!tapeOnly && (
+              <View style={styles.weightRow}>
+                <Button
+                  variant="icon"
+                  onPress={() => step(-0.1)}
+                  accessibilityLabel={`Weight down 0.1 ${weightUnit}`}
+                  style={styles.stepButton}
+                >
+                  <Text style={styles.stepText}>−</Text>
+                </Button>
+                <View style={styles.weightBox}>
+                  <TextInput
+                    style={styles.weightInput}
+                    value={weight}
+                    onChangeText={setWeight}
+                    keyboardType="decimal-pad"
+                    placeholder={shownText(lastValues[WEIGHT_ID], 'kg', units) || 'Weight'}
+                    placeholderTextColor={Colors.text.dim}
+                    selectTextOnFocus
+                    accessibilityLabel="Weight"
+                  />
+                  <Text style={styles.weightUnit}>{weightUnit}</Text>
+                </View>
+                <Button
+                  variant="icon"
+                  onPress={() => step(0.1)}
+                  accessibilityLabel={`Weight up 0.1 ${weightUnit}`}
+                  style={styles.stepButton}
+                >
+                  <Text style={styles.stepText}>+</Text>
+                </Button>
               </View>
-              <Button
-                variant="icon"
-                onPress={() => step(0.1)}
-                accessibilityLabel={`Weight up 0.1 ${weightUnit}`}
-                style={styles.stepButton}
-              >
-                <Text style={styles.stepText}>+</Text>
-              </Button>
-            </View>
-            {!entry && (
+            )}
+            {!entry && !tapeOnly && (
               <Text style={styles.hint}>
                 {lastValues[WEIGHT_ID] != null
                   ? `Starts at your last weight. − and + move 0.1 ${weightUnit}, or tap the number to type.`
                   : 'Type your weight. Next time it starts here.'}
               </Text>
             )}
-            {defs.length > 0 && <Text style={styles.label}>Tape measurements (optional)</Text>}
-            {rows.map(row =>
-              row.kind === 'sides' ? (
-                <View
-                  key={row.key}
-                  style={styles.sidesBlock}
-                >
-                  <View style={styles.sidesHeader}>
-                    <Text
-                      style={styles.sidesName}
-                      numberOfLines={1}
+            {defs.length > 0 && !tapeOnly && <Text style={styles.label}>Tape measurements (optional)</Text>}
+            {sections.map(section => (
+              <View
+                key={section.title}
+                style={styles.section}
+              >
+                {!tapeOnly && <Text style={styles.sectionTitle}>{section.title}</Text>}
+                {section.rows.map(row =>
+                  row.kind === 'sides' ? (
+                    <View
+                      key={row.key}
+                      style={styles.sidesBlock}
                     >
-                      {row.name}
-                    </Text>
-                    {readyNote(row.left) && (
-                      <Text
-                        style={[styles.readyText, readiness[row.left.id]?.ready === false && styles.waitText]}
-                        numberOfLines={1}
-                      >
-                        {readyNote(row.left)}
-                      </Text>
-                    )}
-                  </View>
-                  <View style={styles.row}>
-                    {[row.left, row.right].map(def => (
-                      <TapeField
-                        key={def.id}
-                        label={def.id === row.left.id ? 'Left' : 'Right'}
-                        {...fieldProps(def)}
-                      />
-                    ))}
-                  </View>
-                </View>
-              ) : (
-                <View
-                  key={row.key}
-                  style={styles.row}
-                >
-                  {row.defs.map(def => (
-                    <TapeField
-                      key={def.id}
-                      label={def.name}
-                      note={readyNote(def)}
-                      noteWaiting={readiness[def.id]?.ready === false}
-                      {...fieldProps(def)}
-                    />
-                  ))}
-                  {row.defs.length === 1 && <View style={styles.rowSpacer} />}
-                </View>
-              ),
-            )}
+                      <View style={styles.sidesHeader}>
+                        <Text
+                          style={styles.sidesName}
+                          numberOfLines={1}
+                        >
+                          {row.name}
+                        </Text>
+                        {readyNote(row.left) && (
+                          <Text
+                            style={[styles.readyText, readiness[row.left.id]?.ready === false && styles.waitText]}
+                            numberOfLines={1}
+                          >
+                            {readyNote(row.left)}
+                          </Text>
+                        )}
+                      </View>
+                      <View style={styles.row}>
+                        {[row.left, row.right].map(def => (
+                          <TapeField
+                            key={def.id}
+                            label={def.id === row.left.id ? 'Left' : 'Right'}
+                            {...fieldProps(def)}
+                          />
+                        ))}
+                      </View>
+                    </View>
+                  ) : (
+                    <View
+                      key={row.key}
+                      style={styles.row}
+                    >
+                      {row.defs.map(def => (
+                        <TapeField
+                          key={def.id}
+                          label={def.name}
+                          note={readyNote(def)}
+                          noteWaiting={readiness[def.id]?.ready === false}
+                          {...fieldProps(def)}
+                        />
+                      ))}
+                      {row.defs.length === 1 && <View style={styles.rowSpacer} />}
+                    </View>
+                  ),
+                )}
+              </View>
+            ))}
             {earlyWarning && <Text style={styles.warn}>{earlyWarning}</Text>}
             {defs.length > 0 && !entry && (
               <Text style={styles.hint}>
@@ -304,6 +328,9 @@ export function BodyLogSheet({ entry, focusId, onClose }: BodyLogSheetProps) {
     </AppModal>
   );
 }
+
+/** Browsers draw a focus ring on inputs; the boxes already show focus. */
+const NO_WEB_OUTLINE = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : {};
 
 const styles = StyleSheet.create({
   overlay: { flex: 1, justifyContent: 'flex-start', backgroundColor: 'rgba(0,0,0,0.6)' },
@@ -350,6 +377,7 @@ const styles = StyleSheet.create({
     borderColor: Colors.border.dark,
   },
   weightInput: {
+    ...NO_WEB_OUTLINE,
     minWidth: 80,
     color: Colors.text.primary,
     fontSize: 32,
@@ -371,8 +399,18 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 17,
   },
+  section: { gap: 8 },
+  sectionTitle: {
+    color: Colors.text.faint,
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 0.7,
+    textTransform: 'uppercase',
+    paddingTop: 4,
+  },
   row: { flexDirection: 'row', gap: 8 },
-  rowSpacer: { flex: 1 },
+  // flexBasis 0 so a box alone on its row is as wide as a box beside another (web sizes by content otherwise).
+  rowSpacer: { flexGrow: 1, flexShrink: 1, flexBasis: 0 },
   sidesBlock: { gap: 4 },
   sidesHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
   sidesName: { color: Colors.text.muted, fontSize: 12, fontWeight: '600', flexShrink: 1, minWidth: 0 },
