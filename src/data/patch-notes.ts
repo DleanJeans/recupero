@@ -41,6 +41,10 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2026-12-21',
     items: [
       {
+        text: 'The web sidebar now shows "Update ready" when a new version is out, and tapping it reloads the page.',
+        web: true,
+      },
+      {
         text: 'The web sidebar now warns "Extension outdated" above your account when the browser extension needs updating.',
         web: true,
       },

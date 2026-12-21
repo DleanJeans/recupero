@@ -1,57 +1,32 @@
 import { Ionicons } from '@expo/vector-icons';
-import * as Updates from 'expo-updates';
-import React, { useEffect, useRef, useState } from 'react';
-import { AppState, Pressable, type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
+import React from 'react';
+import { Platform, Pressable, type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
+import { useNavLayout } from '../hooks/use-nav-layout';
+import { useUpdateReady } from '../hooks/use-update-ready';
 import { Colors } from '../utils/colors';
-import { reloadIntoUpdate } from '../utils/update-utils';
+import { timerPillInSidebar } from '../utils/nav-layout-utils';
 import { Text } from './text';
-
-/** Don't ask the update server more than once in this window when the app keeps coming back to the foreground. */
-const FOREGROUND_CHECK_INTERVAL_MS = 10 * 60 * 1000;
 
 /**
  * Floats above the bottom nav once an OTA update has downloaded, so it can be applied with one tap
  * instead of closing and reopening the app twice. Also checks for updates when the app returns to the foreground.
  */
-export function UpdateReadyPill({ style }: { style?: StyleProp<ViewStyle> }) {
-  const { isUpdatePending } = Updates.useUpdates();
-  const lastCheckRef = useRef(Date.now());
-  const [isReloading, setIsReloading] = useState(false);
+export function UpdateReadyPill({ style, sidebar }: { style?: StyleProp<ViewStyle>; sidebar?: 'rail' | 'full' }) {
+  const inSidebar = timerPillInSidebar(useNavLayout(), Platform.OS === 'web');
+  const { isReady, isReloading, reload } = useUpdateReady();
 
-  useEffect(() => {
-    // Disabled in dev-client sessions served by Metro, where there is nothing to fetch.
-    if (!Updates.isEnabled || __DEV__) return;
-    const subscription = AppState.addEventListener('change', async state => {
-      if (state !== 'active' || Date.now() - lastCheckRef.current < FOREGROUND_CHECK_INTERVAL_MS) return;
-      lastCheckRef.current = Date.now();
-      try {
-        const result = await Updates.checkForUpdateAsync();
-        if (result.isAvailable) await Updates.fetchUpdateAsync();
-      } catch {
-        // Offline or the server is unreachable: try again on a later foreground.
-      }
-    });
-    return () => subscription.remove();
-  }, []);
-
-  if (!isUpdatePending) return null;
-
-  const reload = async () => {
-    setIsReloading(true);
-    try {
-      await reloadIntoUpdate();
-    } catch {
-      setIsReloading(false);
-    }
-  };
+  if (!isReady) return null;
+  // On wide web windows the pill lives in the sidebar (see SideNav), not floating over the page.
+  if (inSidebar && !sidebar) return null;
 
   return (
     <View
-      style={[styles.wrap, style]}
+      style={[sidebar ? styles.sideWrap : styles.wrap, style]}
       pointerEvents="box-none"
     >
       <Pressable
-        style={({ pressed }) => [styles.pill, pressed && styles.pressed]}
+        style={({ pressed }) => [styles.pill, sidebar && styles.sidePill, pressed && styles.pressed]}
+        {...(sidebar === 'rail' ? { title: 'Update ready · tap to restart' } : null)}
         onPress={reload}
         disabled={isReloading}
         accessibilityRole="button"
@@ -62,7 +37,14 @@ export function UpdateReadyPill({ style }: { style?: StyleProp<ViewStyle> }) {
           size={15}
           color={Colors.text.primary}
         />
-        <Text style={styles.text}>{isReloading ? 'Restarting…' : 'Update ready · tap to restart'}</Text>
+        {sidebar !== 'rail' && (
+          <Text
+            style={styles.text}
+            numberOfLines={1}
+          >
+            {isReloading ? 'Restarting…' : sidebar ? 'Update ready' : 'Update ready · tap to restart'}
+          </Text>
+        )}
       </Pressable>
     </View>
   );
@@ -73,6 +55,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingTop: 0,
   },
+  sideWrap: { alignSelf: 'stretch' },
+  sidePill: { justifyContent: 'center', paddingHorizontal: 10 },
   pill: {
     flexDirection: 'row',
     alignItems: 'center',

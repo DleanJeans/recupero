@@ -16,6 +16,7 @@ import { ExtensionOutdatedNotice } from './extension-outdated-notice';
 import { RunningTimerPill } from './running-timer-pill';
 import { SidebarAccount } from './sidebar-account';
 import { Text } from './text';
+import { UpdateReadyPill } from './update-ready-pill';
 
 type IoniconName = React.ComponentProps<typeof Ionicons>['name'];
 const ITEMS: Array<{
@@ -261,6 +262,7 @@ export function SideNav({
             onPress={onOpenTimer}
           />
         )}
+        {Platform.OS === 'web' && <UpdateReadyPill sidebar={labels ? 'full' : 'rail'} />}
         {Platform.OS === 'web' && (
           <ExtensionOutdatedNotice
             labels={labels}
