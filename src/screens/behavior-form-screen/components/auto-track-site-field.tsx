@@ -23,7 +23,9 @@ interface AutoTrackSiteFieldProps {
 
 export function AutoTrackSiteField({ enabled, domain, onToggle, onDomainChange }: AutoTrackSiteFieldProps) {
   const { usageAccess, siteTracking } = useAppUsagePermission();
-  const sites = useBrowserExtensionStore(state => state.sites);
+  const version = useBrowserExtensionStore(state => state.version);
+  const savedSites = useBrowserExtensionStore(state => state.sites);
+  const sites = savedSites ?? [];
   const [pickerOpen, setPickerOpen] = useState(false);
 
   const web = Platform.OS === 'web';
@@ -82,6 +84,9 @@ export function AutoTrackSiteField({ enabled, domain, onToggle, onDomainChange }
             <Text style={styles.note}>Tracks {normalized} and its subdomains</Text>
           )}
           {web && <BrowserExtensionStatus />}
+          {web && version != null && savedSites == null && (
+            <Text style={styles.note}>Update the extension in Settings to pick from the sites it saw.</Text>
+          )}
           {AppUsage && !usageAccess && (
             <>
               <Text style={styles.note}>Recupero needs usage access to know when Firefox is open.</Text>
