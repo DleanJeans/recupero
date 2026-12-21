@@ -24,7 +24,7 @@ import {
   weeklyAverageLine,
 } from '../../../utils/measurement-utils';
 import { summarizeReadiness } from '../../../utils/muscle-utils';
-import { STATS_SIDE_INSET } from '../../../utils/stats-layout-utils';
+import { STATS_RANGE_GAP, STATS_SIDE_INSET } from '../../../utils/stats-layout-utils';
 
 const MONTH_MS = 30 * 24 * 60 * 60 * 1000;
 
@@ -117,7 +117,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 10,
     marginHorizontal: STATS_SIDE_INSET,
-    marginTop: 4,
+    marginTop: STATS_RANGE_GAP,
   },
   emoji: { fontSize: 22 },
   text: { flex: 1, minWidth: 0 },

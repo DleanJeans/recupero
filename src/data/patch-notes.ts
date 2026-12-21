@@ -40,6 +40,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-21',
     items: [
+      'Stats: the Body card now has the same gap above and below it.',
       {
         text: 'Body log: tape boxes sit under Arms and legs and Torso, with Left and Right side by side, all the same width.',
         screen: 'Measurements',
