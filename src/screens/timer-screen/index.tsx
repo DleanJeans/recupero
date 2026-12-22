@@ -143,7 +143,6 @@ export function TimerScreen() {
     if (!selectedBehaviorId) return;
     setLockedBehavior(selectedBehaviorId);
     setStart(Date.now());
-    setNowTick(Date.now());
   };
 
   /** Saves a segment as its own log with the behaviour's default metadata, like a one-tap log. */
@@ -169,7 +168,6 @@ export function TimerScreen() {
     const pausedTimestamp = Date.now();
     logSegment(startTimestamp, pausedTimestamp);
     pauseTimer(pausedTimestamp);
-    setNowTick(pausedTimestamp);
   };
 
   const handleDone = () => {
@@ -200,7 +198,6 @@ export function TimerScreen() {
   const handleStart = () => {
     const startedAt = Date.now();
     setStart(startedAt);
-    setNowTick(startedAt);
   };
 
   const handleResume = () => {
@@ -208,7 +205,6 @@ export function TimerScreen() {
     if (startTimestamp != null && stopTimestamp != null) logSegment(startTimestamp, stopTimestamp);
     const resumedAt = Date.now();
     resumeTimer(resumedAt);
-    setNowTick(resumedAt);
   };
 
   /** Picks the sub the time is for. Time already on the clock goes to the old sub and a new segment starts for the new one. */
@@ -218,14 +214,12 @@ export function TimerScreen() {
     if (startTimestamp != null && stopTimestamp == null && shouldLogTimerSegment(startTimestamp, switchedAt)) {
       logSegment(startTimestamp, switchedAt);
       setStart(switchedAt);
-      setNowTick(switchedAt);
     }
     setTimerSub(subId);
   };
 
   const handleChangeStart = (timestamp: number) => {
     moveStart(timestamp);
-    setNowTick(Date.now());
   };
 
   const handleStop = () => {
@@ -236,7 +230,6 @@ export function TimerScreen() {
     const stoppedAt = stopTimestamp ?? Date.now();
     if (stopTimestamp == null) {
       setStop(stoppedAt);
-      setNowTick(stoppedAt);
       markLogPending(lockedBehavior.logs.length);
     }
     navigation.navigate('BehaviorLog', {

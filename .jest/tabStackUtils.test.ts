@@ -28,7 +28,13 @@ describe('routesWithTabOnTop', () => {
   });
 
   it('opens a fresh copy without a key, so the navigator gives it a new one', () => {
-    const result = routesWithTabOnTop([{ name: 'Home', key: 'h1' }, { name: 'Day', key: 'd1' }], 'Home');
+    const result = routesWithTabOnTop(
+      [
+        { name: 'Home', key: 'h1' },
+        { name: 'Day', key: 'd1' },
+      ],
+      'Home',
+    );
     expect(result.routes.map(r => r.name)).toEqual(['Day', 'Home']);
     expect(result.routes[1]).toEqual({ name: 'Home' });
   });

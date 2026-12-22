@@ -556,7 +556,8 @@ export const useBehaviorStore = create<BehaviorStore>()(
                   : Math.max(b.lastTimestamp ?? 0, ...logs.map(log => getLogEndTimestamp(log))),
               logs,
               autoTrackApp: app && appMark !== app.syncedUntil ? { ...app, syncedUntil: appMark as number } : app,
-              autoTrackSite: site && siteMark !== site.syncedUntil ? { ...site, syncedUntil: siteMark as number } : site,
+              autoTrackSite:
+                site && siteMark !== site.syncedUntil ? { ...site, syncedUntil: siteMark as number } : site,
             };
           }),
         }));

@@ -1,4 +1,9 @@
-import { CommonActions, type LinkingOptions, NavigationContainer, useNavigationContainerRef } from '@react-navigation/native';
+import {
+  CommonActions,
+  type LinkingOptions,
+  NavigationContainer,
+  useNavigationContainerRef,
+} from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import 'expo-dev-client';
 import './src/web/alert-shim';
@@ -261,258 +266,258 @@ export default function App() {
     <>
       {backgroundHooks}
       <GestureHandlerRootView
-      style={{
-        flex: 1,
-      }}
-    >
-      <KeyboardProvider>
-        <SafeAreaProvider initialMetrics={initialWindowMetrics}>
-          <NavigationContainer
-            ref={navigationRef}
-            linking={linking}
-            initialState={initialNavState}
-            documentTitle={{ formatter: (_options, route) => formatDocumentTitle(route?.name, timerRunning) }}
-            onReady={syncActiveRoute}
-            onStateChange={syncActiveRoute}
-          >
-            <View style={styles.appShell}>
-              <View style={styles.body}>
-                {sideNavShown && (
-                  <SideNav
-                    activeRoute={onTabRoute ? (activeRouteName as BottomNavRoute) : lastTabRoute}
-                    onTabRoute={onTabRoute}
-                    onNavigate={handleBottomNavNavigate}
-                    width={sideNavPx}
-                    onResize={navLayout === 'sidebar' ? setSidebarWidth : undefined}
-                    onOpenSettings={openSettings}
-                    onOpenTimer={() => navigationRef.isReady() && navigationRef.navigate('Timer')}
+        style={{
+          flex: 1,
+        }}
+      >
+        <KeyboardProvider>
+          <SafeAreaProvider initialMetrics={initialWindowMetrics}>
+            <NavigationContainer
+              ref={navigationRef}
+              linking={linking}
+              initialState={initialNavState}
+              documentTitle={{ formatter: (_options, route) => formatDocumentTitle(route?.name, timerRunning) }}
+              onReady={syncActiveRoute}
+              onStateChange={syncActiveRoute}
+            >
+              <View style={styles.appShell}>
+                <View style={styles.body}>
+                  {sideNavShown && (
+                    <SideNav
+                      activeRoute={onTabRoute ? (activeRouteName as BottomNavRoute) : lastTabRoute}
+                      onTabRoute={onTabRoute}
+                      onNavigate={handleBottomNavNavigate}
+                      width={sideNavPx}
+                      onResize={navLayout === 'sidebar' ? setSidebarWidth : undefined}
+                      onOpenSettings={openSettings}
+                      onOpenTimer={() => navigationRef.isReady() && navigationRef.navigate('Timer')}
+                    />
+                  )}
+                  <View style={styles.navigator}>
+                    <Stack.Navigator screenOptions={STACK_SCREEN_OPTIONS}>
+                      <Stack.Screen
+                        name="Home"
+                        component={HomeScreen}
+                        options={FROM_LEFT}
+                      />
+                      <Stack.Screen
+                        name="Timer"
+                        component={TimerScreen}
+                        options={FADE_FROM_BOTTOM}
+                      />
+                      <Stack.Screen
+                        name="Day"
+                        component={DayScreen}
+                        options={FADE_FROM_BOTTOM}
+                      />
+                      <Stack.Screen
+                        name="Tasks"
+                        component={TaskScreen}
+                        options={FROM_RIGHT}
+                      />
+
+                      <Stack.Screen
+                        name="BehaviorLog"
+                        component={BehaviorScreen}
+                      />
+                      <Stack.Screen
+                        name="BehaviorForm"
+                        component={BehaviorFormScreen}
+                      />
+                      <Stack.Screen
+                        name="CategoryForm"
+                        component={CategoryFormScreen}
+                      />
+                      <Stack.Screen
+                        name="Shop"
+                        component={ShopScreen}
+                      />
+                      <Stack.Screen
+                        name="MoneyLog"
+                        component={MoneyLogScreen}
+                      />
+                      <Stack.Screen
+                        name="Settings"
+                        component={SettingsScreen}
+                      />
+                      <Stack.Screen
+                        name="PatchNotes"
+                        component={PatchNotesScreen}
+                      />
+                      <Stack.Screen
+                        name="NeedsHistory"
+                        component={NeedsHistoryScreen}
+                      />
+                      <Stack.Screen
+                        name="NeedsSettings"
+                        component={NeedsSettingsScreen}
+                      />
+                      <Stack.Screen
+                        name="Need"
+                        component={NeedScreen}
+                        options={SLIDE_UP_SCREEN_OPTIONS}
+                      />
+                      <Stack.Screen
+                        name="Sunlight"
+                        component={SunlightScreen}
+                        options={SLIDE_UP_SCREEN_OPTIONS}
+                      />
+                      <Stack.Screen
+                        name="Adenosine"
+                        component={AdenosineScreen}
+                        options={SLIDE_UP_SCREEN_OPTIONS}
+                      />
+                      <Stack.Screen
+                        name="Measurements"
+                        component={MeasurementsScreen}
+                        options={SLIDE_UP_SCREEN_OPTIONS}
+                      />
+                      <Stack.Screen
+                        name="Measurement"
+                        component={MeasurementScreen}
+                        options={SLIDE_UP_SCREEN_OPTIONS}
+                      />
+                      <Stack.Screen
+                        name="Tidiness"
+                        component={TidinessScreen}
+                        options={SLIDE_UP_SCREEN_OPTIONS}
+                      />
+                      <Stack.Screen
+                        name="Cues"
+                        component={CuesScreen}
+                      />
+                      <Stack.Screen
+                        name="CueForm"
+                        component={CueFormScreen}
+                      />
+                      <Stack.Screen
+                        name="CueActivity"
+                        component={CueActivityScreen}
+                      />
+                      <Stack.Screen
+                        name="CueLogs"
+                        component={CueLogsScreen}
+                      />
+                      <Stack.Screen
+                        name="SavedPlaces"
+                        component={SavedPlacesScreen}
+                      />
+                      <Stack.Screen
+                        name="LocationEdit"
+                        component={LocationEditScreen}
+                      />
+                      <Stack.Screen
+                        name="CheckIn"
+                        component={CheckInScreen}
+                      />
+                      <Stack.Screen
+                        name="MoodLog"
+                        component={MoodLogScreen}
+                      />
+                      <Stack.Screen
+                        name="BodyLog"
+                        component={BodyLogScreen}
+                      />
+                      <Stack.Screen
+                        name="Cravings"
+                        component={CravingsScreen}
+                        options={FADE_FROM_BOTTOM}
+                      />
+                      <Stack.Screen
+                        name="RideItOut"
+                        component={RideItOutScreen}
+                      />
+                      <Stack.Screen
+                        name="ChecklistForm"
+                        component={ChecklistFormScreen}
+                      />
+                      <Stack.Screen
+                        name="ChecklistRun"
+                        component={ChecklistRunScreen}
+                      />
+                      <Stack.Screen
+                        name="MealBatchForm"
+                        component={MealBatchFormScreen}
+                      />
+                      <Stack.Screen
+                        name="Projects"
+                        component={ProjectsScreen}
+                      />
+                      <Stack.Screen
+                        name="ProjectTree"
+                        component={ProjectTreeScreen}
+                      />
+                      <Stack.Screen
+                        name="ProjectForm"
+                        component={ProjectFormScreen}
+                      />
+                      <Stack.Screen
+                        name="ProjectNodeForm"
+                        component={ProjectNodeFormScreen}
+                      />
+                    </Stack.Navigator>
+                    {pendingRouteName != null && (
+                      <View style={styles.screenLoading}>
+                        <ActivityIndicator
+                          color={Colors.text.faint}
+                          size="small"
+                        />
+                        <Text style={styles.screenLoadingText}>Loading</Text>
+                      </View>
+                    )}
+                  </View>
+                </View>
+                <ImageClearHost />
+                <ReminderToastHost
+                  navigationRef={navigationRef}
+                  bottomOffset={bottomNavShown ? BOTTOM_NAV_HEIGHT : 0}
+                  sideNavWidth={sideNavPx}
+                />
+                {/* Routines shows these above its Add behavior button instead. */}
+                {onTabRoute && activeRouteName !== 'Home' && (
+                  <NavFloatingPills
+                    navHeight={bottomNavShown ? BOTTOM_NAV_HEIGHT : 0}
+                    onTimerPress={() => navigationRef.isReady() && navigationRef.navigate('Timer')}
                   />
                 )}
-                <View style={styles.navigator}>
-                  <Stack.Navigator
-                    screenOptions={STACK_SCREEN_OPTIONS}
-                  >
-                    <Stack.Screen
-                      name="Home"
-                      component={HomeScreen}
-                      options={FROM_LEFT}
-                    />
-                    <Stack.Screen
-                      name="Timer"
-                      component={TimerScreen}
-                      options={FADE_FROM_BOTTOM}
-                    />
-                    <Stack.Screen
-                      name="Day"
-                      component={DayScreen}
-                      options={FADE_FROM_BOTTOM}
-                    />
-                    <Stack.Screen
-                      name="Tasks"
-                      component={TaskScreen}
-                      options={FROM_RIGHT}
-                    />
-
-                    <Stack.Screen
-                      name="BehaviorLog"
-                      component={BehaviorScreen}
-                    />
-                    <Stack.Screen
-                      name="BehaviorForm"
-                      component={BehaviorFormScreen}
-                    />
-                    <Stack.Screen
-                      name="CategoryForm"
-                      component={CategoryFormScreen}
-                    />
-                    <Stack.Screen
-                      name="Shop"
-                      component={ShopScreen}
-                    />
-                    <Stack.Screen
-                      name="MoneyLog"
-                      component={MoneyLogScreen}
-                    />
-                    <Stack.Screen
-                      name="Settings"
-                      component={SettingsScreen}
-                    />
-                    <Stack.Screen
-                      name="PatchNotes"
-                      component={PatchNotesScreen}
-                    />
-                    <Stack.Screen
-                      name="NeedsHistory"
-                      component={NeedsHistoryScreen}
-                    />
-                    <Stack.Screen
-                      name="NeedsSettings"
-                      component={NeedsSettingsScreen}
-                    />
-                    <Stack.Screen
-                      name="Need"
-                      component={NeedScreen}
-                      options={SLIDE_UP_SCREEN_OPTIONS}
-                    />
-                    <Stack.Screen
-                      name="Sunlight"
-                      component={SunlightScreen}
-                      options={SLIDE_UP_SCREEN_OPTIONS}
-                    />
-                    <Stack.Screen
-                      name="Adenosine"
-                      component={AdenosineScreen}
-                      options={SLIDE_UP_SCREEN_OPTIONS}
-                    />
-                    <Stack.Screen
-                      name="Measurements"
-                      component={MeasurementsScreen}
-                      options={SLIDE_UP_SCREEN_OPTIONS}
-                    />
-                    <Stack.Screen
-                      name="Measurement"
-                      component={MeasurementScreen}
-                      options={SLIDE_UP_SCREEN_OPTIONS}
-                    />
-                    <Stack.Screen
-                      name="Tidiness"
-                      component={TidinessScreen}
-                      options={SLIDE_UP_SCREEN_OPTIONS}
-                    />
-                    <Stack.Screen
-                      name="Cues"
-                      component={CuesScreen}
-                    />
-                    <Stack.Screen
-                      name="CueForm"
-                      component={CueFormScreen}
-                    />
-                    <Stack.Screen
-                      name="CueActivity"
-                      component={CueActivityScreen}
-                    />
-                    <Stack.Screen
-                      name="CueLogs"
-                      component={CueLogsScreen}
-                    />
-                    <Stack.Screen
-                      name="SavedPlaces"
-                      component={SavedPlacesScreen}
-                    />
-                    <Stack.Screen
-                      name="LocationEdit"
-                      component={LocationEditScreen}
-                    />
-                    <Stack.Screen
-                      name="CheckIn"
-                      component={CheckInScreen}
-                    />
-                    <Stack.Screen
-                      name="MoodLog"
-                      component={MoodLogScreen}
-                    />
-                    <Stack.Screen
-                      name="BodyLog"
-                      component={BodyLogScreen}
-                    />
-                    <Stack.Screen
-                      name="Cravings"
-                      component={CravingsScreen}
-                      options={FADE_FROM_BOTTOM}
-                    />
-                    <Stack.Screen
-                      name="RideItOut"
-                      component={RideItOutScreen}
-                    />
-                    <Stack.Screen
-                      name="ChecklistForm"
-                      component={ChecklistFormScreen}
-                    />
-                    <Stack.Screen
-                      name="ChecklistRun"
-                      component={ChecklistRunScreen}
-                    />
-                    <Stack.Screen
-                      name="MealBatchForm"
-                      component={MealBatchFormScreen}
-                    />
-                    <Stack.Screen
-                      name="Projects"
-                      component={ProjectsScreen}
-                    />
-                    <Stack.Screen
-                      name="ProjectTree"
-                      component={ProjectTreeScreen}
-                    />
-                    <Stack.Screen
-                      name="ProjectForm"
-                      component={ProjectFormScreen}
-                    />
-                    <Stack.Screen
-                      name="ProjectNodeForm"
-                      component={ProjectNodeFormScreen}
-                    />
-                  </Stack.Navigator>
-                  {pendingRouteName != null && (
-                    <View style={styles.screenLoading}>
-                      <ActivityIndicator
-                        color={Colors.text.faint}
-                        size="small"
-                      />
-                      <Text style={styles.screenLoadingText}>Loading</Text>
-                    </View>
-                  )}
-                </View>
+                {bottomNavShown && (
+                  <BottomNav
+                    activeRoute={activeRouteName as BottomNavRoute}
+                    onNavigate={handleBottomNavNavigate}
+                  />
+                )}
               </View>
-              <ImageClearHost />
-              <ReminderToastHost
-                navigationRef={navigationRef}
-                bottomOffset={bottomNavShown ? BOTTOM_NAV_HEIGHT : 0}
-                sideNavWidth={sideNavPx}
-              />
-              {/* Routines shows these above its Add behavior button instead. */}
-              {onTabRoute && activeRouteName !== 'Home' && (
-                <NavFloatingPills
-                  navHeight={bottomNavShown ? BOTTOM_NAV_HEIGHT : 0}
-                  onTimerPress={() => navigationRef.isReady() && navigationRef.navigate('Timer')}
-                />
-              )}
-              {bottomNavShown && (
-                <BottomNav
-                  activeRoute={activeRouteName as BottomNavRoute}
-                  onNavigate={handleBottomNavNavigate}
-                />
-              )}
-            </View>
-          </NavigationContainer>
-          <ConfettiOverlay />
-          <ProjectUnlockHost
-            sideNavWidth={sideNavPx}
-            onOpen={projectId => navigationRef.isReady() && navigationRef.navigate('ProjectTree', { projectId })}
-          />
-          <NeedFillOverlayHost
-            active={activeRouteName === 'Home'}
-            sideNavWidth={sideNavPx}
-          />
-          <EffectPromptHost />
-          <AwayReportHost
-            onOpenBehavior={behaviorId =>
-              navigationRef.isReady() && navigationRef.navigate('BehaviorLog', { behaviorId })
-            }
-            onOpenNeed={needId =>
-              navigationRef.isReady() &&
-              (needId === 'tidiness' ? navigationRef.navigate('Tidiness') : navigationRef.navigate('Need', { needId }))
-            }
-          />
-          <LevelUpHost
-            onOpenBehavior={behaviorId =>
-              navigationRef.isReady() && navigationRef.navigate('BehaviorLog', { behaviorId })
-            }
-          />
-          <WakeBonusSheet onOpenSettings={() => navigationRef.isReady() && navigationRef.navigate('Settings')} />
-        </SafeAreaProvider>
-      </KeyboardProvider>
-    </GestureHandlerRootView>
+            </NavigationContainer>
+            <ConfettiOverlay />
+            <ProjectUnlockHost
+              sideNavWidth={sideNavPx}
+              onOpen={projectId => navigationRef.isReady() && navigationRef.navigate('ProjectTree', { projectId })}
+            />
+            <NeedFillOverlayHost
+              active={activeRouteName === 'Home'}
+              sideNavWidth={sideNavPx}
+            />
+            <EffectPromptHost />
+            <AwayReportHost
+              onOpenBehavior={behaviorId =>
+                navigationRef.isReady() && navigationRef.navigate('BehaviorLog', { behaviorId })
+              }
+              onOpenNeed={needId =>
+                navigationRef.isReady() &&
+                (needId === 'tidiness'
+                  ? navigationRef.navigate('Tidiness')
+                  : navigationRef.navigate('Need', { needId }))
+              }
+            />
+            <LevelUpHost
+              onOpenBehavior={behaviorId =>
+                navigationRef.isReady() && navigationRef.navigate('BehaviorLog', { behaviorId })
+              }
+            />
+            <WakeBonusSheet onOpenSettings={() => navigationRef.isReady() && navigationRef.navigate('Settings')} />
+          </SafeAreaProvider>
+        </KeyboardProvider>
+      </GestureHandlerRootView>
     </>
   );
 }

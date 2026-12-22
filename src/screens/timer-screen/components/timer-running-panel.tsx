@@ -64,12 +64,14 @@ export function TimerRunningPanel({
 }: TimerRunningPanelProps) {
   // The clock ticks here, not in the Timer screen, so each second redraws only this panel.
   const [now, setNow] = useState(() => Date.now());
+  // A start, stop or moved start shows at once, not on the next tick
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the timestamps re-read the clock
   useEffect(() => {
-    if (!isRunning) return;
     setNow(Date.now());
+    if (!isRunning) return;
     const interval = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(interval);
-  }, [isRunning]);
+  }, [isRunning, startTimestamp, stopTimestamp]);
   const elapsedMs = startTimestamp == null ? 0 : Math.max(0, (stopTimestamp ?? now) - startTimestamp);
   // XP already logged moves only with decay, so it is read once a minute (and on a new log), not every second.
   const minute = Math.floor(now / 60_000);
@@ -104,10 +106,7 @@ export function TimerRunningPanel({
       ? undefined
       : rewardMoneyOriginal * rewardMoneyMultiplier;
   // Logged segments are already in the behaviour's XP; only the one on the clock is added on top.
-  const levelProgress = getTimerLevelProgress(
-    loggedXp,
-    hasStarted ? getTimerXp(elapsedMs, behavior) : 0,
-  );
+  const levelProgress = getTimerLevelProgress(loggedXp, hasStarted ? getTimerXp(elapsedMs, behavior) : 0);
 
   const isWide = useIsWide();
   const landscape = useIsLandscape();
@@ -182,9 +181,7 @@ export function TimerRunningPanel({
           level={
             <TimerLevelCard
               progress={levelProgress}
-              totalXp={
-                loggedXp + (hasStarted ? getTimerXp(elapsedMs, behavior) : 0)
-              }
+              totalXp={loggedXp + (hasStarted ? getTimerXp(elapsedMs, behavior) : 0)}
             />
           }
           startTimestamp={startTimestamp}
@@ -261,7 +258,11 @@ interface TimerBehaviorChipProps {
   status: string;
 }
 
-const TimerBehaviorChip = React.memo(function TimerBehaviorChip({ behavior, category, status }: TimerBehaviorChipProps) {
+const TimerBehaviorChip = React.memo(function TimerBehaviorChip({
+  behavior,
+  category,
+  status,
+}: TimerBehaviorChipProps) {
   return (
     <View style={styles.behaviorChip}>
       <BehaviorIcon

@@ -84,7 +84,8 @@ interface PersistedStore {
   getState: () => object;
   persist: {
     getOptions: () => { name?: string; version?: number; partialize?: (state: never) => unknown; merge?: MergeFn };
-    setOptions: (options: { merge?: MergeFn }) => void;
+    // Method syntax, so each store's own typed merge fits
+    setOptions(options: { merge?: MergeFn }): void;
     rehydrate: () => Promise<void> | void;
   };
 }

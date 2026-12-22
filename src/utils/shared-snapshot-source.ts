@@ -61,8 +61,7 @@ export function createSharedSnapshotSource<I extends readonly unknown[], S>(
     const input = options.readInput();
     const now = clock();
     // With nobody reading, the clock is stopped, so a value older than one tick is worked out again.
-    const stale =
-      snapshot !== undefined && listeners.size === 0 && now - snapshot.at >= options.tickMs(input);
+    const stale = snapshot !== undefined && listeners.size === 0 && now - snapshot.at >= options.tickMs(input);
     if (snapshot === undefined || stale || snapshot.tick !== tick || !sameItems(input, snapshot.input)) {
       snapshot = { value: options.compute(input, now), input, tick, at: now };
     }
