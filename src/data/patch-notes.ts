@@ -38,6 +38,16 @@ export interface PatchNotesDay {
  */
 export const PATCH_NOTES: PatchNotesDay[] = [
   {
+    date: '2026-12-22',
+    items: [
+      {
+        text: 'Opening the app away from your saved places no longer sends a burst of Sunlight "Left" alerts.',
+        screen: 'Sunlight',
+        linkPhrase: 'Sunlight',
+      },
+    ],
+  },
+  {
     date: '2026-12-21',
     items: [
       {

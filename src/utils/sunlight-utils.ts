@@ -207,6 +207,27 @@ export function isWobbleSample(sample: SunlightPresenceSample): boolean {
   return sample.edgeM <= wobble;
 }
 
+/**
+ * Whether a geofence "left" for this place is news: the newest thing Sunlight knows about it (its own arrive or
+ * leave, or a GPS check) put you there. Android says "left" for every place you're outside of whenever it
+ * re-reads the geofences (app start, update, travel), so a leave for a place you were last seen away from, or
+ * already left, is a repeat and not movement. With nothing known yet, it's kept.
+ */
+export function isSunlightExitNews(
+  placeId: string,
+  events: SunlightGeofenceEvent[],
+  samples: SunlightPresenceSample[],
+): boolean {
+  let latest: { ts: number; here: boolean } | undefined;
+  const consider = (ts: number, here: boolean) => {
+    if (!latest || ts >= latest.ts) latest = { ts, here };
+  };
+  for (const event of events) if (event.placeId === placeId) consider(event.ts, event.kind === 'enter');
+  // A borderline "away" fix just past an edge could be GPS wobble indoors, so it says nothing either way.
+  for (const sample of samples) if (!isWobbleSample(sample)) consider(sample.ts, sample.placeId === placeId);
+  return latest?.here ?? true;
+}
+
 /** A geofence report the next GPS check, soon after, contradicts by finding you at a different place. */
 const CONTRADICTION_WINDOW_MS = 20 * 60_000;
 

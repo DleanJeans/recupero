@@ -35,7 +35,7 @@ import { syncSunlightNotification } from './sunlight-notification';
 import { noteSunlightTaskRun } from './sunlight-persist';
 import { notifySunlightPlaceEvent } from './sunlight-place-alert';
 import { confirmSunlightExit, rehydrateSunlight } from './sunlight-sync';
-import { getSunlightRegionPlaceId, SUNLIGHT_PIN_PLACE_ID } from './sunlight-utils';
+import { getSunlightRegionPlaceId, isSunlightExitNews, SUNLIGHT_PIN_PLACE_ID } from './sunlight-utils';
 
 export const REMINDER_GEOFENCE_TASK = 'recupero-reminder-geofence';
 
@@ -105,6 +105,12 @@ async function handleGeofenceEvent({ eventType, region }: GeofenceTaskData): Pro
       if (direction === 'exit' && useSunlightStore.getState().pause?.pin) useSunlightStore.getState().resumeSunlight();
       syncSunlightNotification();
       return;
+    }
+    // A "left" for a place you were last seen away from (another city, or already left) repeats Android's
+    // re-read of every geofence, not movement. Checked before the GPS check, which records you as away.
+    if (direction === 'exit') {
+      const { events, samples } = useSunlightStore.getState();
+      if (!isSunlightExitNews(sunlightPlaceId, events, samples)) return;
     }
     // A GPS check drops a "left" that the fix still places well inside (Home while asleep).
     if (direction === 'exit' && !(await confirmSunlightExit(sunlightPlaceId))) {
