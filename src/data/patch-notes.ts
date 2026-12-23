@@ -45,6 +45,11 @@ export const PATCH_NOTES: PatchNotesDay[] = [
         screen: 'Adenosine',
         linkPhrase: 'Adenosine screen',
       },
+      {
+        text: 'Adenosine screen Sleeps list is now a table with From, To, Asleep, Before and After columns.',
+        screen: 'Adenosine',
+        linkPhrase: 'Adenosine screen',
+      },
       'Need notifications now keep the behavior name as you typed it ("since your last Deadlock").',
     ],
   },
