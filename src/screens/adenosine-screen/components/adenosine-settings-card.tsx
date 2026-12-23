@@ -12,6 +12,8 @@ import {
 } from '../../../utils/adenosine-utils';
 import { Colors } from '../../../utils/colors';
 import { importOlderHealthSleeps } from '../../../utils/google-health-sync';
+import { formatLookback } from '../../../utils/lookback-ruler-utils';
+import { AdenosineLookbackRuler } from './adenosine-lookback-ruler';
 
 /** The Adenosine settings: buildup model, max, sleep clearing, look-back and toggles. */
 interface AdenosineSettingsCardProps {
@@ -26,8 +28,7 @@ export function AdenosineSettingsCard({ dataNote }: AdenosineSettingsCardProps) 
   const canImport = useHealthStore(state => state.tokens != null && state.sleepBehaviorId != null);
   const [importing, setImporting] = useState(false);
   const [importResult, setImportResult] = useState<string>();
-  const lookbackLabel =
-    ADENOSINE_LOOKBACK_CHOICES.find(choice => choice.days === lookbackDays)?.label ?? `${lookbackDays}d`;
+  const lookbackLabel = formatLookback(lookbackDays);
   const importOlder = async () => {
     setImporting(true);
     setImportResult(undefined);
@@ -79,7 +80,10 @@ export function AdenosineSettingsCard({ dataNote }: AdenosineSettingsCardProps) 
           />
         ))}
       </View>
-      <Text style={styles.settingLabel}>Look back for sleeps</Text>
+      <AdenosineLookbackRuler
+        days={lookbackDays}
+        onChange={days => update({ lookbackDays: days })}
+      />
       <View style={styles.choices}>
         {ADENOSINE_LOOKBACK_CHOICES.map(choice => (
           <Choice

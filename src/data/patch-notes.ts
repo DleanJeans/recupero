@@ -41,6 +41,11 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2026-12-23',
     items: [
       {
+        text: 'Adenosine screen look-back is now a ruler you drag to any number of days, with the old quick buttons.',
+        screen: 'Adenosine',
+        linkPhrase: 'Adenosine screen',
+      },
+      {
         text: 'Adenosine screen graph lines now start at the left edge, and long dates no longer wrap.',
         screen: 'Adenosine',
         linkPhrase: 'Adenosine screen',

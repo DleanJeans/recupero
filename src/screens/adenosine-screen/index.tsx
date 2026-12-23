@@ -21,6 +21,7 @@ import {
 } from '../../utils/adenosine-utils';
 import { movingAverageTrend } from '../../utils/chart-utils';
 import { Colors } from '../../utils/colors';
+import { formatLookback } from '../../utils/lookback-ruler-utils';
 import { PANEL_EXTRA_ROWS } from '../../utils/need-utils';
 import { AdenosineHowItWorks } from './components/adenosine-how-it-works';
 import { AdenosineNowCard } from './components/adenosine-now-card';
@@ -44,7 +45,8 @@ export function AdenosineScreen() {
   const maxHours = useAdenosineStore(state => state.maxHours);
   const lookbackDays = useAdenosineStore(state => state.lookbackDays);
   const chartTitle =
-    ADENOSINE_LOOKBACK_CHOICES.find(choice => choice.days === lookbackDays)?.title ?? `Last ${lookbackDays} days`;
+    ADENOSINE_LOOKBACK_CHOICES.find(choice => choice.days === lookbackDays)?.title ??
+    `Last ${formatLookback(lookbackDays)}`;
   const scrollRef = useRef<ScrollView>(null);
   const howY = useRef(0);
   const panesY = useRef(0);
