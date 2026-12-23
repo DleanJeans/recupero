@@ -8,6 +8,7 @@ import {
   formatRedSince,
   getAdenosineSleeps,
   getAdenosineTone,
+  getChartStart,
   getCurveCeiling,
   getRestedHours,
   hoursAwakeTo,
@@ -188,5 +189,15 @@ describe('describeAdenosineData', () => {
     expect(describeAdenosineData(plain, fmt)).toBe(
       'Read 1 sleep since 0. Counting from the oldest one (starts at the max).',
     );
+  });
+});
+
+describe('getChartStart', () => {
+  it('starts at the window when data covers it', () => {
+    expect(getChartStart(100, 50)).toBe(100);
+    expect(getChartStart(100)).toBe(100);
+  });
+  it('starts at the first point when data begins later', () => {
+    expect(getChartStart(100, 160)).toBe(160);
   });
 });

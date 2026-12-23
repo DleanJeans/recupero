@@ -16,6 +16,7 @@ import {
   describeAdenosineData,
   formatShortDate,
   formatSleepDay,
+  getChartStart,
   getDayStarts,
 } from '../../utils/adenosine-utils';
 import { movingAverageTrend } from '../../utils/chart-utils';
@@ -65,9 +66,12 @@ export function AdenosineScreen() {
       const share = (from - before.ts) / (next.ts - before.ts);
       shown.unshift({ ts: from, hours: before.hours + (next.hours - before.hours) * share });
     }
+    // No sleep logged before the first point, so the chart starts where the data does (no empty gap at the left).
+    const start = getChartStart(from, shown[0]?.ts);
     const top = Math.max(maxHours + 4, ...shown.map(point => point.hours));
     const linePoints = shown.map(point => ({ x: point.ts, y: point.hours }));
     return {
+      start,
       points: linePoints,
       trend: movingAverageTrend(linePoints, MS_PER_DAY),
       yMax: Math.ceil(top / 4) * 4,
@@ -75,18 +79,18 @@ export function AdenosineScreen() {
       shade:
         lookbackDays <= SHADE_MAX_DAYS
           ? sleeps
-              .filter(sleep => sleep.end > from)
-              .map(sleep => ({ from: Math.max(from, sleep.start), to: sleep.end }))
+              .filter(sleep => sleep.end > start)
+              .map(sleep => ({ from: Math.max(start, sleep.start), to: sleep.end }))
           : undefined,
       xLabels:
         lookbackDays <= DAY_NAME_MAX_DAYS
           ? // Each day's name at its noon, kept inside the chart for the first and last (part) days.
-            getDayStarts(from, now).map(ts => ({
-              x: Math.min(now - LABEL_INSET_MS, Math.max(from + LABEL_INSET_MS, ts + MS_PER_DAY / 2)),
+            getDayStarts(start, now).map(ts => ({
+              x: Math.min(now - LABEL_INSET_MS, Math.max(start + LABEL_INSET_MS, ts + MS_PER_DAY / 2)),
               label: formatSleepDay(ts),
             }))
           : Array.from({ length: DATE_LABELS }, (_, i) => {
-              const x = from + ((now - from) * (i + 0.5)) / DATE_LABELS;
+              const x = start + ((now - start) * (i + 0.5)) / DATE_LABELS;
               return { x, label: formatShortDate(x) };
             }),
     };
@@ -99,7 +103,7 @@ export function AdenosineScreen() {
           <CueSectionLabel>{chartTitle}</CueSectionLabel>
           <View style={styles.card}>
             <NeedLineChart
-              xMin={from}
+              xMin={chart.start}
               xMax={now}
               yMin={0}
               yMax={chart.yMax}

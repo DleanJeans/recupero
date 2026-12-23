@@ -48,6 +48,8 @@ interface NeedLineChartProps {
 const MAX_POINTS = 360;
 const DASH = 5;
 const DOT = 9;
+/** Wide enough for a date like "Dec 20" on one line. */
+const LABEL_WIDTH = 44;
 
 /** Keeps every jump (two points at the same x) and thins the rest so long ranges stay fast. */
 function thin(points: readonly ChartPoint[]): readonly ChartPoint[] {
@@ -179,7 +181,11 @@ export function NeedLineChart({
           {xLabels.map(label => (
             <Text
               key={`${label.x}`}
-              style={[styles.label, { left: Math.min(width - 28, Math.max(0, sx(label.x) - 14)) }]}
+              style={[
+                styles.label,
+                { left: Math.min(width - LABEL_WIDTH, Math.max(0, sx(label.x) - LABEL_WIDTH / 2)) },
+              ]}
+              numberOfLines={1}
             >
               {label.label}
             </Text>
@@ -226,7 +232,7 @@ const styles = StyleSheet.create({
   },
   label: {
     position: 'absolute',
-    width: 28,
+    width: LABEL_WIDTH,
     textAlign: 'center',
     color: Colors.text.faint,
     fontSize: 9,

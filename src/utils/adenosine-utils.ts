@@ -360,3 +360,8 @@ export function formatRedSince(
   const ago = `${formatLength(Math.max(60_000, now - ts))} ago`;
   return now - ts < 12 * MS_PER_HOUR ? ago : `${formatSleepDay(ts)} ${formatClock(ts)} · ${ago}`;
 }
+
+/** Where the chart's x axis starts: the window start, or later when the data (first logged sleep) begins after it. */
+export function getChartStart(windowStart: number, firstPointAt?: number): number {
+  return firstPointAt == null ? windowStart : Math.max(windowStart, firstPointAt);
+}
