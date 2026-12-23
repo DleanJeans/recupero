@@ -817,7 +817,7 @@ export function getNeedNudgePlans(needs: NeedNudgeInput[], now: number): NeedNud
     if (at - now < MIN_NUDGE_LEAD_MS) continue;
     const info = NEED_INFO[need.id];
     const top = need.refills.slice(0, MAX_NUDGE_ACTIONS);
-    const lastName = need.lastRefillName?.trim().toLowerCase();
+    const lastName = need.lastRefillName?.trim();
     const since =
       need.lastRefillAt == null
         ? `No ${info.label.toLowerCase()} logged yet. `

@@ -247,7 +247,7 @@ describe('getNeedNudgePlans', () => {
     expect(plans).toHaveLength(1);
     expect(plans[0].at).toBe(T0 + 2 * H);
     expect(plans[0].identifier).toBe('need-nudge:thirst');
-    expect(plans[0].body).toBe('3h since your last drink water. Water?');
+    expect(plans[0].body).toBe('3h since your last Drink Water. Water?');
     expect(plans[0].actions.map(action => action.id)).toEqual(['log:water', NEED_NOT_YET_ACTION]);
     expect(isNeedNotificationData(plans[0].data)).toBe(true);
   });

@@ -38,6 +38,10 @@ export interface PatchNotesDay {
  */
 export const PATCH_NOTES: PatchNotesDay[] = [
   {
+    date: '2026-12-23',
+    items: ['Need notifications now keep the behavior name as you typed it ("since your last Deadlock").'],
+  },
+  {
     date: '2026-12-22',
     items: [
       'Switching tabs no longer leaves old copies of screens running, so the app stays quick the longer you use it.',
