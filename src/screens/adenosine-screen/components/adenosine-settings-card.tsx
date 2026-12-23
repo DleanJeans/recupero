@@ -47,14 +47,14 @@ export function AdenosineSettingsCard({ dataNote }: AdenosineSettingsCardProps) 
       <Text style={styles.settingLabel}>Buildup follows</Text>
       <View style={styles.choices}>
         <Choice
-          label="Research curve"
-          active={curve}
-          onPress={() => update({ model: 'curve' })}
-        />
-        <Choice
           label="Straight line"
           active={!curve}
           onPress={() => update({ model: 'linear' })}
+        />
+        <Choice
+          label="Research curve"
+          active={curve}
+          onPress={() => update({ model: 'curve' })}
         />
       </View>
       <Text style={styles.settingLabel}>Red (max) at</Text>
