@@ -18,6 +18,7 @@ export function useCopingUrges(): { items: CopingUrgeItem[]; now: number } {
   const behaviors = useBehaviorStore(state => state.behaviors);
   const urges = useCravingsStore(state => state.urges);
   const cravings = useCravingsStore(state => state.cravings);
+  const checkIns = useCravingsStore(state => state.urgeCheckIns);
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -32,10 +33,10 @@ export function useCopingUrges(): { items: CopingUrgeItem[]; now: number } {
       const behavior = byId.get(urge.behaviorId);
       if (!behavior || behavior.archivedAt != null) continue;
       const logTimestamps = behavior.logs.map(log => log.timestamp);
-      list.push({ urge, behavior, state: getUrgeState(urge, logTimestamps, cravings, now) });
+      list.push({ urge, behavior, state: getUrgeState(urge, logTimestamps, cravings, checkIns, now) });
     }
     return sortUrges(list);
-  }, [behaviors, urges, cravings, now]);
+  }, [behaviors, urges, cravings, checkIns, now]);
 
   return { items, now };
 }

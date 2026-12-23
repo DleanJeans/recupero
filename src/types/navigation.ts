@@ -75,6 +75,8 @@ export type RootStackParamList = {
   Cravings: undefined;
   /** Urge-surfing timer for a craving. Resumes cravingId, or an unfinished craving for the behaviour, or starts one. */
   RideItOut: { behaviorId: string; cravingId?: string };
+  /** One coping urge: its level, check-ins, Ride it out, and how fast it builds. */
+  Urge: { behaviorId: string };
   /** Create (no checklistId) or edit a checklist. behaviorIds prefills a new one from select mode on Routines. */
   ChecklistForm: { checklistId?: string; behaviorIds?: string[] };
   ChecklistRun: { checklistId: string };

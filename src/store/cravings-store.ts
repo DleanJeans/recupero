@@ -4,9 +4,12 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import type { CravingLog, CravingOutcome, UrgeLevel } from '../types/craving';
 import type { CueRef } from '../types/cue';
-import type { CopingUrge, CravingsView } from '../types/urge';
+import type { CopingUrge, CravingsView, UrgeCheckIn } from '../types/urge';
 import { DEFAULT_RIDE_MS } from '../utils/craving-utils';
 import { createCopingUrge } from '../utils/urge-utils';
+
+/** Check-ins kept across all urges (oldest dropped first). */
+const MAX_URGE_CHECK_INS = 2000;
 
 export interface CravingsStore {
   cravings: CravingLog[];
@@ -27,6 +30,12 @@ export interface CravingsStore {
   addUrges: (behaviorIds: string[]) => void;
   updateUrge: (behaviorId: string, patch: Partial<Omit<CopingUrge, 'behaviorId' | 'addedAt'>>) => void;
   removeUrge: (behaviorId: string) => void;
+  /** How strong each urge felt when the user said so; the urge's rate learns from them. */
+  urgeCheckIns: UrgeCheckIn[];
+  checkInUrge: (behaviorId: string, level: number) => void;
+  removeUrgeCheckIn: (id: string) => void;
+  /** Sets the 0-100% time by hand (learning goes on from it), or back to auto with undefined. */
+  setUrgeFullIn: (behaviorId: string, hours: number | undefined) => void;
   setView: (view: CravingsView) => void;
 }
 
@@ -36,6 +45,7 @@ export const useCravingsStore = create<CravingsStore>()(
       cravings: [],
       alternatives: {},
       urges: [],
+      urgeCheckIns: [],
       view: 'board',
       addUrges: behaviorIds =>
         set(state => {
@@ -49,6 +59,22 @@ export const useCravingsStore = create<CravingsStore>()(
           urges: state.urges.map(urge => (urge.behaviorId === behaviorId ? { ...urge, ...patch } : urge)),
         })),
       removeUrge: behaviorId => set(state => ({ urges: state.urges.filter(urge => urge.behaviorId !== behaviorId) })),
+      checkInUrge: (behaviorId, level) =>
+        set(state => ({
+          urgeCheckIns: [
+            ...state.urgeCheckIns,
+            { id: uuidv4(), behaviorId, ts: Date.now(), level: Math.min(100, Math.max(0, Math.round(level))) },
+          ].slice(-MAX_URGE_CHECK_INS),
+        })),
+      removeUrgeCheckIn: id => set(state => ({ urgeCheckIns: state.urgeCheckIns.filter(entry => entry.id !== id) })),
+      setUrgeFullIn: (behaviorId, hours) =>
+        set(state => ({
+          urges: state.urges.map(urge =>
+            urge.behaviorId === behaviorId
+              ? { ...urge, fullInHours: hours, fullInSetAt: hours == null ? undefined : Date.now() }
+              : urge,
+          ),
+        })),
       setView: view => set({ view }),
       startCraving: (behaviorId, cues) => {
         const id = uuidv4();
@@ -114,7 +140,7 @@ export const useCravingsStore = create<CravingsStore>()(
     {
       name: 'recupero-cravings',
       storage: createJSONStorage(() => AsyncStorage),
-      version: 2,
+      version: 3,
       migrate: persistedState => {
         const state = persistedState as Partial<CravingsStore>;
         return {
@@ -122,6 +148,7 @@ export const useCravingsStore = create<CravingsStore>()(
           cravings: state.cravings ?? [],
           alternatives: state.alternatives ?? {},
           urges: state.urges ?? [],
+          urgeCheckIns: state.urgeCheckIns ?? [],
           view: state.view ?? 'board',
         } as CravingsStore;
       },

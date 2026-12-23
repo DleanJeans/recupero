@@ -6,7 +6,6 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { BehaviorActionSheet } from '../../components/behavior-action-sheet';
 import { BehaviorIcon } from '../../components/behavior-icon';
 import { CravingEditDialog } from '../../components/cravings/craving-edit-dialog';
-import { UrgeEditDialog } from '../../components/cravings/urge-edit-dialog';
 import { UrgeRow } from '../../components/cravings/urge-row';
 import { CueSectionLabel } from '../../components/cues/cue-section-label';
 import { NeedsPanel } from '../../components/needs/needs-panel';
@@ -54,7 +53,6 @@ export function CravingsScreen() {
   const { items: urgeItems, now: urgeNow } = useCopingUrges();
   const [query, setQuery] = useState('');
   const [picking, setPicking] = useState(false);
-  const [editingId, setEditingId] = useState<string>();
   const [editingCravingId, setEditingCravingId] = useState<string>();
 
   const behaviorById = useMemo(() => new Map(behaviors.map(behavior => [behavior.id, behavior])), [behaviors]);
@@ -93,7 +91,6 @@ export function CravingsScreen() {
   }, [behaviors, cravings]);
   const ride = (behaviorId: string, cravingId?: string) => navigation.navigate('RideItOut', { behaviorId, cravingId });
   const logNow = (behaviorId: string) => navigation.navigate('BehaviorLog', { behaviorId, initialMode: 'log' });
-  const editing = urgeItems.find(item => item.urge.behaviorId === editingId);
   const editingCraving = editingCravingId ? cravings.find(craving => craving.id === editingCravingId) : undefined;
   const editingCravingBehavior = editingCraving ? behaviorById.get(editingCraving.behaviorId) : undefined;
 
@@ -108,8 +105,7 @@ export function CravingsScreen() {
       item={item}
       now={urgeNow}
       showCopesFor={showCopesFor}
-      onPress={() => ride(item.urge.behaviorId)}
-      onLongPress={() => setEditingId(item.urge.behaviorId)}
+      onPress={() => navigation.navigate('Urge', { behaviorId: item.urge.behaviorId })}
     />
   );
 
@@ -371,16 +367,6 @@ export function CravingsScreen() {
             editingCraving.redirectBehaviorId ? behaviorById.get(editingCraving.redirectBehaviorId)?.name : undefined
           }
           onClose={() => setEditingCravingId(undefined)}
-        />
-      )}
-      {editing && (
-        <UrgeEditDialog
-          item={editing}
-          onLogNow={() => {
-            setEditingId(undefined);
-            logNow(editing.urge.behaviorId);
-          }}
-          onClose={() => setEditingId(undefined)}
         />
       )}
     </SafeAreaView>

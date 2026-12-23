@@ -67,6 +67,7 @@ import { SunlightScreen } from './src/screens/sunlight-screen';
 import { TaskScreen } from './src/screens/task-screen';
 import { TidinessScreen } from './src/screens/tidiness-screen';
 import { TimerScreen } from './src/screens/timer-screen';
+import { UrgeScreen } from './src/screens/urge-screen';
 import { useAdenosineStore } from './src/store/adenosine-store';
 import { useAwayStore } from './src/store/away-store';
 import { useBehaviorStore } from './src/store/behavior-store';
@@ -154,6 +155,7 @@ const linking: LinkingOptions<RootStackParamList> = {
       BodyLog: 'cues/body',
       Cravings: 'cravings',
       RideItOut: 'cravings/ride/:behaviorId',
+      Urge: 'cravings/urge/:behaviorId',
     },
   },
 };
@@ -355,6 +357,11 @@ export default function App() {
                       <Stack.Screen
                         name="Need"
                         component={NeedScreen}
+                        options={SLIDE_UP_SCREEN_OPTIONS}
+                      />
+                      <Stack.Screen
+                        name="Urge"
+                        component={UrgeScreen}
                         options={SLIDE_UP_SCREEN_OPTIONS}
                       />
                       <Stack.Screen

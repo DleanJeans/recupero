@@ -41,6 +41,12 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2026-12-23',
     items: [
       {
+        text: 'Tapping an urge on the Cravings tab opens its own screen: set how strong it is, or start Ride it out.',
+        screen: 'Cravings',
+        linkPhrase: 'Cravings tab',
+      },
+      'Each urge learns how fast it builds from your check-ins and your last 60 days of ride-out ratings.',
+      {
         text: 'Adenosine screen look-back is now a ruler you drag to any number of days, with the old quick buttons.',
         screen: 'Adenosine',
         linkPhrase: 'Adenosine screen',

@@ -5,7 +5,7 @@ import { useSettingsStore } from '../../store/settings-store';
 import { Colors } from '../../utils/colors';
 import { NEED_INFO } from '../../utils/need-utils';
 import { formatElapsedNumeric, formatTime } from '../../utils/time-utils';
-import { formatCrossesAt, getUrgeTone, type UrgeTone } from '../../utils/urge-utils';
+import { formatUrgeDetail, getUrgeTone, type UrgeTone } from '../../utils/urge-utils';
 import { BehaviorIcon } from '../behavior-icon';
 import { StripedProgressBar } from '../striped-progress-bar';
 import { Text } from '../text';
@@ -22,11 +22,10 @@ interface UrgeRowProps {
   /** Shows "copes for <need>" in the detail line. Off when the row already sits under that need. */
   showCopesFor?: boolean;
   onPress: () => void;
-  onLongPress: () => void;
 }
 
-/** One coping behaviour as a bar that rises since it was last done. Tap rides it out, long-press edits it. */
-export function UrgeRow({ item, now, showCopesFor = true, onPress, onLongPress }: UrgeRowProps) {
+/** One coping behaviour as a bar that rises since it was last done. Tap (or long-press) opens its screen. */
+export function UrgeRow({ item, now, showCopesFor = true, onPress }: UrgeRowProps) {
   const hidePrivate = useSettingsStore(state => state.hidePrivate);
   const { urge, behavior, state } = item;
   const tone = getUrgeTone(state.level, urge.line);
@@ -34,20 +33,22 @@ export function UrgeRow({ item, now, showCopesFor = true, onPress, onLongPress }
   const pct = Math.round(state.level);
   const name = hidePrivate && behavior.private ? 'Private' : behavior.name;
 
-  const parts: string[] = [];
-  if (state.crossesLineAt == null) parts.push('Past your line');
-  else parts.push(`Hits line ${formatCrossesAt(state.crossesLineAt, now, ts => formatTime(ts))}`);
   const need = urge.copesFor ? NEED_INFO[urge.copesFor] : undefined;
-  if (showCopesFor && need) parts.push(`copes for ${need.label}`);
-  else parts.push(state.lastDoneAt ? `${formatElapsedNumeric(state.lastDoneAt, now)} ago` : 'not done yet');
+  const detail = formatUrgeDetail(
+    state,
+    now,
+    ts => formatTime(ts),
+    formatElapsedNumeric,
+    showCopesFor ? need?.label : undefined,
+  );
 
   return (
     <Pressable
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
       onPress={onPress}
-      onLongPress={onLongPress}
+      onLongPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${name} urge ${pct}%. Tap to ride it out, long press to edit.`}
+      accessibilityLabel={`${name} urge ${pct}%. Opens the urge.`}
     >
       <BehaviorIcon
         behavior={behavior}
@@ -82,7 +83,7 @@ export function UrgeRow({ item, now, showCopesFor = true, onPress, onLongPress }
           style={[styles.detail, tone === 'past' && { color }]}
           numberOfLines={1}
         >
-          {parts.join(' · ')}
+          {detail}
         </Text>
       </View>
     </Pressable>
