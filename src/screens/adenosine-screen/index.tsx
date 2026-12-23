@@ -23,6 +23,7 @@ import { Colors } from '../../utils/colors';
 import { PANEL_EXTRA_ROWS } from '../../utils/need-utils';
 import { AdenosineHowItWorks } from './components/adenosine-how-it-works';
 import { AdenosineNowCard } from './components/adenosine-now-card';
+import { AdenosineSettingsCard } from './components/adenosine-settings-card';
 import { AdenosineSleepsCard } from './components/adenosine-sleeps-card';
 
 const MS_PER_DAY = 24 * 3_600_000;
@@ -49,7 +50,7 @@ export function AdenosineScreen() {
   const wide = useIsWide();
   const landscape = useIsLandscape();
   const [width, onLayout] = useMeasuredWidth();
-  // Wide windows: Now and Sleeps on the left; the chart and How it works on the right.
+  // Wide windows: Now and Sleeps on the left; the chart, settings and How it works on the right.
   const twoPane = landscape;
   const { emoji, label } = PANEL_EXTRA_ROWS.adenosine;
   const { now, points, sleeps } = adenosine;
@@ -118,6 +119,7 @@ export function AdenosineScreen() {
       )}
     </>
   );
+  const settingsBlock = <AdenosineSettingsCard dataNote={describeAdenosineData(adenosine, formatShortDate)} />;
   const sleepsBlock = (
     <>
       {sleeps.length > 0 && <CueSectionLabel>Sleeps</CueSectionLabel>}
@@ -133,7 +135,7 @@ export function AdenosineScreen() {
       >
         <CueSectionLabel>How it works</CueSectionLabel>
       </View>
-      <AdenosineHowItWorks dataNote={describeAdenosineData(adenosine, formatShortDate)} />
+      <AdenosineHowItWorks />
       {!twoPane && <FitbitConnectRow />}
     </>
   );
@@ -196,14 +198,16 @@ export function AdenosineScreen() {
             </View>
             <View style={styles.pane}>
               {chartBlock}
+              {settingsBlock}
               {howBlock}
             </View>
           </View>
         ) : (
           <>
             <AdenosineNowCard adenosine={adenosine} />
-            {chartBlock}
             {sleepsBlock}
+            {chartBlock}
+            {settingsBlock}
             {howBlock}
           </>
         )}

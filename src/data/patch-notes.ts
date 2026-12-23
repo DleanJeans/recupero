@@ -39,7 +39,14 @@ export interface PatchNotesDay {
 export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-23',
-    items: ['Need notifications now keep the behavior name as you typed it ("since your last Deadlock").'],
+    items: [
+      {
+        text: 'Adenosine screen now shows Sleeps first, then the graph right above the settings, and How it works last.',
+        screen: 'Adenosine',
+        linkPhrase: 'Adenosine screen',
+      },
+      'Need notifications now keep the behavior name as you typed it ("since your last Deadlock").',
+    ],
   },
   {
     date: '2026-12-22',
