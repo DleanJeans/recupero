@@ -41,6 +41,11 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2026-12-23',
     items: [
       {
+        text: 'Adenosine screen Sleeps table now fits the phone, with no cut-off times or "..." in headers.',
+        screen: 'Adenosine',
+        linkPhrase: 'Adenosine screen',
+      },
+      {
         text: 'Tapping an urge on the Cravings tab opens its own screen: set how strong it is, or start Ride it out.',
         screen: 'Cravings',
         linkPhrase: 'Cravings tab',

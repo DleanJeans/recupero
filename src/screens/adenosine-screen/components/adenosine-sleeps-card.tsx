@@ -18,156 +18,114 @@ interface AdenosineSleepsCardProps {
 export function AdenosineSleepsCard({ sleeps }: AdenosineSleepsCardProps) {
   const maxHours = useAdenosineStore(state => state.maxHours);
   if (sleeps.length === 0) return null;
+  const shown = sleeps.slice(0, SHOWN);
+  // Laid out column by column, so each column is as wide as its own longest text.
+  const columns: Column[] = [
+    { key: 'day', header: 'DAY', cells: shown.map(sleep => ({ text: formatSleepDay(sleep.start), strong: true })) },
+    { key: 'from', header: 'FROM', align: 'center', cells: shown.map(sleep => ({ text: formatTime(sleep.start) })) },
+    {
+      key: 'dash',
+      header: '\u00a0',
+      align: 'center',
+      cells: shown.map(() => ({ text: '—', color: Colors.text.muted })),
+    },
+    { key: 'to', header: 'TO', align: 'center', cells: shown.map(sleep => ({ text: formatTime(sleep.end) })) },
+    {
+      key: 'asleep',
+      header: 'ASLEEP',
+      align: 'right',
+      cells: shown.map(sleep => ({ text: formatDuration(sleep.asleepHours * 3_600_000) })),
+    },
+    {
+      key: 'before',
+      header: 'BEFORE',
+      align: 'right',
+      cells: shown.map(sleep => ({
+        text: formatAdenosineHours(sleep.before),
+        color: NEED_TONE_COLORS[getAdenosineTone(sleep.before, maxHours)],
+        strong: true,
+      })),
+    },
+    {
+      key: 'after',
+      header: 'AFTER',
+      align: 'right',
+      cells: shown.map(sleep => ({
+        text: formatAdenosineHours(sleep.after),
+        color: Colors.type.desirable,
+        strong: true,
+      })),
+    },
+  ];
   return (
     <View style={styles.card}>
-      <View style={[styles.row, styles.headerRow]}>
-        <Cell
-          style={styles.day}
-          header
-        >
-          DAY
-        </Cell>
-        <Cell
-          style={styles.time}
-          header
-          center
-        >
-          FROM
-        </Cell>
-        <View style={styles.dash} />
-        <Cell
-          style={styles.time}
-          header
-          center
-        >
-          TO
-        </Cell>
-        <Cell
-          style={styles.asleep}
-          header
-          right
-        >
-          ASLEEP
-        </Cell>
-        <Cell
-          style={styles.hours}
-          header
-          right
-        >
-          BEFORE
-        </Cell>
-        <Cell
-          style={styles.hours}
-          header
-          right
-        >
-          AFTER
-        </Cell>
-      </View>
-      {sleeps.slice(0, SHOWN).map((sleep, index) => (
+      {columns.map(column => (
         <View
-          key={`${sleep.logId}-${sleep.start}`}
-          style={[styles.row, index > 0 && styles.rowDivider]}
+          key={column.key}
+          style={styles.column}
         >
-          <Cell
-            style={styles.day}
-            strong
-          >
-            {formatSleepDay(sleep.start)}
-          </Cell>
-          <Cell
-            style={styles.time}
-            right
-          >
-            {formatTime(sleep.start)}
-          </Cell>
           <Text
-            style={[styles.dash, styles.dashText]}
+            style={[styles.cell, styles.headerText, column.align && { textAlign: column.align }]}
             numberOfLines={1}
+            ellipsizeMode="clip"
           >
-            —
+            {column.header}
           </Text>
-          <Cell
-            style={styles.time}
-            right
-          >
-            {formatTime(sleep.end)}
-          </Cell>
-          <Cell
-            style={styles.asleep}
-            right
-          >
-            {formatDuration(sleep.asleepHours * 3_600_000)}
-          </Cell>
-          <Cell
-            style={styles.hours}
-            right
-            color={NEED_TONE_COLORS[getAdenosineTone(sleep.before, maxHours)]}
-          >
-            {formatAdenosineHours(sleep.before)}
-          </Cell>
-          <Cell
-            style={styles.hours}
-            right
-            color={Colors.type.desirable}
-          >
-            {formatAdenosineHours(sleep.after)}
-          </Cell>
+          {column.cells.map((cell, index) => (
+            <Text
+              key={`${shown[index].logId}-${shown[index].start}`}
+              style={[
+                styles.cell,
+                styles.cellText,
+                index > 0 && styles.rowDivider,
+                // The first column's times read better lined up on the right, next to the dash.
+                column.align && { textAlign: column.align === 'center' ? 'right' : column.align },
+                column.key === 'dash' && styles.centered,
+                cell.strong && styles.strong,
+                cell.color != null && { color: cell.color },
+              ]}
+              numberOfLines={1}
+              ellipsizeMode="clip"
+            >
+              {cell.text}
+            </Text>
+          ))}
         </View>
       ))}
     </View>
   );
 }
 
-interface CellProps {
-  children: string;
-  style: object;
-  header?: boolean;
-  strong?: boolean;
-  right?: boolean;
-  center?: boolean;
-  color?: string;
-}
-
-function Cell({ children, style, header, strong, right, center, color }: CellProps) {
-  return (
-    <Text
-      style={[
-        header ? styles.headerText : styles.cellText,
-        strong && styles.strong,
-        right && styles.right,
-        center && styles.centered,
-        color != null && { color, fontWeight: '700' },
-        style,
-      ]}
-      numberOfLines={1}
-    >
-      {children}
-    </Text>
-  );
+interface Column {
+  key: string;
+  header: string;
+  /** Header alignment; times are right-aligned under a centred header, numbers right under a right one. */
+  align?: 'center' | 'right';
+  cells: { text: string; color?: string; strong?: boolean }[];
 }
 
 const styles = StyleSheet.create({
   card: {
+    flexDirection: 'row',
     backgroundColor: Colors.bg.card,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: Colors.border.default,
-    paddingHorizontal: 12,
+    paddingHorizontal: 8,
     paddingBottom: 4,
   },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 8 },
-  headerRow: { borderBottomWidth: 1, borderBottomColor: Colors.border.default, paddingBottom: 6 },
-  rowDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: Colors.border.default },
-  headerText: { color: Colors.text.faint, fontSize: 10.5, fontWeight: '700', letterSpacing: 0.8 },
+  column: { flexGrow: 1 },
+  cell: { paddingHorizontal: 3, paddingVertical: 8 },
+  headerText: {
+    color: Colors.text.faint,
+    fontSize: 10.5,
+    fontWeight: '700',
+    paddingBottom: 6,
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.border.default,
+  },
   cellText: { color: Colors.text.secondary, fontSize: 13 },
+  rowDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: Colors.border.default },
   strong: { color: Colors.text.primary, fontWeight: '700' },
-  right: { textAlign: 'right' },
   centered: { textAlign: 'center' },
-  day: { width: 34 },
-  time: { flex: 1, flexBasis: 0, minWidth: 54 },
-  dash: { width: 12 },
-  dashText: { color: Colors.text.muted, fontSize: 13, textAlign: 'center' },
-  asleep: { flex: 1, flexBasis: 0, minWidth: 54 },
-  hours: { flex: 1, flexBasis: 0, minWidth: 42 },
 });
