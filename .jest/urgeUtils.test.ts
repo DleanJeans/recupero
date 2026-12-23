@@ -5,6 +5,7 @@ import {
   formatBuildTime,
   formatFullIn,
   formatUrgeDetail,
+  getCopingUrgeItems,
   getLearnedFullInHours,
   getUrgeChartData,
   getUrgeHistory,
@@ -220,5 +221,18 @@ describe('urge screen helpers', () => {
     expect(formatBuildTime(9.5)).toBe('9h 30m');
     expect(formatBuildTime(30)).toBe('30h');
     expect(formatBuildTime(76)).toBe('3d 4h');
+  });
+});
+
+describe('urge list', () => {
+  it('reflects a check-in made at the moment the list is read, and none made later', () => {
+    const behavior = { id: 'b', name: 'B', logs: [{ id: 'l', timestamp: T0 }] } as unknown as Parameters<
+      typeof getCopingUrgeItems
+    >[0][number];
+    const urge = { ...createCopingUrge('b', T0 - H), fullInHours: 20 };
+    const checkIns = [{ id: 'c', behaviorId: 'b', ts: T0 + 4 * H, level: 90 }];
+    // A list read with a clock from before the check-in (a stale tick) misses it: the hook reads the clock afresh.
+    expect(getCopingUrgeItems([behavior], [urge], [], checkIns, T0 + 4 * H - 1)[0].state.level).toBeCloseTo(20);
+    expect(getCopingUrgeItems([behavior], [urge], [], checkIns, T0 + 4 * H)[0].state.level).toBe(90);
   });
 });

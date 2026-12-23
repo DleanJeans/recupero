@@ -3,7 +3,7 @@ import { useBehaviorStore } from '../store/behavior-store';
 import { useCravingsStore } from '../store/cravings-store';
 import type { BehaviorEntry } from '../types/behavior';
 import type { CopingUrge } from '../types/urge';
-import { getUrgeState, sortUrges, type UrgeState } from '../utils/urge-utils';
+import { getCopingUrgeItems, type UrgeState } from '../utils/urge-utils';
 
 export interface CopingUrgeItem {
   urge: CopingUrge;
@@ -19,24 +19,19 @@ export function useCopingUrges(): { items: CopingUrgeItem[]; now: number } {
   const urges = useCravingsStore(state => state.urges);
   const cravings = useCravingsStore(state => state.cravings);
   const checkIns = useCravingsStore(state => state.urgeCheckIns);
-  const [now, setNow] = useState(() => Date.now());
+  const [tick, setTick] = useState(() => Date.now());
 
   useEffect(() => {
-    const interval = setInterval(() => setNow(Date.now()), TICK_MS);
+    const interval = setInterval(() => setTick(Date.now()), TICK_MS);
     return () => clearInterval(interval);
   }, []);
 
-  const items = useMemo(() => {
-    const byId = new Map(behaviors.map(behavior => [behavior.id, behavior]));
-    const list: CopingUrgeItem[] = [];
-    for (const urge of urges) {
-      const behavior = byId.get(urge.behaviorId);
-      if (!behavior || behavior.archivedAt != null) continue;
-      const logTimestamps = behavior.logs.map(log => log.timestamp);
-      list.push({ urge, behavior, state: getUrgeState(urge, logTimestamps, cravings, checkIns, now) });
-    }
-    return sortUrges(list);
-  }, [behaviors, urges, cravings, checkIns, now]);
+  // Read the clock whenever the data changes too, not only on the minute tick: a screen that stayed mounted
+  // (the Cravings tab under an urge's screen) would otherwise skip a check-in made after its last tick.
+  const { items, now } = useMemo(() => {
+    const now = Math.max(tick, Date.now());
+    return { items: getCopingUrgeItems(behaviors, urges, cravings, checkIns, now), now };
+  }, [behaviors, urges, cravings, checkIns, tick]);
 
   return { items, now };
 }

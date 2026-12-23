@@ -47,6 +47,11 @@ export const PATCH_NOTES: PatchNotesDay[] = [
       },
       'Each urge learns how fast it builds from your check-ins and all your past ride-out ratings.',
       {
+        text: 'Urge bars on the Cravings tab now show your check-in right away, matching the urge screen.',
+        screen: 'Cravings',
+        linkPhrase: 'Cravings tab',
+      },
+      {
         text: 'Adenosine screen look-back is now a ruler you drag to any number of days, with the old quick buttons.',
         screen: 'Adenosine',
         linkPhrase: 'Adenosine screen',

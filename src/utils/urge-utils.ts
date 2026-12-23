@@ -401,3 +401,22 @@ export function formatBuildTime(hours: number): string {
   }
   return rest ? `${days}d ${rest}h` : `${days}d`;
 }
+
+/** Each urge with its behaviour and state at `now`, most urgent first. Archived behaviours are left out. */
+export function getCopingUrgeItems(
+  behaviors: BehaviorEntry[],
+  urges: readonly CopingUrge[],
+  cravings: CravingLog[],
+  checkIns: readonly UrgeCheckIn[],
+  now: number,
+): Array<{ urge: CopingUrge; behavior: BehaviorEntry; state: UrgeState }> {
+  const byId = new Map(behaviors.map(behavior => [behavior.id, behavior]));
+  const list: Array<{ urge: CopingUrge; behavior: BehaviorEntry; state: UrgeState }> = [];
+  for (const urge of urges) {
+    const behavior = byId.get(urge.behaviorId);
+    if (!behavior || behavior.archivedAt != null) continue;
+    const logTimestamps = behavior.logs.map(log => log.timestamp);
+    list.push({ urge, behavior, state: getUrgeState(urge, logTimestamps, cravings, checkIns, now) });
+  }
+  return sortUrges(list);
+}
