@@ -71,6 +71,25 @@ export interface NeedCheckIn {
   amount?: number;
 }
 
+/**
+ * A need paused by hand because it doesn't apply right now (Tidiness away from home, Hunger at your parents').
+ * Its level stands still until it resumes. With no `until`, `pin` or `home` it lasts until you resume it.
+ */
+export interface NeedPause {
+  start: number;
+  /** Resumes by itself at this time. */
+  until?: number;
+  /** Resumes when you leave this spot. */
+  pin?: { lat: number; lng: number };
+  /** Resumes when you reach the place marked as Home. */
+  home?: true;
+}
+
+export interface NeedPausedRange {
+  start: number;
+  end: number;
+}
+
 export interface NeedConfig {
   enabled: boolean;
   /** Hours to go from 100% to 0%. Learned from check-ins. */
@@ -96,6 +115,10 @@ export interface NeedConfig {
   metadataSource?: NeedMetadataSource | null;
   /** How many check-ins have adjusted the rate since the last reset. */
   learnedFrom: number;
+  /** The pause in effect. Undefined = not paused. */
+  pause?: NeedPause;
+  /** Earlier pauses, oldest first; the level didn't fall during them. */
+  pausedRanges?: NeedPausedRange[];
 }
 
 export type EnergySex = 'male' | 'female';

@@ -3,6 +3,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import type { TidyMark, TidyPlanSize, TidyRect, TidyRoom, TidySpot, TidyWeight } from '../types/tidiness';
+import { getNeedPausedRanges, getPausedMs } from '../utils/need-pause-utils';
 import {
   clampPlanSize,
   clampRect,
@@ -16,6 +17,7 @@ import {
   TIDY_STARTER_ROOMS,
 } from '../utils/tidiness-utils';
 import { useBehaviorStore } from './behavior-store';
+import { useNeedsStore } from './needs-store';
 
 const MAX_MARKS = 1000;
 
@@ -167,7 +169,10 @@ export const useTidinessStore = create<TidinessStore>()(
         if (!spot) return;
         const now = Date.now();
         const { anchor } = getSpotState(spot, state.marks, useBehaviorStore.getState().behaviors, now);
-        const emptyHours = learnSpotEmptyHours(spot.emptyHours, anchor, { ts: now, level });
+        // Time Tidiness spent paused teaches nothing about how fast the spot gets messy.
+        const paused = getNeedPausedRanges(useNeedsStore.getState().needs.tidiness);
+        const start = anchor && { ...anchor, ts: anchor.ts + getPausedMs(paused, anchor.ts, now) };
+        const emptyHours = learnSpotEmptyHours(spot.emptyHours, start, { ts: now, level });
         const learned = emptyHours !== spot.emptyHours;
         set({
           spots: state.spots.map(item =>

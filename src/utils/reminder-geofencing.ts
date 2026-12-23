@@ -10,6 +10,8 @@ import { useTimerStore } from '../store/timer-store';
 import type { Cue, SavedPlace } from '../types/cue';
 import { toDateString } from './date-utils';
 import { finishDrivesAtPlace } from './driving-utils';
+import { handleNeedPauseRegionEvent } from './need-pause-sync';
+import { isNeedPauseRegion } from './need-pause-utils';
 import {
   getPlaceTaskNotificationContent,
   getPlaceTasksDueByDwell,
@@ -90,6 +92,11 @@ async function handleGeofenceEvent({ eventType, region }: GeofenceTaskData): Pro
   const placeId = region.identifier;
   if (!placeId) return;
   const direction = eventType === Location.GeofencingEventType.Enter ? 'enter' : 'exit';
+  if (isNeedPauseRegion(placeId)) {
+    // Android's report right after registering isn't movement; the check on app open knows where you are.
+    if (!(await wasJustRegistered(Date.now()))) await handleNeedPauseRegionEvent(placeId, direction);
+    return;
+  }
   const sunlightPlaceId = getSunlightRegionPlaceId(placeId);
   if (sunlightPlaceId) {
     void noteSunlightTaskRun('geofence', AppState.currentState);

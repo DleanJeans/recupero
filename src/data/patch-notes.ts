@@ -41,6 +41,18 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2026-12-23',
     items: [
       {
+        text: 'Try Mind and Body health bars: turn them on in Health bars settings, and they start from your whole history.',
+        screen: 'HealthBarsSettings',
+        linkPhrase: 'Health bars settings',
+      },
+      'Low needs and short sleep hurt your health bars. Sleep, calm hours and sunlight heal them.',
+      'Workouts and Cardio cost Body health, and a good night pays back more than they cost.',
+      {
+        text: 'Pause a need that does not apply right now with the pause button on its screen, like Tidiness away from home.',
+        screen: 'Tidiness',
+        linkPhrase: 'Tidiness',
+      },
+      {
         text: 'Adenosine screen Sleeps table now fits the phone, with no cut-off times or "..." in headers.',
         screen: 'Adenosine',
         linkPhrase: 'Adenosine screen',

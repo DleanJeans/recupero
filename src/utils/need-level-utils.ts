@@ -1,15 +1,16 @@
 import type { TimerSession } from '../store/timer-store';
 import type { BehaviorEntry, Category } from '../types/behavior';
-import type { NeedCheckIn, NeedConfig, NeedId, NeedMetadataSource } from '../types/need';
+import type { NeedCheckIn, NeedConfig, NeedId, NeedMetadataSource, NeedPause } from '../types/need';
+import { getActiveNeedPause, getNeedPausedRanges } from './need-pause-utils';
 import {
   getBehaviorRefill,
   getDecayPerHour,
   getNeedEvents,
+  getNeedLookbackStart,
   getNeedMetadataSource,
   getSourceForBehavior,
   getTimerFullInMs,
   NEED_IDS,
-  NEED_LOOKBACK_MS,
   type NeedState,
   type RunningTimerSpan,
   simulateNeed,
@@ -51,6 +52,8 @@ export interface NeedSnapshot extends NeedState {
   timerFullInMs?: number;
   /** Names of the running timers that fill this need by duration. */
   timerBehaviorNames?: string[];
+  /** Set while the need is paused: its level stands still. */
+  pause?: NeedPause;
 }
 
 export interface NeedLevelInput {
@@ -84,8 +87,9 @@ export function computeNeedSnapshots(
 ): NeedSnapshot[] {
   const timers = getRunningTimers(timerBehaviorId, timerStart, timerStop, parkedTimers, now);
   const logged = withTimerLogs(behaviors, timers);
-  const tidiness = getTidinessNeedOverride(tidySpots, tidyMarks, behaviors, now);
+  const tidiness = getTidinessNeedOverride(tidySpots, tidyMarks, behaviors, now, getNeedPausedRanges(configs.tidiness));
   return NEED_IDS.filter(id => configs[id].enabled).map(id => {
+    const pause = getActiveNeedPause(configs[id], now);
     if (id === 'tidiness' && tidiness) {
       const config = { ...configs[id], emptyHours: tidiness.emptyHours ?? configs[id].emptyHours };
       const anchor = tidiness.level == null ? undefined : { ts: now, level: tidiness.level };
@@ -96,12 +100,13 @@ export function computeNeedSnapshots(
         anchor,
         lastRefillAt: tidiness.lastRefillAt,
         lastRefillBehaviorId: tidiness.lastRefillBehaviorId,
+        pause,
       } as NeedSnapshot;
     }
     const config = configs[id];
     const source = getNeedMetadataSource(id, config, categories);
-    const events = getNeedEvents(id, config, logged, checkIns, source, now - NEED_LOOKBACK_MS);
-    const state = simulateNeed(events, getDecayPerHour(config), now);
+    const events = getNeedEvents(id, config, logged, checkIns, source, getNeedLookbackStart(config, now));
+    const state = simulateNeed(events, getDecayPerHour(config), now, getNeedPausedRanges(config));
     const filling = timers
       .filter(timer => timer.end >= now)
       .flatMap(timer => {
@@ -116,6 +121,6 @@ export function computeNeedSnapshots(
       filling.map(item => item.refill),
     );
     const timerBehaviorNames = timerFullInMs == null ? undefined : filling.map(item => item.name);
-    return { id, config, source, timerFullInMs, timerBehaviorNames, ...state };
+    return { id, config, source, timerFullInMs, timerBehaviorNames, pause, ...state };
   });
 }

@@ -24,6 +24,7 @@ import { useChecklistsStore } from '../store/checklists-store';
 import { type SyncProgress, type SyncResult, useCloudSyncStore } from '../store/cloud-sync-store';
 import { useCravingsStore } from '../store/cravings-store';
 import { useCuesStore } from '../store/cues-store';
+import { useHealthBarsStore } from '../store/health-bars-store';
 import { useLevelUpStore } from '../store/level-up-store';
 import { useMeasurementsStore } from '../store/measurements-store';
 import { useNeedsStore } from '../store/needs-store';
@@ -105,6 +106,7 @@ const STORES: Record<string, PersistedStore> = {
   'recupero-projects': useProjectsStore,
   'recupero-settings': useSettingsStore,
   'recupero-adenosine': useAdenosineStore,
+  'recupero-health-bars': useHealthBarsStore,
   'recupero-checkin': useCheckInStore,
   'recupero-sunlight': useSunlightStore,
   'recupero-measurements': useMeasurementsStore,

@@ -6,8 +6,10 @@ import type {
   NeedEffect,
   NeedId,
   NeedMetadataSource,
+  NeedPausedRange,
   NeedRefill,
 } from '../types/need';
+import { getActiveNeedPause, getActiveWindowStart, getNeedPausedRanges, getPausedMs } from './need-pause-utils';
 
 const MS_PER_HOUR = 3_600_000;
 
@@ -156,6 +158,10 @@ export const DEFAULT_NEED_CONFIGS: Record<NeedId, NeedConfig> = {
 export const DEFAULT_HUNGER_FULL_KCAL = 800;
 /** Logs older than this don't affect the current level. */
 export const NEED_LOOKBACK_MS = 4 * 24 * MS_PER_HOUR;
+/** Where the lookback window starts for a need at `now`: time spent paused doesn't use it up. */
+export function getNeedLookbackStart(config: Pick<NeedConfig, 'pause' | 'pausedRanges'>, now: number): number {
+  return getActiveWindowStart(getNeedPausedRanges(config), NEED_LOOKBACK_MS, now);
+}
 /** Level assumed before the first known event in the lookback window. */
 export const NEED_UNKNOWN_START_LEVEL = 50;
 /** Each check-in moves the rate this far toward the rate it implies… */
@@ -489,8 +495,15 @@ export interface NeedState {
   lastEffectAt?: number;
 }
 
-/** Replays events with a constant decay rate and returns the level at `now`. */
-export function simulateNeed(events: NeedEvent[], decayPerHour: number, now: number): NeedState {
+/** Replays events with a constant decay rate and returns the level at `now`. The level stands still while paused. */
+export function simulateNeed(
+  events: NeedEvent[],
+  decayPerHour: number,
+  now: number,
+  paused: readonly NeedPausedRange[] = [],
+): NeedState {
+  /** Time the level fell for between two times: none while paused. */
+  const activeMs = (from: number, to: number) => Math.max(0, to - from) - getPausedMs(paused, from, to);
   const past = events.filter(event => event.ts <= now);
   if (past.length === 0) return {};
   let level = NEED_UNKNOWN_START_LEVEL;
@@ -499,7 +512,7 @@ export function simulateNeed(events: NeedEvent[], decayPerHour: number, now: num
   let lastRefillBehaviorId: string | undefined;
   let lastEffectAt: number | undefined;
   for (const event of past) {
-    level = clampLevel(level - (decayPerHour * Math.max(0, event.ts - t)) / MS_PER_HOUR);
+    level = clampLevel(level - (decayPerHour * activeMs(t, event.ts)) / MS_PER_HOUR);
     level = applyNeedEvent(level, event);
     // Side effects aren't refills.
     const isEffect = event.kind === 'cap' || (event.kind === 'add' && event.effect);
@@ -512,7 +525,7 @@ export function simulateNeed(events: NeedEvent[], decayPerHour: number, now: num
   }
   const anchor = { ts: t, level };
   return {
-    level: clampLevel(level - (decayPerHour * (now - t)) / MS_PER_HOUR),
+    level: clampLevel(level - (decayPerHour * activeMs(t, now)) / MS_PER_HOUR),
     anchor,
     lastRefillAt,
     lastRefillBehaviorId,
@@ -811,7 +824,11 @@ export function getNeedNudgePlans(needs: NeedNudgeInput[], now: number): NeedNud
   const plans: NeedNudgePlan[] = [];
   for (const need of needs) {
     if (!need.config.enabled || need.level == null) continue;
-    const crossing = getLineCrossingTime(need.level, getDecayPerHour(need.config), need.config.nudgeLine, now);
+    const pause = getActiveNeedPause(need.config, now);
+    // Paused until you act or move: no nudge. Paused to a set time: it starts falling again from there.
+    if (pause && pause.until == null) continue;
+    const from = pause?.until ?? now;
+    const crossing = getLineCrossingTime(need.level, getDecayPerHour(need.config), need.config.nudgeLine, from);
     if (crossing == null) continue;
     const at = Math.round(shiftOutOfQuietHours(crossing) / 60_000) * 60_000;
     if (at - now < MIN_NUDGE_LEAD_MS) continue;
@@ -841,11 +858,19 @@ export function getNeedNudgePlans(needs: NeedNudgeInput[], now: number): NeedNud
 
 /**
  * Needs whose shown "down to N%" push is stale: refilled back above the nudge line (or the need
- * was turned off), so the push can be dismissed from the tray.
+ * was turned off or paused), so the push can be dismissed from the tray.
  */
-export function getRefilledNeedIds(needs: Array<Pick<NeedNudgeInput, 'id' | 'config' | 'level'>>): NeedId[] {
+export function getRefilledNeedIds(
+  needs: Array<Pick<NeedNudgeInput, 'id' | 'config' | 'level'>>,
+  now = Date.now(),
+): NeedId[] {
   return needs
-    .filter(need => !need.config.enabled || (need.level != null && need.level > need.config.nudgeLine))
+    .filter(
+      need =>
+        !need.config.enabled ||
+        getActiveNeedPause(need.config, now) != null ||
+        (need.level != null && need.level > need.config.nudgeLine),
+    )
     .map(need => need.id);
 }
 
@@ -1083,16 +1108,20 @@ export interface NeedLowForecast {
 
 /**
  * Forecast of needs entering the low zone (below their craving line) between `now` and `until`.
- * Needs that are already low are left out, as are needs with no known level.
+ * Needs that are already low are left out, as are paused needs and needs with no known level.
  */
 export function getNeedLowForecasts(
-  needs: ReadonlyArray<{ id: NeedId; level?: number; config: Pick<NeedConfig, 'emptyHours' | 'cravingLine'> }>,
+  needs: ReadonlyArray<{
+    id: NeedId;
+    level?: number;
+    config: Pick<NeedConfig, 'emptyHours' | 'cravingLine' | 'pause' | 'pausedRanges'>;
+  }>,
   now: number,
   until: number,
 ): NeedLowForecast[] {
   const forecasts: NeedLowForecast[] = [];
   for (const need of needs) {
-    if (need.level == null) continue;
+    if (need.level == null || getActiveNeedPause(need.config, now)) continue;
     const ts = getLineCrossingTime(need.level, getDecayPerHour(need.config), need.config.cravingLine, now);
     if (ts != null && ts <= until) forecasts.push({ needId: need.id, ts });
   }

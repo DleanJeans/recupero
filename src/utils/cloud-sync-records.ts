@@ -53,6 +53,7 @@ export const SYNCED_STORES: Record<string, readonly string[]> = {
   'recupero-projects': ['projects'],
   'recupero-settings': [],
   'recupero-adenosine': [],
+  'recupero-health-bars': [],
   'recupero-checkin': [],
   'recupero-sunlight': [],
   'recupero-measurements': ['entries', 'customDefs'],

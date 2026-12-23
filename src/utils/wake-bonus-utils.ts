@@ -104,7 +104,7 @@ export interface WakeIndex {
 }
 
 /** Merges overlapping or close sleeps into one, oldest first. */
-function mergeSleeps(sleeps: readonly AdenosineSleep[]): AdenosineSleep[] {
+export function mergeSleeps(sleeps: readonly AdenosineSleep[]): AdenosineSleep[] {
   const out: AdenosineSleep[] = [];
   for (const sleep of [...sleeps].sort((a, b) => a.start - b.start)) {
     const last = out[out.length - 1];

@@ -6,16 +6,17 @@ import { useNeedsStore } from '../store/needs-store';
 import { useTidinessStore } from '../store/tidiness-store';
 import type { RootStackParamList } from '../types/navigation';
 import { dismissRefilledNeedNudges, syncNeedNudges } from '../utils/need-notifications';
+import { getNeedPausedRanges } from '../utils/need-pause-utils';
 import {
   getDecayPerHour,
   getNeedEvents,
+  getNeedLookbackStart,
   getNeedMetadataSource,
   getNeedNudgePlans,
   getRefillBehaviorIds,
   getRefilledNeedIds,
   isNeedNotificationData,
   NEED_IDS,
-  NEED_LOOKBACK_MS,
   NEED_NOT_YET_ACTION,
   type NeedNudgeInput,
   type NeedNudgePlan,
@@ -31,7 +32,7 @@ function buildNudgeInputs(now: number): NeedNudgeInput[] {
   const { needs, checkIns } = useNeedsStore.getState();
   const nameById = new Map(behaviors.map(behavior => [behavior.id, behavior.name]));
   const { spots, marks } = useTidinessStore.getState();
-  const tidiness = getTidinessNeedOverride(spots, marks, behaviors, now);
+  const tidiness = getTidinessNeedOverride(spots, marks, behaviors, now, getNeedPausedRanges(needs.tidiness));
   return NEED_IDS.map(id => {
     if (id === 'tidiness' && tidiness) {
       const config = { ...needs[id], emptyHours: tidiness.emptyHours ?? needs[id].emptyHours };
@@ -45,8 +46,8 @@ function buildNudgeInputs(now: number): NeedNudgeInput[] {
     }
     const config = needs[id];
     const source = getNeedMetadataSource(id, config, categories);
-    const events = getNeedEvents(id, config, behaviors, checkIns, source, now - NEED_LOOKBACK_MS);
-    const state = simulateNeed(events, getDecayPerHour(config), now);
+    const events = getNeedEvents(id, config, behaviors, checkIns, source, getNeedLookbackStart(config, now));
+    const state = simulateNeed(events, getDecayPerHour(config), now, getNeedPausedRanges(config));
     const refills = getRefillBehaviorIds(config, behaviors, source, now, 2).map(behaviorId => ({
       id: behaviorId,
       name: nameById.get(behaviorId) ?? '',

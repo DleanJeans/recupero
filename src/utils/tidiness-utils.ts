@@ -1,6 +1,8 @@
 import type { BehaviorEntry } from '../types/behavior';
+import type { NeedPausedRange } from '../types/need';
 import type { TidyMark, TidyPlanSize, TidyRect, TidyRoom, TidySpot, TidyWeight } from '../types/tidiness';
 import { Colors } from './colors';
+import { getPausedMs } from './need-pause-utils';
 import {
   clampLevel,
   getNeedLevelTone,
@@ -112,17 +114,19 @@ export function getSpotEvents(spot: TidySpot, marks: TidyMark[], behaviors: Beha
   return events.sort((a, b) => b.ts - a.ts);
 }
 
-/** Level of a spot at `now`: the last clean or check-in, minus how messy it got since. */
+/** Level of a spot at `now`: the last clean or check-in, minus how messy it got since (not while Tidiness is paused). */
 export function getSpotState(
   spot: TidySpot,
   marks: TidyMark[],
   behaviors: BehaviorEntry[],
   now: number,
+  paused: readonly NeedPausedRange[] = [],
 ): TidySpotState {
   const events = getSpotEvents(spot, marks, behaviors).filter(event => event.ts <= now);
   const anchor = events[0];
   if (!anchor) return { spot };
-  const level = clampLevel(anchor.level - (getSpotDecayPerHour(spot) * (now - anchor.ts)) / MS_PER_HOUR);
+  const activeMs = now - anchor.ts - getPausedMs(paused, anchor.ts, now);
+  const level = clampLevel(anchor.level - (getSpotDecayPerHour(spot) * activeMs) / MS_PER_HOUR);
   return { spot, level, anchor, lastCleaned: events.find(event => !event.checkIn) };
 }
 
@@ -390,9 +394,10 @@ export function getTidinessNeedOverride(
   marks: TidyMark[],
   behaviors: BehaviorEntry[],
   now: number,
+  paused: readonly NeedPausedRange[] = [],
 ): TidinessNeedOverride | undefined {
   if (spots.length === 0) return undefined;
-  const states = spots.map(spot => getSpotState(spot, marks, behaviors, now));
+  const states = spots.map(spot => getSpotState(spot, marks, behaviors, now, paused));
   const overall = getOverallTidiness(states);
   let last: TidyEvent | undefined;
   for (const state of states) {

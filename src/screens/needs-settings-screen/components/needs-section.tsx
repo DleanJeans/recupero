@@ -7,6 +7,7 @@ import { Colors } from '../../../utils/colors';
 import { getPanelOrder, NEED_IDS } from '../../../utils/need-utils';
 import { AdenosineSettingsRow } from './adenosine-settings-row';
 import { CustomNeedModal } from './custom-need-modal';
+import { HealthBarsSettingsRow } from './health-bars-settings-row';
 import { NeedSettingsRow } from './need-settings-row';
 import { NeedSortRow } from './need-sort-row';
 import { NeedSourcePickerModal } from './need-source-picker-modal';
@@ -110,6 +111,7 @@ export function NeedsSection({ focusNeedId, scrollRef }: NeedsSectionProps) {
           </>
         )}
       </View>
+      <HealthBarsSettingsRow />
       <Pressable
         style={({ pressed }) => [styles.add, pressed && styles.pressed]}
         onPress={() => setEditing({})}

@@ -44,6 +44,8 @@ import { CueFormScreen } from './src/screens/cue-form-screen';
 import { CueLogsScreen } from './src/screens/cue-logs-screen';
 import { CuesScreen } from './src/screens/cues-screen';
 import { DayScreen } from './src/screens/day-screen';
+import { HealthBarsSettingsScreen } from './src/screens/health-bars-settings-screen';
+import { HealthScreen } from './src/screens/health-screen';
 import { HomeScreen } from './src/screens/home-screen';
 import { LocationEditScreen } from './src/screens/location-edit-screen';
 import { MealBatchFormScreen } from './src/screens/meal-batch-form-screen';
@@ -76,6 +78,7 @@ import { useChecklistsStore } from './src/store/checklists-store';
 import { useCravingsStore } from './src/store/cravings-store';
 import { useCuesStore } from './src/store/cues-store';
 import { useDeadlockStore } from './src/store/deadlock-store';
+import { useHealthBarsStore } from './src/store/health-bars-store';
 import { useHealthStore } from './src/store/health-store';
 import { useLevelUpStore } from './src/store/level-up-store';
 import { useMeasurementsStore } from './src/store/measurements-store';
@@ -120,6 +123,7 @@ const PERSISTED_STORES = [
   useCravingsStore,
   useCuesStore,
   useDeadlockStore,
+  useHealthBarsStore,
   useHealthStore,
   useNeedsStore,
   useProjectsStore,
@@ -372,6 +376,16 @@ export default function App() {
                       <Stack.Screen
                         name="Adenosine"
                         component={AdenosineScreen}
+                        options={SLIDE_UP_SCREEN_OPTIONS}
+                      />
+                      <Stack.Screen
+                        name="Health"
+                        component={HealthScreen}
+                        options={SLIDE_UP_SCREEN_OPTIONS}
+                      />
+                      <Stack.Screen
+                        name="HealthBarsSettings"
+                        component={HealthBarsSettingsScreen}
                         options={SLIDE_UP_SCREEN_OPTIONS}
                       />
                       <Stack.Screen

@@ -1,5 +1,6 @@
 import type { BehaviorType } from './behavior';
 import type { CueRef } from './cue';
+import type { HealthBarId } from './health-bar';
 import type { NeedId } from './need';
 
 export type RootStackParamList = {
@@ -56,6 +57,9 @@ export type RootStackParamList = {
   /** Outdoor sunlight time: status, today's route, week, settings. */
   Sunlight: undefined;
   Adenosine: undefined;
+  /** Mind and Body health: now, last week or month, and what moved it today. */
+  Health: { bar?: HealthBarId } | undefined;
+  HealthBarsSettings: undefined;
   /** Body: weigh-ins, weight trend and tape measurements. */
   Measurements: undefined;
   /** One body measurement's chart and entries. */

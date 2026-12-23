@@ -6,6 +6,8 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '../../components/button';
 import { CueSectionLabel } from '../../components/cues/cue-section-label';
+import { NeedPauseBanner } from '../../components/needs/need-pause-banner';
+import { NeedPauseButton } from '../../components/needs/need-pause-button';
 import { ScreenFrame } from '../../components/screen-frame';
 import { Text } from '../../components/text';
 import { wideContentStyle } from '../../components/wide-container';
@@ -151,17 +153,23 @@ export function TidinessScreen() {
       title="🏠 Tidiness"
       onClose={() => navigation.goBack()}
       rightContent={
-        <Button
-          variant="icon"
-          onPress={() => navigation.navigate('Need', { needId: 'tidiness' })}
-          accessibilityLabel="Tidiness need settings"
-        >
-          <Ionicons
-            name="options-outline"
-            size={22}
-            color={Colors.text.light}
+        <>
+          <NeedPauseButton
+            needId="tidiness"
+            level={overall.level}
           />
-        </Button>
+          <Button
+            variant="icon"
+            onPress={() => navigation.navigate('Need', { needId: 'tidiness' })}
+            accessibilityLabel="Tidiness need settings"
+          >
+            <Ionicons
+              name="options-outline"
+              size={22}
+              color={Colors.text.light}
+            />
+          </Button>
+        </>
       }
     >
       <ScrollView
@@ -173,6 +181,10 @@ export function TidinessScreen() {
           { paddingBottom: 32 + insets.bottom },
         ]}
       >
+        <NeedPauseBanner
+          needId="tidiness"
+          now={now}
+        />
         {rooms.length === 0 ? (
           <TidinessSetup onStartEmpty={() => setRoomDialog({})} />
         ) : (

@@ -11,10 +11,12 @@ import type {
   NeedEffect,
   NeedId,
   NeedMetadataSource,
+  NeedPause,
   NeedRefill,
 } from '../types/need';
 import { addEffectSample, EFFECT_MIN_GAP, findEffectCandidates, forecastEffect } from '../utils/need-effect-utils';
 import { emptyRateHistory, NEED_CHART_COLORS, type NeedRatePoint } from '../utils/need-history-utils';
+import { endNeedPause, getNeedPausedRanges, getPausedMs, startNeedPause } from '../utils/need-pause-utils';
 import {
   applyBuiltInEmojis,
   applyNeedOrder,
@@ -22,11 +24,11 @@ import {
   DEFAULT_NEED_CONFIGS,
   getDecayPerHour,
   getNeedEvents,
+  getNeedLookbackStart,
   getNeedMetadataSource,
   getPanelOrder,
   learnEmptyHours,
   NEED_IDS,
-  NEED_LOOKBACK_MS,
   NEED_UNKNOWN_START_LEVEL,
   type PanelRowKey,
   registerCustomNeeds,
@@ -109,6 +111,10 @@ export interface NeedsStore {
   setCategoryRefill: (needId: NeedId, categoryId: string, refill: NeedRefill | undefined) => void;
   setMetadataSource: (needId: NeedId, source: NeedMetadataSource | null | undefined) => void;
   setEnabled: (needId: NeedId, enabled: boolean) => void;
+  /** Freezes the need's level: until a time, until you leave a spot or reach Home, or until you resume it. */
+  pauseNeed: (needId: NeedId, pause: Omit<NeedPause, 'start'>) => void;
+  /** Ends a need's pause; the level carries on from where it stood. */
+  resumeNeed: (needId: NeedId) => void;
   /** Sets the words that make a body sensation lower this need. Undefined restores the default words. */
   setBodyWords: (needId: NeedId, words: string | undefined) => void;
   /** Sets the full-to-empty time by hand; recorded in the rate history like a learned change. */
@@ -195,9 +201,9 @@ function getCurrentNeedState(
     behaviors,
     state.checkIns,
     getNeedMetadataSource(needId, config, categories),
-    now - NEED_LOOKBACK_MS,
+    getNeedLookbackStart(config, now),
   );
-  return simulateNeed(events, getDecayPerHour(config), now);
+  return simulateNeed(events, getDecayPerHour(config), now, getNeedPausedRanges(config));
 }
 
 /**
@@ -301,7 +307,12 @@ export const useNeedsStore = create<NeedsStore>()(
           const entry: NeedCheckIn = { id: uuidv4(), needId, ts: now, level: clampLevel(level), source };
           const blamed = checkForEffect(state, needId, entry);
           // A gap a recent behaviour may explain says nothing about the decay rate.
-          const emptyHours = blamed ? config.emptyHours : learnEmptyHours(config.emptyHours, anchor, entry);
+          // Nor does time spent paused, so the fall is measured over the unpaused time since the anchor.
+          const start = anchor && {
+            ...anchor,
+            ts: anchor.ts + getPausedMs(getNeedPausedRanges(config), anchor.ts, now),
+          };
+          const emptyHours = blamed ? config.emptyHours : learnEmptyHours(config.emptyHours, start, entry);
           const learned = emptyHours !== config.emptyHours;
           return {
             checkIns: [...state.checkIns, entry].slice(-MAX_CHECK_INS),
@@ -360,6 +371,16 @@ export const useNeedsStore = create<NeedsStore>()(
         set(state => ({ needs: { ...state.needs, [needId]: { ...state.needs[needId], bodyWords } } })),
       setEnabled: (needId, enabled) =>
         set(state => ({ needs: { ...state.needs, [needId]: { ...state.needs[needId], enabled } } })),
+      pauseNeed: (needId, pause) =>
+        set(state => ({
+          needs: { ...state.needs, [needId]: startNeedPause(state.needs[needId], pause, Date.now()) },
+        })),
+      resumeNeed: needId =>
+        set(state => {
+          const config = state.needs[needId];
+          if (!config?.pause) return state;
+          return { needs: { ...state.needs, [needId]: endNeedPause(config, Date.now()) } };
+        }),
       setEmptyHours: (needId, emptyHours) =>
         set(state => {
           const config = state.needs[needId];

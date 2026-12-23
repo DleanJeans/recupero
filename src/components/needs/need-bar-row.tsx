@@ -25,13 +25,15 @@ interface NeedBarRowProps {
   detail: string;
   /** Behaviors whose running timers are filling this need; shown with a timer icon before `detail`. */
   timerNames?: string[];
+  /** Greyed out, with a pause sign instead of the level: it doesn't fall, nudge or hurt right now. */
+  paused?: boolean;
   onPress: () => void;
 }
 
 /** One Sims-style need: name, level bar with a tick at the craving line, and when it next craves. */
-export function NeedBarRow({ needId, config, level, detail, timerNames, onPress }: NeedBarRowProps) {
+export function NeedBarRow({ needId, config, level, detail, timerNames, paused, onPress }: NeedBarRowProps) {
   const info = NEED_INFO[needId];
-  const tone = level == null ? undefined : getNeedLevelTone(level, config.cravingLine);
+  const tone = level == null || paused ? undefined : getNeedLevelTone(level, config.cravingLine);
   const color = tone ? NEED_TONE_COLORS[tone] : Colors.text.faint;
   const isFocused = useIsFocused();
   const startLevel = lastShownLevels.get(needId) ?? level ?? 0;
@@ -70,10 +72,10 @@ export function NeedBarRow({ needId, config, level, detail, timerNames, onPress 
 
   return (
     <Pressable
-      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.row, paused && styles.paused, pressed && styles.pressed]}
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${info.label} ${level == null ? 'unknown' : `${Math.round(level)}%`}`}
+      accessibilityLabel={`${info.label} ${level == null ? 'unknown' : `${Math.round(level)}%`}${paused ? ', paused' : ''}`}
     >
       <View style={styles.main}>
         <View style={styles.emojiWrap}>
@@ -91,12 +93,22 @@ export function NeedBarRow({ needId, config, level, detail, timerNames, onPress 
           {level != null && <Animated.View style={[styles.fill, { width, backgroundColor: color }]} />}
           <View style={[styles.tick, { left: `${config.cravingLine}%` }]} />
         </View>
-        <Text
-          numberOfLines={1}
-          style={[styles.pct, { color }]}
-        >
-          {level == null ? '–' : `${shownPct}%`}
-        </Text>
+        {paused ? (
+          <View style={styles.pauseSign}>
+            <Ionicons
+              name="pause"
+              size={14}
+              color={Colors.text.light}
+            />
+          </View>
+        ) : (
+          <Text
+            numberOfLines={1}
+            style={[styles.pct, { color }]}
+          >
+            {level == null ? '–' : `${shownPct}%`}
+          </Text>
+        )}
       </View>
       {timerNames != null && timerNames.length > 0 ? (
         <View style={styles.timerDetail}>
@@ -126,6 +138,9 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.7,
+  },
+  paused: {
+    opacity: 0.55,
   },
   main: {
     flexDirection: 'row',
@@ -172,6 +187,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '700',
   },
+  pauseSign: { minWidth: 40, flexShrink: 0, alignItems: 'flex-end' },
   timerDetail: { flexDirection: 'row', alignItems: 'center', gap: 4, marginLeft: 30 },
   timerText: { flexShrink: 1, marginLeft: 0, color: Colors.typeText.desirable },
   detail: {

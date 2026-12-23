@@ -17,6 +17,8 @@ import { NeedAppSourceModal } from '../../components/needs/need-app-source-modal
 import { NEED_TONE_COLORS } from '../../components/needs/need-bar-row';
 import { CantSleepHint, NeedEffectsSection } from '../../components/needs/need-effects-section';
 import { NeedHistorySection } from '../../components/needs/need-history-section';
+import { NeedPauseBanner } from '../../components/needs/need-pause-banner';
+import { NeedPauseButton } from '../../components/needs/need-pause-button';
 import { NeedRateLearning } from '../../components/needs/need-rate-learning';
 import { NeedWhenChip } from '../../components/needs/need-when-chip';
 import { PeopleStrip } from '../../components/needs/people-strip';
@@ -160,7 +162,7 @@ export function NeedScreen() {
   const color =
     need.level == null ? Colors.text.faint : NEED_TONE_COLORS[getNeedLevelTone(need.level, need.config.cravingLine)];
   const emptyIn =
-    need.level == null
+    need.level == null || need.pause
       ? ''
       : need.level <= 0
         ? 'Empty now · '
@@ -212,6 +214,10 @@ export function NeedScreen() {
   const fitbitRow = need.id === 'energy' || need.id === 'body' ? <FitbitConnectRow /> : null;
   const statusBlock = (
     <>
+      <NeedPauseBanner
+        needId={need.id}
+        now={now}
+      />
       <Text style={styles.subtitle}>
         {emptyIn}
         {`Full to empty in ~${formatEmptyHours(need.config.emptyHours)}`}
@@ -631,19 +637,25 @@ export function NeedScreen() {
     <ScreenFrame
       onClose={close}
       rightContent={
-        <Button
-          variant="icon"
-          onPress={() => {
-            navigation.navigate('NeedsSettings', { needId: need.id });
-          }}
-          accessibilityLabel="Needs settings"
-        >
-          <Ionicons
-            name="settings-outline"
-            size={22}
-            color={Colors.text.secondary}
+        <>
+          <NeedPauseButton
+            needId={need.id}
+            level={need.level}
           />
-        </Button>
+          <Button
+            variant="icon"
+            onPress={() => {
+              navigation.navigate('NeedsSettings', { needId: need.id });
+            }}
+            accessibilityLabel="Needs settings"
+          >
+            <Ionicons
+              name="settings-outline"
+              size={22}
+              color={Colors.text.secondary}
+            />
+          </Button>
+        </>
       }
       headerContent={
         <>

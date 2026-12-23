@@ -1,4 +1,5 @@
-import type { NeedId } from '../types/need';
+import type { NeedId, NeedPausedRange } from '../types/need';
+import { getPausedMs } from './need-pause-utils';
 import { applyNeedEvent, clampLevel, compareNeedEvents, NEED_UNKNOWN_START_LEVEL, type NeedEvent } from './need-utils';
 
 const MS_PER_HOUR = 3_600_000;
@@ -61,7 +62,8 @@ function rampDurationRefills(points: NeedLevelPoint[], sorted: readonly NeedEven
 /**
  * Levels from `from` to `to`: a sample every `stepMs`, plus a point either side of each event so
  * refills show as straight jumps, except duration refills (sleep), which rise across their length.
- * Nothing is drawn before the first known event. Each stretch decays at the rate in force then.
+ * Nothing is drawn before the first known event. Each stretch decays at the rate in force then, and the level
+ * stands still while the need was paused.
  */
 export function replayNeedLevels(
   events: readonly NeedEvent[],
@@ -69,6 +71,7 @@ export function replayNeedLevels(
   from: number,
   to: number,
   stepMs: number,
+  paused: readonly NeedPausedRange[] = [],
 ): NeedLevelPoint[] {
   const sorted = events.filter(event => event.ts <= to).sort(compareNeedEvents);
   if (sorted.length === 0 || to <= from) return [];
@@ -87,7 +90,7 @@ export function replayNeedLevels(
   const decayTo = (target: number) => {
     while (t < target) {
       const next = Math.min(target, t + stepMs);
-      level = clampLevel(level - ((100 / emptyHoursAt(t)) * (next - t)) / MS_PER_HOUR);
+      level = clampLevel(level - ((100 / emptyHoursAt(t)) * (next - t - getPausedMs(paused, t, next))) / MS_PER_HOUR);
       t = next;
     }
   };

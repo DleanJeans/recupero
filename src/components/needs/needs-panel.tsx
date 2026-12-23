@@ -7,14 +7,17 @@ import { useAdenosine } from '../../hooks/use-adenosine';
 import { useNeedLevels } from '../../hooks/use-need-levels';
 import { useSunlight } from '../../hooks/use-sunlight';
 import { useAdenosineStore } from '../../store/adenosine-store';
+import { useHealthBarsStore } from '../../store/health-bars-store';
 import { useHealthStore } from '../../store/health-store';
 import { useNeedsStore } from '../../store/needs-store';
 import type { RootStackParamList } from '../../types/navigation';
 import { Colors } from '../../utils/colors';
 import { toDateString } from '../../utils/date-utils';
+import { formatNeedPause } from '../../utils/need-pause-utils';
 import { formatNextCraving, formatTimerFull, getPanelOrder, type PanelRowKey } from '../../utils/need-utils';
-import { formatTime } from '../../utils/time-utils';
+import { formatCompactDate, formatTime } from '../../utils/time-utils';
 import { CueSectionLabel } from '../cues/cue-section-label';
+import { HealthBars } from '../health/health-bars';
 import { Text } from '../text';
 import { AdenosineBarRow } from './adenosine-bar-row';
 import { AzmBarRow } from './azm-bar-row';
@@ -43,6 +46,7 @@ export function NeedsPanel({ title = 'Needs', excludeIds, onlyIds }: NeedsPanelP
   const azmGoal = useHealthStore(state => state.azmDailyGoal);
   const sortMode = useNeedsStore(state => state.needSortMode);
   const setSortMode = useNeedsStore(state => state.setNeedSortMode);
+  const healthOn = useHealthBarsStore(state => state.enabled);
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const rows = useMemo(() => {
     const manual = getPanelOrder(needOrder);
@@ -54,7 +58,9 @@ export function NeedsPanel({ title = 'Needs', excludeIds, onlyIds }: NeedsPanelP
       // Fuller buildup sorts like an emptier need.
       if (key === 'adenosine')
         return adenosine.hours == null ? Number.POSITIVE_INFINITY : 1 - adenosine.hours / adenosineMax;
-      return (needs.find(need => need.id === key)?.level ?? Number.POSITIVE_INFINITY) / 100;
+      const need = needs.find(item => item.id === key);
+      // A paused need waits at the end.
+      return need?.pause ? Number.POSITIVE_INFINITY : (need?.level ?? Number.POSITIVE_INFINITY) / 100;
     };
     const shown = manual.filter(
       key =>
@@ -118,11 +124,14 @@ export function NeedsPanel({ title = 'Needs', excludeIds, onlyIds }: NeedsPanelP
         config={need.config}
         level={need.level}
         detail={
-          need.timerFullInMs != null
-            ? formatTimerFull(need.timerFullInMs)
-            : formatNextCraving(need.level, need.config, now, ts => formatTime(ts))
+          need.pause
+            ? formatNeedPause(need.pause, now, ts => formatTime(ts), formatCompactDate)
+            : need.timerFullInMs != null
+              ? formatTimerFull(need.timerFullInMs)
+              : formatNextCraving(need.level, need.config, now, ts => formatTime(ts))
         }
         timerNames={need.timerBehaviorNames}
+        paused={need.pause != null}
         onPress={() =>
           need.id === 'tidiness' ? navigation.navigate('Tidiness') : navigation.navigate('Need', { needId: need.id })
         }
@@ -174,6 +183,12 @@ export function NeedsPanel({ title = 'Needs', excludeIds, onlyIds }: NeedsPanelP
         </View>
       </View>
       <View style={styles.card}>
+        {/* Grouped by need, the cards of linked needs come first, and the health bars sit above them instead. */}
+        {healthOn && !excludeIds?.length && (
+          <View style={styles.health}>
+            <HealthBars />
+          </View>
+        )}
         {rows.length === 0 && !excludeIds?.length && (
           <Text style={styles.empty}>All needs are off. Turn them on in settings.</Text>
         )}
@@ -216,5 +231,11 @@ const styles = StyleSheet.create({
     borderColor: Colors.border.default,
     paddingHorizontal: 12,
     paddingVertical: 6,
+  },
+  health: {
+    paddingBottom: 6,
+    marginBottom: 4,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: Colors.border.light,
   },
 });
