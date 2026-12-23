@@ -43,8 +43,6 @@ function clampFullInHours(hours: number): number {
   return Math.min(URGE_MAX_FULL_IN_HOURS, Math.max(URGE_MIN_FULL_IN_HOURS, hours));
 }
 
-/** How far back the urge is replayed, so its learned rate already reflects recent ratings and check-ins. */
-export const URGE_LOOKBACK_MS = 60 * 24 * MS_PER_HOUR;
 /** How far each check-in moves the rate toward the rate it implies (same as needs). */
 export const URGE_LEARN_WEIGHT = 0.25;
 /** Most a single check-in can change the rate, as a fraction of it. */
@@ -127,10 +125,10 @@ function getStartRate(urge: CopingUrge, logTimestamps: number[]): Pick<UrgeState
 }
 
 /**
- * Replays the last `URGE_LOOKBACK_MS`: the urge rises at its rate, a check-in or an urge rating (1-5) sets
+ * Replays all saved history: the urge rises at its rate, a check-in or an urge rating (1-5) sets
  * it (rating x 20), a craving that ended without giving in lowers it by `resistDrop`, and a log of the
  * behaviour (giving in) resets it to 0. Each check-in, and the first rating of each ride, also teaches the
- * rate with `learnUrgeFullInHours`, so the rate is already learned from recent history.
+ * rate with `learnUrgeFullInHours`, so the rate is already learned from past rides.
  */
 export function getUrgeState(
   urge: CopingUrge,
@@ -142,44 +140,34 @@ export function getUrgeState(
 ): UrgeState {
   const past = logTimestamps.filter(ts => ts <= now);
   const { startHours, startSource } = getStartRate(urge, past);
-  const from = now - URGE_LOOKBACK_MS;
-  // Learns only inside the window, and only after a rate set by hand.
-  const learnFrom = Math.max(from, urge.fullInSetAt ?? from);
+  // Learns from everything, or only after a rate set by hand.
+  const learnFrom = urge.fullInSetAt ?? Number.NEGATIVE_INFINITY;
   const lastDoneAt = past.length ? Math.max(...past) : undefined;
   let fullInHours = startHours;
   let learnedFrom = 0;
-  const rateHistory: UrgeRatePoint[] = [{ ts: learnFrom, fullInHours }];
 
-  // Where the replay starts: the last log before the window (a real 0%), or when the urge was added.
-  const before = past.filter(ts => ts < from);
-  const lastBefore = before.length ? Math.max(...before) : undefined;
-  let t: number;
-  let level = 0;
-  let anchor: { ts: number; level: number } | undefined;
-  if (lastBefore != null) {
-    anchor = { ts: lastBefore, level: 0 };
-    t = lastBefore;
-  } else {
-    t = Math.min(urge.addedAt, now);
-  }
-
-  const inWindow = (ts: number) => ts > t && ts <= now;
   const events: UrgeEvent[] = [];
-  for (const ts of past) if (inWindow(ts)) events.push({ ts, kind: 'reset' });
+  for (const ts of past) events.push({ ts, kind: 'reset' });
   for (const checkIn of checkIns)
-    if (checkIn.behaviorId === urge.behaviorId && inWindow(checkIn.ts))
+    if (checkIn.behaviorId === urge.behaviorId && checkIn.ts <= now)
       events.push({ ts: checkIn.ts, kind: 'set', level: checkIn.level, learn: true });
   for (const craving of cravings) {
     if (craving.behaviorId !== urge.behaviorId) continue;
     craving.ratings.forEach((rating, index) => {
-      if (inWindow(rating.ts))
-        events.push({ ts: rating.ts, kind: 'set', level: rating.level * 20, learn: index === 0 });
+      if (rating.ts <= now) events.push({ ts: rating.ts, kind: 'set', level: rating.level * 20, learn: index === 0 });
     });
     const end = craving.endedAt;
-    if (craving.outcome == null || end == null || !inWindow(end)) continue;
+    if (craving.outcome == null || end == null || end > now) continue;
     events.push(craving.outcome === 'gaveIn' ? { ts: end, kind: 'reset' } : { ts: end, kind: 'drop' });
   }
   events.sort((a, b) => a.ts - b.ts || EVENT_ORDER[a.kind] - EVENT_ORDER[b.kind]);
+
+  // Starts at 0% when the urge was added or at its first event, whichever is earlier. That start is a guess,
+  // not something seen, so the first check-in after it sets the level without teaching the rate.
+  let t = Math.min(urge.addedAt, now, events[0]?.ts ?? now);
+  let level = 0;
+  let anchor: { ts: number; level: number } | undefined;
+  const rateHistory: UrgeRatePoint[] = [{ ts: urge.fullInSetAt ?? t, fullInHours }];
 
   const samples: Array<{ ts: number; level: number }> = [];
   const pending = [...sampleTimes].filter(ts => ts <= now).sort((a, b) => a - b);

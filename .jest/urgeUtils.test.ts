@@ -13,7 +13,6 @@ import {
   learnUrgeFullInHours,
   sortUrges,
   toUrgeLevel,
-  URGE_LOOKBACK_MS,
 } from '../src/utils/urge-utils';
 
 const H = 3_600_000;
@@ -158,11 +157,12 @@ describe('learning the build-up from check-ins', () => {
     expect(state.fullInHours).toBe(20);
     expect(state.level).toBeCloseTo(30);
   });
-  it('only looks back as far as the lookback window', () => {
-    const now = T0 + URGE_LOOKBACK_MS + 10 * H;
-    const old = checkIn(2, 20);
-    const state = getUrgeState({ ...urge, addedAt: T0 + 5 * H }, [T0], [], [old], now);
-    expect(state.learnedFrom).toBe(0);
+  it('learns from all saved history, even before the urge was added', () => {
+    const now = T0 + 90 * 24 * H;
+    const ride = craving({ ratings: [{ ts: T0 + 2 * H, level: 4 }], outcome: 'resisted', endedAt: T0 + 2 * H });
+    const state = getUrgeState({ ...urge, addedAt: now - H }, [T0], [ride], [], now);
+    expect(state.learnedFrom).toBe(1);
+    expect(state.rateHistory[0].ts).toBe(T0);
   });
   it('only the first rating of a ride teaches the rate', () => {
     const ride = craving({

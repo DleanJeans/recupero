@@ -45,7 +45,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
         screen: 'Cravings',
         linkPhrase: 'Cravings tab',
       },
-      'Each urge learns how fast it builds from your check-ins and your last 60 days of ride-out ratings.',
+      'Each urge learns how fast it builds from your check-ins and all your past ride-out ratings.',
       {
         text: 'Adenosine screen look-back is now a ruler you drag to any number of days, with the old quick buttons.',
         screen: 'Adenosine',
