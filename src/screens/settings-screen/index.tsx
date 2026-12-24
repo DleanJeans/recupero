@@ -20,6 +20,7 @@ import { MoneyRewardsSection } from './components/money-rewards-section';
 import { NeedFillPreviewSection } from './components/need-fill-preview-section';
 import { PatchNotesButton } from './components/patch-notes-button';
 import { PrivateBehaviorSection } from './components/private-behavior-section';
+import { ReadingTestSection } from './components/reading-test-section';
 import { ReminderToastSection } from './components/reminder-toast-section';
 import { ShoppingDefaultsSection } from './components/shopping-defaults-section';
 import { ShoppingTimerAppSection } from './components/shopping-timer-app-section';
@@ -53,6 +54,7 @@ export function SettingsScreen() {
       <ShoppingDefaultsSection />
       <DeadlockSection />
       <PrivateBehaviorSection />
+      <ReadingTestSection />
       <DataTransferSection />
       <AppVersionSection />
       <PatchNotesButton />

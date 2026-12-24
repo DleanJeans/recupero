@@ -110,6 +110,29 @@ class AppUsageModule : Module() {
       SiteDebug.read(context)
     }
 
+    // Ten-minute test of which chat and project names can be read in WhatsApp, Messenger, Claude and Claude Duet.
+    Function("startReadingTest") {
+      val until = ReadingTest.start(context)
+      SiteTrackingService.refreshPackageFilter()
+      until.toDouble()
+    }
+
+    Function("stopReadingTest") {
+      ReadingTest.stop(context)
+      SiteTrackingService.refreshPackageFilter()
+    }
+
+    // Stops the test and deletes what it read.
+    Function("clearReadingTest") {
+      ReadingTest.clear(context)
+      SiteTrackingService.refreshPackageFilter()
+    }
+
+    // JSON of { until, screens } (ReadingTestResult in JS).
+    Function("getReadingTest") {
+      ReadingTest.read(context)
+    }
+
     Function("isMediaWatchEnabled") {
       MediaWatchService.isEnabled(context)
     }

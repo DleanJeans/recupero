@@ -20,6 +20,7 @@ import org.json.JSONObject
  * - "Open <app>" reminders: every app switch is passed to [AppOpenWatcher]. While any such
  *   reminder exists the service listens to all apps; otherwise only to Firefox.
  * - Website tracking (below).
+ * While the user runs a [ReadingTest] it also listens to the chat and Claude apps, for ten minutes.
  *
  * Watches Firefox's address bar and records a "mark" each time the shown site changes.
  * A mark is (timestamp, host); an empty host means Firefox showed a page with no site
@@ -29,6 +30,7 @@ import org.json.JSONObject
  */
 class SiteTrackingService : AccessibilityService() {
   private var lastCheckAt = 0L
+  private var readingTestOn = false
 
   override fun onServiceConnected() {
     super.onServiceConnected()
@@ -75,11 +77,13 @@ class SiteTrackingService : AccessibilityService() {
     (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(OFF_NOTIFICATION_ID)
   }
 
-  /** All apps while an app-open reminder exists (to see app switches), else just Firefox. */
+  /** All apps while an app-open reminder exists (to see app switches), else Firefox (and the reading test's apps). */
   private fun applyPackageFilter() {
     val info = serviceInfo ?: return
     val watchesApps = AppOpenWatcher.watchedPackages(this).isNotEmpty() || NeedAppOverlay.watchedPackages(this).isNotEmpty()
-    info.packageNames = if (watchesApps) null else FIREFOX_PACKAGES.toTypedArray()
+    readingTestOn = ReadingTest.isRunning(this)
+    val readPackages = if (readingTestOn) FIREFOX_PACKAGES + ReadingTest.PACKAGES else FIREFOX_PACKAGES
+    info.packageNames = if (watchesApps) null else readPackages.toTypedArray()
     info.eventTypes = AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED or AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED
     info.flags = info.flags or AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS
     serviceInfo = info
@@ -91,6 +95,11 @@ class SiteTrackingService : AccessibilityService() {
     val eventPackage = event.packageName?.toString()
     if (isWindowChange && eventPackage != null) {
       AppOpenWatcher.onWindowChanged(this, eventPackage, event.className?.toString())
+    }
+    if (readingTestOn && eventPackage in ReadingTest.PACKAGES) {
+      // The ten minutes are over: stop listening to these apps.
+      if (ReadingTest.isRunning(this)) ReadingTest.onEvent(this) else applyPackageFilter()
+      return
     }
     // Everything below is website tracking, which only cares about Firefox.
     if (eventPackage != null && eventPackage !in FIREFOX_PACKAGES) return
@@ -182,7 +191,7 @@ class SiteTrackingService : AccessibilityService() {
   companion object {
     private var instance: SiteTrackingService? = null
 
-    /** Re-applies the package filter after the app-open reminders change. */
+    /** Re-applies the package filter after the app-open reminders or the reading test change. */
     fun refreshPackageFilter() {
       instance?.applyPackageFilter()
     }
