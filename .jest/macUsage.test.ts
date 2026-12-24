@@ -17,7 +17,12 @@ import {
 } from '../src/utils/mac-usage-utils';
 
 const MIN = 60_000;
-const block = (id: string, start: number, end: number, app = 'claude'): MacBlock => ({ id: `mac-${id}`, app, start, end });
+const block = (id: string, start: number, end: number, app = 'claude'): MacBlock => ({
+  id: `mac-${id}`,
+  app,
+  start,
+  end,
+});
 
 describe('time from the Mac app', () => {
   it('keeps only well-formed blocks and apps', () => {
@@ -71,7 +76,11 @@ describe('time from the Mac app', () => {
   it('gives one log when the phone and the web both add it', () => {
     const add = () => {
       const { logs, syncedUntil } = mergeMacBlocksIntoLogs([], [block('1', 0, 10 * MIN)], 0);
-      return { kind: 'item' as const, id: 'recupero-behaviors/behaviors/b', data: JSON.stringify({ id: 'b', logs, syncedUntil }) };
+      return {
+        kind: 'item' as const,
+        id: 'recupero-behaviors/behaviors/b',
+        data: JSON.stringify({ id: 'b', logs, syncedUntil }),
+      };
     };
     const merged = JSON.parse(mergeRecord(add(), add()).data as string) as { logs: LogEntry[] };
     expect(merged.logs).toHaveLength(1);
@@ -103,7 +112,10 @@ describe('time from the Mac app', () => {
     const fresh = getAutoTrackMacApp({ bundleId: 'claude', label: 'Claude' }, undefined, 0, now);
     expect(fresh?.syncedUntil).toBe(new Date(2026, 11, 17).getTime());
     const saved: AutoTrackMacApp = { bundleId: 'claude', label: 'Old', syncedUntil: 5 };
-    expect(getAutoTrackMacApp({ bundleId: 'claude', label: 'Claude' }, saved, 0, now)).toEqual({ ...saved, label: 'Claude' });
+    expect(getAutoTrackMacApp({ bundleId: 'claude', label: 'Claude' }, saved, 0, now)).toEqual({
+      ...saved,
+      label: 'Claude',
+    });
     expect(getAutoTrackMacApp(undefined, saved, 0, now)).toBeUndefined();
   });
 });
