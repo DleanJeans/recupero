@@ -105,6 +105,34 @@ interface TimelineInput {
   stays: SunlightPlaceStay[];
   /** Every pause, past and running, with its planned end. */
   pauses: SunlightRange[];
+  /** Sessions you deleted. */
+  deletedRanges?: SunlightRange[];
+}
+
+type PauseItem = Extract<SunlightTimelineItem, { kind: 'pause' }>;
+
+/**
+ * Joins pauses that have nothing left between them: apart from sessions you deleted, the gap is too short to count.
+ * A counted session or a stay starting in between keeps them apart.
+ */
+function mergePauses(pauses: PauseItem[], others: SunlightTimelineItem[], deletedRanges: SunlightRange[]): PauseItem[] {
+  const merged: PauseItem[] = [];
+  for (const pause of [...pauses].sort((a, b) => a.start - b.start)) {
+    const last = merged.at(-1);
+    const uncovered = last && pause.start > last.end ? [{ start: last.end, end: pause.start }] : [];
+    const gapMs = subtractSunlightRanges(uncovered, deletedRanges).reduce((sum, gap) => sum + gap.end - gap.start, 0);
+    const between = last != null && others.some(item => item.start > last.start && item.start < pause.start);
+    if (last && !between && gapMs < MIN_OUTDOOR_MS) {
+      merged[merged.length - 1] = {
+        ...last,
+        end: Math.max(last.end, pause.end),
+        ongoing: last.ongoing || pause.ongoing,
+      };
+    } else {
+      merged.push(pause);
+    }
+  }
+  return merged;
 }
 
 function clipToDay<T extends SunlightRange>(item: T, dayStart: number, now: number): T | undefined {
@@ -123,6 +151,7 @@ export function getSunlightTimeline({
   stretches,
   stays,
   pauses,
+  deletedRanges = [],
 }: TimelineInput): SunlightTimelineItem[] {
   const items: SunlightTimelineItem[] = stretches.map(stretch => ({
     kind: 'session',
@@ -132,9 +161,10 @@ export function getSunlightTimeline({
     luxMinutes: getStretchLuxMinutes(stretch),
   }));
 
+  const pauseItems: PauseItem[] = [];
   for (const pause of pauses) {
     const clipped = clipToDay(pause, dayStart, now);
-    if (clipped) items.push({ kind: 'pause', start: clipped.start, end: clipped.end, ongoing: pause.end > now });
+    if (clipped) pauseItems.push({ kind: 'pause', start: clipped.start, end: clipped.end, ongoing: pause.end > now });
   }
 
   // A session at a place (a balcony at home, a missed departure) splits the stay around it.
@@ -162,6 +192,8 @@ export function getSunlightTimeline({
     if (!stay.ongoing && stay.end - stay.start < MIN_OUTDOOR_MS) continue;
     items.push({ kind: 'place', placeId: stay.placeId, start: stay.start, end: stay.end, ongoing: stay.ongoing });
   }
+
+  items.push(...mergePauses(pauseItems, items, deletedRanges));
 
   return items.sort((a, b) => b.start - a.start || b.end - a.end);
 }

@@ -37,6 +37,7 @@ export function useSunlightTimeline(sunlight: SunlightSnapshot, dayStart?: numbe
   const trail = useSunlightStore(state => state.trail);
   const pause = useSunlightStore(state => state.pause);
   const pauses = useSunlightStore(state => state.pauses);
+  const deletedRanges = useSunlightStore(state => state.deletedRanges);
   const trackingSince = useSunlightStore(state => state.trackingSince);
   const { days, now } = sunlight;
   const day = days.find(candidate => candidate.dayStart === dayStart) ?? sunlight.today;
@@ -53,6 +54,7 @@ export function useSunlightTimeline(sunlight: SunlightSnapshot, dayStart?: numbe
       stretches: day.stretches,
       stays,
       pauses: getPausedRanges(pauses, pause),
+      deletedRanges,
     }).map(item => (isToday || item.kind === 'session' ? item : { ...item, ongoing: false }));
     const path = getSunlightPath({
       dayStart: day.dayStart,
@@ -80,6 +82,7 @@ export function useSunlightTimeline(sunlight: SunlightSnapshot, dayStart?: numbe
     trail,
     pause,
     pauses,
+    deletedRanges,
     trackingSince,
     day,
     sunlight.today,

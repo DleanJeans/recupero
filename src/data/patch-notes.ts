@@ -46,6 +46,11 @@ export const PATCH_NOTES: PatchNotesDay[] = [
         linkPhrase: 'Sunlight screen',
       },
       {
+        text: 'Deleting a session on the Sunlight screen now joins the pauses around it.',
+        screen: 'Sunlight',
+        linkPhrase: 'Sunlight screen',
+      },
+      {
         text: 'Tapping Pause on the Sunlight screen now stops counting at once and removes the notification.',
         screen: 'Sunlight',
         linkPhrase: 'Sunlight screen',

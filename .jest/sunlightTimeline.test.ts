@@ -64,6 +64,27 @@ describe('getPlaceStays', () => {
 });
 
 describe('getSunlightTimeline', () => {
+  it('joins pauses split only by a deleted session, not by a counted one', () => {
+    const input = {
+      dayStart: 0,
+      now: 200 * MIN,
+      stretches: [],
+      stays: [],
+      pauses: [
+        { start: 10 * MIN, end: 50 * MIN },
+        { start: 53 * MIN, end: 60 * MIN },
+        { start: 60 * MIN, end: 70 * MIN },
+      ],
+    };
+    const rows = (deletedRanges: { start: number; end: number }[]) =>
+      getSunlightTimeline({ ...input, deletedRanges }).map(item => [item.start / MIN, item.end / MIN]);
+    expect(rows([{ start: 50 * MIN, end: 53 * MIN }])).toEqual([[10, 70]]);
+    expect(rows([])).toEqual([
+      [53, 70],
+      [10, 50],
+    ]);
+  });
+
   it('lists stays, sessions with their light dose and pauses, newest first', () => {
     const session = stretch(60 * MIN, 80 * MIN, { eyeLux: 15_000 });
     const items = getSunlightTimeline({
