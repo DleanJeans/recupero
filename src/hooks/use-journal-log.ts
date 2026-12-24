@@ -38,10 +38,15 @@ export function useJournalLog(date: string): () => void {
   }, [date]);
 
   useEffect(() => {
+    // Catches up when the app or tab was closed before the last words were logged
+    saveLog(date);
     const stopWatching = useJournalStore.subscribe((state, previous) => {
       if (state.pages === previous.pages) return;
       changed.current = true;
-      if (Date.now() - lastSaved.current >= LOG_EVERY_MS) flush();
+      const hasStar = (pages: typeof state.pages) =>
+        (getJournalPage(pages, date)?.words ?? 0) >= JOURNAL_FIRST_STAR_WORDS;
+      const newStar = hasStar(state.pages) && !hasStar(previous.pages);
+      if (newStar || Date.now() - lastSaved.current >= LOG_EVERY_MS) flush();
     });
     const appState = AppState.addEventListener('change', next => {
       if (next !== 'active') flush();
@@ -51,7 +56,7 @@ export function useJournalLog(date: string): () => void {
       stopWatching();
       appState.remove();
     };
-  }, [flush]);
+  }, [date, flush]);
 
   return flush;
 }

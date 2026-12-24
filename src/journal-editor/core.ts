@@ -188,7 +188,7 @@ export function createJournalEditor(parent: HTMLElement, send: (event: JournalEd
           lineClass('jr-item');
           replace(box[1].length, box[0].length, new BoxWidget(on));
           const tag = links.find(link => link.tag);
-          const end = tag ? text.slice(0, tag.at).trimEnd().length : text.length;
+          const end = text.slice(0, tag?.at).trimEnd().length;
           if (on && end > box[0].length) {
             drawn.push(Decoration.mark({ class: 'jr-done' }).range(from + box[0].length, from + end));
           }
