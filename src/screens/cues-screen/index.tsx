@@ -7,6 +7,7 @@ import { type AddCueOptionKind, AddCueOptionModal } from '../../components/cues/
 import { CheckInCard } from '../../components/cues/check-in/check-in-card';
 import { CueSectionLabel } from '../../components/cues/cue-section-label';
 import { CueSegmentedControl } from '../../components/cues/cue-segmented-control';
+import { JournalCard } from '../../components/journal/journal-card';
 import { SafeAreaView } from '../../components/safe-area-view';
 import { TabHeader } from '../../components/tab-header';
 import { Text } from '../../components/text';
@@ -157,6 +158,7 @@ function CueSourcesTab({ twoPane }: { twoPane: boolean }) {
   const rightNow = (
     <>
       <CheckInCard />
+      <JournalCard />
 
       <Text style={styles.hint}>XP from behaviours you logged with each cue. Pick cues on the log screen.</Text>
     </>

@@ -10,6 +10,7 @@ import { Text } from '../../components/text';
 import { WideContainer } from '../../components/wide-container';
 import { useDeferredComputation } from '../../hooks/use-deferred-computation';
 import { useFabCollapse } from '../../hooks/use-fab-collapse';
+import { useJournalTaskIds } from '../../hooks/use-journal-task-ids';
 import { useNeedLevels } from '../../hooks/use-need-levels';
 import { resyncReminders } from '../../hooks/use-reminder-engine';
 import { useTaskTimeSpent } from '../../hooks/use-task-time-spent';
@@ -37,6 +38,7 @@ import { DEFAULT_PLACE_DWELL_MIN, getPlaceDwellMin, getTaskPlaceKey } from '../.
 import { requestPlaceTaskPermissions } from '../../utils/reminder-permissions';
 import { buildBatchUpdates, type TaskBatchEdits } from '../../utils/task-batch-utils';
 import { getBugNudgeTask, getFixFirstTasks, sortByBugHeat } from '../../utils/task-bug-utils';
+import { prepareTimedTaskFinish } from '../../utils/task-finish-utils';
 import { cascadeReschedule, findOverlaps, getRescheduleText } from '../../utils/task-reschedule-utils';
 import {
   formatStartTime,
@@ -165,6 +167,7 @@ export function TaskScreen() {
 
   const behaviors = useBehaviorStore(s => s.behaviors);
   const timeSpent = useTaskTimeSpent();
+  const journalTaskIds = useJournalTaskIds();
   const tasks = useBehaviorStore(s => s.tasks);
   const addTask = useBehaviorStore(s => s.addTask);
   const updateTask = useBehaviorStore(s => s.updateTask);
@@ -532,16 +535,9 @@ export function TaskScreen() {
   const toggleTask = useCallback(
     (task: TaskEntry, date: string) => {
       const ticking = !isTaskCompleteOnDate(task, date);
-      if (ticking) {
-        const timer = useTimerStore.getState();
-        const parkedSession = timer.parked.find(session => session.taskId === task.id);
-        const onScreen = timer.taskId === task.id && (timer.startTimestamp != null || timer.pausedAt != null);
-        if (onScreen || parkedSession) {
-          if (!onScreen && parkedSession) timer.switchTo(parkedSession.lockedBehaviorId);
-          useScreenUiStore.getState().setPendingTaskFinish({ taskId: task.id, date });
-          navigation.navigate('Timer');
-          return;
-        }
+      if (ticking && prepareTimedTaskFinish(task.id, date)) {
+        navigation.navigate('Timer');
+        return;
       }
       toggleTaskCompletion(task.id, date);
     },
@@ -623,7 +619,9 @@ export function TaskScreen() {
       startPassed={options.startPassed}
       reschedule={options.reschedule}
       onReschedule={reschedule}
-      note={options.note}
+      note={
+        [options.note, journalTaskIds.has(task.id) && '📓 In your journal'].filter(Boolean).join(' · ') || undefined
+      }
       openAppPackage={task.appPackage ?? options.openAppPackage}
       timeSpentMs={complete ? undefined : timeSpent.get(task.id)}
       selected={selectedIds ? selectedIds.includes(task.id) : undefined}

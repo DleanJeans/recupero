@@ -5,10 +5,13 @@ import { sendFileToDev } from '../../modules/dev-handoff';
 import { useBehaviorStore } from '../store/behavior-store';
 import { CHECKLISTS_STORAGE_KEY, useChecklistsStore } from '../store/checklists-store';
 import { useCuesStore } from '../store/cues-store';
+import { journalStorage, useJournalStore } from '../store/journal-store';
 import { usePeopleStore } from '../store/people-store';
 import { PROJECTS_STORAGE_KEY, useProjectsStore } from '../store/projects-store';
 import { useSettingsStore } from '../store/settings-store';
 import { useShopStore } from '../store/shop-store';
+import { JOURNAL_STORAGE_KEY } from './journal-storage';
+import { buildJournalMarkdown } from './journal-utils';
 
 const STORAGE_KEYS = {
   behaviors: 'recupero-behaviors',
@@ -32,6 +35,8 @@ interface ExportData {
   people?: string | null;
   /** Skill-tree projects. Absent in older backups. */
   projects?: string | null;
+  /** Journal pages, all in one text (on the device they are stored by month). Absent in older backups. */
+  journal?: string | null;
 }
 
 function isPersistedStore(value: string | null | undefined): value is string {
@@ -55,6 +60,8 @@ async function writeBackupFile(): Promise<{ file: File; summary: string }> {
     AsyncStorage.getItem(STORAGE_KEYS.projects),
   ]);
 
+  const journal = await journalStorage.getItem(JOURNAL_STORAGE_KEY);
+
   const data: ExportData = {
     version: 2,
     exportedAt: new Date().toISOString(),
@@ -65,6 +72,7 @@ async function writeBackupFile(): Promise<{ file: File; summary: string }> {
     checklists,
     people,
     projects,
+    journal: journal ? JSON.stringify(journal) : null,
   };
 
   const json = JSON.stringify(data, null, 2);
@@ -103,6 +111,19 @@ export async function sendToDevBuild(): Promise<{ success: boolean; message: str
   }
 }
 
+/** Shares every journal page as one Markdown file, newest day first. */
+export async function exportJournal(): Promise<{ success: boolean; message: string }> {
+  try {
+    const { pages } = useJournalStore.getState();
+    const file = new File(Paths.cache, `recupero-journal-${new Date().toISOString().slice(0, 10)}.md`);
+    file.write(buildJournalMarkdown(pages));
+    await Sharing.shareAsync(file.uri, { mimeType: 'text/markdown', dialogTitle: 'Export journal' });
+    return { success: true, message: `Exported ${pages.length} pages` };
+  } catch (error) {
+    return { success: false, message: `Export failed: ${error instanceof Error ? error.message : 'Unknown error'}` };
+  }
+}
+
 export async function importFromFile(fileUri: string): Promise<{ success: boolean; message: string }> {
   try {
     const file = new File(fileUri);
@@ -123,13 +144,16 @@ export async function importFromFile(fileUri: string): Promise<{ success: boolea
       ...(data.people == null ? [] : [[STORAGE_KEYS.people, data.people]]),
       ...(data.projects == null ? [] : [[STORAGE_KEYS.projects, data.projects]]),
     ] as Array<[string, string]>;
-    if (entries.some(([, value]) => !isPersistedStore(value))) {
+    const journal = data.journal ?? null;
+    if (entries.some(([, value]) => !isPersistedStore(value)) || (journal !== null && !isPersistedStore(journal))) {
       return { success: false, message: 'Invalid format — export from Recupero first' };
     }
 
     const previousEntries = await AsyncStorage.multiGet(entries.map(([key]) => key));
+    const previousJournal = await journalStorage.getItem(JOURNAL_STORAGE_KEY);
     try {
       await AsyncStorage.multiSet(entries);
+      if (journal !== null) await journalStorage.setItem(JOURNAL_STORAGE_KEY, JSON.parse(journal));
       await Promise.all([
         useBehaviorStore.persist.rehydrate(),
         useSettingsStore.persist.rehydrate(),
@@ -138,6 +162,7 @@ export async function importFromFile(fileUri: string): Promise<{ success: boolea
         useChecklistsStore.persist.rehydrate(),
         usePeopleStore.persist.rehydrate(),
         useProjectsStore.persist.rehydrate(),
+        useJournalStore.persist.rehydrate(),
       ]);
     } catch (error) {
       try {
@@ -145,6 +170,10 @@ export async function importFromFile(fileUri: string): Promise<{ success: boolea
         const missingKeys = previousEntries.filter(([, value]) => value == null).map(([key]) => key);
         if (previousValues.length > 0) await AsyncStorage.multiSet(previousValues);
         if (missingKeys.length > 0) await AsyncStorage.multiRemove(missingKeys);
+        if (journal !== null) {
+          if (previousJournal) await journalStorage.setItem(JOURNAL_STORAGE_KEY, previousJournal);
+          else await journalStorage.removeItem(JOURNAL_STORAGE_KEY);
+        }
         await Promise.all([
           useBehaviorStore.persist.rehydrate(),
           useSettingsStore.persist.rehydrate(),
@@ -153,6 +182,7 @@ export async function importFromFile(fileUri: string): Promise<{ success: boolea
           useChecklistsStore.persist.rehydrate(),
           usePeopleStore.persist.rehydrate(),
           useProjectsStore.persist.rehydrate(),
+          useJournalStore.persist.rehydrate(),
         ]);
       } catch {
         // Preserve the original import error; the caller still receives failure.

@@ -18,6 +18,7 @@ import { toDateString } from '../../utils/date-utils';
 import { MONTHLY_GOAL_DAYS, WEEKLY_GOAL_DAYS } from '../../utils/weekly-goal-utils';
 import { DateNavigationRow } from '../components/date-navigation-row';
 import { BodyCard } from './components/body-card';
+import { JournalDayCard } from './components/journal-day-card';
 import { MetadataRangeSelector } from './components/metadata-range-selector';
 import { MetadataSummaryRow } from './components/metadata-summary-row';
 import { WeeklyGoalList } from './components/weekly-goal-list';
@@ -100,6 +101,7 @@ export function DayScreen() {
         />
 
         <BodyCard />
+        <JournalDayCard date={selectedDate} />
         <MetadataRangeSelector />
         {metadataRange !== 'day' ? (
           <WeeklyGoalList

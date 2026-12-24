@@ -1,0 +1,396 @@
+import { type RouteProp, useNavigation, useRoute } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Platform, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BackButton } from '../../components/back-button';
+import { JournalEditor } from '../../components/journal/journal-editor';
+import type { JournalEditorHandle } from '../../components/journal/journal-editor.types';
+import { PersonDialog } from '../../components/needs/person-dialog';
+import { SafeAreaView } from '../../components/safe-area-view';
+import { ScreenTitle } from '../../components/screen-title';
+import { Text } from '../../components/text';
+import { WideContainer } from '../../components/wide-container';
+import { useJournal } from '../../hooks/use-journal';
+import type { JournalScreenEvent } from '../../hooks/use-journal-editor-bridge';
+import { useJournalLog } from '../../hooks/use-journal-log';
+import { useJournalRefs } from '../../hooks/use-journal-refs';
+import { useKeyboardVisible } from '../../hooks/use-keyboard-visible';
+import { useLinkTargets } from '../../hooks/use-link-targets';
+import type { AtQuery, LinkPart, OpenBoxLine } from '../../journal-editor/messages';
+import { useBehaviorStore } from '../../store/behavior-store';
+import { EMPTY_PERSON, usePeopleStore } from '../../store/people-store';
+import { useSettingsStore } from '../../store/settings-store';
+import type { JournalLinkType } from '../../types/journal';
+import type { RootStackParamList } from '../../types/navigation';
+import { buildQuickLogMetadata } from '../../utils/checklist-utils';
+import { Colors } from '../../utils/colors';
+import { addDaysToDateString, timestampForDateTime, toDateString } from '../../utils/date-utils';
+import {
+  buildJournalRef,
+  canCreateFromQuery,
+  findOpenTaskForLine,
+  getJournalPickerItems,
+  JOURNAL_TYPE_LABELS,
+  type JournalPickerItem,
+} from '../../utils/journal-ref-utils';
+import { formatJournalLink, journalRefKey, TASK_TAG } from '../../utils/journal-text-utils';
+import { getJournalDays } from '../../utils/journal-utils';
+import { prepareTimedTaskFinish } from '../../utils/task-finish-utils';
+import { DateNavigationRow } from '../components/date-navigation-row';
+import { JournalLineBar } from './components/journal-line-bar';
+import { JournalLinkList } from './components/journal-link-list';
+import { JournalLinkSheet, type JournalSheetAction } from './components/journal-link-sheet';
+import { JournalProgress } from './components/journal-progress';
+import { JournalToolbar } from './components/journal-toolbar';
+import { JournalWeekStrip } from './components/journal-week-strip';
+
+const NOTICE_MS = 2800;
+const PAGE_MAX_WIDTH = 720;
+const WEEK_DAYS = 7;
+
+/** One blank page a day: write in Markdown, tick boxes, and link or make tasks, behaviors and people on the way. */
+export function JournalScreen() {
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const { params } = useRoute<RouteProp<RootStackParamList, 'Journal'>>();
+  const insets = useSafeAreaInsets();
+  const keyboardUp = useKeyboardVisible();
+  const editor = useRef<JournalEditorHandle>(null);
+  const [pickedDate, setPickedDate] = useState(params?.date);
+  const dayCutoffHour = useSettingsStore(state => state.dayCutoffHour);
+  const [openedOn] = useState(() => toDateString(new Date(), dayCutoffHour));
+  // Without a picked day it stays on the day it was opened, also when writing past the day cutoff
+  const date = pickedDate ?? openedOn;
+  const { pages, page, words, goal, streak, today, hidden } = useJournal(date);
+  const isToday = date === today;
+  // This week while a day in it is open, else the week up to that day
+  const weekEnd = date > addDaysToDateString(today, -WEEK_DAYS) ? today : date;
+  const week = useMemo(() => getJournalDays(pages, weekEnd, WEEK_DAYS), [pages, weekEnd]);
+  const targets = useLinkTargets();
+  const refs = useJournalRefs(page?.text ?? '', today);
+  const saveLogNow = useJournalLog(date);
+
+  const [focused, setFocused] = useState(false);
+  const [boxLine, setBoxLine] = useState<OpenBoxLine | null>(null);
+  const [at, setAt] = useState<AtQuery | null>(null);
+  const [selectedIndex, setSelectedIndex] = useState(0);
+  const [openLink, setOpenLink] = useState<{ pos: number; link: LinkPart }>();
+  const [personId, setPersonId] = useState<string>();
+  const [notice, setNotice] = useState<string>();
+
+  // Opened again with another day, e.g. from a person's mentions
+  useEffect(() => setPickedDate(params?.date), [params]);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(undefined), NOTICE_MS);
+    return () => clearTimeout(timer);
+  }, [notice]);
+
+  // ── The "@" list ──
+  const linkOptions = useMemo(() => ({ today, hidePrivate: hidden }), [today, hidden]);
+  const items = useMemo(
+    () => (at ? getJournalPickerItems(at.query, targets, linkOptions) : []),
+    [at, targets, linkOptions],
+  );
+  const createName = at && canCreateFromQuery(at.query, items) ? at.query.trim() : undefined;
+  const listOpen = at != null && (items.length > 0 || createName != null);
+  useEffect(() => editor.current?.run({ type: 'list', open: listOpen && items.length > 0 }), [listOpen, items.length]);
+
+  /** Lets the editor draw an item's name before the page with its link is saved. */
+  const showRef = (type: JournalLinkType, id: string) => {
+    const { tasks, behaviors } = useBehaviorStore.getState();
+    const { people } = usePeopleStore.getState();
+    const ref = buildJournalRef(type, id, { tasks, behaviors, people }, linkOptions);
+    editor.current?.run({ type: 'refs', refs: { ...refs, [journalRefKey(type, id)]: ref } });
+  };
+
+  const insertLink = (type: JournalLinkType, id: string, label: string) => {
+    if (!at) return;
+    showRef(type, id);
+    editor.current?.run({ type: 'insert', from: at.from, link: formatJournalLink(type, id, label) });
+    setAt(null);
+  };
+  const pickItem = (item: JournalPickerItem | undefined) => {
+    if (item) insertLink(item.type, item.id, item.label);
+  };
+
+  const addTask = (title: string) =>
+    useBehaviorStore.getState().addTask({ title, scheduledDate: today, stars: 1, source: 'oneOff' });
+
+  const createItem = (type: JournalLinkType, name: string) => {
+    const id =
+      type === 'task'
+        ? addTask(name)
+        : type === 'behavior'
+          ? useBehaviorStore.getState().addBehavior(name, 'neutral')
+          : usePeopleStore.getState().addPerson({ ...EMPTY_PERSON, name });
+    if (!id) return;
+    insertLink(type, id, name);
+    setNotice(type === 'task' ? `"${name}" is on your Tasks for today` : `New ${type}: ${name}`);
+  };
+
+  // ── Checkboxes ──
+  const boxMatch = useMemo(
+    () => (boxLine && !listOpen ? findOpenTaskForLine(boxLine.text, targets.tasks ?? []) : undefined),
+    [boxLine, listOpen, targets.tasks],
+  );
+
+  const tieBoxToTask = (taskId: string) => {
+    if (!boxLine) return;
+    showRef('task', taskId);
+    editor.current?.run({ type: 'tagLine', pos: boxLine.pos, link: formatJournalLink('task', taskId, TASK_TAG) });
+    setBoxLine(null);
+  };
+
+  const tickTask = (taskId: string, on: boolean) => {
+    const { tasks, toggleTaskCompletion } = useBehaviorStore.getState();
+    const task = tasks.find(item => item.id === taskId);
+    const doneOn = task?.completedDates.at(-1);
+    if (!task || on === (doneOn != null)) return;
+    if (on && prepareTimedTaskFinish(taskId, today)) {
+      navigation.navigate('Timer');
+      return;
+    }
+    toggleTaskCompletion(taskId, doneOn ?? today);
+    setNotice(on ? `"${task.title}" is done on Tasks too` : `"${task.title}" is open again`);
+  };
+
+  /** Now, or this time of day on a past page. */
+  const logTime = () => {
+    const now = new Date();
+    return isToday ? now.getTime() : timestampForDateTime(date, now.getHours(), now.getMinutes(), dayCutoffHour);
+  };
+  const logBehavior = (behaviorId: string): string | undefined => {
+    const { behaviors, categories, logBehavior: log } = useBehaviorStore.getState();
+    const behavior = behaviors.find(item => item.id === behaviorId);
+    return behavior && log(behaviorId, logTime(), buildQuickLogMetadata(behavior, categories));
+  };
+
+  const tickBehavior = (pos: number, link: LinkPart, on: boolean) => {
+    const name = refs[journalRefKey('behavior', link.id)]?.label ?? link.label;
+    if (on) {
+      const logId = logBehavior(link.id);
+      editor.current?.run({ type: 'tick', pos, on, logId });
+      if (logId) setNotice(`Logged ${name}. Untick to remove the log`);
+      return;
+    }
+    if (link.logId) useBehaviorStore.getState().removeLog(link.id, link.logId);
+    editor.current?.run({ type: 'tick', pos, on });
+    if (link.logId) setNotice(`Removed the ${name} log`);
+  };
+
+  const onEvent = (event: JournalScreenEvent) => {
+    switch (event.type) {
+      case 'focus':
+        setFocused(event.focused);
+        if (!event.focused) saveLogNow();
+        break;
+      case 'caret':
+        if (event.at?.query !== at?.query) setSelectedIndex(0);
+        setBoxLine(event.line);
+        setAt(event.at);
+        break;
+      case 'listKey':
+        if (event.key === 'enter') pickItem(items[selectedIndex]);
+        else if (event.key === 'escape') setAt(null);
+        else setSelectedIndex(index => (index + (event.key === 'down' ? 1 : -1) + items.length) % items.length);
+        break;
+      case 'toggle':
+        if (event.link.type === 'task') tickTask(event.link.id, event.on);
+        else tickBehavior(event.pos, event.link, event.on);
+        break;
+      case 'open':
+        editor.current?.run({ type: 'blur' });
+        setOpenLink({ pos: event.pos, link: event.link });
+        break;
+    }
+  };
+  // The editor keeps one listener, so it always reaches this render's handler
+  const latestOnEvent = useRef(onEvent);
+  latestOnEvent.current = onEvent;
+  const handleEvent = useCallback((event: JournalScreenEvent) => latestOnEvent.current(event), []);
+
+  // ── A tapped name ──
+  const getSheet = (): { title: string; hint: string; actions: JournalSheetAction[] } | undefined => {
+    if (!openLink) return undefined;
+    const { pos, link } = openLink;
+    const ref = refs[journalRefKey(link.type, link.id)];
+    const unlink: JournalSheetAction = {
+      label: 'Unlink',
+      onPress: () =>
+        editor.current?.run({ type: 'unlink', pos, label: ref?.gone ? link.label : (ref?.label ?? link.label) }),
+    };
+    if (!ref || ref.gone) {
+      return {
+        title: link.tag ? 'Deleted task' : link.label,
+        hint: `This ${link.type} was deleted`,
+        actions: [unlink],
+      };
+    }
+    const title = `${ref.icon} ${ref.label}`;
+    if (link.type === 'task') {
+      return {
+        title,
+        hint: `Task · ${ref.done ? 'done' : ref.note}`,
+        actions: [
+          { label: 'Open Tasks', primary: true, onPress: () => navigation.navigate('Tasks') },
+          { label: ref.done ? 'Mark as open' : 'Mark as done', onPress: () => tickTask(link.id, !ref.done) },
+          unlink,
+        ],
+      };
+    }
+    if (link.type === 'person') {
+      return {
+        title,
+        hint: JOURNAL_TYPE_LABELS.person,
+        actions: [{ label: 'Open', primary: true, onPress: () => setPersonId(link.id) }, unlink],
+      };
+    }
+    return {
+      title,
+      hint: JOURNAL_TYPE_LABELS.behavior,
+      actions: [
+        { label: 'Open', primary: true, onPress: () => navigation.navigate('BehaviorLog', { behaviorId: link.id }) },
+        {
+          label: isToday ? 'Log it now' : 'Log it on this day',
+          onPress: () => {
+            if (logBehavior(link.id)) setNotice(`Logged ${ref.label}`);
+          },
+        },
+        unlink,
+      ],
+    };
+  };
+  const sheet = getSheet();
+  const person = personId ? targets.people.find(item => item.id === personId) : undefined;
+
+  if (hidden) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.header}>
+          <BackButton />
+          <ScreenTitle>Journal</ScreenTitle>
+        </View>
+        <Text style={styles.hiddenText}>
+          The journal is hidden while Hide private behaviors is on. Turn it off in Settings to see your pages.
+        </Text>
+      </SafeAreaView>
+    );
+  }
+
+  return (
+    <SafeAreaView
+      style={styles.container}
+      edges={['top', 'left', 'right']}
+    >
+      <KeyboardAvoidingView
+        behavior="padding"
+        style={styles.flex}
+      >
+        <WideContainer
+          maxWidth={PAGE_MAX_WIDTH}
+          style={styles.flex}
+        >
+          <View style={styles.header}>
+            <BackButton />
+            <View style={styles.flex}>
+              <DateNavigationRow
+                selectedDate={date}
+                maxDate={today}
+                nextDisabled={date >= today}
+                onSelect={setPickedDate}
+                onPrevious={() => setPickedDate(addDaysToDateString(date, -1))}
+                onNext={() => setPickedDate(addDaysToDateString(date, 1))}
+              />
+            </View>
+          </View>
+          <JournalProgress
+            words={words}
+            goal={goal}
+            streak={streak}
+            writingMs={page?.writingMs ?? 0}
+            isToday={isToday}
+          />
+          {!keyboardUp && (
+            <JournalWeekStrip
+              days={week}
+              goal={goal}
+              selected={date}
+              onSelect={setPickedDate}
+            />
+          )}
+          <JournalEditor
+            ref={editor}
+            date={date}
+            refs={refs}
+            onEvent={handleEvent}
+          />
+          {notice ? (
+            <Text
+              style={styles.notice}
+              numberOfLines={2}
+            >
+              {notice}
+            </Text>
+          ) : null}
+          {listOpen ? (
+            <JournalLinkList
+              items={items}
+              selectedIndex={selectedIndex}
+              createName={createName}
+              onPick={pickItem}
+              onCreate={createItem}
+            />
+          ) : boxLine ? (
+            <JournalLineBar
+              match={boxMatch}
+              onLink={task => {
+                tieBoxToTask(task.id);
+                setNotice(`Linked to your task "${task.title}"`);
+              }}
+              onCreate={() => {
+                tieBoxToTask(addTask(boxLine.text));
+                setNotice(`"${boxLine.text}" is on your Tasks for today`);
+              }}
+            />
+          ) : null}
+          <JournalToolbar
+            canHideKeyboard={Platform.OS !== 'web' && focused}
+            onTool={tool => editor.current?.run({ type: 'tool', tool })}
+            onHideKeyboard={() => editor.current?.run({ type: 'blur' })}
+          />
+          <View style={{ height: keyboardUp ? 0 : insets.bottom, backgroundColor: Colors.bg.card }} />
+        </WideContainer>
+      </KeyboardAvoidingView>
+
+      {sheet ? (
+        <JournalLinkSheet
+          {...sheet}
+          onClose={() => setOpenLink(undefined)}
+        />
+      ) : null}
+      {person ? (
+        <PersonDialog
+          person={person}
+          now={Date.now()}
+          onClose={() => setPersonId(undefined)}
+        />
+      ) : null}
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: Colors.bg.primary },
+  flex: { flex: 1, minWidth: 0 },
+  header: { flexDirection: 'row', alignItems: 'center', paddingLeft: 4, paddingBottom: 6 },
+  hiddenText: { color: Colors.text.muted, fontSize: 14, lineHeight: 20, padding: 20 },
+  notice: {
+    color: Colors.text.secondary,
+    fontSize: 13,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    backgroundColor: Colors.bg.input,
+  },
+});

@@ -1,3 +1,5 @@
+import type { JournalPage } from '../types/journal';
+import { mergeJournalPages } from './journal-utils';
 import { mergeSyncedLevels } from './level-up-utils';
 import { TIMER_STORE_KEY, timerStateFromSync, timerStateToSync } from './timer-sync-utils';
 
@@ -51,6 +53,8 @@ export const SYNCED_STORES: Record<string, readonly string[]> = {
   'recupero-shop': ['items', 'purchases'],
   'recupero-checklists': ['checklists'],
   'recupero-projects': ['projects'],
+  // One record per day's page
+  'recupero-journal': ['pages'],
   'recupero-settings': [],
   'recupero-adenosine': [],
   'recupero-health-bars': [],
@@ -282,6 +286,11 @@ export function mergeRecord(local: SyncRecord, remote: SyncRecord, preferRemote 
   if (remote.data === null) return local;
   try {
     const [mine, theirs] = [JSON.parse(local.data), JSON.parse(remote.data)];
+    // A page written on two devices keeps what both wrote, instead of this device's text winning
+    if (local.id.startsWith('recupero-journal/pages/')) {
+      const page = mergeJournalPages(mine as JournalPage, theirs as JournalPage);
+      return { ...local, data: JSON.stringify(page), hash: undefined };
+    }
     const merged = (preferRemote ? mergeValues(theirs, mine) : mergeValues(mine, theirs)) as Record<string, unknown>;
     if (local.kind === 'rest') {
       // The older of the two store versions, so the app migrates the merge from it

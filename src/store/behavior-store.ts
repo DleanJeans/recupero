@@ -31,6 +31,7 @@ import {
 import { getGroupKey } from '../utils/behavior-group-utils';
 import { addMatchLogs, fillMatchDetails, getLastLogTimestamp } from '../utils/deadlock-utils';
 import { mergeSleepIntoLogs } from '../utils/google-health-utils';
+import { type JournalLogInput, withJournalGoal, withJournalLog } from '../utils/journal-log-utils';
 import { getLogEndTimestamp } from '../utils/log-utils';
 import { syncBatchIngredientLogs } from '../utils/meal-batch-utils';
 import { mergeBehaviorLogsInto } from '../utils/merge-logs-utils';
@@ -69,6 +70,7 @@ interface BehaviorStore {
   /** Emoji per behaviour group, keyed by lower-case group name (see `getGroupKey`). Missing = use a member's icon. */
   groupEmojis: Record<string, string>;
   setGroupEmoji: (groupName: string, emoji: string | undefined) => void;
+  /** Adds the behaviour and returns its id. */
   addBehavior: (
     name: string,
     type: BehaviorType,
@@ -100,7 +102,7 @@ interface BehaviorStore {
     flatLogXp?: number,
     restTimer?: BehaviorRestTimer,
     wakeBonusOff?: true,
-  ) => void;
+  ) => string;
   /** Creates the behaviour for a cooked batch (see `MealBatch`) and returns its id. */
   addBatchBehavior: (input: {
     name: string;
@@ -204,6 +206,10 @@ interface BehaviorStore {
     /** Links logs saved together with habit stacking. */
     stackId?: string,
   ) => string;
+  /** Makes or updates the day's log on the Journaling behaviour (see journal-log-utils). */
+  saveJournalLog: (input: JournalLogInput) => void;
+  /** Keeps the Journaling category's words goal the same as the journal's. */
+  setJournalWordsGoal: (goal: number) => void;
   removeBehavior: (id: string) => void;
   /** Hides a behaviour from lists, pickers and suggestions without touching its logs. */
   archiveBehavior: (id: string) => void;
@@ -441,12 +447,13 @@ export const useBehaviorStore = create<BehaviorStore>()(
         flatLogXp,
         restTimer,
         wakeBonusOff,
-      ) =>
+      ) => {
+        const id = uuidv4();
         set(state => ({
           behaviors: [
             ...state.behaviors,
             {
-              id: uuidv4(),
+              id,
               name,
               type,
               icon,
@@ -478,7 +485,9 @@ export const useBehaviorStore = create<BehaviorStore>()(
               ...(wakeBonusOff ? { wakeBonusOff } : {}),
             },
           ],
-        })),
+        }));
+        return id;
+      },
       setLogBatchPortion: (behaviorId, logId, portionId) =>
         set(state => ({
           behaviors: state.behaviors.map(behavior =>
@@ -520,6 +529,8 @@ export const useBehaviorStore = create<BehaviorStore>()(
         }));
         return logId;
       },
+      saveJournalLog: input => set(state => withJournalLog(state, input)),
+      setJournalWordsGoal: goal => set(state => ({ categories: withJournalGoal(state.categories, goal) })),
       applyAppUsageSessions: (appSessions, siteSessions, syncedUntil, mediaSessions = []) => {
         const mergeGapMs = useSettingsStore.getState().appLogMergeGapMin * 60_000;
         set(state => ({

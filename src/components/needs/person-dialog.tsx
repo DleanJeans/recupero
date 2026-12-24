@@ -29,6 +29,7 @@ import {
 import { AppModal } from '../app-modal';
 import { Button } from '../button';
 import { EmojiPicker } from '../emoji-picker';
+import { PersonJournalMentions } from '../journal/person-journal-mentions';
 import { Text, TextInput } from '../text';
 import { ChatPicsGallery } from './chat-pics-gallery';
 import { ContactLogDialog } from './contact-log-dialog';
@@ -224,6 +225,13 @@ export function PersonDialog({ person, now, onClose }: PersonDialogProps) {
                   />
                 ) : null}
               </>
+            ) : null}
+
+            {person ? (
+              <PersonJournalMentions
+                personId={person.id}
+                onOpen={onClose}
+              />
             ) : null}
 
             <View style={styles.nameRow}>

@@ -41,6 +41,26 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2026-12-24',
     items: [
       {
+        text: 'New: a Journal with a blank page every day and a goal of 750 words. Open it from the Cues tab or Stats.',
+        screen: 'Journal',
+        linkPhrase: 'Journal',
+      },
+      {
+        text: 'Type [ ] in the Journal for a checkbox, and tap Make it a task to put that line on Tasks too.',
+        screen: 'Journal',
+        linkPhrase: 'Journal',
+      },
+      {
+        text: 'Type @ in the Journal to link a person, task or behavior, or to create one on the spot.',
+        screen: 'Journal',
+        linkPhrase: 'Journal',
+      },
+      {
+        text: 'Your Journal hides with Hide private behaviors, and Settings has its word goal and a Markdown export.',
+        screen: 'Settings',
+        linkPhrase: 'Settings',
+      },
+      {
         text: 'Settings has a Screen reading test: see which chat and Claude project names Recupero can read.',
         screen: 'Settings',
         linkPhrase: 'Settings',

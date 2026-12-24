@@ -1,0 +1,557 @@
+import { defaultKeymap, history, historyKeymap, undo } from '@codemirror/commands';
+import {
+  Annotation,
+  EditorSelection,
+  EditorState,
+  type Extension,
+  Prec,
+  type Range,
+  StateEffect,
+  Transaction,
+} from '@codemirror/state';
+import {
+  Decoration,
+  type DecorationSet,
+  EditorView,
+  keymap,
+  placeholder,
+  ViewPlugin,
+  type ViewUpdate,
+  WidgetType,
+} from '@codemirror/view';
+import type { JournalRef, JournalRefs } from '../types/journal';
+import {
+  BOX_PATTERN,
+  findJournalLinks,
+  formatJournalLink,
+  getBoxLink,
+  type JournalLink,
+  journalRefKey,
+  plainJournalLine,
+} from '../utils/journal-text-utils';
+import type { AtQuery, JournalEditorCommand, JournalEditorEvent, JournalTool, LinkPart, OpenBoxLine } from './messages';
+import { journalTheme } from './theme';
+
+/**
+ * The journal's Markdown editor: one CodeMirror text whose marks are drawn as you write. It runs inside a WebView on
+ * the phone and straight on the page on the web, and talks to the app only through messages. The page is always plain
+ * Markdown; boxes, bullets and linked names are only drawn over it.
+ */
+
+const redraw = StateEffect.define<null>();
+/** Marks edits that came from the app, so they aren't sent back as typed. */
+const fromApp = Annotation.define<boolean>();
+const CHANGE_DELAY_MS = 200;
+const PLACEHOLDER = 'Write whatever is on your mind.';
+const LINE_START = /^(?:\s*(?:[-*] )?\[[ xX]?\] |#{1,3} |> |\s*[-*] )/;
+const LIST_START = /^(\s*)([-*]|\d+\.|>) /;
+const AT_QUERY = /(?:^|[\s(])@([^@\n[\]()]{0,40})$/;
+const MAX_QUERY_WORDS = 4;
+
+const INLINE: ReadonlyArray<[pattern: RegExp, markLength: number, className: string]> = [
+  [/\*\*([^*\n]+)\*\*/g, 2, 'jr-bold'],
+  [/(?<![*\w])\*([^*\s][^*\n]*)\*(?!\*)/g, 1, 'jr-italic'],
+  [/(?<![_\w])_([^_\n]+)_(?!\w)/g, 1, 'jr-italic'],
+  [/~~([^~\n]+)~~/g, 2, 'jr-strike'],
+  [/`([^`\n]+)`/g, 1, 'jr-code'],
+];
+
+const linkPart = ({ type, id, logId, label, tag }: JournalLink): LinkPart => ({ type, id, logId, label, tag });
+
+export interface JournalEditor {
+  run: (command: JournalEditorCommand) => void;
+  destroy: () => void;
+}
+
+export function createJournalEditor(parent: HTMLElement, send: (event: JournalEditorEvent) => void): JournalEditor {
+  let refs: JournalRefs = {};
+  let key = '';
+  let rev = 0;
+  let listOpen = false;
+  /** Position of an "@" whose list was closed with Escape. */
+  let dismissedAt = -1;
+  let changeTimer: ReturnType<typeof setTimeout> | null = null;
+  let lastCaret = '';
+
+  const refOf = (link: Pick<JournalLink, 'type' | 'id'>): JournalRef | undefined =>
+    refs[journalRefKey(link.type, link.id)];
+
+  /** A box tied to a task shows the task's own state; any other box shows its mark. */
+  const isTicked = (line: string): boolean => {
+    const link = getBoxLink(line);
+    const ref = link?.type === 'task' ? refOf(link) : undefined;
+    return ref && !ref.gone ? ref.done === true : /x/i.test(line.match(BOX_PATTERN)?.[2] ?? '');
+  };
+
+  class BoxWidget extends WidgetType {
+    readonly on: boolean;
+    constructor(on: boolean) {
+      super();
+      this.on = on;
+    }
+    eq(other: BoxWidget) {
+      return other.on === this.on;
+    }
+    toDOM(target: EditorView) {
+      const box = document.createElement('span');
+      box.className = this.on ? 'jr-box jr-on' : 'jr-box';
+      box.setAttribute('role', 'checkbox');
+      box.setAttribute('aria-checked', String(this.on));
+      box.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
+      // Keeps the caret and the keyboard as they are
+      box.onmousedown = event => event.preventDefault();
+      box.onclick = () => tapBox(target, target.posAtDOM(box));
+      return box;
+    }
+    ignoreEvent() {
+      return true;
+    }
+  }
+
+  class BulletWidget extends WidgetType {
+    eq() {
+      return true;
+    }
+    toDOM() {
+      const bullet = document.createElement('span');
+      bullet.className = 'jr-bullet';
+      bullet.textContent = '•';
+      return bullet;
+    }
+  }
+
+  class LinkWidget extends WidgetType {
+    readonly link: JournalLink;
+    readonly text: string;
+    readonly gone: boolean;
+    constructor(link: JournalLink) {
+      super();
+      const ref = refOf(link);
+      this.link = link;
+      this.gone = ref?.gone === true;
+      if (link.tag) this.text = this.gone ? 'Deleted task' : ref?.done ? '✓ Done' : `✅ ${ref?.note ?? 'Task'}`;
+      else this.text = `${ref?.icon ? `${ref.icon} ` : ''}${ref && !this.gone ? ref.label : link.label}`;
+    }
+    eq(other: LinkWidget) {
+      return (
+        other.text === this.text &&
+        other.gone === this.gone &&
+        other.link.id === this.link.id &&
+        other.link.type === this.link.type &&
+        other.link.logId === this.link.logId
+      );
+    }
+    toDOM(target: EditorView) {
+      const chip = document.createElement('span');
+      chip.className = `jr-${this.link.type}${this.link.tag ? ' jr-tag' : ''}${this.gone ? ' jr-gone' : ''}`;
+      chip.textContent = this.text;
+      chip.setAttribute('role', 'button');
+      chip.onmousedown = event => event.preventDefault();
+      chip.onclick = () => send({ type: 'open', pos: target.posAtDOM(chip), link: linkPart(this.link) });
+      return chip;
+    }
+    ignoreEvent() {
+      return true;
+    }
+  }
+
+  function decorate(target: EditorView): { drawn: DecorationSet; solid: DecorationSet } {
+    const drawn: Range<Decoration>[] = [];
+    const solid: Range<Decoration>[] = [];
+    const { doc, selection } = target.state;
+    const { from: selFrom, to: selTo } = selection.main;
+    const hidden = Decoration.replace({});
+    const mark = Decoration.mark({ class: 'jr-mark' });
+    // Marks show again while the caret touches them, so they can be edited
+    const touched = (from: number, to: number) => target.hasFocus && selFrom <= to && selTo >= from;
+
+    for (const visible of target.visibleRanges) {
+      for (let pos = visible.from; pos <= visible.to; ) {
+        const line = doc.lineAt(pos);
+        const { text, from } = line;
+        pos = line.to + 1;
+        const taken: [number, number][] = [];
+        const replace = (start: number, end: number, widget: WidgetType) => {
+          const range = Decoration.replace({ widget }).range(from + start, from + end);
+          drawn.push(range);
+          solid.push(range);
+          taken.push([start, end]);
+        };
+        const lineClass = (className: string) => drawn.push(Decoration.line({ class: className }).range(from));
+        const links = findJournalLinks(text);
+        const box = text.match(BOX_PATTERN);
+        const bullet = box ? null : text.match(/^(\s*)[-*] /);
+        const heading = text.match(/^(#{1,3}) /);
+        const quote = text.match(/^> /);
+        if (box) {
+          const on = isTicked(text);
+          lineClass('jr-item');
+          replace(box[1].length, box[0].length, new BoxWidget(on));
+          const tag = links.find(link => link.tag);
+          const end = tag ? text.slice(0, tag.at).trimEnd().length : text.length;
+          if (on && end > box[0].length) {
+            drawn.push(Decoration.mark({ class: 'jr-done' }).range(from + box[0].length, from + end));
+          }
+        } else if (bullet) {
+          lineClass('jr-item');
+          replace(bullet[1].length, bullet[0].length, new BulletWidget());
+        } else if (heading || quote) {
+          const length = (heading ?? quote)?.[0].length ?? 0;
+          lineClass(heading ? `jr-h${heading[1].length}` : 'jr-quote');
+          drawn.push((touched(from, line.to) ? mark : hidden).range(from, from + length));
+          taken.push([0, length]);
+        }
+        for (const link of links) replace(link.at, link.at + link.length, new LinkWidget(link));
+
+        const isFree = (start: number, end: number) => !taken.some(([a, b]) => start < b && end > a);
+        for (const [pattern, size, className] of INLINE) {
+          for (const match of text.matchAll(pattern)) {
+            const start = match.index;
+            const end = start + match[0].length;
+            if (!isFree(start, start + size) || !isFree(end - size, end)) continue;
+            drawn.push(Decoration.mark({ class: className }).range(from + start + size, from + end - size));
+            const look = touched(from + start, from + end) ? mark : hidden;
+            drawn.push(look.range(from + start, from + start + size), look.range(from + end - size, from + end));
+            taken.push([start, start + size], [end - size, end]);
+          }
+        }
+      }
+    }
+    return { drawn: Decoration.set(drawn, true), solid: Decoration.set(solid, true) };
+  }
+
+  const drawing = ViewPlugin.fromClass(
+    class {
+      drawn: DecorationSet;
+      solid: DecorationSet;
+      constructor(target: EditorView) {
+        const { drawn, solid } = decorate(target);
+        this.drawn = drawn;
+        this.solid = solid;
+      }
+      update(update: ViewUpdate) {
+        const asked = update.transactions.some(tr => tr.effects.some(effect => effect.is(redraw)));
+        if (asked || update.docChanged || update.selectionSet || update.viewportChanged || update.focusChanged) {
+          const { drawn, solid } = decorate(update.view);
+          this.drawn = drawn;
+          this.solid = solid;
+        }
+      }
+    },
+    {
+      decorations: plugin => plugin.drawn,
+      // Boxes, bullets and names are stepped over and deleted as one
+      provide: plugin => EditorView.atomicRanges.of(target => target.plugin(plugin)?.solid ?? Decoration.none),
+    },
+  );
+
+  // ── Typing ──
+
+  /** Enter keeps a checklist, list or quote going, and ends it on an empty line. */
+  function enter(target: EditorView): boolean {
+    const { head, empty } = target.state.selection.main;
+    if (!empty) return false;
+    const line = target.state.doc.lineAt(head);
+    const box = line.text.match(BOX_PATTERN);
+    const start = box ?? line.text.match(LIST_START);
+    if (!start || head < line.from + start[0].length) return false;
+    if (!line.text.slice(start[0].length).trim()) {
+      target.dispatch({ changes: { from: line.from, to: line.to }, userEvent: 'delete' });
+      return true;
+    }
+    const number = Number.parseInt(start[2], 10);
+    const next = box ? `${start[1]}- [ ] ` : number >= 0 ? `${start[1]}${number + 1}. ` : start[0];
+    target.dispatch({
+      changes: { from: head, insert: `\n${next}` },
+      selection: { anchor: head + 1 + next.length },
+      scrollIntoView: true,
+      userEvent: 'input',
+    });
+    return true;
+  }
+
+  function wrap(target: EditorView, mark: string): boolean {
+    const { from, to } = target.state.selection.main;
+    target.dispatch({
+      changes: { from, to, insert: mark + target.state.sliceDoc(from, to) + mark },
+      selection: { anchor: from + mark.length, head: to + mark.length },
+      userEvent: 'input',
+    });
+    return true;
+  }
+
+  /** Puts a mark at the start of the caret's line in place of the one it has, or takes it off. */
+  function setLineStart(start: string, has: RegExp) {
+    const { head } = view.state.selection.main;
+    const line = view.state.doc.lineAt(head);
+    const old = line.text.match(LINE_START)?.[0] ?? '';
+    const next = has.test(line.text) ? '' : start;
+    view.dispatch({
+      changes: { from: line.from, to: line.from + old.length, insert: next },
+      selection: { anchor: Math.max(line.from + next.length, head + next.length - old.length) },
+      userEvent: 'input',
+    });
+  }
+
+  function runTool(tool: JournalTool) {
+    if (tool === 'box') setLineStart('- [ ] ', BOX_PATTERN);
+    else if (tool === 'heading') setLineStart('## ', /^#{1,3} /);
+    else if (tool === 'list') setLineStart('- ', /^\s*[-*] (?!\[[ xX]?\] )/);
+    else if (tool === 'quote') setLineStart('> ', /^> /);
+    else if (tool === 'bold') wrap(view, '**');
+    else if (tool === 'italic') wrap(view, '*');
+    else if (tool === 'undo') undo(view);
+    else {
+      const { from, to } = view.state.selection.main;
+      const insert = /\S/.test(view.state.sliceDoc(Math.max(0, from - 1), from)) ? ' @' : '@';
+      dismissedAt = -1;
+      view.dispatch({ changes: { from, to, insert }, selection: { anchor: from + insert.length }, userEvent: 'input' });
+    }
+  }
+
+  const listKey = (name: 'up' | 'down' | 'enter' | 'escape') => () => {
+    if (!listOpen) return false;
+    if (name === 'escape') {
+      dismissedAt = readAt()?.from ?? -1;
+      listOpen = false;
+    }
+    send({ type: 'listKey', key: name });
+    if (name === 'escape') sendCaret();
+    return true;
+  };
+
+  const keys = Prec.highest(
+    keymap.of([
+      { key: 'Enter', run: target => listKey('enter')() || enter(target) },
+      { key: 'Tab', run: listKey('enter') },
+      { key: 'ArrowDown', run: listKey('down') },
+      { key: 'ArrowUp', run: listKey('up') },
+      { key: 'Escape', run: listKey('escape') },
+      { key: 'Mod-b', run: target => wrap(target, '**') },
+      { key: 'Mod-i', run: target => wrap(target, '*') },
+    ]),
+  );
+
+  // ── Boxes and links ──
+
+  function setBox(pos: number, on: boolean, change?: { from: number; to: number; insert: string }) {
+    const line = view.state.doc.lineAt(Math.min(pos, view.state.doc.length));
+    const box = line.text.match(BOX_PATTERN);
+    if (!box) return;
+    const changes = [{ from: line.from, to: line.from + box[0].length, insert: `${box[1]}- [${on ? 'x' : ' '}] ` }];
+    view.dispatch({ changes: change ? [...changes, change] : changes });
+  }
+
+  function tapBox(target: EditorView, pos: number) {
+    const line = target.state.doc.lineAt(pos);
+    const link = getBoxLink(line.text);
+    const on = !isTicked(line.text);
+    if (link && !refOf(link)?.gone) send({ type: 'toggle', pos: line.from, link: linkPart(link), on });
+    else setBox(pos, on);
+  }
+
+  /** Writes the ticks of linked tasks into the text, so the Markdown says what the screen shows. */
+  function writeTicks() {
+    const { doc } = view.state;
+    const changes: { from: number; to: number; insert: string }[] = [];
+    for (let n = 1; n <= doc.lines; n++) {
+      const line = doc.line(n);
+      const box = line.text.match(BOX_PATTERN);
+      if (!box || getBoxLink(line.text)?.type !== 'task') continue;
+      const on = isTicked(line.text);
+      if (on === /x/i.test(box[2])) continue;
+      changes.push({ from: line.from, to: line.from + box[0].length, insert: `${box[1]}- [${on ? 'x' : ' '}] ` });
+    }
+    view.dispatch({ changes, effects: redraw.of(null), annotations: Transaction.addToHistory.of(false) });
+  }
+
+  // ── Telling the app ──
+
+  function readAt(): AtQuery | null {
+    const { head, empty } = view.state.selection.main;
+    if (!empty || !view.hasFocus) return null;
+    const line = view.state.doc.lineAt(head);
+    const query = line.text.slice(0, head - line.from).match(AT_QUERY)?.[1];
+    if (query == null || query.startsWith(' ') || /[.!?,;:] /.test(query)) return null;
+    if (query.split(' ').length > MAX_QUERY_WORDS) return null;
+    return { from: head - query.length - 1, query };
+  }
+
+  function readOpenBox(): OpenBoxLine | null {
+    if (!view.hasFocus) return null;
+    const line = view.state.doc.lineAt(view.state.selection.main.head);
+    if (!BOX_PATTERN.test(line.text) || getBoxLink(line.text)) return null;
+    const text = plainJournalLine(line.text);
+    return text ? { pos: line.from, text } : null;
+  }
+
+  function sendCaret() {
+    let at = readAt();
+    if (!at) dismissedAt = -1;
+    else if (at.from === dismissedAt) at = null;
+    const event: JournalEditorEvent = { type: 'caret', line: readOpenBox(), at };
+    const text = JSON.stringify(event);
+    if (text === lastCaret) return;
+    lastCaret = text;
+    send(event);
+  }
+
+  function sendChange() {
+    if (!changeTimer) return;
+    clearTimeout(changeTimer);
+    changeTimer = null;
+    send({ type: 'change', key, text: view.state.doc.toString(), rev });
+  }
+
+  const watch = EditorView.updateListener.of(update => {
+    const typed = update.transactions.some(tr => tr.docChanged && !tr.annotation(fromApp));
+    if (typed && !changeTimer) changeTimer = setTimeout(sendChange, CHANGE_DELAY_MS);
+    if (update.focusChanged) {
+      if (!update.view.hasFocus) sendChange();
+      send({ type: 'focus', focused: update.view.hasFocus });
+    }
+    if (update.docChanged || update.selectionSet || update.focusChanged) sendCaret();
+  });
+
+  const extensions: Extension = [
+    keys,
+    history(),
+    keymap.of([...historyKeymap, ...defaultKeymap]),
+    EditorView.lineWrapping,
+    drawing,
+    journalTheme,
+    watch,
+    placeholder(PLACEHOLDER),
+    EditorView.contentAttributes.of({
+      'aria-label': 'Journal page',
+      autocapitalize: 'sentences',
+      autocorrect: 'on',
+      spellcheck: 'true',
+    }),
+  ];
+  const makeState = (text: string) =>
+    EditorState.create({ doc: text, selection: EditorSelection.cursor(text.length), extensions });
+
+  const view: EditorView = new EditorView({ parent, state: makeState('') });
+
+  /** Replaces only the part that differs, so the caret stays with its words. */
+  function setText(text: string) {
+    const now = view.state.doc.toString();
+    if (now === text) return;
+    let start = 0;
+    while (start < now.length && start < text.length && now[start] === text[start]) start++;
+    let end = 0;
+    const most = Math.min(now.length, text.length) - start;
+    while (end < most && now[now.length - 1 - end] === text[text.length - 1 - end]) end++;
+    view.dispatch({
+      changes: { from: start, to: now.length - end, insert: text.slice(start, text.length - end) },
+      annotations: [fromApp.of(true), Transaction.addToHistory.of(false)],
+    });
+  }
+
+  function run(command: JournalEditorCommand) {
+    const { doc, selection } = view.state;
+    const { head } = selection.main;
+    switch (command.type) {
+      case 'init':
+        sendChange();
+        key = command.key;
+        rev = command.rev;
+        refs = command.refs;
+        listOpen = false;
+        lastCaret = '';
+        view.setState(makeState(command.text));
+        view.dispatch({ effects: EditorView.scrollIntoView(command.text.length) });
+        writeTicks();
+        sendCaret();
+        break;
+      case 'text':
+        rev = command.rev;
+        setText(command.text);
+        break;
+      case 'refs':
+        refs = command.refs;
+        writeTicks();
+        break;
+      case 'list':
+        listOpen = command.open;
+        break;
+      case 'tool':
+        view.focus();
+        runTool(command.tool);
+        break;
+      case 'insert': {
+        if (doc.sliceString(command.from, command.from + 1) !== '@' || head <= command.from) break;
+        listOpen = false;
+        const insert = `${command.link} `;
+        view.dispatch({
+          changes: { from: command.from, to: head, insert },
+          selection: { anchor: command.from + insert.length },
+          scrollIntoView: true,
+          userEvent: 'input',
+        });
+        view.focus();
+        break;
+      }
+      case 'tagLine': {
+        const line = doc.lineAt(Math.min(command.pos, doc.length));
+        if (!BOX_PATTERN.test(line.text) || getBoxLink(line.text)) break;
+        const insert = `${/\s$/.test(line.text) ? '' : ' '}${command.link}`;
+        const inLine = head >= line.from && head <= line.to;
+        view.dispatch({
+          changes: { from: line.to, insert },
+          selection: inLine ? { anchor: line.to + insert.length } : undefined,
+          userEvent: 'input',
+        });
+        break;
+      }
+      case 'tick': {
+        const line = doc.lineAt(Math.min(command.pos, doc.length));
+        const link = getBoxLink(line.text);
+        const from = line.from + (link?.at ?? 0);
+        setBox(
+          line.from,
+          command.on,
+          link?.type === 'behavior'
+            ? {
+                from,
+                to: from + link.length,
+                insert: formatJournalLink('behavior', link.id, link.label, command.logId),
+              }
+            : undefined,
+        );
+        break;
+      }
+      case 'unlink': {
+        const line = doc.lineAt(Math.min(command.pos, doc.length));
+        const link = findJournalLinks(line.text).find(item => line.from + item.at === command.pos);
+        if (!link) break;
+        const to = command.pos + link.length;
+        view.dispatch({ changes: { from: command.pos, to, insert: link.tag ? '' : command.label } });
+        break;
+      }
+      case 'focus':
+        view.focus();
+        break;
+      case 'blur':
+        view.contentDOM.blur();
+        break;
+    }
+  }
+
+  // The keyboard opening makes the page shorter: keep the line being written in view
+  const onResize = () => {
+    if (view.hasFocus) view.dispatch({ effects: EditorView.scrollIntoView(view.state.selection.main.head) });
+  };
+  window.addEventListener('resize', onResize);
+
+  send({ type: 'ready' });
+  return {
+    run,
+    destroy: () => {
+      sendChange();
+      window.removeEventListener('resize', onResize);
+      view.destroy();
+    },
+  };
+}

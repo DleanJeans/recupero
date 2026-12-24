@@ -47,6 +47,7 @@ import { DayScreen } from './src/screens/day-screen';
 import { HealthBarsSettingsScreen } from './src/screens/health-bars-settings-screen';
 import { HealthScreen } from './src/screens/health-screen';
 import { HomeScreen } from './src/screens/home-screen';
+import { JournalScreen } from './src/screens/journal-screen';
 import { LocationEditScreen } from './src/screens/location-edit-screen';
 import { MealBatchFormScreen } from './src/screens/meal-batch-form-screen';
 import { MeasurementScreen } from './src/screens/measurement-screen';
@@ -80,6 +81,7 @@ import { useCuesStore } from './src/store/cues-store';
 import { useDeadlockStore } from './src/store/deadlock-store';
 import { useHealthBarsStore } from './src/store/health-bars-store';
 import { useHealthStore } from './src/store/health-store';
+import { useJournalStore } from './src/store/journal-store';
 import { useLevelUpStore } from './src/store/level-up-store';
 import { useMeasurementsStore } from './src/store/measurements-store';
 import { useNeedsStore } from './src/store/needs-store';
@@ -125,6 +127,7 @@ const PERSISTED_STORES = [
   useDeadlockStore,
   useHealthBarsStore,
   useHealthStore,
+  useJournalStore,
   useNeedsStore,
   useProjectsStore,
   useSettingsStore,
@@ -146,6 +149,7 @@ const linking: LinkingOptions<RootStackParamList> = {
       BehaviorLog: 'behavior-log/:behaviorId',
       BehaviorForm: 'behavior-form',
       CategoryForm: 'category-form',
+      Journal: 'journal',
       Shop: 'shop',
       MoneyLog: 'money-log',
       Cues: 'cues',
@@ -333,6 +337,10 @@ export default function App() {
                       <Stack.Screen
                         name="CategoryForm"
                         component={CategoryFormScreen}
+                      />
+                      <Stack.Screen
+                        name="Journal"
+                        component={JournalScreen}
                       />
                       <Stack.Screen
                         name="Shop"

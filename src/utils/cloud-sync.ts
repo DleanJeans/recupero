@@ -25,6 +25,7 @@ import { type SyncProgress, type SyncResult, useCloudSyncStore } from '../store/
 import { useCravingsStore } from '../store/cravings-store';
 import { useCuesStore } from '../store/cues-store';
 import { useHealthBarsStore } from '../store/health-bars-store';
+import { journalStorage, useJournalStore } from '../store/journal-store';
 import { useLevelUpStore } from '../store/level-up-store';
 import { useMeasurementsStore } from '../store/measurements-store';
 import { useNeedsStore } from '../store/needs-store';
@@ -65,6 +66,7 @@ import {
 } from './cloud-sync-schedule';
 import { firestore } from './firebase-app';
 import { setGoogleSignInListener } from './google-health-sync';
+import { JOURNAL_STORAGE_KEY } from './journal-storage';
 import { collectSyncedApps } from './synced-apps';
 import { collectSyncedImages } from './synced-images';
 import { missingTimerFields, TIMER_STORE_KEY } from './timer-sync-utils';
@@ -104,6 +106,7 @@ const STORES: Record<string, PersistedStore> = {
   'recupero-shop': useShopStore,
   'recupero-checklists': useChecklistsStore,
   'recupero-projects': useProjectsStore,
+  [JOURNAL_STORAGE_KEY]: useJournalStore as unknown as PersistedStore,
   'recupero-settings': useSettingsStore,
   'recupero-adenosine': useAdenosineStore,
   'recupero-health-bars': useHealthBarsStore,
@@ -256,7 +259,9 @@ async function applyRecords(records: SyncRecord[]): Promise<void> {
       const next = applyToStore(key, storedText(store), records);
       if (next === null) continue;
       try {
-        await AsyncStorage.setItem(key, next);
+        // The journal is stored by month, not as one text
+        if (key === JOURNAL_STORAGE_KEY) await journalStorage.setItem(key, JSON.parse(next));
+        else await AsyncStorage.setItem(key, next);
       } catch (e) {
         // The browser's storage can be full; icon pictures can still show until the page reloads
         if (key !== 'recupero-synced-images' && key !== 'recupero-synced-apps') throw e;

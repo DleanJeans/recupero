@@ -46,6 +46,8 @@ export type RootStackParamList = {
     categoryId?: string;
     selectOnSave?: boolean;
   };
+  /** A day's journal page. Without a date, today's. */
+  Journal: { date?: string } | undefined;
   Shop: undefined;
   MoneyLog: undefined;
   Settings: undefined;
