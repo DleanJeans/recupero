@@ -17,7 +17,7 @@ import org.json.JSONObject
  * Kept small on purpose:
  * - only the top bar, plus the grey hint of an empty message box (Claude Duet may name the channel there);
  * - never the inside of a scrolling list, which is where messages are, and never typed text;
- * - only on this phone, at most [MAX_SCREENS] different screens, dropped after a day.
+ * - only on this phone, at most [MAX_SCREENS] different screens; ones older than a day go when Settings opens.
  */
 object ReadingTest {
   val PACKAGES = setOf(
@@ -74,13 +74,15 @@ object ReadingTest {
     prefs(context).edit().clear().apply()
   }
 
-  /** { until, screens: [{ t, p, v, labels, box, lists }] } as JSON. */
+  /** { until, screens: [{ t, p, v, labels, box, lists }] } as JSON. Deletes screens older than a day. */
   @Synchronized
-  fun read(context: Context): String =
-    JSONObject()
-      .put("until", prefs(context).getLong(KEY_UNTIL, 0L))
-      .put("screens", freshScreens(context))
-      .toString()
+  fun read(context: Context): String {
+    val prefs = prefs(context)
+    val screens = freshScreens(context)
+    if (screens.length() == 0) prefs.edit().remove(KEY_SCREENS).apply()
+    else prefs.edit().putString(KEY_SCREENS, screens.toString()).apply()
+    return JSONObject().put("until", prefs.getLong(KEY_UNTIL, 0L)).put("screens", screens).toString()
+  }
 
   /** Called for every event from one of [PACKAGES] while the test runs; looks at the screen once it settles. */
   fun onEvent(service: AccessibilityService) {

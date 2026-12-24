@@ -115,8 +115,8 @@ export function ReadingTestSection() {
               </Button>
             </View>
             <Text style={styles.note}>
-              The report hides people's names and numbers. Claude chat and project titles stay readable. Everything is
-              deleted after a day.
+              The report hides people's names and numbers. Claude chat and project titles stay readable. Results older
+              than a day are deleted when you open Settings.
             </Text>
           </>
         )}
