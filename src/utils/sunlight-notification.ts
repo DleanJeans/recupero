@@ -49,8 +49,9 @@ export function syncSunlightNotification(): void {
   const weather = calibrateWeather(rawWeather, luxCalibrations, eyeLevelFactors);
   const now = Date.now();
   let plan = null;
-  // A manual session has its own light level, which the notification's weather curve doesn't know about.
-  if (enabled && liveNotification && !getRunningManualSession(manualSessions, now)) {
+  // Paused: nothing is counting, so there's no notification. A manual session has its own light level, which
+  // the notification's weather curve doesn't know about.
+  if (enabled && liveNotification && !getActivePause(pause, now) && !getRunningManualSession(manualSessions, now)) {
     const indoor = getIndoorPlaces(places, outdoorPlaceIds, exitExtraM);
     const stays = getPlaceStays(events, samples, indoor, trackingSince, now, enterDwellMin);
     const presence = backdateOngoingOutside(
@@ -70,17 +71,8 @@ export function syncSunlightNotification(): void {
       now,
       manualSessions,
     );
-    plan = getSunlightNotificationPlan(
-      presence,
-      today,
-      goalMinutes,
-      weather,
-      now,
-      getActivePause(pause, now)?.pin ? undefined : getActivePause(pause, now)?.until,
-    );
+    plan = getSunlightNotificationPlan(presence, today, goalMinutes, weather, now);
   }
-  // Builds from before pausing existed would keep counting on their notification, so hide it there instead.
-  if (plan?.pausedUntil != null && !SunlightNotification.supportsPause?.()) plan = null;
   try {
     if (plan) {
       // Restart only when something other than the clock changed (the service counts up on its own).

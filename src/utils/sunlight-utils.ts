@@ -1091,34 +1091,29 @@ export function getSunlightNotificationPlan(
   goalMinutes: number,
   weather: SunlightWeather | undefined,
   now: number,
-  pausedUntil?: number,
 ): SunlightNotificationPlan | null {
   if (presence.insidePlaceIds == null || presence.insidePlaceIds.length > 0 || presence.outSince == null) return null;
   if (!isSunUp(today, now)) return null;
   const sunset = today.polar === 'day' || today.sunset == null ? addLocalDays(today.dayStart, 1) : today.sunset;
   const stopAt = Math.min(sunset, presence.outSince + MAX_OUTDOOR_STRETCH_MS);
   if (stopAt <= now) return null;
-  // While paused the numbers stand still; counting (and the clock) restart when the pause ends.
-  const paused = pausedUntil != null && pausedUntil > now;
-  const countFrom = paused ? pausedUntil : now;
   // 10-minute steps along the blended curve, until the stop time or the end of the weather.
   const rates: SunlightNotificationPlan['rates'] = [];
-  for (let from = countFrom; from < stopAt; from += RATE_STEP_MS) {
+  for (let from = now; from < stopAt; from += RATE_STEP_MS) {
     const until = Math.min(stopAt, from + RATE_STEP_MS);
     const lux = weather ? getLuxAt((from + until) / 2, weather.hours, weather.calibration) : undefined;
     if (lux == null) break;
     rates.push({ until, perMinute: lux * getEyeLevelFactorAt(weather?.eyeLevel, from) });
   }
   return {
-    snapshotAt: countFrom,
+    snapshotAt: now,
     luxMinutes: today.luxMinutes,
     minutes: today.minutes,
     target: getLightDoseTarget(goalMinutes),
     goalMinutes,
-    outSince: paused ? countFrom : presence.outSince,
+    outSince: presence.outSince,
     stopAt,
     rates,
-    ...(paused ? { pausedUntil } : {}),
   };
 }
 

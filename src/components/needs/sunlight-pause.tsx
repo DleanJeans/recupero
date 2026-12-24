@@ -1,18 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
-import * as Location from 'expo-location';
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { resyncReminders } from '../../hooks/use-reminder-engine';
 import { useCuesStore } from '../../store/cues-store';
 import { useSunlightStore } from '../../store/sunlight-store';
 import { Colors } from '../../utils/colors';
-import { checkSunlightPlaceNow } from '../../utils/sunlight-sync';
-import {
-  getDefaultPauseUntil,
-  getPauseUntilTime,
-  SUNLIGHT_PIN_MAX_MS,
-  SUNLIGHT_PIN_RADIUS_M,
-} from '../../utils/sunlight-utils';
+import { pauseSunlightHere } from '../../utils/sunlight-pin-pause';
+import { getDefaultPauseUntil, getPauseUntilTime, SUNLIGHT_PIN_RADIUS_M } from '../../utils/sunlight-utils';
 import { InfoTip } from '../info-tip';
 import { Text } from '../text';
 import { SunlightTimeField } from './sunlight-time-field';
@@ -21,12 +15,17 @@ const PAUSE_HERE_TIP = `Somewhere you haven't saved as a place? Drops a temporar
 const VEHICLE_TIP =
   'A pin ends as soon as you move. Pause for a set time instead. It ends by itself, or tap Paused to resume.';
 
+interface SunlightPauseCardProps {
+  /** True while "Pause here" reads the location: counting is already paused, but the card must stay open. */
+  onPinningChange: (pinning: boolean) => void;
+}
+
 /**
  * Pause outdoor detection somewhere that isn't a saved place. "Pause here" drops a temporary pin (at the
  * sunlight radius) and counting resumes once you leave it. Inside a vehicle a pin would end at once, so
  * "Pause until" pauses to a clock time instead, however far you travel.
  */
-export function SunlightPauseCard() {
+export function SunlightPauseCard({ onPinningChange }: SunlightPauseCardProps) {
   const pauseUntil = useSunlightStore(state => state.pauseUntil);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -36,25 +35,18 @@ export function SunlightPauseCard() {
 
   const pinHere = async () => {
     setBusy(true);
+    onPinningChange(true);
     setFailed(false);
     setAtPlace(undefined);
     try {
-      const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== 'granted') throw new Error('no location permission');
-      // Fresh check first: if this is really a saved place, no pause is needed (counting stops there by itself).
-      const placeId = await checkSunlightPlaceNow();
-      if (placeId) {
-        setAtPlace(places.find(place => place.id === placeId)?.name ?? 'a saved place');
-        return;
-      }
-      const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
-      const now = Date.now();
-      pauseUntil(now + SUNLIGHT_PIN_MAX_MS, { lat: position.coords.latitude, lng: position.coords.longitude });
-      void resyncReminders();
+      const placeId = await pauseSunlightHere();
+      if (placeId) setAtPlace(places.find(place => place.id === placeId)?.name ?? 'a saved place');
+      else void resyncReminders();
     } catch {
       setFailed(true);
     } finally {
       setBusy(false);
+      onPinningChange(false);
     }
   };
 

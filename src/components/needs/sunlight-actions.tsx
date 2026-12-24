@@ -75,6 +75,7 @@ export function SunlightActions({ sunlight }: SunlightActionsProps) {
   const resume = useSunlightStore(state => state.resumeSunlight);
   const stopManual = useSunlightStore(state => state.stopManualSession);
   const [panel, setPanel] = useState<Panel>(null);
+  const [pinning, setPinning] = useState(false);
   const { pause, manualSession, now } = sunlight;
 
   const toggleOutsideMode = async () => {
@@ -121,7 +122,7 @@ export function SunlightActions({ sunlight }: SunlightActionsProps) {
           label={pause ? 'Paused' : 'Pause'}
           detail={pause ? formatPauseUntil(pause.until, now, formatTime, pause.pin != null) : 'Not a saved place'}
           on={pause != null}
-          open={panel === 'pause' && !pause}
+          open={panel === 'pause' && (!pause || pinning)}
           onPress={pressPause}
         />
         <ActionButton
@@ -141,7 +142,7 @@ export function SunlightActions({ sunlight }: SunlightActionsProps) {
       {outsideMode && !pause && !manualSession && (
         <SunlightAlreadyOutsideCard insidePlaceIds={sunlight.insidePlaceIds} />
       )}
-      {panel === 'pause' && !pause && <SunlightPauseCard />}
+      {panel === 'pause' && (!pause || pinning) && <SunlightPauseCard onPinningChange={setPinning} />}
       {panel === 'manual' && !manualSession && <SunlightManualSession />}
     </View>
   );
