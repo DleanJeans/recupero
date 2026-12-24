@@ -6,18 +6,24 @@ struct UsageWindow: View {
     @EnvironmentObject private var recorder: Recorder
 
     var body: some View {
-        ScrollView {
-            Group {
-                switch model.page {
-                case .day: DayView()
-                case .week: WeekView()
-                case .settings: SettingsView()
-                case .app(let id): AppView(id: id)
+        Group {
+            // The settings form scrolls by itself, and has no height inside another scroll view
+            if model.page == .settings {
+                SettingsView()
+            } else {
+                ScrollView {
+                    Group {
+                        switch model.page {
+                        case .week: WeekView()
+                        case .app(let id): AppView(id: id)
+                        default: DayView()
+                        }
+                    }
+                    .padding(20)
+                    .frame(maxWidth: 860)
+                    .frame(maxWidth: .infinity)
                 }
             }
-            .padding(20)
-            .frame(maxWidth: 860)
-            .frame(maxWidth: .infinity)
         }
         .frame(minWidth: 520, minHeight: 420)
         .toolbar {

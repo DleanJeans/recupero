@@ -34,7 +34,7 @@ final class Delegate: NSObject, NSApplicationDelegate {
 }
 
 /// What the usage window shows.
-enum Page: Equatable {
+enum Page: Hashable {
     case day, week, settings
     case app(String)
 }
