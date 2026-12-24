@@ -79,15 +79,6 @@ final class HistoryTests: XCTestCase {
         XCTAssertEqual(after.map(\.name), ["Alpha 2", "Beta"])
         XCTAssertEqual(after.map(\.color), before.map(\.color))
     }
-
-    func testEraseTakesTheAppOut() throws {
-        let history = try History(path: ":memory:")
-        try history.remember(app: "a", name: "Alpha")
-        try history.save(at("1", "a", 0, 5 * min))
-        try history.erase(app: "a")
-        XCTAssertEqual(try history.apps(), [])
-        XCTAssertEqual(try history.sessions(in: 0..<hour), [])
-    }
 }
 
 final class OutboxTests: XCTestCase {

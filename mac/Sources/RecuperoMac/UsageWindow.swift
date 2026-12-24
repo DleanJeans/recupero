@@ -265,12 +265,12 @@ struct AppView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .confirmationDialog("Never record \(book.name(id))?", isPresented: $askExclude) {
-            Button("Never record it", role: .destructive) {
+            Button("Never record it") {
                 recorder.exclude(id, name: book.name(id))
                 model.page = .day
             }
         } message: {
-            Text("This also deletes its history on this Mac. You can allow it again in Settings.")
+            Text("Its history stays. You can allow it again in Settings.")
         }
     }
 

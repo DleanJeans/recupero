@@ -86,8 +86,6 @@ final class Recorder: ObservableObject {
     func exclude(_ id: String, name: String) {
         prefs.excluded[id] = name
         check()
-        write { try $0.erase(app: id) }
-        named.remove(id)
     }
 
     func eraseAll() {

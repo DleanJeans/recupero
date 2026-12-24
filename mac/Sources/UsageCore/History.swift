@@ -88,12 +88,6 @@ public final class History {
 
     public func forgetSent() throws { try run("DELETE FROM sent") }
 
-    /// Removes one app's sessions and name: it was put on the "never record" list.
-    public func erase(app id: String) throws {
-        try run("DELETE FROM sessions WHERE app = ?", [.text(id)])
-        try run("DELETE FROM apps WHERE id = ?", [.text(id)])
-    }
-
     public func eraseAll() throws {
         try run("DELETE FROM sessions")
         try run("DELETE FROM apps")
