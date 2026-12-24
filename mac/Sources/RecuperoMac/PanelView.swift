@@ -5,10 +5,17 @@ struct MenuBarLabel: View {
     @EnvironmentObject private var recorder: Recorder
     @EnvironmentObject private var prefs: Prefs
 
+    /// The app icon at menu bar size. The file is square, so the corners are rounded here.
+    private static let icon = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { rect in
+        NSBezierPath(roundedRect: rect, xRadius: 4, yRadius: 4).addClip()
+        Bundle.main.image(forResource: "icon")?.draw(in: rect)
+        return true
+    }
+
     var body: some View {
         let _ = recorder.revision
         HStack {
-            Image(systemName: recorder.isPaused ? "pause.circle" : "clock")
+            if recorder.isPaused { Image(systemName: "pause.circle") } else { Image(nsImage: Self.icon) }
             if prefs.showTotal { Text(recorder.isPaused ? "Paused" : Totals.format(Totals.sum(Model.shared.today()))) }
         }
     }

@@ -17,7 +17,15 @@ swift build -c release
 BIN="$(swift build -c release --show-bin-path)/RecuperoMac"
 
 if [[ -d build/Recupero.app ]]; then rm -r build/Recupero.app; fi
-mkdir -p "$APP/Contents/MacOS"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+cp ../assets/icon.png "$APP/Contents/Resources/icon.png"
+ICONSET=build/AppIcon.iconset
+mkdir -p "$ICONSET"
+for s in 16 32 128 256 512; do
+  sips -z $s $s ../assets/icon.png --out "$ICONSET/icon_${s}x$s.png" >/dev/null
+  sips -z $((s * 2)) $((s * 2)) ../assets/icon.png --out "$ICONSET/icon_${s}x$s@2x.png" >/dev/null
+done
+iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/AppIcon.icns"
 cp "$BIN" "$APP/Contents/MacOS/RecuperoMac"
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -26,6 +34,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 <dict>
   <key>CFBundleIdentifier</key><string>$ID</string>
   <key>CFBundleName</key><string>Recupero</string>
+  <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundleExecutable</key><string>RecuperoMac</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>0.1.0</string>
@@ -47,5 +56,5 @@ if [[ "${1:-}" == "--install" ]]; then
   if [[ -d /Applications/Recupero.app ]]; then rm -r /Applications/Recupero.app; fi
   cp -R "$APP" /Applications/Recupero.app
   open /Applications/Recupero.app
-  echo "Installed. Look for the clock in the menu bar."
+  echo "Installed. Look for the Recupero icon in the menu bar."
 fi
