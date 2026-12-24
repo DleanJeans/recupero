@@ -46,7 +46,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
         linkPhrase: 'Sunlight screen',
       },
       {
-        text: 'Pause on the Sunlight screen now stops counting at once and removes the notification.',
+        text: 'Tapping Pause on the Sunlight screen now stops counting at once and removes the notification.',
         screen: 'Sunlight',
         linkPhrase: 'Sunlight screen',
       },

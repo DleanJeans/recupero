@@ -5,6 +5,7 @@ import type { SunlightSnapshot } from '../../hooks/use-sunlight';
 import { useSunlightStore } from '../../store/sunlight-store';
 import { Colors } from '../../utils/colors';
 import { hasBackgroundLocationPermission, requestBackgroundLocationPermission } from '../../utils/reminder-geofencing';
+import { startSunlightPause } from '../../utils/sunlight-pin-pause';
 import { checkSunlightPlaceNow } from '../../utils/sunlight-sync';
 import { formatLux, formatPauseUntil, formatSunlightMinutes } from '../../utils/sunlight-utils';
 import { formatTime } from '../../utils/time-utils';
@@ -75,7 +76,6 @@ export function SunlightActions({ sunlight }: SunlightActionsProps) {
   const resume = useSunlightStore(state => state.resumeSunlight);
   const stopManual = useSunlightStore(state => state.stopManualSession);
   const [panel, setPanel] = useState<Panel>(null);
-  const [pinning, setPinning] = useState(false);
   const { pause, manualSession, now } = sunlight;
 
   const toggleOutsideMode = async () => {
@@ -94,7 +94,11 @@ export function SunlightActions({ sunlight }: SunlightActionsProps) {
       resume();
       void checkSunlightPlaceNow();
       setPanel(null);
-    } else setPanel(value => (value === 'pause' ? null : 'pause'));
+    } else if (panel === 'pause') setPanel(null);
+    else {
+      startSunlightPause();
+      setPanel('pause');
+    }
   };
   const pressManual = () => {
     if (manualSession) {
@@ -122,7 +126,7 @@ export function SunlightActions({ sunlight }: SunlightActionsProps) {
           label={pause ? 'Paused' : 'Pause'}
           detail={pause ? formatPauseUntil(pause.until, now, formatTime, pause.pin != null) : 'Not a saved place'}
           on={pause != null}
-          open={panel === 'pause' && (!pause || pinning)}
+          open={panel === 'pause'}
           onPress={pressPause}
         />
         <ActionButton
@@ -142,7 +146,7 @@ export function SunlightActions({ sunlight }: SunlightActionsProps) {
       {outsideMode && !pause && !manualSession && (
         <SunlightAlreadyOutsideCard insidePlaceIds={sunlight.insidePlaceIds} />
       )}
-      {panel === 'pause' && (!pause || pinning) && <SunlightPauseCard onPinningChange={setPinning} />}
+      {panel === 'pause' && <SunlightPauseCard onDone={() => setPanel(null)} />}
       {panel === 'manual' && !manualSession && <SunlightManualSession />}
     </View>
   );

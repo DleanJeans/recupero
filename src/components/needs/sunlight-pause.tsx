@@ -16,16 +16,16 @@ const VEHICLE_TIP =
   'A pin ends as soon as you move. Pause for a set time instead. It ends by itself, or tap Paused to resume.';
 
 interface SunlightPauseCardProps {
-  /** True while "Pause here" reads the location: counting is already paused, but the card must stay open. */
-  onPinningChange: (pinning: boolean) => void;
+  /** You picked how the pause ends. */
+  onDone: () => void;
 }
 
 /**
- * Pause outdoor detection somewhere that isn't a saved place. "Pause here" drops a temporary pin (at the
+ * How a pause (already running, taken by tapping Pause) ends, somewhere that isn't a saved place. "Pause here" drops a temporary pin (at the
  * sunlight radius) and counting resumes once you leave it. Inside a vehicle a pin would end at once, so
  * "Pause until" pauses to a clock time instead, however far you travel.
  */
-export function SunlightPauseCard({ onPinningChange }: SunlightPauseCardProps) {
+export function SunlightPauseCard({ onDone }: SunlightPauseCardProps) {
   const pauseUntil = useSunlightStore(state => state.pauseUntil);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -35,18 +35,19 @@ export function SunlightPauseCard({ onPinningChange }: SunlightPauseCardProps) {
 
   const pinHere = async () => {
     setBusy(true);
-    onPinningChange(true);
     setFailed(false);
     setAtPlace(undefined);
     try {
       const placeId = await pauseSunlightHere();
       if (placeId) setAtPlace(places.find(place => place.id === placeId)?.name ?? 'a saved place');
-      else void resyncReminders();
+      else {
+        void resyncReminders();
+        onDone();
+      }
     } catch {
       setFailed(true);
     } finally {
       setBusy(false);
-      onPinningChange(false);
     }
   };
 
@@ -58,6 +59,7 @@ export function SunlightPauseCard({ onPinningChange }: SunlightPauseCardProps) {
   const pauseToTime = () => {
     const picked = new Date(until);
     pauseUntil(getPauseUntilTime(Date.now(), picked.getHours(), picked.getMinutes()));
+    onDone();
   };
 
   return (
@@ -84,7 +86,7 @@ export function SunlightPauseCard({ onPinningChange }: SunlightPauseCardProps) {
       {atPlace != null && (
         <Text style={styles.detail}>{`You're at ${atPlace}, so counting is already stopped. No pause needed.`}</Text>
       )}
-      {failed && <Text style={styles.detail}>Couldn't read your location. Pause until a set time instead:</Text>}
+      {failed && <Text style={styles.detail}>Couldn't read your location. Pick a time instead:</Text>}
       <View style={styles.divider} />
       <InfoTip
         text={VEHICLE_TIP}

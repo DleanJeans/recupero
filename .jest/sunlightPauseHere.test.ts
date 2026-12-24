@@ -21,7 +21,7 @@ vi.mock('../src/utils/sunlight-sync', () => ({ checkSunlightPlaceNow: mocks.plac
 
 import { useSunlightStore } from '../src/store/sunlight-store';
 import { syncSunlightNotification } from '../src/utils/sunlight-notification';
-import { pauseSunlightHere } from '../src/utils/sunlight-pin-pause';
+import { pauseSunlightHere, startSunlightPause } from '../src/utils/sunlight-pin-pause';
 
 const state = () => useSunlightStore.getState();
 
@@ -31,6 +31,16 @@ beforeEach(() => {
   mocks.permission.mockResolvedValue({ status: 'granted' });
   mocks.placeCheck.mockResolvedValue(null);
   mocks.position.mockResolvedValue({ coords: { latitude: 10, longitude: 20 } });
+});
+
+describe('tapping Pause', () => {
+  it('stops counting right away, and leaves a running pause alone', () => {
+    startSunlightPause();
+    const first = state().pause;
+    expect(first?.until).toBeGreaterThan(Date.now());
+    startSunlightPause();
+    expect(state().pause).toBe(first);
+  });
 });
 
 describe('Pause here', () => {
@@ -51,10 +61,11 @@ describe('Pause here', () => {
     expect(state().pause).toBeUndefined();
   });
 
-  it('ends the pause again when the location cannot be read', async () => {
+  it('stays paused when the location cannot be read', async () => {
     mocks.position.mockRejectedValue(new Error('no fix'));
     await expect(pauseSunlightHere()).rejects.toThrow('no fix');
-    expect(state().pause).toBeUndefined();
+    expect(state().pause).toBeDefined();
+    expect(state().pause?.pin).toBeUndefined();
   });
 
   it('does not pause again if you resumed while it was looking', async () => {
