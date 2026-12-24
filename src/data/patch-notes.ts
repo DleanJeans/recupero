@@ -41,6 +41,11 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2026-12-24',
     items: [
       {
+        text: 'Settings has a Screen reading test: see which chat and Claude project names Recupero can read.',
+        screen: 'Settings',
+        linkPhrase: 'Settings',
+      },
+      {
         text: 'Add, edit or delete saved places right from the Sunlight screen, under Settings.',
         screen: 'Sunlight',
         linkPhrase: 'Sunlight screen',

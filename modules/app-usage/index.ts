@@ -46,6 +46,13 @@ interface AppUsageNativeModule {
   deleteChatPic?(id: string | null): void;
   /** Copies a cached pic for a person and returns its file uri. */
   copyChatPicForPerson?(id: string): string | null;
+  /** Ten-minute test of which chat and project names can be read (REC-102). Returns when it ends. Missing in older builds. */
+  startReadingTest?(): number;
+  stopReadingTest?(): void;
+  /** Stops the test and deletes what it read. */
+  clearReadingTest?(): void;
+  /** JSON of ReadingTestResult. */
+  getReadingTest?(): string;
   /** JSON array of AppOpenWatch. Missing in builds made before app-open reminders. */
   setAppOpenWatches?(json: string): void;
   /** JSON array of NeedAppOverlayWatch: apps that show the timer overlay when opened. Missing in older builds. */
