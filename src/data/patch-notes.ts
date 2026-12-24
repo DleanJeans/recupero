@@ -38,6 +38,16 @@ export interface PatchNotesDay {
  */
 export const PATCH_NOTES: PatchNotesDay[] = [
   {
+    date: '2026-12-24',
+    items: [
+      {
+        text: 'Add, edit or delete saved places right from the Sunlight screen, under Settings.',
+        screen: 'Sunlight',
+        linkPhrase: 'Sunlight screen',
+      },
+    ],
+  },
+  {
     date: '2026-12-23',
     items: [
       {

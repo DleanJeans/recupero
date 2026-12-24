@@ -17,6 +17,7 @@ import { Text } from '../text';
 import { SUNLIGHT_COLOR } from './sunlight-bar-row';
 import { SunlightCalibration } from './sunlight-calibration';
 import { SunlightEyeLevel } from './sunlight-eye-level';
+import { SunlightSavedPlaces } from './sunlight-saved-places';
 import { SunlightSettingRow } from './sunlight-setting-row';
 import { SunlightTrackingLog } from './sunlight-tracking-log';
 
@@ -114,6 +115,12 @@ export function SunlightSettings({ sunlight }: SunlightSettingsProps) {
           rawLuxNow={sunlight.rawLuxNow}
         />
         <Text style={styles.hint}>Light levels are estimated from hourly weather (Open-Meteo).</Text>
+      </SunlightSettingRow>
+      <SunlightSettingRow
+        label="Saved places"
+        value={places.length > 0 ? `${places.length} saved` : 'None'}
+      >
+        <SunlightSavedPlaces />
       </SunlightSettingRow>
       {places.length > 0 && (
         <SunlightSettingRow

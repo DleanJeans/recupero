@@ -237,6 +237,11 @@ export function getPlaceEmoji(place: Pick<SavedPlace, 'emoji' | 'isHome'>): stri
   return place.emoji || (place.isHome ? '🏠' : '📍');
 }
 
+/** Home first, then by name. */
+export function sortPlacesHomeFirst<T extends Pick<SavedPlace, 'isHome' | 'name'>>(places: T[]): T[] {
+  return [...places].sort((a, b) => Number(b.isHome) - Number(a.isHome) || a.name.localeCompare(b.name));
+}
+
 /** The place's icon as text, for notifications and inline labels (an image icon falls back to the pin or 🏠). */
 export function getPlaceIconText(place: Pick<SavedPlace, 'emoji' | 'isHome'>): string {
   return iconText(place.emoji) || (place.isHome ? '🏠' : '📍');

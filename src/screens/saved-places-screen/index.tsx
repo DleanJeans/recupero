@@ -12,6 +12,7 @@ import { useFabCollapse } from '../../hooks/use-fab-collapse';
 import { useCuesStore } from '../../store/cues-store';
 import type { RootStackParamList } from '../../types/navigation';
 import { Colors } from '../../utils/colors';
+import { sortPlacesHomeFirst } from '../../utils/cue-utils';
 import { AddBehaviorFab } from '../home-screen/components/add-behavior-fab';
 import { SavedPlaceRow } from './components/saved-place-row';
 
@@ -20,10 +21,7 @@ export function SavedPlacesScreen() {
   const { collapsed: fabCollapsed, onScroll } = useFabCollapse();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const places = useCuesStore(state => state.places);
-  const sortedPlaces = useMemo(
-    () => [...places].sort((a, b) => Number(b.isHome) - Number(a.isHome) || a.name.localeCompare(b.name)),
-    [places],
-  );
+  const sortedPlaces = useMemo(() => sortPlacesHomeFirst(places), [places]);
   const home = sortedPlaces.find(place => place.isHome);
   const others = sortedPlaces.filter(place => !place.isHome);
 

@@ -1,4 +1,5 @@
 import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -21,6 +22,7 @@ import { useSunlight } from '../../hooks/use-sunlight';
 import { useSunlightTimeline } from '../../hooks/use-sunlight-timeline';
 import { useIsLandscape, useIsWide, useMeasuredWidth } from '../../hooks/use-wide-layout';
 import { useSunlightStore } from '../../store/sunlight-store';
+import type { RootStackParamList } from '../../types/navigation';
 import type { SunlightRange, SunlightStretch } from '../../types/sunlight';
 import { Colors } from '../../utils/colors';
 import { requestBackgroundLocationPermission } from '../../utils/reminder-geofencing';
@@ -30,7 +32,7 @@ import { formatTime } from '../../utils/time-utils';
 
 /** Sunlight in four sections: Now (status, minutes, light dose, actions), Today (route + timeline), week, Settings. */
 export function SunlightScreen() {
-  const navigation = useNavigation();
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const sunlight = useSunlight();
   const [pickedDay, setPickedDay] = useState<number | undefined>(undefined);
   const scrollRef = useRef<ScrollView>(null);
@@ -123,9 +125,15 @@ export function SunlightScreen() {
         </View>
       )}
       {sunlight.tracksHere && !sunlight.hasPlaces && (
-        <Text style={styles.hint}>
-          Save the places where you spend time indoors (Home, work) under Places, so time away from them counts.
-        </Text>
+        <Pressable
+          onPress={() => navigation.navigate('LocationEdit')}
+          accessibilityRole="button"
+        >
+          <Text style={styles.hint}>
+            Save the places where you spend time indoors (Home, work), so time away from them counts.{' '}
+            <Text style={styles.hintLink}>Add place</Text>
+          </Text>
+        </Pressable>
       )}
       {sunlight.tracksHere && <SunlightActions sunlight={sunlight} />}
     </>
@@ -336,6 +344,10 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
     paddingHorizontal: 4,
+  },
+  hintLink: {
+    color: SUNLIGHT_COLOR,
+    fontWeight: '700',
   },
   hint: {
     color: Colors.text.faint,

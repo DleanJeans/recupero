@@ -17,6 +17,7 @@ import {
   isCueOptionLabelTaken,
   isCueTriggerComplete,
   MOOD_OPTIONS,
+  sortPlacesHomeFirst,
 } from '../src/utils/cue-utils';
 
 const behavior = {
@@ -216,5 +217,17 @@ describe('findBodyLogTs', () => {
   it('is undefined before a sensation is logged or for an unknown id', () => {
     expect(findBodyLogTs(logs, undefined)).toBeUndefined();
     expect(findBodyLogTs(logs, 'zzz')).toBeUndefined();
+  });
+});
+
+describe('sortPlacesHomeFirst', () => {
+  it('puts Home first, then sorts by name, without changing the input', () => {
+    const places = [
+      { name: 'Work', isHome: false },
+      { name: 'Cafe', isHome: false },
+      { name: 'Nest', isHome: true },
+    ];
+    expect(sortPlacesHomeFirst(places).map(place => place.name)).toEqual(['Nest', 'Cafe', 'Work']);
+    expect(places[0].name).toBe('Work');
   });
 });
