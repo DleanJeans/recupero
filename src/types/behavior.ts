@@ -159,8 +159,9 @@ export interface LogSleepDetails {
   remMinutes?: number;
 }
 
-/** 'browser-visit': time on a site counted by the Recupero browser extension on a computer. */
-export type LogSource = 'app-usage' | 'site-visit' | 'browser-visit' | 'google-health' | 'deadlock';
+/** 'browser-visit': time on a site counted by the Recupero browser extension on a computer.
+ *  'mac-app': time in an app counted by the Recupero Mac app. */
+export type LogSource = 'app-usage' | 'site-visit' | 'browser-visit' | 'mac-app' | 'google-health' | 'deadlock';
 
 /** Automatic logging from Android app usage (screen time). */
 export interface AutoTrackApp {
@@ -170,6 +171,16 @@ export interface AutoTrackApp {
   /** Count only the time the app is playing media (needs Notification access), not time on screen. */
   mediaOnly?: boolean;
   /** Usage that ended at or before this time has already been turned into logs. */
+  syncedUntil: number;
+}
+
+/** Automatic logging of time in an app on the Mac, counted by the Recupero Mac app (mac/). */
+export interface AutoTrackMacApp {
+  /** e.g. "com.apple.dt.Xcode" */
+  bundleId: string;
+  /** App name shown in the form, saved so it shows without the Mac. */
+  label: string;
+  /** Mac time that ended at or before this has already been turned into logs. */
   syncedUntil: number;
 }
 
@@ -277,6 +288,8 @@ export interface BehaviorEntry {
   xpDecay?: { every: number; unit: XpDecayUnit; periodLength?: number; countBy?: 'duration' };
   /** Opt-in automatic logging of time spent in an Android app. Undefined = feature off. */
   autoTrackApp?: AutoTrackApp;
+  /** Opt-in automatic logging of time spent in a Mac app. Undefined = feature off. */
+  autoTrackMacApp?: AutoTrackMacApp;
   /** Opt-in automatic logging of time spent on a website in Firefox. Undefined = feature off. */
   autoTrackSite?: AutoTrackSite;
   /** Sub-behaviors its logs can be tagged with (e.g. Recupero / Lyricsionary / Others under Claude). Undefined = none. */

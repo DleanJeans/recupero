@@ -1,0 +1,91 @@
+import { collection, doc, getDoc, onSnapshot, query, setDoc, where } from 'firebase/firestore';
+import { useBehaviorStore } from '../store/behavior-store';
+import { useCloudSyncStore } from '../store/cloud-sync-store';
+import { useMacUsageStore } from '../store/mac-usage-store';
+import { useSettingsStore } from '../store/settings-store';
+import { MS_PER_DAY } from './date-utils';
+import { firestore } from './firebase-app';
+import { getMacTrackedText, type MacBlock, parseMacApps, parseMacBlocks } from './mac-usage-utils';
+
+/** How far back to read. The Mac sends the last 7 days, and an older document was last changed before that. */
+const READ_DAYS = 9;
+
+/**
+ * Turns time from the Recupero Mac app (mac/) into logs, and tells the Mac which apps to send. Works while someone is
+ * signed in to cloud sync, and only after a sync here: older behaviors would tell the Mac the wrong apps.
+ * Returns a function that stops it.
+ */
+export function startMacUsageSync(): () => void {
+  let uid: string | null = null;
+  let stopReading: (() => void) | null = null;
+  let blocks: MacBlock[] = [];
+  /** The `tracked` document as the cloud has it, once read */
+  let told: string | null = null;
+
+  const mac = (name: string) => doc(firestore(), 'users', uid as string, 'macUsage', name);
+
+  const read = () => {
+    const recent = query(
+      collection(firestore(), 'users', uid as string, 'macUsage'),
+      where('updatedAt', '>', Date.now() - READ_DAYS * MS_PER_DAY),
+    );
+    stopReading = onSnapshot(
+      recent,
+      snapshot => {
+        const docs = snapshot.docs.map(d => d.data());
+        const apps = docs.filter(d => d.kind === 'apps').map(d => d.data);
+        useMacUsageStore.setState({ apps: apps.length > 0 ? parseMacApps(apps) : null });
+        blocks = docs.filter(d => d.kind === 'day').flatMap(d => parseMacBlocks(d.data, Date.now()));
+        useBehaviorStore.getState().applyMacBlocks(blocks);
+      },
+      // Also when the cloud's rules don't have macUsage yet
+      e => console.warn('Mac usage: reading stopped', e),
+    );
+  };
+
+  const tell = async (account: string) => {
+    const { appLogMergeGapMin, dayCutoffHour } = useSettingsStore.getState();
+    const text = getMacTrackedText(useBehaviorStore.getState().behaviors, appLogMergeGapMin, dayCutoffHour);
+    try {
+      if (told === null) {
+        const saved = (await getDoc(mac('tracked'))).data()?.data;
+        if (uid !== account) return;
+        told = typeof saved === 'string' ? saved : '';
+      }
+      if (told === text) return;
+      told = text;
+      await setDoc(mac('tracked'), { kind: 'tracked', data: text });
+    } catch (e) {
+      told = null;
+      console.warn('Mac usage: could not say which apps are tracked', e);
+    }
+  };
+
+  const stop = () => {
+    stopReading?.();
+    stopReading = null;
+    uid = null;
+    blocks = [];
+    told = null;
+    useMacUsageStore.setState({ apps: null });
+  };
+
+  const unsubscribe = useCloudSyncStore.subscribe((state, prev) => {
+    if (uid && state.user?.uid !== uid) stop();
+    const synced = prev.syncing && !state.syncing && !state.error && !state.pending;
+    if (!state.user || !synced) return;
+    if (!uid) {
+      uid = state.user.uid;
+      read();
+    } else {
+      // A behavior may track a new Mac app since: its time could be here already
+      useBehaviorStore.getState().applyMacBlocks(blocks);
+    }
+    void tell(uid);
+  });
+
+  return () => {
+    unsubscribe();
+    stop();
+  };
+}

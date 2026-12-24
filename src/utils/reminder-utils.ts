@@ -251,7 +251,8 @@ export function getReminderCueRef(cue: Cue): CueRef | undefined {
 
 /** Whether a behaviour is usually timed, so its suggestion offers "Start timer" rather than "Log". */
 export function isTimedBehavior(behavior: BehaviorEntry): boolean {
-  if (behavior.durationXpEnabled || behavior.autoTrackApp || behavior.autoTrackSite) return true;
+  if (behavior.durationXpEnabled || behavior.autoTrackApp || behavior.autoTrackMacApp || behavior.autoTrackSite)
+    return true;
   const recent = [...behavior.logs].sort((a, b) => b.timestamp - a.timestamp).slice(0, TIMED_LOG_SAMPLE);
   return recent.some(log => log.endTimestamp != null && log.endTimestamp > log.timestamp);
 }

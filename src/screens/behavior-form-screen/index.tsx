@@ -38,6 +38,7 @@ import { getBehaviorFormKey } from '../../utils/behavior-form-sync-utils';
 import { getGroupKey, normalizeGroupName } from '../../utils/behavior-group-utils';
 import { Colors } from '../../utils/colors';
 import { LEGACY_LOG_XP } from '../../utils/log-utils';
+import { getAutoTrackMacApp } from '../../utils/mac-usage-utils';
 import {
   DEFAULT_METADATA_RATE_BASIS,
   getAmountMetadataFields,
@@ -169,9 +170,14 @@ export function BehaviorFormScreen() {
     () => behavior?.metadataAmountFieldKey,
   );
   const [rateBasisInput, setRateBasisInput] = useState(() => String(getMetadataRateBasis(behavior)));
-  const [autoTrackEnabled, setAutoTrackEnabled] = useState(() => behavior?.autoTrackApp != null);
+  const [autoTrackEnabled, setAutoTrackEnabled] = useState(
+    () => behavior?.autoTrackApp != null || behavior?.autoTrackMacApp != null,
+  );
   const [autoTrackPick, setAutoTrackPick] = useState<{ packageName: string; label: string } | undefined>(
     () => behavior?.autoTrackApp,
+  );
+  const [macAppPick, setMacAppPick] = useState<{ bundleId: string; label: string } | undefined>(
+    () => behavior?.autoTrackMacApp,
   );
   const [siteTrackEnabled, setSiteTrackEnabled] = useState(
     () => behavior?.autoTrackSite != null || (!behavior && Boolean(defaultSiteDomain)),
@@ -184,13 +190,20 @@ export function BehaviorFormScreen() {
     setXpEnabled(true);
     setDurationXpEnabled(true);
   };
-  const handleAutoTrackAppChange = async (app: { packageName: string; label: string }) => {
+  const handleAutoTrackAppChange = async (app: { packageName: string; label: string } | undefined) => {
     setAutoTrackPick(app);
+    if (!app) return;
     enableDurationXp();
     const iconUri = await AppUsage?.getAppIcon?.(app.packageName).catch(() => null);
     const fill = getAppFormFill(app, { name: nameNow.current, icon: iconNow.current }, iconUri);
     if (fill.name) setName(fill.name);
     if (fill.icon) setIcon(fill.icon);
+  };
+  const handleMacAppChange = (app: { bundleId: string; label: string } | undefined) => {
+    setMacAppPick(app);
+    if (!app) return;
+    enableDurationXp();
+    if (!nameNow.current.trim()) setName(app.label);
   };
   const handleSiteTrackToggle = () => {
     if (!siteTrackEnabled) enableDurationXp();
@@ -317,8 +330,9 @@ export function BehaviorFormScreen() {
     );
     setMetadataAmountFieldKey(behavior.metadataAmountFieldKey);
     setRateBasisInput(String(getMetadataRateBasis(behavior)));
-    setAutoTrackEnabled(behavior.autoTrackApp != null);
+    setAutoTrackEnabled(behavior.autoTrackApp != null || behavior.autoTrackMacApp != null);
     setAutoTrackPick(behavior.autoTrackApp);
+    setMacAppPick(behavior.autoTrackMacApp);
     setSiteTrackEnabled(behavior.autoTrackSite != null);
     setSiteDomain(behavior.autoTrackSite?.domain ?? '');
     // Re-run only when a saved setting changes: new logs must not wipe what is being edited (e.g. the type).
@@ -404,6 +418,7 @@ export function BehaviorFormScreen() {
       xpDecayChanged ||
       (autoTrackEnabled && autoTrackPick ? autoTrackPick.packageName : undefined) !==
         behavior.autoTrackApp?.packageName ||
+      (autoTrackEnabled ? macAppPick?.bundleId : undefined) !== behavior.autoTrackMacApp?.bundleId ||
       (normalizedSiteDomain || undefined) !== behavior.autoTrackSite?.domain ||
       alternativeIds.join() !== (savedAlternativeIds ?? []).join());
 
@@ -455,6 +470,11 @@ export function BehaviorFormScreen() {
       behavior?.autoTrackApp,
       useSettingsStore.getState().dayCutoffHour,
     );
+    const autoTrackMacApp = getAutoTrackMacApp(
+      autoTrackEnabled ? macAppPick : undefined,
+      behavior?.autoTrackMacApp,
+      useSettingsStore.getState().dayCutoffHour,
+    );
     const autoTrackSite = getAutoTrackSite(
       normalizedSiteDomain || undefined,
       behavior?.autoTrackSite,
@@ -486,6 +506,7 @@ export function BehaviorFormScreen() {
         flatLogXp: flatLogXpToSave,
         moneyReward: moneyRewardConfig,
         autoTrackApp,
+        autoTrackMacApp,
         autoTrackSite,
         group: normalizeGroupName(group),
         restTimer,
@@ -528,6 +549,7 @@ export function BehaviorFormScreen() {
       // New behaviours append, so the last one is the one just added.
       const added = useBehaviorStore.getState().behaviors.at(-1);
       if (added && muscles !== undefined) useBehaviorStore.getState().updateBehavior(added.id, { muscles });
+      if (added && autoTrackMacApp) useBehaviorStore.getState().updateBehavior(added.id, { autoTrackMacApp });
     }
     const groupName = normalizeGroupName(group);
     if (groupName && groupEmoji.trim() !== savedGroupEmoji) {
@@ -666,8 +688,10 @@ export function BehaviorFormScreen() {
       <AutoTrackAppField
         enabled={autoTrackEnabled}
         app={autoTrackPick}
+        macApp={macAppPick}
         onToggle={() => setAutoTrackEnabled(v => !v)}
         onAppChange={handleAutoTrackAppChange}
+        onMacAppChange={handleMacAppChange}
       />
 
       <AutoTrackSiteField

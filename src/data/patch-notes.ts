@@ -40,6 +40,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-24',
     items: [
+      'Auto-track app usage can also log an app on your Mac, once the new Recupero Mac app is connected.',
       {
         text: 'New: a Journal with a blank page every day and a goal of 750 words. Open it from the Cues tab or Stats.',
         screen: 'Journal',

@@ -11,6 +11,7 @@ import { useDeadlockSync } from '../hooks/use-deadlock-sync';
 import { useDevHandoffImport } from '../hooks/use-dev-handoff-import';
 import { useGoogleHealthSync } from '../hooks/use-google-health-sync';
 import { useLevelUpWatch } from '../hooks/use-level-up-watch';
+import { useMacUsage } from '../hooks/use-mac-usage';
 import { useNeedAppOverlayWatches } from '../hooks/use-need-app-overlay-watches';
 import { useNeedNudges } from '../hooks/use-need-nudges';
 import { useProjectUnlocks } from '../hooks/use-project-unlocks';
@@ -44,6 +45,7 @@ export function AppBackgroundHooks({ storesReady, navigationRef }: Props) {
   useReminderEngine(storesReady, navigationRef);
   useNeedNudges(storesReady, navigationRef);
   useBrowserExtension(storesReady, navigationRef);
+  useMacUsage(storesReady);
   useChatAutoLog(phoneReady);
   useCheckInNudges(storesReady, navigationRef);
   useSunlightTracking(phoneReady);

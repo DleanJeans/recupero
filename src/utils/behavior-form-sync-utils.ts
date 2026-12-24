@@ -6,10 +6,11 @@ import type { BehaviorEntry } from '../types/behavior';
  */
 export function getBehaviorFormKey(behavior: BehaviorEntry | undefined): string {
   if (!behavior) return '';
-  const { logs: _logs, lastTimestamp: _lastTimestamp, autoTrackApp, autoTrackSite, ...rest } = behavior;
+  const { logs: _logs, lastTimestamp: _lastTimestamp, autoTrackApp, autoTrackMacApp, autoTrackSite, ...rest } = behavior;
   return JSON.stringify({
     ...rest,
     autoTrackApp: autoTrackApp && { ...autoTrackApp, syncedUntil: undefined },
+    autoTrackMacApp: autoTrackMacApp && { ...autoTrackMacApp, syncedUntil: undefined },
     autoTrackSite: autoTrackSite && { ...autoTrackSite, syncedUntil: undefined, computerSyncedUntil: undefined },
   });
 }

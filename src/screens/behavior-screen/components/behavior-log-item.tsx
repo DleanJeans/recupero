@@ -98,7 +98,9 @@ export const BehaviorLogItem = React.memo(function BehaviorLogItem({
   }, [log.deadlock, log.timestamp]);
   const isRange = hasTimedLogRange(log);
   /** Auto-tracked behaviours: the odd hand-made log gets a small pencil. */
-  const isManual = (behavior.autoTrackApp != null || behavior.autoTrackSite != null) && log.source == null;
+  const isManual =
+    (behavior.autoTrackApp != null || behavior.autoTrackMacApp != null || behavior.autoTrackSite != null) &&
+    log.source == null;
   const sub = findSub(behavior, log.subId);
   const hasSubs = hasSubBehaviors(behavior);
   const durationText = useMemo(() => (isRange ? formatDuration(getLogDurationMs(log)) : undefined), [log, isRange]);
@@ -161,12 +163,16 @@ export const BehaviorLogItem = React.memo(function BehaviorLogItem({
                 accessibilityLabel="Logged by hand"
               />
             ) : null}
-            {log.source === 'browser-visit' ? (
+            {log.source === 'browser-visit' || log.source === 'mac-app' ? (
               <Ionicons
                 name="laptop-outline"
                 size={12}
                 color={Colors.text.faint}
-                accessibilityLabel="Counted by the browser extension on a computer"
+                accessibilityLabel={
+                  log.source === 'mac-app'
+                    ? 'Counted by the Recupero Mac app'
+                    : 'Counted by the browser extension on a computer'
+                }
               />
             ) : null}
             {dateText ? <View style={styles.lineBreak} /> : null}

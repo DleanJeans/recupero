@@ -5,6 +5,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import type { AppUsageSession, SiteSession } from '../types/app-usage';
 import type {
   AutoTrackApp,
+  AutoTrackMacApp,
   AutoTrackSite,
   BehaviorEntry,
   BehaviorRestTimer,
@@ -33,6 +34,7 @@ import { addMatchLogs, fillMatchDetails, getLastLogTimestamp } from '../utils/de
 import { mergeSleepIntoLogs } from '../utils/google-health-utils';
 import { type JournalLogInput, withJournalGoal, withJournalLog } from '../utils/journal-log-utils';
 import { getLogEndTimestamp } from '../utils/log-utils';
+import { type MacBlock, mergeMacBlocksIntoLogs } from '../utils/mac-usage-utils';
 import { syncBatchIngredientLogs } from '../utils/meal-batch-utils';
 import { mergeBehaviorLogsInto } from '../utils/merge-logs-utils';
 import {
@@ -148,6 +150,7 @@ interface BehaviorStore {
       wakeBonusOff?: true | undefined;
       moneyReward?: BehaviorEntry['moneyReward'];
       autoTrackApp?: AutoTrackApp | undefined;
+      autoTrackMacApp?: AutoTrackMacApp | undefined;
       autoTrackSite?: AutoTrackSite | undefined;
       group?: string | undefined;
       batch?: MealBatch;
@@ -167,6 +170,8 @@ interface BehaviorStore {
    * them synced up to `syncedUntil`. A site the extension never synced counts visits from `fallbackStart` on.
    */
   applyBrowserSiteSessions: (siteSessions: SiteSession[], syncedUntil: number, fallbackStart: number) => void;
+  /** Turns finished time from the Recupero Mac app into logs for behaviors that auto-track the app. */
+  applyMacBlocks: (blocks: MacBlock[]) => void;
   /** One-time (and repeatable) clean-up: joins back-to-back auto logs closer than `gapMs`. */
   mergeCloseAppUsageLogs: (gapMs: number, protectedIds?: ReadonlySet<string>) => void;
   /** Replaces a behaviour's sub-behaviors; logs tagged with a removed sub become untagged. */
@@ -599,6 +604,28 @@ export const useBehaviorStore = create<BehaviorStore>()(
           }),
         }));
       },
+      applyMacBlocks: blocks =>
+        set(state => {
+          let changed = false;
+          const behaviors = state.behaviors.map(b => {
+            const app = b.autoTrackMacApp;
+            if (!app || b.archivedAt != null) return b;
+            const own = blocks.filter(block => block.app === app.bundleId);
+            const { logs, syncedUntil } = mergeMacBlocksIntoLogs(b.logs, own, app.syncedUntil);
+            if (logs === b.logs && syncedUntil === app.syncedUntil) return b;
+            changed = true;
+            return {
+              ...b,
+              lastTimestamp:
+                logs === b.logs
+                  ? b.lastTimestamp
+                  : Math.max(b.lastTimestamp ?? 0, ...logs.map(log => getLogEndTimestamp(log))),
+              logs,
+              autoTrackMacApp: { ...app, syncedUntil },
+            };
+          });
+          return changed ? { behaviors } : state;
+        }),
       setSubBehaviors: (behaviorId, subs) =>
         set(state => ({
           behaviors: state.behaviors.map(b => {
