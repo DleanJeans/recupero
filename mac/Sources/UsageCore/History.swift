@@ -46,8 +46,8 @@ public final class History {
                 [.text(s.id), .text(s.app), .int(s.start), .int(s.end)])
     }
 
-    /// Sessions that touch `range`, oldest first.
-    public func sessions(in range: Range<Millis>, app: String? = nil) throws -> [Session] {
+    /// Sessions that touch `range`, oldest first. `hidden` apps are kept but left out.
+    public func sessions(in range: Range<Millis>, app: String? = nil, hidden: Set<String> = []) throws -> [Session] {
         var sql = "SELECT id, app, start, end FROM sessions WHERE end > ? AND start < ?"
         var values: [Value] = [.int(range.lowerBound), .int(range.upperBound)]
         if let app {
@@ -58,7 +58,7 @@ public final class History {
         try run(sql + " ORDER BY start", values) { row in
             found.append(Session(id: row.text(0), app: row.text(1), start: row.int(2), end: row.int(3)))
         }
-        return found
+        return found.filter { !hidden.contains($0.app) }
     }
 
     /// Remembers an app's name (it may change with an update).
@@ -67,12 +67,12 @@ public final class History {
                 [.text(id), .text(name)])
     }
 
-    public func apps() throws -> [KnownApp] {
+    public func apps(hidden: Set<String> = []) throws -> [KnownApp] {
         var found: [KnownApp] = []
         try run("SELECT id, name, color FROM apps ORDER BY color") { row in
             found.append(KnownApp(id: row.text(0), name: row.text(1), color: Int(row.int(2))))
         }
-        return found
+        return found.filter { !hidden.contains($0.id) }
     }
 
     /// The text of each document as last sent, by document id.

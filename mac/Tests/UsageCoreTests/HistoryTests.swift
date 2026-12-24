@@ -79,6 +79,16 @@ final class HistoryTests: XCTestCase {
         XCTAssertEqual(after.map(\.name), ["Alpha 2", "Beta"])
         XCTAssertEqual(after.map(\.color), before.map(\.color))
     }
+
+    func testHiddenAppsAreLeftOutButKept() throws {
+        let history = try History(path: ":memory:")
+        try history.remember(app: "a", name: "Alpha")
+        try history.save(at("1", "a", 0, 5 * min))
+        XCTAssertEqual(try history.apps(hidden: ["a"]), [])
+        XCTAssertEqual(try history.sessions(in: 0..<hour, hidden: ["a"]), [])
+        XCTAssertEqual(try history.apps().map(\.id), ["a"])
+        XCTAssertEqual(try history.sessions(in: 0..<hour).map(\.id), ["1"])
+    }
 }
 
 final class OutboxTests: XCTestCase {

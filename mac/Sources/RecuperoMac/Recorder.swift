@@ -70,8 +70,8 @@ final class Recorder: ObservableObject {
     /// Sessions in a range, with the running one up to its last check.
     func sessions(in range: Range<Millis>, app: String? = nil) -> [Session] {
         guard let history else { return [] }
-        var found = (try? history.sessions(in: range, app: app)) ?? []
-        if let running = tracker.current, app == nil || app == running.app, running.end > range.lowerBound,
+        var found = (try? history.sessions(in: range, app: app, hidden: hidden)) ?? []
+        if let running = tracker.current, !hidden.contains(running.app), app == nil || app == running.app, running.end > range.lowerBound,
            running.start < range.upperBound {
             found.removeAll { $0.id == running.id }
             found.append(running)
@@ -79,13 +79,22 @@ final class Recorder: ObservableObject {
         return found
     }
 
-    func apps() -> [KnownApp] { (try? history?.apps()) ?? [] }
+    func apps() -> [KnownApp] { (try? history?.apps(hidden: hidden)) ?? [] }
+
+    /// The "Never record" apps
+    private var hidden: Set<String> { Set(prefs.excluded.keys) }
 
     // MARK: Changing
 
     func exclude(_ id: String, name: String) {
         prefs.excluded[id] = name
         check()
+        revision += 1
+    }
+
+    func allow(_ id: String) {
+        prefs.excluded[id] = nil
+        revision += 1
     }
 
     func eraseAll() {

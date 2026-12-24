@@ -270,7 +270,7 @@ struct AppView: View {
                 model.page = .day
             }
         } message: {
-            Text("Its history stays. You can allow it again in Settings.")
+            Text("It is hidden from every list, and its history stays. You can allow it again in Settings.")
         }
     }
 

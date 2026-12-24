@@ -35,7 +35,7 @@ struct SettingsView: View {
                     Text("Open an app's page and choose Never record.").foregroundStyle(.secondary)
                 }
                 ForEach(prefs.excluded.sorted { $0.value < $1.value }, id: \.key) { id, name in
-                    LabeledContent(name) { Button("Allow again") { prefs.excluded[id] = nil } }
+                    LabeledContent(name) { Button("Allow again") { recorder.allow(id) } }
                 }
             }
             Section("History") {
