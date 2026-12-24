@@ -12,6 +12,8 @@ if [[ -n "$CLIENT_ID" && ! "$CLIENT_ID" =~ ^[A-Za-z0-9.-]+\.apps\.googleusercont
   echo "The Google client id must end in .apps.googleusercontent.com" >&2
   exit 1
 fi
+# Google sends the browser back to the client id written backwards
+SCHEME="$(printf '%s' "$CLIENT_ID" | awk -F. '{for (i = NF; i > 0; i--) printf "%s%s", $i, (i > 1 ? "." : "")}')"
 
 swift build -c release
 BIN="$(swift build -c release --show-bin-path)/RecuperoMac"
@@ -41,6 +43,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleVersion</key><string>1</string>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>LSUIElement</key><true/>
+  <key>CFBundleURLTypes</key>
+  <array><dict><key>CFBundleURLSchemes</key><array><string>${SCHEME:-$ID}</string></array></dict></array>
   <key>GoogleClientID</key><string>$CLIENT_ID</string>
 </dict>
 </plist>

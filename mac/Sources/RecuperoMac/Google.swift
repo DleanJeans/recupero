@@ -1,5 +1,4 @@
 import AppKit
-import AuthenticationServices
 import CryptoKit
 import Security
 
@@ -26,16 +25,19 @@ struct Account: Codable, Equatable {
     var refreshToken: String
 }
 
-/// Signs in with Google in the browser (PKCE, no secret) and gets a Firebase account for it.
+/// Signs in with Google in the default browser (PKCE, no secret) and gets a Firebase account for it.
 @MainActor
-final class GoogleSignIn: NSObject, ASWebAuthenticationPresentationContextProviding {
-    private var session: ASWebAuthenticationSession?
+final class GoogleSignIn {
+    /// The sign-in waiting for the browser to come back to the app
+    private var waiting: CheckedContinuation<URL?, Error>?
 
-    nonisolated func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
-        MainActor.assumeIsolated { NSApp.keyWindow ?? NSApp.windows.first ?? ASPresentationAnchor() }
+    /// The browser opened the app's own address. Nil: give up.
+    func finish(_ url: URL?) {
+        waiting?.resume(returning: url)
+        waiting = nil
     }
 
-    /// Nil when the person closes the sign-in.
+    /// Nil when Connect is pressed again before the browser comes back.
     func signIn() async throws -> Account? {
         guard let clientId = Firebase.googleClientId else { throw CloudError(message: "Sign-in isn't set up in this build.") }
         let scheme = clientId.split(separator: ".").reversed().joined(separator: ".")
@@ -53,7 +55,7 @@ final class GoogleSignIn: NSObject, ASWebAuthenticationPresentationContextProvid
             .init(name: "code_challenge_method", value: "S256"),
             .init(name: "prompt", value: "select_account"),
         ]
-        guard let back = try await open(page.url!, scheme: scheme) else { return nil }
+        guard let back = try await open(page.url!) else { return nil }
         let items = URLComponents(url: back, resolvingAgainstBaseURL: false)?.queryItems ?? []
         func item(_ name: String) -> String? { items.first { $0.name == name }?.value }
         guard item("state") == state, let code = item("code") else {
@@ -75,21 +77,15 @@ final class GoogleSignIn: NSObject, ASWebAuthenticationPresentationContextProvid
         return Account(uid: user.localId, email: user.email ?? "", refreshToken: user.refreshToken)
     }
 
-    private func open(_ url: URL, scheme: String) async throws -> URL? {
-        try await withCheckedThrowingContinuation { continuation in
-            let session = ASWebAuthenticationSession(url: url, callbackURLScheme: scheme) { back, error in
-                if let error = error as? ASWebAuthenticationSessionError, error.code == .canceledLogin {
-                    continuation.resume(returning: nil)
-                } else if let error {
-                    continuation.resume(throwing: error)
-                } else {
-                    continuation.resume(returning: back)
-                }
+    /// Not ASWebAuthenticationSession: it uses Safari when the default browser doesn't support it.
+    private func open(_ url: URL) async throws -> URL? {
+        finish(nil)
+        return try await withCheckedThrowingContinuation { continuation in
+            waiting = continuation
+            if !NSWorkspace.shared.open(url) {
+                waiting = nil
+                continuation.resume(throwing: CloudError(message: "The browser couldn't be opened."))
             }
-            session.presentationContextProvider = self
-            self.session = session
-            // When it can't open, the handler above still gets the reason
-            session.start()
         }
     }
 

@@ -29,6 +29,10 @@ final class Delegate: NSObject, NSApplicationDelegate {
         MainActor.assumeIsolated { Model.shared.recorder.finish() }
     }
 
+    func application(_ application: NSApplication, open urls: [URL]) {
+        MainActor.assumeIsolated { urls.forEach(Model.shared.cloud.signedIn) }
+    }
+
     /// Closing the window leaves the menu bar app counting.
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 }

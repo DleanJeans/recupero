@@ -33,7 +33,11 @@ final class Cloud: ObservableObject {
         sendSoon()
     }
 
+    /// The browser came back from Google.
+    func signedIn(_ url: URL) { google.finish(url) }
+
     func connect() {
+        problem = nil
         Task {
             do {
                 guard let account = try await google.signIn() else { return }
