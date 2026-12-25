@@ -237,8 +237,11 @@ export interface AutoTrackSite {
   domain: string;
   /** Firefox (phone) visits that ended at or before this time have already been turned into logs. */
   syncedUntil: number;
-  /** Browser extension (computer) visits that ended at or before this time have already been turned into logs. */
+  /** Where a browser with no mark of its own yet starts counting its extension's (computer) visits. */
   computerSyncedUntil?: number;
+  /** Per browser (browser-id.ts): its extension's visits that ended at or before this time are already logs. One mark
+   *  for all would skip visits still waiting in a browser that hands them over later. */
+  computerMarks?: Record<string, number>;
 }
 
 /** A part of a behaviour that its logs can be tagged with, e.g. "Recupero" under Claude. Each sub with XP on gets

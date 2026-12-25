@@ -179,11 +179,16 @@ describe('web app side', () => {
     const apply = useBehaviorStore.getState().applyBrowserSiteSessions;
 
     // Earlier than the phone's synced mark, but the computer never synced: counted from the fallback start
-    apply([{ host: 'www.youtube.com', start: 20 * MIN, end: 30 * MIN }], 40 * MIN, 0);
+    apply([{ host: 'www.youtube.com', start: 20 * MIN, end: 30 * MIN }], 40 * MIN, 0, 'a');
     let b = useBehaviorStore.getState().behaviors[0];
     expect(b.logs).toHaveLength(2);
     expect(b.logs[1]).toMatchObject({ timestamp: 20 * MIN, endTimestamp: 30 * MIN, source: 'browser-visit' });
-    expect(b.autoTrackSite).toEqual({ domain: 'youtube.com', syncedUntil: 100 * MIN, computerSyncedUntil: 40 * MIN });
+    expect(b.autoTrackSite).toEqual({
+      domain: 'youtube.com',
+      syncedUntil: 100 * MIN,
+      computerSyncedUntil: 0,
+      computerMarks: { a: 40 * MIN },
+    });
 
     // Sent again with the next visit: the first isn't logged twice, the visit before the mark is skipped
     apply(
@@ -194,10 +199,11 @@ describe('web app side', () => {
       ],
       80 * MIN,
       0,
+      'a',
     );
     b = useBehaviorStore.getState().behaviors[0];
     expect(b.logs.filter(l => l.source === 'browser-visit')).toHaveLength(2);
-    expect(b.autoTrackSite?.computerSyncedUntil).toBe(80 * MIN);
+    expect(b.autoTrackSite?.computerMarks).toEqual({ a: 80 * MIN });
   });
 
   it('grows a log that was sent while the visit was still running', () => {
@@ -209,10 +215,47 @@ describe('web app side', () => {
     } as unknown as BehaviorEntry;
     useBehaviorStore.setState({ behaviors: [behavior] });
     const apply = useBehaviorStore.getState().applyBrowserSiteSessions;
-    apply([{ host: 'youtube.com', start: 0, end: 5 * MIN }], 5 * MIN, 0);
-    apply([{ host: 'youtube.com', start: 0, end: 30 * MIN }], 30 * MIN, 0);
+    apply([{ host: 'youtube.com', start: 0, end: 5 * MIN }], 5 * MIN, 0, 'a');
+    apply([{ host: 'youtube.com', start: 0, end: 30 * MIN }], 30 * MIN, 0, 'a');
     const { logs } = useBehaviorStore.getState().behaviors[0];
     expect(logs).toHaveLength(1);
     expect(logs[0]).toMatchObject({ timestamp: 0, endTimestamp: 30 * MIN });
+  });
+
+  const youtube = (autoTrackSite: object, logs: object[] = []) =>
+    ({
+      id: 'yt',
+      name: 'YouTube',
+      logs,
+      autoTrackSite: { domain: 'youtube.com', syncedUntil: 0, ...autoTrackSite },
+    }) as unknown as BehaviorEntry;
+  const visit = (start: number, end: number) => ({ host: 'youtube.com', start: start * MIN, end: end * MIN });
+  const saved = () => useBehaviorStore.getState().behaviors[0];
+
+  it('logs visits a second browser hands over after another browser logged later ones (REC-75)', () => {
+    useBehaviorStore.setState({ behaviors: [youtube({})] });
+    const apply = useBehaviorStore.getState().applyBrowserSiteSessions;
+    apply([visit(100, 110)], 120 * MIN, 0, 'a');
+    // The next day starts, so B's own fallback would be too late for its waiting visits
+    apply([visit(20, 50)], 130 * MIN, 125 * MIN, 'b');
+    expect(saved().logs.map(l => [l.timestamp / MIN, (l.endTimestamp ?? 0) / MIN])).toEqual([
+      [100, 110],
+      [20, 50],
+    ]);
+    expect(saved().autoTrackSite?.computerMarks).toEqual({ a: 120 * MIN, b: 130 * MIN });
+    // Sent again: nothing twice, and a deleted log stays deleted in either browser
+    useBehaviorStore.setState({ behaviors: [{ ...saved(), logs: [] }] });
+    apply([visit(100, 110)], 131 * MIN, 0, 'a');
+    apply([visit(20, 50)], 131 * MIN, 0, 'b');
+    expect(saved().logs).toHaveLength(0);
+  });
+
+  it('starts each browser from the old shared mark, so an update logs nothing twice', () => {
+    useBehaviorStore.setState({ behaviors: [youtube({ computerSyncedUntil: 60 * MIN })] });
+    const apply = useBehaviorStore.getState().applyBrowserSiteSessions;
+    apply([visit(10, 20), visit(70, 80)], 90 * MIN, 0, 'a');
+    expect(saved().logs).toHaveLength(1);
+    expect(saved().logs[0].timestamp).toBe(70 * MIN);
+    expect(saved().autoTrackSite?.computerSyncedUntil).toBe(60 * MIN);
   });
 });

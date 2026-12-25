@@ -14,6 +14,7 @@ import {
   parseExtensionSites,
   parseExtensionVisits,
 } from '../utils/browser-extension-utils';
+import { getBrowserId } from '../utils/browser-id';
 
 /** How often an open Recupero tab asks the extension for new visits */
 const POLL_MS = 3 * 60_000;
@@ -46,7 +47,9 @@ export function useBrowserExtension(
         const until = typeof event.data.until === 'number' ? Math.min(event.data.until, now) : now;
         const visits = parseExtensionVisits(event.data.visits, now);
         const cutoff = useSettingsStore.getState().dayCutoffHour;
-        useBehaviorStore.getState().applyBrowserSiteSessions(visits, until, getBrowserFallbackStart(now, cutoff));
+        useBehaviorStore
+          .getState()
+          .applyBrowserSiteSessions(visits, until, getBrowserFallbackStart(now, cutoff), getBrowserId());
         const version = typeof event.data.version === 'string' ? event.data.version : 'unknown';
         useBrowserExtensionStore
           .getState()

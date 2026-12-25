@@ -40,6 +40,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-25',
     items: [
+      { text: 'Website time from a second computer or browser is no longer lost.', web: true },
       {
         text: 'Typing in a phone browser no longer loses the keyboard, e.g. in the New behavior form.',
         web: true,

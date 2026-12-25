@@ -10,6 +10,11 @@ export function getBehaviorFormKey(behavior: BehaviorEntry | undefined): string 
   return JSON.stringify({
     ...rest,
     autoTrackApp: autoTrackApp && { ...autoTrackApp, syncedUntil: undefined },
-    autoTrackSite: autoTrackSite && { ...autoTrackSite, syncedUntil: undefined, computerSyncedUntil: undefined },
+    autoTrackSite: autoTrackSite && {
+      ...autoTrackSite,
+      syncedUntil: undefined,
+      computerSyncedUntil: undefined,
+      computerMarks: undefined,
+    },
   });
 }

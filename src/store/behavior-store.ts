@@ -190,7 +190,12 @@ interface BehaviorStore {
    * Turns site visits from the browser extension into logs for behaviors that auto-track the site, then marks
    * them synced up to `syncedUntil`. A site the extension never synced counts visits from `fallbackStart` on.
    */
-  applyBrowserSiteSessions: (siteSessions: SiteSession[], syncedUntil: number, fallbackStart: number) => void;
+  applyBrowserSiteSessions: (
+    siteSessions: SiteSession[],
+    syncedUntil: number,
+    fallbackStart: number,
+    browserId: string,
+  ) => void;
   /** One-time (and repeatable) clean-up: joins back-to-back auto logs closer than `gapMs`. */
   mergeCloseAppUsageLogs: (gapMs: number, protectedIds?: ReadonlySet<string>) => void;
   /** Replaces a behaviour's sub-behaviors; logs tagged with a removed sub become untagged. */
@@ -657,20 +662,22 @@ export const useBehaviorStore = create<BehaviorStore>()(
           }),
         }));
       },
-      applyBrowserSiteSessions: (siteSessions, syncedUntil, fallbackStart) => {
+      applyBrowserSiteSessions: (siteSessions, syncedUntil, fallbackStart, browserId) => {
         const mergeGapMs = useSettingsStore.getState().appLogMergeGapMin * 60_000;
         set(state => ({
           behaviors: state.behaviors.map(b => {
             const site = b.autoTrackSite;
             if (!site || b.archivedAt != null) return b;
-            const from = site.computerSyncedUntil ?? fallbackStart;
+            const firstStart = site.computerSyncedUntil ?? fallbackStart;
+            const mark = site.computerMarks?.[browserId];
+            const from = mark ?? firstStart;
             const sessions = siteSessions.filter(session => siteMatchesDomain(session.host, site.domain));
             const { logs } = mergeTrackedSessionsIntoLogs(b.logs, sessions, from, uuidv4, {
               source: 'browser-visit',
               gapMs: mergeGapMs,
             });
             const until = nextSyncedMark(from, syncedUntil, logs !== b.logs);
-            if (logs === b.logs && until === site.computerSyncedUntil) return b;
+            if (logs === b.logs && until === mark) return b;
             return {
               ...b,
               lastTimestamp:
@@ -678,7 +685,11 @@ export const useBehaviorStore = create<BehaviorStore>()(
                   ? b.lastTimestamp
                   : Math.max(b.lastTimestamp ?? 0, ...logs.map(log => getLogEndTimestamp(log))),
               logs,
-              autoTrackSite: { ...site, computerSyncedUntil: until },
+              autoTrackSite: {
+                ...site,
+                computerSyncedUntil: firstStart,
+                computerMarks: { ...site.computerMarks, [browserId]: until },
+              },
             };
           }),
         }));
