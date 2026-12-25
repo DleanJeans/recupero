@@ -27,7 +27,7 @@ const PALETTE: Record<
 };
 
 /**
- * The rest between sets, docked above the bottom nav next to the timer pills: a ring and the time left, −15 / +15
+ * The rest between sets, docked at the bottom next to the timer pills: a ring and the time left, −15 / +15
  * and Skip. Turns green with "Go" at 0, then counts up in amber until the next set or 10 minutes.
  */
 export function RestTimerPill({ style }: { style?: StyleProp<ViewStyle> }) {

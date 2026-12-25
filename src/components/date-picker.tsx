@@ -85,8 +85,18 @@ export function DatePicker({
           accessibilityHint="Double tap to open the calendar."
         >
           <View style={styles.dateTextGroup}>
-            <Text style={styles.dateFieldText}>{formatDateDisplay(selectedDate)}</Text>
-            <Text style={styles.dateDescriptionText}>{dayDescription}</Text>
+            <Text
+              style={styles.dateFieldText}
+              numberOfLines={1}
+            >
+              {formatDateDisplay(selectedDate)}
+            </Text>
+            <Text
+              style={styles.dateDescriptionText}
+              numberOfLines={1}
+            >
+              {dayDescription}
+            </Text>
           </View>
           <Ionicons
             name="calendar-outline"
@@ -162,9 +172,19 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.bg.input,
   },
   compactText: { color: Colors.text.primary, fontSize: 14, fontWeight: '600' },
-  dateTextGroup: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  dateFieldText: { color: Colors.text.primary, fontSize: 16, fontWeight: '500' },
-  dateDescriptionText: { color: Colors.text.light, fontSize: 10, fontWeight: '600' },
+  // One line tall: on a narrow field the "Today" part wraps out of sight instead of breaking the date in two.
+  dateTextGroup: {
+    flex: 1,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    alignContent: 'flex-start',
+    columnGap: 8,
+    height: 22,
+    overflow: 'hidden',
+  },
+  dateFieldText: { color: Colors.text.primary, fontSize: 16, lineHeight: 22, fontWeight: '500' },
+  dateDescriptionText: { color: Colors.text.light, fontSize: 10, lineHeight: 22, fontWeight: '600' },
   calendarOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.6)',

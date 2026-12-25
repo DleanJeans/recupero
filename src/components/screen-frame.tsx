@@ -40,7 +40,8 @@ export function ScreenFrame({ title, headerContent, rightContent, onClose, child
   useEffect(
     () =>
       navigation.addListener('beforeRemove', event => {
-        if (leaving.current) return;
+        // Taken out from under another screen (the sidebar opened a fresh copy): nothing to animate
+        if (leaving.current || !navigation.isFocused()) return;
         event.preventDefault();
         leaving.current = true;
         Animated.timing(slide, {

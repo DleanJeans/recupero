@@ -5,7 +5,6 @@ import {
   RAIL_WIDTH,
   SIDEBAR_DEFAULT_WIDTH,
   settleSidebarWidth,
-  shouldOpenNavTab,
   shouldShowSideNav,
   sidebarShowsLabels,
   sideNavWidth,
@@ -14,12 +13,12 @@ import {
 
 describe('getNavLayout', () => {
   it('keeps the bottom tab bar on phones in portrait', () => {
-    expect(getNavLayout(390, 844)).toBe('bottom');
-    expect(getNavLayout(430, 932)).toBe('bottom');
+    expect(getNavLayout(390, 844)).toBe('phone');
+    expect(getNavLayout(430, 932)).toBe('phone');
   });
   it('keeps the bottom tab bar on narrow windows', () => {
-    expect(getNavLayout(599, 400)).toBe('bottom');
-    expect(getNavLayout(412, 915)).toBe('bottom');
+    expect(getNavLayout(599, 400)).toBe('phone');
+    expect(getNavLayout(412, 915)).toBe('phone');
   });
   it('uses the icon rail in phone landscape and small wide windows', () => {
     expect(getNavLayout(844, 390)).toBe('rail');
@@ -82,19 +81,11 @@ describe('shouldShowSideNav', () => {
     expect(shouldShowSideNav('rail', true, false)).toBe(true);
     expect(shouldShowSideNav('rail', false, false)).toBe(false);
   });
-  it('never shows it with the bottom tab bar', () => {
-    expect(shouldShowSideNav('bottom', true, true)).toBe(false);
-    expect(shouldShowSideNav('bottom', false, true)).toBe(false);
-  });
-});
-
-describe('shouldOpenNavTab', () => {
-  it('opens the highlighted tab when a detail screen is showing beside the sidebar', () => {
-    expect(shouldOpenNavTab(true, false)).toBe(true);
-  });
-  it('ignores the tab that is already showing', () => {
-    expect(shouldOpenNavTab(true, true)).toBe(false);
-    expect(shouldOpenNavTab(false, true)).toBe(true);
+  it('leaves logs and forms the full width on the phone and in narrow browser windows', () => {
+    expect(shouldShowSideNav('phone', true, false)).toBe(true);
+    expect(shouldShowSideNav('phone', true, true)).toBe(true);
+    expect(shouldShowSideNav('phone', false, false)).toBe(false);
+    expect(shouldShowSideNav('phone', false, true)).toBe(false);
   });
 });
 
@@ -104,16 +95,19 @@ describe('timerPillInSidebar', () => {
     expect(timerPillInSidebar('rail', true)).toBe(true);
   });
   it('keeps the floating pill on phones and narrow windows', () => {
-    expect(timerPillInSidebar('bottom', true)).toBe(false);
+    expect(timerPillInSidebar('phone', true)).toBe(false);
     expect(timerPillInSidebar('rail', false)).toBe(false);
   });
 });
 
 describe('sideNavWidth (REC-92)', () => {
   it('is 0 when no side nav shows', () => {
-    expect(sideNavWidth('bottom', false, 232)).toBe(0);
+    expect(sideNavWidth('phone', false, 232)).toBe(0);
     expect(sideNavWidth('sidebar', false, 232)).toBe(0);
-    expect(sideNavWidth('bottom', true, 232)).toBe(0);
+  });
+  it('is slimmer on the phone without names (REC-106)', () => {
+    expect(sideNavWidth('phone', true, 232)).toBe(60);
+    expect(sideNavWidth('phone', true, 232, false)).toBe(52);
   });
   it('is the rail width or the dragged sidebar width', () => {
     expect(sideNavWidth('rail', true, 232)).toBe(RAIL_WIDTH);

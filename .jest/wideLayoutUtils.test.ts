@@ -124,14 +124,16 @@ describe('splitIntoColumns', () => {
 
 describe('floatingCardInsets (REC-92)', () => {
   it('keeps the phone toast between the screen edges', () => {
-    expect(floatingCardInsets(false, 10)).toEqual({ left: 10, right: 10 });
-    // A side nav width never moves the phone toast
-    expect(floatingCardInsets(false, 10, 232)).toEqual({ left: 10, right: 10 });
+    expect(floatingCardInsets(10)).toEqual({ left: 10, right: 10 });
+  });
+  it('clears a phone rail on either side (REC-106)', () => {
+    expect(floatingCardInsets(10, 60)).toEqual({ left: 70, right: 10 });
+    expect(floatingCardInsets(10, 60, 'right')).toEqual({ left: 10, right: 70 });
   });
   it('clears the side nav on wide windows so the card centres over the page', () => {
-    expect(floatingCardInsets(true, 10, 232)).toEqual({ left: 242, right: 10 });
-    expect(floatingCardInsets(true, 12, 68)).toEqual({ left: 80, right: 12 });
-    expect(floatingCardInsets(true, 8)).toEqual({ left: 8, right: 8 });
+    expect(floatingCardInsets(10, 232)).toEqual({ left: 242, right: 10 });
+    expect(floatingCardInsets(12, 68)).toEqual({ left: 80, right: 12 });
+    expect(floatingCardInsets(8)).toEqual({ left: 8, right: 8 });
   });
   it('caps floating cards and bars at a compact width', () => {
     expect(WIDE_TOAST_MAX).toBeLessThan(NARROW_CONTENT_MAX);

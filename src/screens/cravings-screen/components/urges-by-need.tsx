@@ -2,12 +2,10 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { DoInsteadChips } from '../../../components/cravings/do-instead-chips';
 import { CueSectionLabel } from '../../../components/cues/cue-section-label';
-import { HealthBars } from '../../../components/health/health-bars';
 import { NeedsPanel } from '../../../components/needs/needs-panel';
 import { Text } from '../../../components/text';
 import type { CopingUrgeItem } from '../../../hooks/use-coping-urges';
 import { useNeedLevels } from '../../../hooks/use-need-levels';
-import { useHealthBarsStore } from '../../../store/health-bars-store';
 import { useSettingsStore } from '../../../store/settings-store';
 import type { BehaviorEntry } from '../../../types/behavior';
 import { Colors } from '../../../utils/colors';
@@ -23,7 +21,6 @@ interface UrgesByNeedProps {
 /** Urges grouped under the need they cope for, with what fills that need as "Do instead" chips. */
 export function UrgesByNeed({ items, behaviors, renderUrge, onDo }: UrgesByNeedProps) {
   const { needs, now } = useNeedLevels();
-  const healthOn = useHealthBarsStore(state => state.enabled);
   const hidePrivate = useSettingsStore(state => state.hidePrivate);
   const urgeIds = new Set(items.map(item => item.urge.behaviorId));
   // Needs in their current level order (lowest first), only those that have urges linked to them.
@@ -36,11 +33,6 @@ export function UrgesByNeed({ items, behaviors, renderUrge, onDo }: UrgesByNeedP
 
   return (
     <>
-      {healthOn && groups.length > 0 && (
-        <View style={styles.card}>
-          <HealthBars />
-        </View>
-      )}
       {groups.length === 0 && (
         <Text style={styles.empty}>Long-press an urge and pick the need it copes for to group it here.</Text>
       )}
@@ -72,10 +64,6 @@ export function UrgesByNeed({ items, behaviors, renderUrge, onDo }: UrgesByNeedP
           <View style={styles.card}>{other.map(item => renderUrge(item))}</View>
         </View>
       )}
-      <NeedsPanel
-        title={groups.length ? 'Other needs' : 'Needs'}
-        excludeIds={linkedNeedIds}
-      />
     </>
   );
 }

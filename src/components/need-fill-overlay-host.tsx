@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useFloatingInsets } from '../hooks/use-floating-insets';
 import { useNeedLevels } from '../hooks/use-need-levels';
 import { useIsWide } from '../hooks/use-wide-layout';
 import { useBehaviorStore } from '../store/behavior-store';
@@ -22,11 +23,12 @@ const SLIDE_MS = 320;
 const HOLD_MS = 1200;
 const ROW_STAGGER_MS = 150;
 const HIDDEN_OFFSET = -300;
+const EDGE_GAP = 10;
 
 interface Props {
   /** Fills show only while this is true (the Routines screen is in front). */
   active: boolean;
-  /** Width of the side rail or sidebar; on wide windows the card centres over the page beside it. */
+  /** Width of the side rail or sidebar; the card centres over the page beside it. */
   sideNavWidth?: number;
 }
 
@@ -37,6 +39,7 @@ interface Props {
  */
 export function NeedFillOverlayHost({ active, sideNavWidth = 0 }: Props) {
   const insets = useSafeAreaInsets();
+  const sideInsets = useFloatingInsets(EDGE_GAP, sideNavWidth);
   const { needs } = useNeedLevels();
   const behaviors = useBehaviorStore(state => state.behaviors);
   const configs = useNeedsStore(state => state.needs);
@@ -104,6 +107,7 @@ export function NeedFillOverlayHost({ active, sideNavWidth = 0 }: Props) {
       pointerEvents="none"
       style={[
         styles.card,
+        !wide && sideInsets,
         wide && [styles.cardWide, { marginLeft: (sideNavWidth - NEED_FILL_WIDE_MAX_WIDTH) / 2 }],
         { top: insets.top + NEED_FILL_TOP_OFFSET, transform: [{ translateY: slide }] },
       ]}
@@ -123,8 +127,8 @@ export function NeedFillOverlayHost({ active, sideNavWidth = 0 }: Props) {
 const styles = StyleSheet.create({
   card: {
     position: 'absolute',
-    left: 10,
-    right: 10,
+    left: EDGE_GAP,
+    right: EDGE_GAP,
     backgroundColor: Colors.bg.darker,
     borderRadius: 16,
     borderWidth: 1,

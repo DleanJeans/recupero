@@ -8,7 +8,6 @@ import { BehaviorIcon } from '../../components/behavior-icon';
 import { CravingEditDialog } from '../../components/cravings/craving-edit-dialog';
 import { UrgeRow } from '../../components/cravings/urge-row';
 import { CueSectionLabel } from '../../components/cues/cue-section-label';
-import { NeedsPanel } from '../../components/needs/needs-panel';
 import { SafeAreaView } from '../../components/safe-area-view';
 import { TabHeader } from '../../components/tab-header';
 import { Text, TextInput } from '../../components/text';
@@ -109,20 +108,7 @@ export function CravingsScreen() {
     />
   );
 
-  const needsBlock = (
-    <>
-      {view === 'byNeed' && urgeItems.length > 0 ? (
-        <UrgesByNeed
-          items={urgeItems}
-          behaviors={behaviors}
-          renderUrge={renderUrge}
-          onDo={logNow}
-        />
-      ) : (
-        <NeedsPanel />
-      )}
-    </>
-  );
+  const byNeed = view === 'byNeed' && urgeItems.length > 0;
   const mainBlock = (
     <>
       {(stats.beaten > 0 || stats.gaveIn > 0) && (
@@ -220,13 +206,21 @@ export function CravingsScreen() {
               </Pressable>
             )}
           </View>
-        ) : view === 'board' ? (
+        ) : byNeed ? (
+          <UrgesByNeed
+            items={urgeItems}
+            behaviors={behaviors}
+            renderUrge={renderUrge}
+            onDo={logNow}
+          />
+        ) : (
           <View style={styles.card}>{urgeItems.map(item => renderUrge(item))}</View>
-        ) : null}
+        )}
       </View>
-
-      {!twoPane && needsBlock}
-
+    </>
+  );
+  const moreBlock = (
+    <>
       <View style={styles.section}>
         <CueSectionLabel>Something else?</CueSectionLabel>
         <View style={styles.search}>
@@ -331,7 +325,7 @@ export function CravingsScreen() {
   return (
     <SafeAreaView
       style={styles.container}
-      edges={['top', 'left', 'right']}
+      edges={['top', 'left', 'right', 'bottom']}
     >
       <TabHeader title="Cravings" />
       <BehaviorActionSheet />
@@ -341,13 +335,16 @@ export function CravingsScreen() {
         keyboardShouldPersistTaps="handled"
       >
         {twoPane ? (
-          // Wide windows: riding out, urges and search on the left; needs on the right
+          // Wide windows: riding out and urges on the left; search and recent on the right
           <View style={styles.panes}>
             <View style={styles.pane}>{mainBlock}</View>
-            <View style={styles.pane}>{needsBlock}</View>
+            <View style={styles.pane}>{moreBlock}</View>
           </View>
         ) : (
-          mainBlock
+          <>
+            {mainBlock}
+            {moreBlock}
+          </>
         )}
       </ScrollView>
       <StackBehaviorPickerModal

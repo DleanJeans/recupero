@@ -1,4 +1,4 @@
-import { routesWithTabOnTop } from '../src/utils/tab-stack-utils';
+import { MAX_STACKED_TABS, routesWithTabOnTop } from '../src/utils/tab-stack-utils';
 
 describe('routesWithTabOnTop', () => {
   it('puts the tab on top of the stack', () => {
@@ -44,5 +44,15 @@ describe('routesWithTabOnTop', () => {
     const tabs = ['Tasks', 'Home', 'Cravings', 'Day', 'Cues'];
     for (let i = 0; i < 50; i++) routes = routesWithTabOnTop(routes, tabs[i % tabs.length]).routes;
     expect(routes.length).toBe(tabs.length);
+  });
+
+  it('drops the sidebar screen opened longest ago once too many are stacked (REC-106)', () => {
+    const isTab = (name: string) => name !== 'BehaviorLog';
+    let routes: { name: string }[] = [{ name: 'Home' }, { name: 'BehaviorLog' }];
+    for (const name of ['Cues', 'Needs', 'Social', 'Body', 'Health', 'Tasks']) {
+      routes = routesWithTabOnTop(routes, name, isTab).routes;
+    }
+    expect(routes.map(r => r.name)).toEqual(['BehaviorLog', 'Cues', 'Needs', 'Social', 'Body', 'Health', 'Tasks']);
+    expect(routes.filter(r => isTab(r.name))).toHaveLength(MAX_STACKED_TABS);
   });
 });

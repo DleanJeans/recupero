@@ -2,6 +2,7 @@ import type { NavigationContainerRefWithCurrent } from '@react-navigation/native
 import React, { useCallback } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useFloatingInsets } from '../hooks/use-floating-insets';
 import { useKeyboardVisible } from '../hooks/use-keyboard-visible';
 import { useIsWide } from '../hooks/use-wide-layout';
 import { useReminderToastStore } from '../store/reminder-toast-store';
@@ -12,7 +13,7 @@ import { Colors } from '../utils/colors';
 import { presentToastFallbackNotification } from '../utils/reminder-toast';
 import { runToastButton } from '../utils/reminder-toast-actions';
 import { LOG_ACTION_PREFIX } from '../utils/reminder-utils';
-import { floatingCardInsets, WIDE_TOAST_MAX } from '../utils/wide-layout-utils';
+import { WIDE_TOAST_MAX } from '../utils/wide-layout-utils';
 import { ReminderToastCard } from './reminder-toast-card';
 import { Text } from './text';
 
@@ -23,9 +24,7 @@ const DECK_PEEK = 6;
 
 interface Props {
   navigationRef: NavigationContainerRefWithCurrent<RootStackParamList>;
-  /** Height of whatever the app pins to the bottom (the nav bar), so a bottom toast sits above it. */
-  bottomOffset: number;
-  /** Width of the side rail or sidebar; on wide windows the toast centres over the page beside it. */
+  /** Width of the side rail or sidebar; the toast centres over the page beside it. */
   sideNavWidth?: number;
 }
 
@@ -35,9 +34,10 @@ function getDeckOffset(position: 'top' | 'bottom', level: number) {
 }
 
 /** Shows the first queued reminder toast at the top or bottom of the screen, with the rest stacked behind it. */
-export function ReminderToastHost({ navigationRef, bottomOffset, sideNavWidth = 0 }: Props) {
+export function ReminderToastHost({ navigationRef, sideNavWidth = 0 }: Props) {
   const insets = useSafeAreaInsets();
   const wide = useIsWide();
+  const sideInsets = useFloatingInsets(EDGE_GAP_SIDE, sideNavWidth);
   const keyboardVisible = useKeyboardVisible();
   const toasts = useReminderToastStore(state => state.toasts);
   const dismiss = useReminderToastStore(state => state.dismiss);
@@ -80,14 +80,13 @@ export function ReminderToastHost({ navigationRef, bottomOffset, sideNavWidth = 
     }
   };
 
-  const placement =
-    position === 'top' ? { top: insets.top + EDGE_GAP } : { bottom: insets.bottom + bottomOffset + EDGE_GAP };
+  const placement = position === 'top' ? { top: insets.top + EDGE_GAP } : { bottom: insets.bottom + EDGE_GAP };
   // A toast would sit on top of the keyboard's dialogs (or hide behind the keyboard), so it waits.
   if (keyboardVisible) return null;
 
   return (
     <View
-      style={[styles.wrap, floatingCardInsets(wide, EDGE_GAP_SIDE, sideNavWidth), placement]}
+      style={[styles.wrap, sideInsets, placement]}
       pointerEvents="box-none"
     >
       {/* Phones: the full width between the gaps. Wide windows: a compact card instead of a bar across the page. */}

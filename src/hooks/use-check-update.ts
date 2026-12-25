@@ -10,7 +10,7 @@ const BUSY: UpdateStatus[] = ['checking', 'downloading', 'restarting'];
 
 /**
  * Checks the update server, downloads a new OTA update if there is one, then restarts straight into it.
- * Shared by the Settings button and the header "..." menu.
+ * Shared by the Settings button and the sidebar's All screens panel.
  */
 export function useCheckUpdate() {
   const { isUpdatePending } = Updates.useUpdates();

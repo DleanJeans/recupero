@@ -27,14 +27,12 @@ import { SunlightBarRow } from './sunlight-bar-row';
 interface NeedsPanelProps {
   /** Section label. Defaults to "Needs". */
   title?: string;
-  /** Rows to leave out, e.g. needs already shown with their coping urges. */
-  excludeIds?: string[];
   /** Only these rows, without the header or card: for embedding one need inside another card. */
   onlyIds?: string[];
 }
 
-/** Need bars (plus Cardio and today's sunlight) on the Cravings tab, with sort, History and settings. */
-export function NeedsPanel({ title = 'Needs', excludeIds, onlyIds }: NeedsPanelProps = {}) {
+/** Need bars (plus Cardio and today's sunlight) with sort, History and settings. */
+export function NeedsPanel({ title = 'Needs', onlyIds }: NeedsPanelProps = {}) {
   const { needs, now } = useNeedLevels();
   const sunlight = useSunlight();
   const adenosine = useAdenosine();
@@ -64,7 +62,6 @@ export function NeedsPanel({ title = 'Needs', excludeIds, onlyIds }: NeedsPanelP
     };
     const shown = manual.filter(
       key =>
-        !excludeIds?.includes(key) &&
         (!onlyIds || onlyIds.includes(key)) &&
         ((key === 'azm' && azmConnected) ||
           (key === 'sunlight' && sunlight.enabled) ||
@@ -85,7 +82,6 @@ export function NeedsPanel({ title = 'Needs', excludeIds, onlyIds }: NeedsPanelP
     adenosineEnabled,
     adenosineMax,
     sortMode,
-    excludeIds,
     onlyIds,
   ]);
 
@@ -183,15 +179,12 @@ export function NeedsPanel({ title = 'Needs', excludeIds, onlyIds }: NeedsPanelP
         </View>
       </View>
       <View style={styles.card}>
-        {/* Grouped by need, the cards of linked needs come first, and the health bars sit above them instead. */}
-        {healthOn && !excludeIds?.length && (
+        {healthOn && (
           <View style={styles.health}>
             <HealthBars />
           </View>
         )}
-        {rows.length === 0 && !excludeIds?.length && (
-          <Text style={styles.empty}>All needs are off. Turn them on in settings.</Text>
-        )}
+        {rows.length === 0 && <Text style={styles.empty}>All needs are off. Turn them on in settings.</Text>}
         {rowViews}
       </View>
     </View>

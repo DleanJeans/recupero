@@ -2,6 +2,7 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BehaviorActionSheet } from '../../components/behavior-action-sheet';
 import { FoldAway } from '../../components/fold-away';
 import { SafeAreaView } from '../../components/safe-area-view';
@@ -41,6 +42,7 @@ import { UpNextCard } from './components/up-next-card';
 
 export function HomeScreen() {
   useBackGuard();
+  const insets = useSafeAreaInsets();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const behaviors = useBehaviorStore(s => s.behaviors);
   const categories = useBehaviorStore(s => s.categories);
@@ -55,7 +57,7 @@ export function HomeScreen() {
   const selecting = useChecklistSelectionStore(s => s.active);
   const navLayout = useNavLayout();
   // Wide windows move Search and Add behavior from the bottom into the header
-  const wide = navLayout !== 'bottom';
+  const wide = navLayout !== 'phone';
   const searchField = navLayout === 'sidebar';
   const [bottomBarHeight, setBottomBarHeight] = useState(0);
   const { collapsed: fabCollapsed, onScroll: onListScroll } = useFabCollapse();
@@ -203,7 +205,7 @@ export function HomeScreen() {
   return (
     <SafeAreaView
       style={styles.container}
-      edges={['top', 'left', 'right']}
+      edges={['top', 'left', 'right', 'bottom']}
     >
       {selecting ? <ChecklistSelectionBar /> : homeHeader}
 
@@ -261,7 +263,7 @@ export function HomeScreen() {
       <BehaviorActionSheet showSelect />
 
       <View
-        style={styles.bottomBar}
+        style={[styles.bottomBar, { bottom: insets.bottom }]}
         pointerEvents="box-none"
         onLayout={e => setBottomBarHeight(e.nativeEvent.layout.height)}
       >
@@ -308,7 +310,6 @@ const styles = StyleSheet.create({
   },
   bottomBar: {
     position: 'absolute',
-    bottom: 0,
     left: 16,
     right: 16,
     paddingBottom: BOTTOM_BAR_PADDING,

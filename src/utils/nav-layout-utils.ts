@@ -1,10 +1,10 @@
 /**
- * Where the five main tabs sit:
- * - bottom: the phone tab bar (portrait, narrow windows)
+ * What the sidebar looks like:
+ * - phone: a slim rail of icons with names, on the side the user picked (portrait, narrow windows)
  * - rail: icon-only column on the left (windows at least RAIL_MIN_WIDTH wide, any orientation)
  * - sidebar: labelled column on the left (desktop browser windows)
  */
-export type NavLayout = 'bottom' | 'rail' | 'sidebar';
+export type NavLayout = 'phone' | 'rail' | 'sidebar';
 
 export const RAIL_MIN_WIDTH = 600;
 export const SIDEBAR_MIN_WIDTH = 1100;
@@ -12,27 +12,28 @@ export const SIDEBAR_MIN_WIDTH = 1100;
 export function getNavLayout(width: number, _height?: number): NavLayout {
   if (width >= SIDEBAR_MIN_WIDTH) return 'sidebar';
   if (width >= RAIL_MIN_WIDTH) return 'rail';
-  return 'bottom';
+  return 'phone';
 }
 
 /**
- * Whether the side rail or sidebar shows beside the current screen. On the phone it only sits beside the main tabs;
- * on the web it stays beside every screen, so opening one never turns the window into a full-screen page.
+ * Whether the sidebar shows beside the current screen. On the phone it only sits beside the sidebar's own screens, so
+ * logs and forms get the full width; on wide web windows it stays beside every screen, so opening one never turns the
+ * window into a full-screen page.
  */
-export function shouldShowSideNav(layout: NavLayout, onTabRoute: boolean, isWeb: boolean): boolean {
-  if (layout === 'bottom') return false;
-  return onTabRoute || isWeb;
+export function shouldShowSideNav(layout: NavLayout, onSidebarRoute: boolean, isWeb: boolean): boolean {
+  return onSidebarRoute || (isWeb && layout !== 'phone');
 }
 
-/** Width the side rail or sidebar takes from the left of the window: 0 when it is hidden. */
-export function sideNavWidth(layout: NavLayout, shown: boolean, sidebarWidth: number): number {
-  if (!shown || layout === 'bottom') return 0;
+/** Width the rail or sidebar takes from the side of the window: 0 when it is hidden. */
+export function sideNavWidth(layout: NavLayout, shown: boolean, sidebarWidth: number, phoneNames = true): number {
+  if (!shown) return 0;
+  if (layout === 'phone') return phoneNames ? PHONE_RAIL_WIDTH : PHONE_RAIL_ICON_WIDTH;
   return layout === 'sidebar' ? sidebarWidth : RAIL_WIDTH;
 }
 
 /** On the web, running timers sit in the side rail or sidebar instead of floating over the page. */
 export function timerPillInSidebar(layout: NavLayout, isWeb: boolean): boolean {
-  return isWeb && layout !== 'bottom';
+  return isWeb && layout !== 'phone';
 }
 
 /** "/" focuses the header search on the web, unless you are already typing somewhere or holding a modifier. */
@@ -47,6 +48,9 @@ export function isSearchShortcut(
   return tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT';
 }
 
+/** The phone's rail, with and without names under the icons. */
+export const PHONE_RAIL_WIDTH = 60;
+export const PHONE_RAIL_ICON_WIDTH = 52;
 export const RAIL_WIDTH = 68;
 export const SIDEBAR_DEFAULT_WIDTH = 232;
 export const SIDEBAR_MIN_LABEL_WIDTH = 180;
@@ -69,9 +73,4 @@ export function dragSidebarWidth(startWidth: number, dx: number): number {
 /** Labels show once the sidebar is wide enough to hold them. */
 export function sidebarShowsLabels(width: number): boolean {
   return width >= SIDEBAR_SNAP_WIDTH;
-}
-
-/** A nav button opens its screen unless it is already the one showing (the highlighted tab beside a detail screen still opens). */
-export function shouldOpenNavTab(active: boolean, onTabRoute: boolean): boolean {
-  return !active || !onTabRoute;
 }

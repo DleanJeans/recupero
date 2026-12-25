@@ -1,14 +1,10 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { AppUsage } from '../../../modules/app-usage';
-import { useAppUsagePermission } from '../../hooks/use-app-usage-permission';
-import { useChatPics } from '../../hooks/use-chat-pics';
 import { useTick } from '../../hooks/use-tick';
 import { usePeopleStore } from '../../store/people-store';
 import type { Person } from '../../types/person';
 import { Colors } from '../../utils/colors';
 import {
-  type ContactTone,
   formatDaysSince,
   getContactTone,
   getDaysSince,
@@ -18,16 +14,9 @@ import {
 import { formatClockDuration } from '../../utils/time-utils';
 import { AppIcon } from '../app-icon';
 import { Text } from '../text';
-import { ChatPicsGallery } from './chat-pics-gallery';
+import { CONTACT_TONE_COLORS } from './contact-tone-colors';
+import { PeopleAutoLog } from './people-auto-log';
 import { PersonDialog } from './person-dialog';
-
-const TONE_COLORS: Record<ContactTone, string> = {
-  fresh: Colors.type.desirable,
-  ok: Colors.text.light,
-  due: Colors.type.neutral,
-  overdue: Colors.type.undesirable,
-  never: Colors.text.faint,
-};
 
 interface PeopleStripProps {
   now: number;
@@ -40,10 +29,6 @@ export function PeopleStrip({ now }: PeopleStripProps) {
   const contactTimer = usePeopleStore(state => state.contactTimer);
   const tickNow = useTick(contactTimer != null);
   const [editing, setEditing] = useState<Person | 'new'>();
-  const { mediaWatch } = useAppUsagePermission();
-  const [galleryOpen, setGalleryOpen] = useState(false);
-  const { pics } = useChatPics();
-  const canAutoLog = AppUsage?.getChatEvents != null;
 
   return (
     <>
@@ -55,7 +40,7 @@ export function PeopleStrip({ now }: PeopleStripProps) {
         {sortPeopleByContact(people, contacts).map(person => {
           const last = getLastContactTs(person.id, contacts);
           const days = last == null ? undefined : getDaysSince(last, now);
-          const color = TONE_COLORS[getContactTone(days, person.nudgeDays)];
+          const color = CONTACT_TONE_COLORS[getContactTone(days, person.nudgeDays)];
           return (
             <Pressable
               key={person.id}
@@ -111,31 +96,7 @@ export function PeopleStrip({ now }: PeopleStripProps) {
           </Text>
         </View>
       ) : null}
-      {canAutoLog ? (
-        <Pressable
-          style={({ pressed }) => [styles.auto, pressed && styles.pressed]}
-          onPress={() => (mediaWatch ? undefined : AppUsage?.openNotificationListenerSettings?.())}
-          accessibilityRole="button"
-        >
-          <Text style={styles.autoText}>
-            {mediaWatch
-              ? '💬 Auto-log on: when someone on this list messages you on WhatsApp or Messenger (matched by name, nickname or phone), it counts as contact.'
-              : '💬 Turn on Notification access to auto-log WhatsApp and Messenger chats with these people, and to save profile pics from chats.'}
-          </Text>
-        </Pressable>
-      ) : null}
-      {AppUsage?.getChatPics && mediaWatch ? (
-        <Pressable
-          style={({ pressed }) => [styles.auto, pressed && styles.pressed]}
-          onPress={() => setGalleryOpen(true)}
-          accessibilityRole="button"
-        >
-          <Text style={styles.autoText}>
-            {`📷 Chat pics · ${pics.length} saved from WhatsApp, Messenger and Instagram. Tap to give them to your people.`}
-          </Text>
-        </Pressable>
-      ) : null}
-      {galleryOpen ? <ChatPicsGallery onClose={() => setGalleryOpen(false)} /> : null}
+      <PeopleAutoLog />
       {editing ? (
         <PersonDialog
           person={editing === 'new' ? undefined : editing}
@@ -165,7 +126,5 @@ const styles = StyleSheet.create({
   emoji: { fontSize: 24 },
   name: { color: Colors.text.primary, fontSize: 13, fontWeight: '600', maxWidth: 66 },
   days: { fontSize: 11, fontWeight: '600' },
-  auto: { padding: 10, borderRadius: 10, backgroundColor: Colors.bg.card },
-  autoText: { color: Colors.text.light, fontSize: 12, lineHeight: 17 },
   hint: { color: Colors.text.muted, fontSize: 12, lineHeight: 17 },
 });

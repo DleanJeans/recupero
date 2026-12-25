@@ -112,7 +112,7 @@ export function DayScreen() {
   return (
     <SafeAreaView
       style={styles.container}
-      edges={['top', 'left', 'right']}
+      edges={['top', 'left', 'right', 'bottom']}
     >
       <WideContainer style={styles.body}>
         <View

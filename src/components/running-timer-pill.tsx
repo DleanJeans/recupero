@@ -16,8 +16,8 @@ interface RunningTimerPillProps {
 }
 
 /**
- * One pill per timer (the open one first, the others stacked below), floating above the bottom nav while a timer
- * is running or waiting to be logged, since Timer has no tab. Tapping another timer's pill opens it.
+ * One pill per timer (the open one first, the others stacked below), floating over the bottom of the page while a timer
+ * is running or waiting to be logged. Tapping another timer's pill opens it.
  * On Routines it sits above the Add behavior button instead (see DockingPills), and shrinks to small chips while the
  * list is scrolled down.
  */

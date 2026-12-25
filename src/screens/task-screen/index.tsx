@@ -2,6 +2,7 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, BackHandler, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppUsage, type LaunchableApp } from '../../../modules/app-usage';
 import { Button } from '../../components/button';
 import { SafeAreaView } from '../../components/safe-area-view';
@@ -164,6 +165,7 @@ export function TaskScreen() {
   const [selectedIds, setSelectedIds] = useState<string[]>();
   const [batchOpen, setBatchOpen] = useState(false);
   const selecting = selectedIds !== undefined;
+  const insets = useSafeAreaInsets();
   const { collapsed: fabCollapsed, onScroll } = useFabCollapse();
 
   const behaviors = useBehaviorStore(s => s.behaviors);
@@ -975,7 +977,7 @@ export function TaskScreen() {
   return (
     <SafeAreaView
       style={styles.container}
-      edges={['top', 'left', 'right']}
+      edges={['top', 'left', 'right', 'bottom']}
     >
       <TabHeader
         title="Tasks"
@@ -1030,7 +1032,7 @@ export function TaskScreen() {
 
       {!composerOpen && !selecting && (
         <View
-          style={styles.searchFab}
+          style={[styles.searchFab, { bottom: 12 + insets.bottom }]}
           pointerEvents="box-none"
         >
           <SearchFab
@@ -1045,7 +1047,7 @@ export function TaskScreen() {
 
       {!composerOpen && !selecting && tab !== 'done' && (
         <View
-          style={styles.fab}
+          style={[styles.fab, { bottom: 12 + insets.bottom }]}
           pointerEvents="box-none"
         >
           <AddBehaviorFab
@@ -1390,11 +1392,9 @@ const styles = StyleSheet.create({
   searchFab: {
     position: 'absolute',
     left: 16,
-    bottom: 12,
   },
   fab: {
     position: 'absolute',
     right: 16,
-    bottom: 12,
   },
 });

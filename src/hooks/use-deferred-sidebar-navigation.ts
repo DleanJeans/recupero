@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-export function useDeferredBottomNavNavigation<RouteName extends string>() {
+export function useDeferredSidebarNavigation<RouteName extends string>() {
   const [pendingRouteName, setPendingRouteName] = useState<RouteName | null>(null);
   const pendingFrame = useRef<ReturnType<typeof requestAnimationFrame> | null>(null);
   const pendingTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);

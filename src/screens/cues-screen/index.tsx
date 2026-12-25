@@ -3,6 +3,7 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { type AddCueOptionKind, AddCueOptionModal } from '../../components/cues/add-cue-option-modal';
 import { CheckInCard } from '../../components/cues/check-in/check-in-card';
 import { CueSectionLabel } from '../../components/cues/cue-section-label';
@@ -17,6 +18,7 @@ import { useFabCollapse } from '../../hooks/use-fab-collapse';
 import { useIsLandscape, useIsWide, useMeasuredWidth } from '../../hooks/use-wide-layout';
 import { useBehaviorStore } from '../../store/behavior-store';
 import { useCuesStore } from '../../store/cues-store';
+import { type CuesTab, useScreenUiStore } from '../../store/screen-ui-store';
 import type { CueSourceKind, CueTriggerType } from '../../types/cue';
 import type { RootStackParamList } from '../../types/navigation';
 import { Colors } from '../../utils/colors';
@@ -37,8 +39,6 @@ import { CueCard } from './components/cue-card';
 import { CueSourceRow } from './components/cue-source-row';
 import { ReminderStatusNotice } from './components/reminder-status-notice';
 
-type CuesTab = 'cues' | 'reminders';
-
 const TABS: ReadonlyArray<{ value: CuesTab; label: string }> = [
   { value: 'cues', label: 'Cues' },
   { value: 'reminders', label: 'Reminders' },
@@ -57,7 +57,9 @@ const EMPTY_STATS = { xp: 0, logCount: 0 };
 
 export function CuesScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const [tab, setTab] = useState<CuesTab>('cues');
+  const insets = useSafeAreaInsets();
+  const tab = useScreenUiStore(state => state.cuesTab);
+  const setTab = useScreenUiStore(state => state.setCuesTab);
   const { collapsed: fabCollapsed, onScroll } = useFabCollapse();
   const wide = useIsWide();
   const landscape = useIsLandscape();
@@ -67,7 +69,7 @@ export function CuesScreen() {
   return (
     <SafeAreaView
       style={styles.container}
-      edges={['top', 'left', 'right']}
+      edges={['top', 'left', 'right', 'bottom']}
     >
       <TabHeader title="Cues" />
       <View style={[styles.tabs, wideContentStyle(wide, undefined, landscape)]}>
@@ -92,7 +94,7 @@ export function CuesScreen() {
       </ScrollView>
       {tab === 'reminders' && (
         <View
-          style={styles.fab}
+          style={[styles.fab, { bottom: 12 + insets.bottom }]}
           pointerEvents="box-none"
         >
           <AddBehaviorFab
@@ -428,7 +430,6 @@ const styles = StyleSheet.create({
   fab: {
     position: 'absolute',
     right: 16,
-    bottom: 12,
   },
   pressed: {
     opacity: 0.7,

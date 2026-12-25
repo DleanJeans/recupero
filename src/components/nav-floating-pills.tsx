@@ -1,27 +1,27 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BOTTOM_NAV_HEIGHT } from './bottom-nav';
+import { useFloatingInsets } from '../hooks/use-floating-insets';
 import { PlaceVisitPills } from './place-visit-pills';
 import { RestTimerPill } from './rest-timer-pill';
 import { RunningTimerPill } from './running-timer-pill';
 import { UpdateReadyPill } from './update-ready-pill';
 
-const GAP_ABOVE_NAV = 8;
+const GAP_BELOW = 8;
 
-/** Update/timer/rest pills hovering a small gap above the bottom nav, with nothing behind them. Routines has its own (see home-screen). */
-export function NavFloatingPills({
-  onTimerPress,
-  navHeight = BOTTOM_NAV_HEIGHT,
-}: {
+interface NavFloatingPillsProps {
   onTimerPress: () => void;
-  /** Height of the bottom tab bar under the pills; 0 when the tabs sit in the side rail. */
-  navHeight?: number;
-}) {
+  /** Width of the rail or sidebar, so the pills centre over the page beside it. */
+  sideNavWidth: number;
+}
+
+/** Update/timer/rest pills hovering at the bottom of the page, with nothing behind them. Routines has its own (see home-screen). */
+export function NavFloatingPills({ onTimerPress, sideNavWidth }: NavFloatingPillsProps) {
   const insets = useSafeAreaInsets();
+  const sideInsets = useFloatingInsets(0, sideNavWidth);
   return (
     <View
-      style={[styles.container, { bottom: navHeight + insets.bottom + GAP_ABOVE_NAV }]}
+      style={[styles.container, sideInsets, { bottom: insets.bottom + GAP_BELOW }]}
       pointerEvents="box-none"
     >
       <UpdateReadyPill />
@@ -33,5 +33,5 @@ export function NavFloatingPills({
 }
 
 const styles = StyleSheet.create({
-  container: { position: 'absolute', left: 0, right: 0, gap: 8 },
+  container: { position: 'absolute', gap: 8 },
 });

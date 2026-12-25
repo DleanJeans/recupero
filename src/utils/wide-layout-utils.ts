@@ -1,3 +1,5 @@
+import type { SidebarSide } from '../types/sidebar';
+
 /**
  * Wide-window layouts (web, tablets, landscape). One rule for every screen (REC-60):
  * portrait windows get one column, landscape windows always get at least two, and three from THREE_COLUMN_MIN.
@@ -104,9 +106,14 @@ export function splitIntoColumns<T>(items: readonly T[], columns: number): T[][]
 }
 
 /**
- * Left and right offsets of a card that floats over the whole app (toasts, notices). On phones it spans the screen
- * with `edgeGap` on each side; on wide windows it also clears the side nav, so it centres over the page beside it.
+ * Left and right offsets of a card that floats over the whole app (toasts, notices). It keeps
+ * `edgeGap` to the window's sides and clears the rail or sidebar, so it centres over the page beside it.
  */
-export function floatingCardInsets(wide: boolean, edgeGap: number, sideNavWidth = 0): { left: number; right: number } {
-  return { left: (wide ? Math.max(0, sideNavWidth) : 0) + edgeGap, right: edgeGap };
+export function floatingCardInsets(
+  edgeGap: number,
+  sideNavWidth = 0,
+  side: SidebarSide = 'left',
+): { left: number; right: number } {
+  const beside = Math.max(0, sideNavWidth) + edgeGap;
+  return side === 'left' ? { left: beside, right: edgeGap } : { left: edgeGap, right: beside };
 }

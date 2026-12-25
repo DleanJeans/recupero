@@ -3,6 +3,7 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useEffect } from 'react';
 import { BackHandler, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '../../../components/button';
 import { Text } from '../../../components/text';
 import { useChecklistSelectionStore } from '../../../store/checklist-selection-store';
@@ -12,6 +13,7 @@ import { Colors } from '../../../utils/colors';
 /** Header and bottom bar of select mode on Routines: count, cancel, and Make checklist. */
 export function ChecklistSelectionBar() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const insets = useSafeAreaInsets();
   const behaviorIds = useChecklistSelectionStore(state => state.behaviorIds);
   const clear = useChecklistSelectionStore(state => state.clear);
 
@@ -48,7 +50,7 @@ export function ChecklistSelectionBar() {
         </Button>
         <Text style={styles.count}>{behaviorIds.length} selected</Text>
       </View>
-      <View style={styles.bottom}>
+      <View style={[styles.bottom, { paddingBottom: 12 + insets.bottom }]}>
         <Text style={styles.hint}>Tap behaviours in the order you do them.</Text>
         <Button
           variant="primary"

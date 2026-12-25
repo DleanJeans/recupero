@@ -14,7 +14,6 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { initialWindowMetrics, SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppBackgroundHooks } from './src/components/app-background-hooks';
-import { BOTTOM_NAV_HEIGHT, BottomNav, type BottomNavRoute, SideNav } from './src/components/bottom-nav';
 import { ConfettiOverlay } from './src/components/confetti-overlay';
 import { ImageClearHost } from './src/components/image-clear-host';
 import { LevelUpHost } from './src/components/level-up/level-up-host';
@@ -23,11 +22,15 @@ import { NeedFillOverlayHost } from './src/components/need-fill-overlay-host';
 import { EffectPromptHost } from './src/components/needs/effect-prompt-host';
 import { ProjectUnlockHost } from './src/components/project-unlock-host';
 import { ReminderToastHost } from './src/components/reminder-toast-host';
+import { PhoneRail } from './src/components/sidebar/phone-rail';
+import { SideNav } from './src/components/sidebar/side-nav';
+import { SidebarPanel } from './src/components/sidebar/sidebar-panel';
 import { Text } from './src/components/text';
 import { WakeBonusSheet } from './src/components/wake-bonus-sheet';
+import { getActiveSidebarId, isSidebarRoute, type SidebarRoute, type SidebarScreen } from './src/data/sidebar-screens';
 import { useAppFonts } from './src/hooks/use-app-fonts';
 import { useAwayReportNavigation } from './src/hooks/use-away-report-navigation';
-import { useDeferredBottomNavNavigation } from './src/hooks/use-deferred-bottom-nav-navigation';
+import { useDeferredSidebarNavigation } from './src/hooks/use-deferred-sidebar-navigation';
 import { useNavLayout } from './src/hooks/use-nav-layout';
 import { useSidebarWidth } from './src/hooks/use-sidebar-width';
 import { AdenosineScreen } from './src/screens/adenosine-screen';
@@ -62,6 +65,7 @@ import { MoneyLogScreen } from './src/screens/money-log-screen';
 import { MoodLogScreen } from './src/screens/mood-log-screen';
 import { NeedScreen } from './src/screens/need-screen';
 import { NeedsHistoryScreen } from './src/screens/needs-history-screen';
+import { NeedsScreen } from './src/screens/needs-screen';
 import { NeedsSettingsScreen } from './src/screens/needs-settings-screen';
 import { PatchNotesScreen } from './src/screens/patch-notes-screen';
 import { ProjectFormScreen } from './src/screens/project-form-screen';
@@ -72,6 +76,7 @@ import { RideItOutScreen } from './src/screens/ride-it-out-screen';
 import { SavedPlacesScreen } from './src/screens/saved-places-screen';
 import { SettingsScreen } from './src/screens/settings-screen';
 import { ShopScreen } from './src/screens/shop-screen';
+import { SocialScreen } from './src/screens/social-screen';
 import { SunlightScreen } from './src/screens/sunlight-screen';
 import { TaskScreen } from './src/screens/task-screen';
 import { TidinessScreen } from './src/screens/tidiness-screen';
@@ -95,8 +100,11 @@ import { useMeasurementsStore } from './src/store/measurements-store';
 import { useNeedsStore } from './src/store/needs-store';
 import { usePlaceVisitsStore } from './src/store/place-visits-store';
 import { useProjectsStore } from './src/store/projects-store';
+import { useScreenUiStore } from './src/store/screen-ui-store';
 import { useSettingsStore } from './src/store/settings-store';
 import { useShopStore } from './src/store/shop-store';
+import { useSidebarStore } from './src/store/sidebar-store';
+import { useSidebarUiStore } from './src/store/sidebar-ui-store';
 import { useSunlightStore } from './src/store/sunlight-store';
 import { useTidinessStore } from './src/store/tidiness-store';
 import { hasRunningTimer, useTimerStore } from './src/store/timer-store';
@@ -107,7 +115,7 @@ import { trackScreen } from './src/utils/analytics';
 import { startCloudSync } from './src/utils/cloud-sync';
 import { Colors } from './src/utils/colors';
 import { formatDocumentTitle } from './src/utils/document-title-utils';
-import { shouldShowSideNav, sideNavWidth } from './src/utils/nav-layout-utils';
+import { SIDEBAR_DEFAULT_WIDTH, shouldShowSideNav, sideNavWidth } from './src/utils/nav-layout-utils';
 import { startAnalytics } from './src/utils/posthog-client';
 import { SLIDE_UP_SCREEN_OPTIONS } from './src/utils/slide-up-screen-options';
 import { routesWithTabOnTop } from './src/utils/tab-stack-utils';
@@ -123,7 +131,8 @@ const STACK_SCREEN_OPTIONS = { headerShown: false, freezeOnBlur: true } as const
 const FROM_LEFT = { animation: 'ios_from_left' } as const;
 const FROM_RIGHT = { animation: 'ios_from_right' } as const;
 const FADE_FROM_BOTTOM = { animation: 'fade_from_bottom' } as const;
-const BOTTOM_NAV_ROUTES = new Set<string>(['Cues', 'Cravings', 'Home', 'Day', 'Tasks']);
+/** Screens with nothing pinned to the bottom that the timer pills would cover. Routines places its own. */
+const FLOATING_PILL_ROUTES = new Set<string>(['Cues', 'Cravings', 'Day', 'Tasks', 'Needs', 'Social']);
 const PERSISTED_STORES = [
   useAdenosineStore,
   useAwayStore,
@@ -144,6 +153,7 @@ const PERSISTED_STORES = [
   useProjectsStore,
   useSettingsStore,
   useShopStore,
+  useSidebarStore,
   useSunlightStore,
   useTidinessStore,
   useTimerStore,
@@ -179,6 +189,8 @@ const linking: LinkingOptions<RootStackParamList> = {
       MoodLog: 'cues/mood',
       BodyLog: 'cues/body',
       Cravings: 'cravings',
+      Needs: 'needs',
+      Social: 'social',
       RideItOut: 'cravings/ride/:behaviorId',
       Urge: 'cravings/urge/:behaviorId',
       Fridge: 'fridge',
@@ -186,10 +198,6 @@ const linking: LinkingOptions<RootStackParamList> = {
     },
   },
 };
-
-function isBottomNavRoute(routeName: string | undefined): routeName is BottomNavRoute {
-  return routeName != null && BOTTOM_NAV_ROUTES.has(routeName);
-}
 
 // Sends screens opened and key actions to PostHog when the build has a key (REC-11). Started before the
 // navigator mounts, so the first screen is counted too.
@@ -200,11 +208,15 @@ export default function App() {
   const [storesReady, setStoresReady] = useState(() => PERSISTED_STORES.every(store => store.persist.hasHydrated()));
   const navigationRef = useNavigationContainerRef<RootStackParamList>();
   const [activeRouteName, setActiveRouteName] = useState<string | undefined>();
-  // The tab a pushed screen was opened from, so the web sidebar keeps it highlighted
-  const [lastTabRoute, setLastTabRoute] = useState<BottomNavRoute>('Home');
-  const { pendingRouteName, deferNavigation, completeNavigation } = useDeferredBottomNavNavigation<BottomNavRoute>();
+  // The sidebar screen a pushed screen was opened from, so the web sidebar keeps it highlighted
+  const [lastSidebarRoute, setLastSidebarRoute] = useState<SidebarRoute>('Home');
+  const { pendingRouteName, deferNavigation, completeNavigation } = useDeferredSidebarNavigation<SidebarRoute>();
   const navLayout = useNavLayout();
   const [sidebarWidth, setSidebarWidth] = useSidebarWidth();
+  const phoneSide = useSidebarStore(state => state.side);
+  const showNames = useSidebarStore(state => state.showNames);
+  const editingSidebar = useSidebarUiStore(state => state.editingSidebar);
+  const cuesTab = useScreenUiStore(state => state.cuesTab);
 
   useEffect(() => {
     const checkStoresReady = () => setStoresReady(PERSISTED_STORES.every(store => store.persist.hasHydrated()));
@@ -240,7 +252,7 @@ export default function App() {
     setActiveRouteName(routeName);
     trackScreen(routeName);
     if (Platform.OS === 'web') saveWebNavState(navigationRef.getRootState(), linking.config);
-    if (isBottomNavRoute(routeName)) setLastTabRoute(routeName);
+    if (isSidebarRoute(routeName)) setLastSidebarRoute(routeName);
     completeNavigation(routeName);
     // After a restart from an update button, show what changed.
     consumeOpenPatchNotesFlag().then(shouldOpen => {
@@ -259,17 +271,24 @@ export default function App() {
     if (navigationRef.isReady()) navigationRef.navigate('Settings');
   }, [navigationRef]);
 
-  const handleBottomNavNavigate = useCallback(
-    (routeName: BottomNavRoute) => {
+  const openSidebarScreen = useCallback(
+    (screen: SidebarScreen) => {
+      useSidebarUiStore.getState().closePanel();
+      if (screen.action === 'away') {
+        useAwayStore.getState().reopen();
+        return;
+      }
+      const routeName = screen.route;
+      if (screen.cuesTab) useScreenUiStore.getState().setCuesTab(screen.cuesTab);
       if (navigationRef.isReady() && navigationRef.getCurrentRoute()?.name === routeName) return;
       setActiveRouteName(routeName);
-      setLastTabRoute(routeName);
+      setLastSidebarRoute(routeName);
       deferNavigation(routeName, () => {
         if (navigationRef.isReady()) {
-          // Put the tab on top of the stack (never pop back to an older copy), so Back returns to where you were.
-          // An older copy of the same tab is taken out, so tab taps don't pile up screens that keep redrawing.
+          // Put the screen on top of the stack (never pop back to an older copy), so Back returns to where you were.
+          // An older copy of the same screen is taken out, so taps don't pile up screens that keep redrawing.
           navigationRef.dispatch(state =>
-            CommonActions.reset({ ...state, ...routesWithTabOnTop(state.routes, routeName) }),
+            CommonActions.reset({ ...state, ...routesWithTabOnTop(state.routes, routeName, isSidebarRoute) }),
           );
         }
       });
@@ -288,10 +307,14 @@ export default function App() {
   // Both returns keep the hooks first in a fragment, so they stay mounted when the app finishes loading
   if (!fontsReady || !storesReady) return <>{backgroundHooks}</>;
 
-  const onTabRoute = isBottomNavRoute(activeRouteName);
-  const bottomNavShown = onTabRoute && navLayout === 'bottom';
-  const sideNavShown = shouldShowSideNav(navLayout, onTabRoute, Platform.OS === 'web');
-  const sideNavPx = sideNavWidth(navLayout, sideNavShown, sidebarWidth);
+  const onSidebarRoute = isSidebarRoute(activeRouteName);
+  const onPhone = navLayout === 'phone';
+  const sideNavShown = shouldShowSideNav(navLayout, onSidebarRoute, Platform.OS === 'web');
+  const navPx = sideNavWidth(navLayout, sideNavShown, sidebarWidth, showNames);
+  // Customizing needs room for the names, so the icon-only rail widens for it
+  const sideNavPx = editingSidebar && sideNavShown && !onPhone ? Math.max(navPx, SIDEBAR_DEFAULT_WIDTH) : navPx;
+  const activeSidebarId = getActiveSidebarId(onSidebarRoute ? activeRouteName : lastSidebarRoute, cuesTab);
+  const floatingPillsShown = activeRouteName != null && FLOATING_PILL_ROUTES.has(activeRouteName);
 
   return (
     <>
@@ -312,18 +335,24 @@ export default function App() {
               onStateChange={syncActiveRoute}
             >
               <View style={styles.appShell}>
-                <View style={styles.body}>
-                  {sideNavShown && (
-                    <SideNav
-                      activeRoute={onTabRoute ? (activeRouteName as BottomNavRoute) : lastTabRoute}
-                      onTabRoute={onTabRoute}
-                      onNavigate={handleBottomNavNavigate}
-                      width={sideNavPx}
-                      onResize={navLayout === 'sidebar' ? setSidebarWidth : undefined}
-                      onOpenSettings={openSettings}
-                      onOpenTimer={() => navigationRef.isReady() && navigationRef.navigate('Timer')}
-                    />
-                  )}
+                <View style={[styles.body, onPhone && phoneSide === 'right' && styles.bodyRight]}>
+                  {sideNavShown &&
+                    (onPhone ? (
+                      <PhoneRail
+                        activeId={activeSidebarId}
+                        onOpen={openSidebarScreen}
+                        width={sideNavPx}
+                      />
+                    ) : (
+                      <SideNav
+                        activeId={activeSidebarId}
+                        onOpen={openSidebarScreen}
+                        width={sideNavPx}
+                        onResize={navLayout === 'sidebar' && !editingSidebar ? setSidebarWidth : undefined}
+                        onOpenSettings={openSettings}
+                        onOpenTimer={() => navigationRef.isReady() && navigationRef.navigate('Timer')}
+                      />
+                    ))}
                   <View style={styles.navigator}>
                     <Stack.Navigator screenOptions={STACK_SCREEN_OPTIONS}>
                       <Stack.Screen
@@ -493,6 +522,16 @@ export default function App() {
                         options={FADE_FROM_BOTTOM}
                       />
                       <Stack.Screen
+                        name="Needs"
+                        component={NeedsScreen}
+                        options={FADE_FROM_BOTTOM}
+                      />
+                      <Stack.Screen
+                        name="Social"
+                        component={SocialScreen}
+                        options={FADE_FROM_BOTTOM}
+                      />
+                      <Stack.Screen
                         name="RideItOut"
                         component={RideItOutScreen}
                       />
@@ -547,22 +586,18 @@ export default function App() {
                 <ImageClearHost />
                 <ReminderToastHost
                   navigationRef={navigationRef}
-                  bottomOffset={bottomNavShown ? BOTTOM_NAV_HEIGHT : 0}
                   sideNavWidth={sideNavPx}
                 />
-                {/* Routines shows these above its Add behavior button instead. */}
-                {onTabRoute && activeRouteName !== 'Home' && (
+                {floatingPillsShown && (
                   <NavFloatingPills
-                    navHeight={bottomNavShown ? BOTTOM_NAV_HEIGHT : 0}
+                    sideNavWidth={sideNavPx}
                     onTimerPress={() => navigationRef.isReady() && navigationRef.navigate('Timer')}
                   />
                 )}
-                {bottomNavShown && (
-                  <BottomNav
-                    activeRoute={activeRouteName as BottomNavRoute}
-                    onNavigate={handleBottomNavNavigate}
-                  />
-                )}
+                <SidebarPanel
+                  activeId={activeSidebarId}
+                  onOpen={openSidebarScreen}
+                />
               </View>
             </NavigationContainer>
             <ConfettiOverlay />
@@ -592,7 +627,8 @@ const styles = StyleSheet.create({
   appShell: {
     flex: 1,
   },
-  // Holds the side rail (wide windows) beside the screens
+  bodyRight: { flexDirection: 'row-reverse' },
+  // Holds the rail or sidebar beside the screens
   body: {
     flex: 1,
     flexDirection: 'row',

@@ -54,6 +54,10 @@ export type RootStackParamList = {
   PatchNotes: undefined;
   /** "While you were away": what cooled down, dropped or decayed since the last open. */
   AwayReport: undefined;
+  /** Every need's level, with the health bars, cardio, sunlight and adenosine. */
+  Needs: undefined;
+  /** The Social need and who to get in touch with. */
+  Social: undefined;
   NeedsHistory: undefined;
   NeedsSettings: { needId?: NeedId } | undefined;
   /** One need (Hunger, Thirst...): refills, check-ins, history. */

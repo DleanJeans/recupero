@@ -1,10 +1,11 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useFloatingInsets } from '../hooks/use-floating-insets';
 import { useIsWide } from '../hooks/use-wide-layout';
 import { useProjectUnlockStore } from '../store/project-unlock-store';
 import { Colors } from '../utils/colors';
-import { floatingCardInsets, WIDE_TOAST_MAX } from '../utils/wide-layout-utils';
+import { WIDE_TOAST_MAX } from '../utils/wide-layout-utils';
 import { AppIcon } from './app-icon';
 import { Text } from './text';
 
@@ -13,7 +14,7 @@ const EDGE_GAP = 12;
 
 interface ProjectUnlockHostProps {
   onOpen: (projectId: string) => void;
-  /** Width of the side rail or sidebar; on wide windows the banner centres over the page beside it. */
+  /** Width of the side rail or sidebar; the banner centres over the page beside it. */
   sideNavWidth?: number;
 }
 
@@ -21,6 +22,7 @@ interface ProjectUnlockHostProps {
 export function ProjectUnlockHost({ onOpen, sideNavWidth = 0 }: ProjectUnlockHostProps) {
   const insets = useSafeAreaInsets();
   const wide = useIsWide();
+  const sideInsets = useFloatingInsets(EDGE_GAP, sideNavWidth);
   const notice = useProjectUnlockStore(s => s.notices[0]);
   const dismiss = useProjectUnlockStore(s => s.dismiss);
   const slide = useRef(new Animated.Value(0)).current;
@@ -39,7 +41,7 @@ export function ProjectUnlockHost({ onOpen, sideNavWidth = 0 }: ProjectUnlockHos
     <Animated.View
       style={[
         styles.wrap,
-        floatingCardInsets(wide, EDGE_GAP, sideNavWidth),
+        sideInsets,
         {
           top: insets.top + 8,
           opacity: slide,

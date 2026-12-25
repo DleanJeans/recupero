@@ -5,7 +5,7 @@ import { useNavLayout } from './use-nav-layout';
 
 /** True on wide windows (side rail or sidebar); false on phone portrait. Use useColumns for column counts. */
 export function useIsWide(): boolean {
-  return useNavLayout() !== 'bottom';
+  return useNavLayout() !== 'phone';
 }
 
 /** True when the window is wider than it is tall. */

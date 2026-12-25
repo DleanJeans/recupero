@@ -5,6 +5,8 @@ import type { SortPlaceChoice } from '../utils/place-sort-utils';
 export type TaskSort = 'oldest' | 'heat';
 /** Routines screen tabs: the behaviour list or today's log timeline. */
 export type HomeTab = 'behaviors' | 'timeline';
+/** Cues screen tabs: the cues themselves or the reminders. */
+export type CuesTab = 'cues' | 'reminders';
 export type TaskTab = 'today' | 'shopping' | 'later' | 'done';
 /** Metadata tab scope: totals for the selected day, or the last 7 or 30 days against each daily goal. */
 export type DayMetadataRange = 'day' | 'week' | 'month';
@@ -13,6 +15,8 @@ interface ScreenUiStore {
   /** Routines checklist strip: true shows full cards, false shows slim pills. Resets to pills on app start. */
   checklistStripExpanded: boolean;
   setChecklistStripExpanded: (expanded: boolean) => void;
+  cuesTab: CuesTab;
+  setCuesTab: (tab: CuesTab) => void;
   homeTab: HomeTab;
   setHomeTab: (tab: HomeTab) => void;
   homeSelectedCategoryId: string | null;
@@ -47,6 +51,8 @@ interface ScreenUiStore {
 export const useScreenUiStore = create<ScreenUiStore>()(set => ({
   checklistStripExpanded: false,
   setChecklistStripExpanded: expanded => set({ checklistStripExpanded: expanded }),
+  cuesTab: 'cues',
+  setCuesTab: tab => set({ cuesTab: tab }),
   homeTab: 'behaviors',
   setHomeTab: tab => set({ homeTab: tab }),
   homeSelectedCategoryId: null,

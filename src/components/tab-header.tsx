@@ -6,13 +6,12 @@ import { useSettingsStore } from '../store/settings-store';
 import { MoneyBalance } from './money-balance';
 import { ScreenTitle } from './screen-title';
 import { SyncIndicatorButton } from './sync-indicator';
-import { TabHeaderMenu } from './tab-header-menu';
 
 interface TabHeaderProps {
   title: string;
   /** Replaces the title text, e.g. Routines shows its Behaviors / Timeline tabs here. `title` stays as its label. */
   titleContent?: React.ReactNode;
-  /** Screen-specific icon buttons, shown before the menu. */
+  /** Screen-specific icon buttons. */
   actions?: React.ReactNode;
   /** Centred in the header between the title and the actions, e.g. the Routines search field on wide windows. */
   center?: React.ReactNode;
@@ -20,12 +19,12 @@ interface TabHeaderProps {
   idle?: React.ReactNode;
 }
 
-/** Shared header of the five bottom-nav tabs: title, optional actions, balance and the "..." menu in the same spot. */
+/** Shared header of the main screens: title, optional actions and the balance in the same spot. */
 export function TabHeader({ title, titleContent, actions, center, idle }: TabHeaderProps) {
   // Sync shows in the header's balance (or on its own when the balance is off); with a sidebar or rail it
   // shows on the sidebar's account row instead
   const { indicator } = useSyncIndicator();
-  const sync = useNavLayout() === 'bottom' ? indicator : 'hidden';
+  const sync = useNavLayout() === 'phone' ? indicator : 'hidden';
   const moneyRewardsEnabled = useSettingsStore(state => state.moneyRewardsEnabled);
   const balance =
     moneyRewardsEnabled || sync === 'hidden' ? <MoneyBalance sync={sync} /> : <SyncIndicatorButton indicator={sync} />;
@@ -48,7 +47,6 @@ export function TabHeader({ title, titleContent, actions, center, idle }: TabHea
           {actions}
           {idleItem}
           {balance}
-          <TabHeaderMenu />
         </View>
       </View>
     );
@@ -68,13 +66,14 @@ export function TabHeader({ title, titleContent, actions, center, idle }: TabHea
       {actions}
       {idleItem}
       {balance}
-      <TabHeaderMenu />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   header: {
+    // The same height with or without an icon button, so titles sit in the same spot on every screen
+    minHeight: 60,
     flexDirection: 'row',
     alignItems: 'center',
     paddingLeft: 16,

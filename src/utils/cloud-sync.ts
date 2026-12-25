@@ -35,6 +35,7 @@ import { usePeopleStore } from '../store/people-store';
 import { useProjectsStore } from '../store/projects-store';
 import { useSettingsStore } from '../store/settings-store';
 import { useShopStore } from '../store/shop-store';
+import { SIDEBAR_STORAGE_KEY, useSidebarStore } from '../store/sidebar-store';
 import { useSunlightStore } from '../store/sunlight-store';
 import { useSyncedAppsStore } from '../store/synced-apps-store';
 import { useSyncedImagesStore } from '../store/synced-images-store';
@@ -122,6 +123,7 @@ const STORES: Record<string, PersistedStore> = {
   'recupero-synced-images': useSyncedImagesStore,
   'recupero-synced-apps': useSyncedAppsStore,
   [TIMER_STORE_KEY]: useTimerStore,
+  [SIDEBAR_STORAGE_KEY]: useSidebarStore,
 };
 
 interface SyncState {

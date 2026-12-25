@@ -31,12 +31,12 @@ export function TaskSelectionBar({ count, onCancel, onEdit, onMove }: TaskSelect
 
   return (
     <>
-      {/* The bottom nav sits below this screen and already pads for the system inset. Wide windows: a floating bar. */}
+      {/* Wide windows: a floating bar. */}
       <View
-        style={[styles.dock, wide && styles.dockWide]}
+        style={[styles.dock, wide && [styles.dockWide, { paddingBottom: 16 + insets.bottom }]]}
         pointerEvents="box-none"
       >
-        <View style={[styles.bar, wide && styles.barWide]}>
+        <View style={[styles.bar, wide ? styles.barWide : { paddingBottom: 12 + insets.bottom }]}>
           <Button
             variant="ghost"
             size="sm"
@@ -104,7 +104,7 @@ export function TaskSelectionBar({ count, onCancel, onEdit, onMove }: TaskSelect
 
 const styles = StyleSheet.create({
   dock: { position: 'absolute', left: 0, right: 0, bottom: 0 },
-  dockWide: { alignItems: 'center', paddingHorizontal: 16, paddingBottom: 16 },
+  dockWide: { alignItems: 'center', paddingHorizontal: 16 },
   bar: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -8,7 +8,7 @@ import { timerPillInSidebar } from '../utils/nav-layout-utils';
 import { Text } from './text';
 
 /**
- * Floats above the bottom nav once an OTA update has downloaded, so it can be applied with one tap
+ * Floats over the bottom of the page once an OTA update has downloaded, so it can be applied with one tap
  * instead of closing and reopening the app twice. Also checks for updates when the app returns to the foreground.
  */
 export function UpdateReadyPill({ style, sidebar }: { style?: StyleProp<ViewStyle>; sidebar?: 'rail' | 'full' }) {

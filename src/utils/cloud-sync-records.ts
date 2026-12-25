@@ -73,6 +73,8 @@ export const SYNCED_STORES: Record<string, readonly string[]> = {
   'recupero-synced-apps': ['apps'],
   // Each behavior's level as last seen, so a rank up shown on one device isn't shown again on another
   'recupero-level-up': [],
+  // Sidebar order, sections and options, so the phone and the web match
+  'recupero-sidebar': [],
 };
 
 export const SYNCED_KEYS = Object.keys(SYNCED_STORES);
