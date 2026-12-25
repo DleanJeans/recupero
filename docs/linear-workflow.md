@@ -22,7 +22,7 @@ Tickets now live in Plane: attach screenshots as described in [plane-workflow.md
 - The requester's screenshots arrive in `/mnt/project-files/uploads/hearth/`, named by id with no extension. Copy each to `/tmp` with the right extension (e.g. `.png`), upload it with `prepare_file_upload`, and embed the returned markdown. Never upload straight from `/mnt/project-files`.
 - Screenshots from the first prompt go at the top of the issue description. Screenshots from later prompts go in the comment that holds that prompt's text (see Issues).
 - A mockup is a published HTML artifact (`publish_files`), never a PNG or a text description. Match the app's dark UI colours (src/utils/colors.ts; sunlight accent `#fbbf24`).
-- Keep the mockup's source in the mockups repo and put its page link on the ticket, as described in [plane-workflow.md](plane-workflow.md#mockups). Don't upload the `.html` file to the ticket. Every time the mockup changes, republish the artifact and push again.
+- Every time the mockup changes, republish the artifact. Upload it to the mockups repo only after the requester says "build it" or "go ahead", as described in [plane-workflow.md](plane-workflow.md#mockups). Don't upload the `.html` file to the ticket.
 - Screenshots from your own testing go in a comment (see Push comment).
 
 ## Status

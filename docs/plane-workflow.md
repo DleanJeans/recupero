@@ -27,9 +27,11 @@ Cloud threads can't upload files to Plane, so images are hosted on the `ticket-s
 Never delete, rebase or force-push `ticket-screenshots`: tickets link to its commits. Never merge it into main. It has no workflow files, so pushing it runs no CI.
 
 ## Mockups
-HTML mockups live in the shared [mockups](https://github.com/DleanJeans/mockups) repo; its README has the page rules.
+Show every mockup as an artifact in the thread first, so the requester can give feedback. Feedback means update the artifact. Upload nothing to the mockups repo until the requester says "build it" or "go ahead". Until then, keep the source in `/mnt/project-files/rec-n/` and put only the artifact link on the ticket.
 
-1. Save the mockup as `recupero/REC-n/index.html` (extra screens in the same folder).
+After the go-ahead, upload the approved mockup to the shared [mockups](https://github.com/DleanJeans/mockups) repo; its README has the page rules.
+
+1. Save it as `recupero/REC-n/index.html` (extra screens in the same folder).
 2. The repo and its site are public: use made-up sample data only.
-3. `git pull --rebase`, then commit and push straight to its `main`. Push again every time the mockup changes.
+3. `git pull --rebase`, then commit and push straight to its `main`. If the mockup changes later, the same order applies: artifact first, push after approval.
 4. Put the page link, `https://dleanjeans.github.io/mockups/recupero/REC-n/`, and a screenshot of the mockup on the ticket.
