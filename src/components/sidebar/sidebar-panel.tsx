@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { Animated, Easing, Modal, PanResponder, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getSidebarScreen, type SidebarScreen } from '../../data/sidebar-screens';
+import { useKeptScroll } from '../../hooks/use-kept-scroll';
 import { useSidebarLayout } from '../../hooks/use-sidebar-layout';
 import { useIsWide } from '../../hooks/use-wide-layout';
 import { useSidebarStore } from '../../store/sidebar-store';
@@ -38,6 +39,8 @@ export function SidebarPanel({ activeId, onOpen }: SidebarPanelProps) {
   const side = wide ? 'left' : phoneSide;
   const editing = panel === 'edit';
   const open = panel !== 'closed';
+
+  const keptScroll = useKeptScroll('all-screens');
 
   const slide = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -162,6 +165,7 @@ export function SidebarPanel({ activeId, onOpen }: SidebarPanelProps) {
             />
           ) : (
             <ScrollView
+              {...keptScroll}
               contentContainerStyle={padding}
               showsVerticalScrollIndicator={false}
             >

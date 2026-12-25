@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { PanResponder, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getSidebarScreen, type SidebarScreen } from '../../data/sidebar-screens';
+import { useKeptScroll } from '../../hooks/use-kept-scroll';
 import { useSidebarLayout } from '../../hooks/use-sidebar-layout';
 import { useSidebarStore } from '../../store/sidebar-store';
 import { useSidebarUiStore } from '../../store/sidebar-ui-store';
@@ -26,6 +27,8 @@ export function PhoneRail({ activeId, width, onOpen }: PhoneRailProps) {
   const liveValues = useSidebarStore(state => state.liveValues);
   const openPanel = useSidebarUiStore(state => state.openPanel);
 
+  const keptScroll = useKeptScroll('phone-rail');
+
   // Swiping the rail towards the page pulls All screens out
   const swipe = useMemo(() => {
     const towardsPage = (dx: number) => (side === 'left' ? dx : -dx);
@@ -45,6 +48,7 @@ export function PhoneRail({ activeId, width, onOpen }: PhoneRailProps) {
       {...swipe.panHandlers}
     >
       <ScrollView
+        {...keptScroll}
         style={styles.scroll}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}

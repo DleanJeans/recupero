@@ -40,6 +40,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-25',
     items: [
+      'The sidebar stays where you scrolled it, including after closing and opening it again.',
       {
         text: 'Body, Sunlight, Tidiness and Adenosine titles show their sidebar icons instead of emoji.',
         screen: 'Sunlight',

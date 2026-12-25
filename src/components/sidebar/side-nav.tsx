@@ -2,6 +2,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import { PanResponder, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getSidebarScreen, type SidebarScreen } from '../../data/sidebar-screens';
+import { useKeptScroll } from '../../hooks/use-kept-scroll';
 import { useSidebarLayout } from '../../hooks/use-sidebar-layout';
 import { useSidebarStore } from '../../store/sidebar-store';
 import { useSidebarUiStore } from '../../store/sidebar-ui-store';
@@ -41,6 +42,7 @@ export function SideNav({ activeId, onOpen, width, onResize, onOpenSettings, onO
   const [dragWidth, setDragWidth] = useState<number | null>(null);
   const shownWidth = dragWidth ?? width;
   const labels = sidebarShowsLabels(shownWidth);
+  const keptScroll = useKeptScroll('side-nav');
   const widthRef = useRef(width);
   widthRef.current = width;
   const onResizeRef = useRef(onResize);
@@ -118,6 +120,7 @@ export function SideNav({ activeId, onOpen, width, onResize, onOpenSettings, onO
         </View>
       )}
       <ScrollView
+        {...keptScroll}
         style={styles.scroll}
         showsVerticalScrollIndicator={false}
       >
