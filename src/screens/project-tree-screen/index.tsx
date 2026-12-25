@@ -17,6 +17,7 @@ import { getProjectSummary } from '../../utils/project-utils';
 import { CanvasView } from './components/canvas-view';
 import { LayoutSheet } from './components/layout-sheet';
 import { NodeSheet } from './components/node-sheet';
+import { ProjectDoneRow } from './components/project-done-row';
 import { TreeView } from './components/tree-view';
 
 type ProjectTreeRoute = NativeStackScreenProps<RootStackParamList, 'ProjectTree'>['route'];
@@ -116,18 +117,10 @@ export function ProjectTreeScreen() {
         <View style={styles.track}>
           <View style={[styles.fill, { width: `${percent}%`, backgroundColor: project.color }]} />
         </View>
-        <Text
-          style={styles.summarySub}
-          numberOfLines={1}
-        >
-          {summary.closest
-            ? `Closest: ${summary.closest.node.title} · ${summary.closest.progress.short}`
-            : summary.total === 0
-              ? 'Add the first node to start the tree'
-              : summary.unlocked === summary.total
-                ? 'Every node unlocked 🎉'
-                : 'Nothing open right now'}
-        </Text>
+        <ProjectDoneRow
+          project={project}
+          summary={summary}
+        />
       </View>
 
       {project.nodes.length === 0 ? (
@@ -156,7 +149,7 @@ export function ProjectTreeScreen() {
         />
       )}
 
-      {!arranging && (
+      {!arranging && project.doneAt == null && (
         <Button
           variant="primary"
           style={[styles.fab, { bottom: 24 + insets.bottom }]}
@@ -204,7 +197,6 @@ const styles = StyleSheet.create({
   summaryPercent: { color: Colors.text.muted, fontSize: 13, flexShrink: 0 },
   track: { height: 5, borderRadius: 3, backgroundColor: Colors.border.default, overflow: 'hidden', marginVertical: 7 },
   fill: { height: '100%', borderRadius: 3 },
-  summarySub: { color: Colors.text.muted, fontSize: 12 },
   emptyWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32, gap: 10 },
   emptyEmoji: { fontSize: 40 },
   empty: { color: Colors.text.muted, fontSize: 14, textAlign: 'center', lineHeight: 20 },

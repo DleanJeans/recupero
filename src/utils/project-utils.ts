@@ -248,6 +248,7 @@ export function evaluateNode(node: ProjectNode, byId: Map<string, ProjectNode>, 
 
 /** Open nodes whose condition is met, unlocking in waves so a node opened by a fresh unlock is checked too. */
 export function findNewUnlocks(project: Project, ctx: ProjectContext): string[] {
+  if (project.doneAt != null) return [];
   const unlocked: string[] = [];
   let nodes = project.nodes;
   for (let pass = 0; pass < nodes.length; pass++) {
@@ -307,6 +308,22 @@ export function getProjectSummary(project: Project, ctx: ProjectContext): Projec
     total: project.nodes.length,
     closest,
   };
+}
+
+/** Projects still being worked on, and the archived (done) ones, newest done first. */
+export function splitProjects(projects: Project[]): { active: Project[]; archived: Project[] } {
+  return {
+    active: projects.filter(project => project.doneAt == null),
+    archived: projects.filter(project => project.doneAt != null).sort((a, b) => b.doneAt! - a.doneAt!),
+  };
+}
+
+/** Body of the "Mark as done?" sheet. */
+export function getMarkDoneHint(summary: Pick<ProjectSummary, 'unlocked' | 'total'>): string {
+  const locked = summary.total - summary.unlocked;
+  const warning =
+    locked === 0 ? '' : `${locked} ${locked === 1 ? 'node is' : 'nodes are'} still locked and will stop unlocking. `;
+  return `${warning}It moves to Archived. You can reopen it any time.`;
 }
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];

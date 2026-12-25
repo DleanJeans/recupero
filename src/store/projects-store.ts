@@ -20,6 +20,9 @@ interface ProjectsStore {
   addProject: (input: ProjectInput) => string;
   updateProject: (id: string, input: ProjectInput) => void;
   removeProject: (id: string) => void;
+  /** Marks the project done at `at`, which archives it. */
+  markProjectDone: (id: string, at: number) => void;
+  reopenProject: (id: string) => void;
   setLayout: (id: string, layout: { direction?: TreeDirection; flipped?: boolean; mode?: Project['mode'] }) => void;
   addNode: (projectId: string, input: ProjectNodeInput) => string;
   updateNode: (projectId: string, nodeId: string, input: ProjectNodeInput) => void;
@@ -63,6 +66,17 @@ export const useProjectsStore = create<ProjectsStore>()(
           projects: mapProject(state.projects, id, project => ({ ...project, ...input })),
         })),
       removeProject: id => set(state => ({ projects: state.projects.filter(project => project.id !== id) })),
+      markProjectDone: (id, at) =>
+        set(state => ({
+          projects: mapProject(state.projects, id, project => ({ ...project, doneAt: at })),
+        })),
+      reopenProject: id =>
+        set(state => ({
+          projects: mapProject(state.projects, id, project => {
+            const { doneAt: _doneAt, ...rest } = project;
+            return rest;
+          }),
+        })),
       setLayout: (id, layout) =>
         set(state => ({
           projects: mapProject(state.projects, id, project => {

@@ -18,6 +18,7 @@ import { getJournalPage } from '../utils/journal-utils';
 import { formatMeasuredAgo } from '../utils/measurement-utils';
 import { formatVnd, getMoneyBalance } from '../utils/money-utils';
 import { getNeedLevelTone, type NeedLevelTone } from '../utils/need-utils';
+import { splitProjects } from '../utils/project-utils';
 import { getSidebarTimer } from '../utils/sidebar-value-utils';
 import { getSocialSummary } from '../utils/social-utils';
 import { formatStopwatchDuration } from '../utils/stopwatch-utils';
@@ -140,7 +141,7 @@ function useTimerValue(): SidebarValue | undefined {
 }
 
 function useProjectsValue(): SidebarValue | undefined {
-  const count = useProjectsStore(state => state.projects.length);
+  const count = useProjectsStore(state => splitProjects(state.projects).active.length);
   return count > 0 ? { text: `${count} active` } : undefined;
 }
 

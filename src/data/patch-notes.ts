@@ -42,6 +42,11 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     items: [
       'The sidebar stays where you scrolled it, including after closing and opening it again.',
       {
+        text: 'New: mark a project as done to move it to Archived on the Projects screen.',
+        screen: 'Projects',
+        linkPhrase: 'Projects screen',
+      },
+      {
         text: 'Body, Sunlight, Tidiness and Adenosine titles show their sidebar icons instead of emoji.',
         screen: 'Sunlight',
         linkPhrase: 'Sunlight',

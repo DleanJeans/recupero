@@ -1,3 +1,4 @@
+import { useProjectsStore } from '../src/store/projects-store';
 import type { BehaviorEntry, Category } from '../src/types/behavior';
 import type { NodeCondition, Project, ProjectNode } from '../src/types/project';
 import { buildCondition, DEFAULT_CONDITION_DRAFT, draftFromCondition } from '../src/utils/project-node-form-utils';
@@ -7,13 +8,20 @@ import {
   findNewUnlocks,
   formatNumber,
   getDescendantIds,
+  getMarkDoneHint,
   getNodeDepths,
   getNodeOpenedAt,
   getNodeState,
   layoutTree,
   type ProjectContext,
+  splitProjects,
 } from '../src/utils/project-utils';
 import { cumulativeXpForLevel } from '../src/utils/xp-utils';
+
+vi.mock('@react-native-async-storage/async-storage', () => ({
+  __esModule: true,
+  default: { getItem: vi.fn(async () => null), setItem: vi.fn(async () => undefined), removeItem: vi.fn() },
+}));
 
 const DAY = 24 * 60 * 60 * 1000;
 const T0 = new Date(2026, 10, 1, 12).getTime();
@@ -304,5 +312,40 @@ describe('node form drafts', () => {
     expect(buildCondition({ ...DEFAULT_CONDITION_DRAFT, kind: 'logs', behaviorId: 'g', amount: '0' })).toEqual({
       error: 'Say how many logs.',
     });
+  });
+});
+
+describe('done projects', () => {
+  const ready = node('a', [], { kind: 'logs', target: { behaviorId: 'b' }, count: 1 });
+  const context = ctx({ behaviors: [behavior('b', [T0 + DAY])], now: T0 + 2 * DAY });
+
+  it('stops unlocking once marked done', () => {
+    expect(findNewUnlocks(project([ready]), context)).toEqual(['a']);
+    expect(findNewUnlocks(project([ready], { doneAt: T0 }), context)).toEqual([]);
+  });
+
+  it('splits archived from active, newest done first', () => {
+    const list = [
+      project([], { id: 'old', doneAt: T0 }),
+      project([], { id: 'live' }),
+      project([], { id: 'new', doneAt: T0 + DAY }),
+    ];
+    const { active, archived } = splitProjects(list);
+    expect(active.map(item => item.id)).toEqual(['live']);
+    expect(archived.map(item => item.id)).toEqual(['new', 'old']);
+  });
+
+  it('warns about locked nodes only when there are some', () => {
+    expect(getMarkDoneHint({ unlocked: 1, total: 2 })).toMatch(/^1 node is still locked/);
+    expect(getMarkDoneHint({ unlocked: 2, total: 2 })).toMatch(/^It moves to Archived/);
+  });
+
+  it('is archived by markProjectDone and restored by reopenProject', () => {
+    const store = useProjectsStore.getState();
+    const id = store.addProject({ name: 'P', emoji: '💪', color: '#4ade80' });
+    store.markProjectDone(id, T0);
+    expect(useProjectsStore.getState().projects.find(item => item.id === id)?.doneAt).toBe(T0);
+    store.reopenProject(id);
+    expect(useProjectsStore.getState().projects.find(item => item.id === id)).not.toHaveProperty('doneAt');
   });
 });

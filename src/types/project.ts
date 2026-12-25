@@ -60,4 +60,6 @@ export interface Project {
   flipped?: true;
   /** Undefined = the auto-laid-out tree. */
   mode?: 'tree' | 'canvas';
+  /** Set when marked done. A done project is archived and its nodes stop unlocking. */
+  doneAt?: number;
 }
