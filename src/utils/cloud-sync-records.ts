@@ -51,6 +51,8 @@ export const SYNCED_STORES: Record<string, readonly string[]> = {
   'recupero-people': ['people', 'contacts'],
   'recupero-tidiness': ['rooms', 'spots', 'marks'],
   'recupero-shop': ['items', 'purchases'],
+  'recupero-inventory': ['items', 'changes'],
+  'recupero-dashboards': ['dashboards'],
   'recupero-checklists': ['checklists'],
   'recupero-projects': ['projects'],
   // Behaviors lined up after a log, so one done or skipped here is gone there too
@@ -82,6 +84,8 @@ export const SYNCED_KEYS = Object.keys(SYNCED_STORES);
 export const DEVICE_ONLY_FIELDS: Record<string, readonly string[]> = {
   // Routines Timeline order (Now on top or at the bottom)
   'recupero-settings': ['timelineNewestFirst'],
+  // The dashboard on screen
+  'recupero-dashboards': ['activeId'],
   // Only the levels sync: the XP, the dialogs waiting and the wake-up bonus key are this device's
   'recupero-level-up': ['seen', 'queue', 'wakeRuleKey'],
 };

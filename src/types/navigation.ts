@@ -66,6 +66,12 @@ export type RootStackParamList = {
   Measurements: undefined;
   /** One body measurement's chart and entries. */
   Measurement: { measurementId: string };
+  /** Widgets the user picks and arranges, on one or more dashboards. */
+  Dashboard: undefined;
+  /** Supplies and things at home, soonest to run out first. */
+  Inventory: undefined;
+  /** One inventory item. `restock` opens its restock sheet right away, e.g. from its Buy task. */
+  InventoryItem: { itemId: string; restock?: boolean };
   /** Tidiness by room and spot, with a floor plan. */
   Tidiness: undefined;
   Cues: undefined;

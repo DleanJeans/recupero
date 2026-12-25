@@ -28,7 +28,7 @@ export function TabHeaderMenu() {
   const { status, isUpdatePending, unavailable, busy, run } = useCheckUpdate();
   const reopenAway = useAwayStore(s => s.reopen);
 
-  const go = (screen: 'PatchNotes' | 'Settings') => {
+  const go = (screen: 'Dashboard' | 'Inventory' | 'PatchNotes' | 'Settings') => {
     setOpen(false);
     navigation.navigate(screen);
   };
@@ -61,6 +61,27 @@ export function TabHeaderMenu() {
           onPress={() => setOpen(false)}
         >
           <View style={styles.menu}>
+            {(['Dashboard', 'Inventory'] as const).map(screen => (
+              <Pressable
+                key={screen}
+                style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+                onPress={() => go(screen)}
+                accessibilityRole="menuitem"
+                accessibilityLabel={screen}
+              >
+                <Ionicons
+                  name={screen === 'Dashboard' ? 'grid-outline' : 'cube-outline'}
+                  size={20}
+                  color={Colors.text.primary}
+                />
+                <Text
+                  style={styles.label}
+                  numberOfLines={1}
+                >
+                  {screen}
+                </Text>
+              </Pressable>
+            ))}
             {/* Stays open so the result (Up to date / Downloading…) shows right in the row. */}
             <Pressable
               style={({ pressed }) => [styles.row, pressed && styles.pressed, unavailable && styles.disabled]}

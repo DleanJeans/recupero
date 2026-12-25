@@ -905,7 +905,8 @@ export const useBehaviorStore = create<BehaviorStore>()(
           categories: applySharedMetadataFields(state.categories, id, fields, targets, previousTargets),
         })),
       addTask: input => {
-        const id = uuidv4();
+        const id = input.id ?? uuidv4();
+        if (input.id && (get().tasks ?? []).some(task => task.id === id)) return id;
         set(state => ({
           tasks: resolveChains([
             ...(state.tasks ?? []),
@@ -929,6 +930,7 @@ export const useBehaviorStore = create<BehaviorStore>()(
               nextTaskId: input.nextTaskId,
               deadline: input.deadline,
               deadlineTime: input.deadlineTime,
+              ...(input.inventoryItemId ? { inventoryItemId: input.inventoryItemId } : {}),
               completedDates: [],
               completedAtByDate: undefined,
               createdAt: Date.now(),

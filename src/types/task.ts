@@ -73,11 +73,15 @@ export interface TaskEntry {
   completionLogIds?: Record<string, string>;
   /** Timer logs made for this task without ticking it; they count toward its time spent. */
   timeLogIds?: string[];
+  /** "Buy ..." task of an inventory item: ticking it opens the item's restock sheet, and restocking ticks it. */
+  inventoryItemId?: string;
   createdAt: number;
   archived?: boolean;
 }
 
 export interface AddTaskInput {
+  /** Fixed id, so two devices that add the same task end up with one. Nothing is added when it already exists. */
+  id?: string;
   title: string;
   scheduledDate: string;
   stars: TaskStarValue;
@@ -96,4 +100,5 @@ export interface AddTaskInput {
   nextTaskId?: string;
   deadline?: string;
   deadlineTime?: string;
+  inventoryItemId?: string;
 }

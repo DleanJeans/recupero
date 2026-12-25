@@ -32,6 +32,7 @@ import { Colors } from '../../utils/colors';
 import { formatDateDisplay, toDateString } from '../../utils/date-utils';
 import { getDriveEstimateMin, getPlaceDriveAverageMin } from '../../utils/drive-estimate-utils';
 import { findDrivingBehaviorId, startDrive } from '../../utils/driving-utils';
+import { openRestockForTask } from '../../utils/inventory-actions';
 import { getNeedLowForecasts } from '../../utils/need-utils';
 import { openDirectionsInMaps, openInMaps } from '../../utils/open-in-maps';
 import { DEFAULT_PLACE_DWELL_MIN, getPlaceDwellMin, getTaskPlaceKey } from '../../utils/place-task-utils';
@@ -535,6 +536,7 @@ export function TaskScreen() {
   const toggleTask = useCallback(
     (task: TaskEntry, date: string) => {
       const ticking = !isTaskCompleteOnDate(task, date);
+      if (ticking && openRestockForTask(task, navigation)) return;
       if (ticking && prepareTimedTaskFinish(task.id, date)) {
         navigation.navigate('Timer');
         return;

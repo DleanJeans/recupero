@@ -5,6 +5,8 @@ import { sendFileToDev } from '../../modules/dev-handoff';
 import { useBehaviorStore } from '../store/behavior-store';
 import { CHECKLISTS_STORAGE_KEY, useChecklistsStore } from '../store/checklists-store';
 import { useCuesStore } from '../store/cues-store';
+import { DASHBOARDS_STORAGE_KEY, useDashboardsStore } from '../store/dashboards-store';
+import { INVENTORY_STORAGE_KEY, useInventoryStore } from '../store/inventory-store';
 import { journalStorage, useJournalStore } from '../store/journal-store';
 import { usePeopleStore } from '../store/people-store';
 import { PROJECTS_STORAGE_KEY, useProjectsStore } from '../store/projects-store';
@@ -21,6 +23,8 @@ const STORAGE_KEYS = {
   checklists: CHECKLISTS_STORAGE_KEY,
   people: 'recupero-people',
   projects: PROJECTS_STORAGE_KEY,
+  inventory: INVENTORY_STORAGE_KEY,
+  dashboards: DASHBOARDS_STORAGE_KEY,
 } as const;
 
 interface ExportData {
@@ -35,6 +39,9 @@ interface ExportData {
   people?: string | null;
   /** Skill-tree projects. Absent in older backups. */
   projects?: string | null;
+  /** Inventory items and dashboards. Absent in older backups. */
+  inventory?: string | null;
+  dashboards?: string | null;
   /** Journal pages, all in one text (on the device they are stored by month). Absent in older backups. */
   journal?: string | null;
 }
@@ -50,7 +57,7 @@ function isPersistedStore(value: string | null | undefined): value is string {
 }
 
 async function writeBackupFile(): Promise<{ file: File; summary: string }> {
-  const [behaviors, settings, shop, cues, checklists, people, projects] = await Promise.all([
+  const [behaviors, settings, shop, cues, checklists, people, projects, inventory, dashboards] = await Promise.all([
     AsyncStorage.getItem(STORAGE_KEYS.behaviors),
     AsyncStorage.getItem(STORAGE_KEYS.settings),
     AsyncStorage.getItem(STORAGE_KEYS.shop),
@@ -58,6 +65,8 @@ async function writeBackupFile(): Promise<{ file: File; summary: string }> {
     AsyncStorage.getItem(STORAGE_KEYS.checklists),
     AsyncStorage.getItem(STORAGE_KEYS.people),
     AsyncStorage.getItem(STORAGE_KEYS.projects),
+    AsyncStorage.getItem(STORAGE_KEYS.inventory),
+    AsyncStorage.getItem(STORAGE_KEYS.dashboards),
   ]);
 
   const journal = await journalStorage.getItem(JOURNAL_STORAGE_KEY);
@@ -72,6 +81,8 @@ async function writeBackupFile(): Promise<{ file: File; summary: string }> {
     checklists,
     people,
     projects,
+    inventory,
+    dashboards,
     journal: journal ? JSON.stringify(journal) : null,
   };
 
@@ -143,6 +154,8 @@ export async function importFromFile(fileUri: string): Promise<{ success: boolea
       ...(data.checklists == null ? [] : [[STORAGE_KEYS.checklists, data.checklists]]),
       ...(data.people == null ? [] : [[STORAGE_KEYS.people, data.people]]),
       ...(data.projects == null ? [] : [[STORAGE_KEYS.projects, data.projects]]),
+      ...(data.inventory == null ? [] : [[STORAGE_KEYS.inventory, data.inventory]]),
+      ...(data.dashboards == null ? [] : [[STORAGE_KEYS.dashboards, data.dashboards]]),
     ] as Array<[string, string]>;
     const journal = data.journal ?? null;
     if (entries.some(([, value]) => !isPersistedStore(value)) || (journal !== null && !isPersistedStore(journal))) {
@@ -162,6 +175,8 @@ export async function importFromFile(fileUri: string): Promise<{ success: boolea
         useChecklistsStore.persist.rehydrate(),
         usePeopleStore.persist.rehydrate(),
         useProjectsStore.persist.rehydrate(),
+        useInventoryStore.persist.rehydrate(),
+        useDashboardsStore.persist.rehydrate(),
         useJournalStore.persist.rehydrate(),
       ]);
     } catch (error) {
@@ -182,6 +197,8 @@ export async function importFromFile(fileUri: string): Promise<{ success: boolea
           useChecklistsStore.persist.rehydrate(),
           usePeopleStore.persist.rehydrate(),
           useProjectsStore.persist.rehydrate(),
+          useInventoryStore.persist.rehydrate(),
+          useDashboardsStore.persist.rehydrate(),
           useJournalStore.persist.rehydrate(),
         ]);
       } catch {

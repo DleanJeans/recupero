@@ -51,6 +51,17 @@ export const PATCH_NOTES: PatchNotesDay[] = [
         linkPhrase: 'quick meals',
       },
       { text: 'Ingredient names show again on the Cook a meal screen.', web: true },
+      {
+        text: 'New Dashboard: put the widgets you want on it, then move and resize them. Make as many as you like.',
+        screen: 'Dashboard',
+        linkPhrase: 'Dashboard',
+      },
+      {
+        text: 'New Inventory: your supplies go down by themselves when you log, and show how many days are left.',
+        screen: 'Inventory',
+        linkPhrase: 'Inventory',
+      },
+      'When a supply runs low, a Buy task is added to Shopping. Ticking it lets you restock right away.',
       'XP decay can now speed up after the first missed period, e.g. after 3 days, then every day.',
       {
         text: 'The Stats tab is tidier on wide windows: date and range sit in the header, Body and Journal share a row.',

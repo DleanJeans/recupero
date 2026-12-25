@@ -43,11 +43,14 @@ import { CueActivityScreen } from './src/screens/cue-activity-screen';
 import { CueFormScreen } from './src/screens/cue-form-screen';
 import { CueLogsScreen } from './src/screens/cue-logs-screen';
 import { CuesScreen } from './src/screens/cues-screen';
+import { DashboardScreen } from './src/screens/dashboard-screen';
 import { DayScreen } from './src/screens/day-screen';
 import { FridgeScreen } from './src/screens/fridge-screen';
 import { HealthBarsSettingsScreen } from './src/screens/health-bars-settings-screen';
 import { HealthScreen } from './src/screens/health-screen';
 import { HomeScreen } from './src/screens/home-screen';
+import { InventoryItemScreen } from './src/screens/inventory-item-screen';
+import { InventoryScreen } from './src/screens/inventory-screen';
 import { JournalScreen } from './src/screens/journal-screen';
 import { LocationEditScreen } from './src/screens/location-edit-screen';
 import { MealBatchFormScreen } from './src/screens/meal-batch-form-screen';
@@ -80,9 +83,11 @@ import { useCheckInStore } from './src/store/checkin-store';
 import { useChecklistsStore } from './src/store/checklists-store';
 import { useCravingsStore } from './src/store/cravings-store';
 import { useCuesStore } from './src/store/cues-store';
+import { useDashboardsStore } from './src/store/dashboards-store';
 import { useDeadlockStore } from './src/store/deadlock-store';
 import { useHealthBarsStore } from './src/store/health-bars-store';
 import { useHealthStore } from './src/store/health-store';
+import { useInventoryStore } from './src/store/inventory-store';
 import { useJournalStore } from './src/store/journal-store';
 import { useLevelUpStore } from './src/store/level-up-store';
 import { useMeasurementsStore } from './src/store/measurements-store';
@@ -128,9 +133,11 @@ const PERSISTED_STORES = [
   useChecklistsStore,
   useCravingsStore,
   useCuesStore,
+  useDashboardsStore,
   useDeadlockStore,
   useHealthBarsStore,
   useHealthStore,
+  useInventoryStore,
   useJournalStore,
   useNeedsStore,
   useProjectsStore,
@@ -156,6 +163,9 @@ const linking: LinkingOptions<RootStackParamList> = {
       BehaviorForm: 'behavior-form',
       CategoryForm: 'category-form',
       Journal: 'journal',
+      Dashboard: 'dashboard',
+      Inventory: 'inventory',
+      InventoryItem: 'inventory/:itemId',
       Shop: 'shop',
       MoneyLog: 'money-log',
       Cues: 'cues',
@@ -349,6 +359,20 @@ export default function App() {
                       <Stack.Screen
                         name="Journal"
                         component={JournalScreen}
+                      />
+                      <Stack.Screen
+                        name="Dashboard"
+                        component={DashboardScreen}
+                        options={FADE_FROM_BOTTOM}
+                      />
+                      <Stack.Screen
+                        name="Inventory"
+                        component={InventoryScreen}
+                        options={FADE_FROM_BOTTOM}
+                      />
+                      <Stack.Screen
+                        name="InventoryItem"
+                        component={InventoryItemScreen}
                       />
                       <Stack.Screen
                         name="Shop"

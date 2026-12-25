@@ -10,6 +10,7 @@ import { useCravingAutoEnd } from '../hooks/use-craving-auto-end';
 import { useDeadlockSync } from '../hooks/use-deadlock-sync';
 import { useDevHandoffImport } from '../hooks/use-dev-handoff-import';
 import { useGoogleHealthSync } from '../hooks/use-google-health-sync';
+import { useInventoryBuyTasks } from '../hooks/use-inventory-buy-tasks';
 import { useLevelUpWatch } from '../hooks/use-level-up-watch';
 import { useNeedAppOverlayWatches } from '../hooks/use-need-app-overlay-watches';
 import { useNeedNudges } from '../hooks/use-need-nudges';
@@ -53,6 +54,7 @@ export function AppBackgroundHooks({ storesReady, navigationRef }: Props) {
   useSunlightTracking(phoneReady);
   useDevHandoffImport(phoneReady);
   useProjectUnlocks(storesReady);
+  useInventoryBuyTasks(storesReady);
   useAwayReport(storesReady);
   useLevelUpWatch(storesReady);
   useCravingAutoEnd(storesReady);
