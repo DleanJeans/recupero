@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useRef } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
 import ReanimatedSwipeable, { type SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
 import { AppIcon } from '../../../components/app-icon';
 import { Button } from '../../../components/button';
@@ -22,6 +22,8 @@ interface BatchIngredientRowProps {
   isLast: boolean;
   onMove: (direction: -1 | 1) => void;
   onRemove: () => void;
+  /** Shows a button that removes it right away, besides the swipe. */
+  showRemove?: boolean;
   /** Press and hold on the icon or name: opens the ingredient's Behavior Details. */
   onOpenDetails?: () => void;
   /** Opens the list of the ingredient's logs to take it from. Undefined hides the button. */
@@ -44,6 +46,7 @@ export function BatchIngredientRow({
   isLast,
   onMove,
   onRemove,
+  showRemove = false,
   onOpenDetails,
   onPickLog,
   logLinked = false,
@@ -124,6 +127,20 @@ export function BatchIngredientRow({
             />
           </Button>
         )}
+        {showRemove && (
+          <Button
+            variant="icon"
+            style={styles.tight}
+            onPress={onRemove}
+            accessibilityLabel={`Remove ${name}`}
+          >
+            <Ionicons
+              name="close"
+              size={18}
+              color={Colors.text.muted}
+            />
+          </Button>
+        )}
         {editing && (
           <>
             <Button
@@ -188,6 +205,8 @@ const styles = StyleSheet.create({
   },
   amount: {
     minWidth: 44,
+    // A web input doesn't shrink to its text, and would push the name off the row
+    ...(Platform.OS === 'web' && { width: 56 }),
     height: 34,
     color: Colors.text.primary,
     fontSize: 15,

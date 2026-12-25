@@ -11,7 +11,10 @@ import type {
   BehaviorType,
   Category,
   CategoryRestTimer,
+  FoodStock,
   MealBatch,
+  MealRecipe,
+  MealRecipeIngredient,
   MetadataField,
   Muscle,
   StarPeriod,
@@ -34,11 +37,13 @@ import { mergeSleepIntoLogs } from '../utils/google-health-utils';
 import { type JournalLogInput, withJournalGoal, withJournalLog } from '../utils/journal-log-utils';
 import { getLogEndTimestamp } from '../utils/log-utils';
 import { syncBatchIngredientLogs } from '../utils/meal-batch-utils';
+import { addMealLog, moveMealIngredientLogs, removeMealIngredientLogs } from '../utils/meal-utils';
 import { mergeBehaviorLogsInto } from '../utils/merge-logs-utils';
 import {
   getLoggableDefaultMetadata,
   getMetadataRateBasis,
   getSelectedAmountMetadataField,
+  NO_AMOUNT_FIELD_KEY,
   syncBehaviorLogMetadata,
 } from '../utils/metadata-calculation-utils';
 import { buildTaskLogMetadata } from '../utils/metadata-link-utils';
@@ -115,6 +120,18 @@ interface BehaviorStore {
     /** Cooking time of the base behaviour (its stopped timer), logged there and linked to the new batch. */
     baseTime?: { start: number; end: number };
   }) => string;
+  /** Creates a quick meal (see `MealRecipe`) and returns its id. */
+  addMealBehavior: (input: {
+    name: string;
+    icon?: string;
+    type: BehaviorType;
+    categoryId?: string;
+    meal: MealRecipe;
+  }) => string;
+  /** Logs a quick meal with these ingredients (its own by default), each getting a linked log. Returns the log's id. */
+  logMeal: (mealId: string, ingredients?: MealRecipeIngredient[], timestamp?: number) => string;
+  /** Sets how much of a food is at home, or forgets it (undefined). */
+  setFoodStock: (behaviorId: string, stock: FoodStock | undefined) => void;
   updateBehaviorCooldown: (behaviorId: string, cooldownMinutes: number) => void;
   updateBehavior: (
     behaviorId: string,
@@ -151,6 +168,7 @@ interface BehaviorStore {
       autoTrackSite?: AutoTrackSite | undefined;
       group?: string | undefined;
       batch?: MealBatch;
+      meal?: MealRecipe;
       restTimer?: BehaviorRestTimer | undefined;
       muscles?: BehaviorEntry['muscles'];
     },
@@ -420,6 +438,46 @@ export const useBehaviorStore = create<BehaviorStore>()(
         }));
         return id;
       },
+      addMealBehavior: input => {
+        const id = uuidv4();
+        set(state => ({
+          behaviors: [
+            ...state.behaviors,
+            {
+              id,
+              name: input.name,
+              type: input.type,
+              icon: input.icon,
+              categoryId: input.categoryId,
+              lastTimestamp: null,
+              metadata: {},
+              // A meal has no amount of its own: its macros come from the ingredients of each log.
+              metadataAmountFieldKey: NO_AMOUNT_FIELD_KEY,
+              logs: [],
+              cooldownMinutes: 0,
+              cooldownType: 'rest',
+              meal: input.meal,
+            },
+          ],
+        }));
+        return id;
+      },
+      logMeal: (mealId, ingredients, timestamp = Date.now()) => {
+        const logId = uuidv4();
+        set(state => ({
+          behaviors: addMealLog(state.behaviors, state.categories, {
+            mealId,
+            log: { id: logId, timestamp, metadata: {} },
+            ingredients,
+            makeId: uuidv4,
+          }),
+        }));
+        return logId;
+      },
+      setFoodStock: (behaviorId, stock) =>
+        set(state => ({
+          behaviors: state.behaviors.map(behavior => (behavior.id === behaviorId ? { ...behavior, stock } : behavior)),
+        })),
       addBehavior: (
         name,
         type,
@@ -501,6 +559,23 @@ export const useBehaviorStore = create<BehaviorStore>()(
         })),
       logBehavior: (id, timestamp, metadata = {}, endTimestamp, cues, stackId) => {
         const logId = uuidv4();
+        if (get().behaviors.some(behavior => behavior.id === id && behavior.meal)) {
+          set(state => ({
+            behaviors: addMealLog(state.behaviors, state.categories, {
+              mealId: id,
+              log: {
+                id: logId,
+                timestamp: timestamp ?? Date.now(),
+                endTimestamp,
+                metadata,
+                ...(cues && cues.length > 0 ? { cues } : {}),
+                ...(stackId ? { stackId } : {}),
+              },
+              makeId: uuidv4,
+            }),
+          }));
+          return logId;
+        }
         set(state => ({
           behaviors: state.behaviors.map(t => {
             if (t.id !== id) return t;
@@ -757,7 +832,7 @@ export const useBehaviorStore = create<BehaviorStore>()(
         })),
       removeLog: (behaviorId, logId) =>
         set(state => ({
-          behaviors: state.behaviors.map(b =>
+          behaviors: removeMealIngredientLogs(state.behaviors, logId).map(b =>
             b.id === behaviorId
               ? {
                   ...b,
@@ -1131,7 +1206,7 @@ export const useBehaviorStore = create<BehaviorStore>()(
         }),
       updateLog: (behaviorId, logId, timestamp, metadata, endTimestamp, cues) =>
         set(state => ({
-          behaviors: state.behaviors.map(b =>
+          behaviors: moveMealIngredientLogs(state.behaviors, logId, timestamp).map(b =>
             b.id === behaviorId
               ? {
                   ...b,

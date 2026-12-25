@@ -81,6 +81,9 @@ export interface LogEntry {
   /** Set on logs made for an ingredient when its meal batch was cooked: the id of the batch behaviour. They never
    *  fill needs or add to daily totals, and editing one opens the batch's log instead. */
   batchBehaviorId?: string;
+  /** Set (with `batchBehaviorId` = the meal) on logs made for an ingredient when a quick meal was logged: the id of
+   *  the meal's log. Deleting or moving that log takes these along. */
+  mealLogId?: string;
   /** Set on an existing log (e.g. a purchase) that was picked as an ingredient of a meal batch: the batch's id.
    *  Its calculated values (macros) stop counting towards daily totals, since the batch's portions carry them. */
   usedInBatchId?: string;
@@ -149,6 +152,42 @@ export interface MealBatch {
   recipe?: RecipeStep[];
   /** Set when the batch was finished (the behaviour is archived at the same time). */
   finishedAt?: number;
+}
+
+export interface MealRecipeIngredient {
+  behaviorId: string;
+  /** Kept so the meal still reads right after the ingredient is renamed or deleted. */
+  name: string;
+  amount: number;
+}
+
+/** Marks a behaviour as a quick meal: logging it logs the food it is made of, and its macros are their total. */
+export interface MealRecipe {
+  ingredients: MealRecipeIngredient[];
+  /** Cooked as a pot of this many portions (opens Cook a meal). Undefined = eaten whole. */
+  portions?: number;
+}
+
+export type FoodPlace = 'fridge' | 'freezer' | 'pantry';
+
+/** How much of a food is at home. What is left is `amount` minus every log since `asOf` (see fridge-utils), so eating,
+ *  cooking, editing and deleting logs all keep it right without touching the stock. */
+export interface FoodStock {
+  /** Amount at `asOf`, in the behaviour's amount unit. Unused for cooked batches, which know what is left. */
+  amount: number;
+  /** Amount when it was last filled up, for the level bar. */
+  full: number;
+  /** When `amount` was true. */
+  asOf: number;
+  /** Logs dated in the minute of `asOf` or later that `amount` already accounts for. */
+  seenLogIds?: string[];
+  place: FoodPlace;
+  /** Last day to use it, as a time on that day. */
+  useBy?: number;
+  /** Days it was given last time, suggested the next time it is bought. */
+  shelfDays?: number;
+  /** Left out of the days of food (e.g. oil). */
+  uncounted?: true;
 }
 
 export interface LogSleepDetails {
@@ -235,6 +274,10 @@ export interface BehaviorEntry {
   metadataTypedFormulaKeys?: string[];
   /** Set on behaviours made by "Cook a batch". Undefined for ordinary behaviours. */
   batch?: MealBatch;
+  /** Set on quick meals made of other food behaviours. Undefined for ordinary behaviours. */
+  meal?: MealRecipe;
+  /** How much of this food is at home, and where. Undefined = never put in the fridge. */
+  stock?: FoodStock;
   logs: LogEntry[];
   cooldownMinutes: number;
   cooldownType?: 'rest' | 'limit';

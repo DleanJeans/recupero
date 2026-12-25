@@ -88,6 +88,10 @@ export type RootStackParamList = {
   ChecklistRun: { checklistId: string };
   /** Cook a batch (no behaviorId) or edit one. */
   MealBatchForm: { behaviorId?: string } | undefined;
+  /** Food at home against the daily goals, and quick meals made from it. */
+  Fridge: undefined;
+  /** Create (no behaviorId) or open a quick meal: change its ingredients, save or log it. */
+  MealForm: { behaviorId?: string } | undefined;
   /** Skill-tree projects list. */
   Projects: undefined;
   ProjectTree: { projectId: string };

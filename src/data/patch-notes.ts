@@ -40,6 +40,17 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-25',
     items: [
+      {
+        text: 'New: the Fridge shows how many days of food you have at home. Open it from the Hunger screen.',
+        screen: 'Fridge',
+        linkPhrase: 'Fridge',
+      },
+      {
+        text: 'New: quick meals made of your foods. Logging one takes its ingredients out of the fridge.',
+        screen: 'MealForm',
+        linkPhrase: 'quick meals',
+      },
+      { text: 'Ingredient names show again on the Cook a meal screen.', web: true },
       'XP decay can now speed up after the first missed period, e.g. after 3 days, then every day.',
       {
         text: 'The Stats tab is tidier on wide windows: date and range sit in the header, Body and Journal share a row.',

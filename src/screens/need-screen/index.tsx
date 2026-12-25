@@ -12,6 +12,7 @@ import { Button } from '../../components/button';
 import { CueSectionLabel } from '../../components/cues/cue-section-label';
 import { CalorieBalanceCard } from '../../components/needs/calorie-balance-card';
 import { FitbitConnectRow } from '../../components/needs/fitbit-connect-row';
+import { FridgeCard } from '../../components/needs/fridge-card';
 import { NeedAmountDialog } from '../../components/needs/need-amount-dialog';
 import { NeedAppSourceModal } from '../../components/needs/need-app-source-modal';
 import { NEED_TONE_COLORS } from '../../components/needs/need-bar-row';
@@ -238,6 +239,8 @@ export function NeedScreen() {
           now={now}
         />
       ) : null}
+
+      {need.id === 'hunger' ? <FridgeCard now={now} /> : null}
 
       <NeedHistorySection
         needId={need.id}

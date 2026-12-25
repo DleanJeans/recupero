@@ -59,6 +59,7 @@ export function BehaviorActionSheet({ showSelect = false }: BehaviorActionSheetP
   const handleEdit = () => {
     close();
     if (behavior.batch) navigation.navigate('MealBatchForm', { behaviorId: behavior.id });
+    else if (behavior.meal) navigation.navigate('MealForm', { behaviorId: behavior.id });
     else navigation.navigate('BehaviorForm', { behaviorId: behavior.id });
   };
 
@@ -122,8 +123,14 @@ export function BehaviorActionSheet({ showSelect = false }: BehaviorActionSheetP
           </View>
           <SheetOption
             icon="create-outline"
-            label={behavior.batch ? 'Edit batch' : 'Edit'}
-            hint={behavior.batch ? 'Change ingredients or cooked weight.' : undefined}
+            label={behavior.batch ? 'Edit batch' : behavior.meal ? 'Edit meal' : 'Edit'}
+            hint={
+              behavior.batch
+                ? 'Change ingredients or cooked weight.'
+                : behavior.meal
+                  ? 'Change its ingredients.'
+                  : undefined
+            }
             onPress={handleEdit}
           />
           {behavior.batch && !archived && (

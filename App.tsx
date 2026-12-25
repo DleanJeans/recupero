@@ -44,12 +44,14 @@ import { CueFormScreen } from './src/screens/cue-form-screen';
 import { CueLogsScreen } from './src/screens/cue-logs-screen';
 import { CuesScreen } from './src/screens/cues-screen';
 import { DayScreen } from './src/screens/day-screen';
+import { FridgeScreen } from './src/screens/fridge-screen';
 import { HealthBarsSettingsScreen } from './src/screens/health-bars-settings-screen';
 import { HealthScreen } from './src/screens/health-screen';
 import { HomeScreen } from './src/screens/home-screen';
 import { JournalScreen } from './src/screens/journal-screen';
 import { LocationEditScreen } from './src/screens/location-edit-screen';
 import { MealBatchFormScreen } from './src/screens/meal-batch-form-screen';
+import { MealFormScreen } from './src/screens/meal-form-screen';
 import { MeasurementScreen } from './src/screens/measurement-screen';
 import { MeasurementsScreen } from './src/screens/measurements-screen';
 import { MoneyLogScreen } from './src/screens/money-log-screen';
@@ -164,6 +166,8 @@ const linking: LinkingOptions<RootStackParamList> = {
       Cravings: 'cravings',
       RideItOut: 'cravings/ride/:behaviorId',
       Urge: 'cravings/urge/:behaviorId',
+      Fridge: 'fridge',
+      MealForm: 'fridge/meal',
     },
   },
 };
@@ -467,6 +471,14 @@ export default function App() {
                       <Stack.Screen
                         name="MealBatchForm"
                         component={MealBatchFormScreen}
+                      />
+                      <Stack.Screen
+                        name="Fridge"
+                        component={FridgeScreen}
+                      />
+                      <Stack.Screen
+                        name="MealForm"
+                        component={MealFormScreen}
                       />
                       <Stack.Screen
                         name="Projects"
