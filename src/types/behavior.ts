@@ -350,7 +350,7 @@ export interface BehaviorEntry {
     unit: XpDecayUnit;
     periodLength?: number;
     countBy?: 'duration';
-    /** After a full period with no logs, lose another day every `thenEvery` `thenUnit`s until the next log.
+    /** After a full period of days without a log, lose another day every `thenEvery` `thenUnit`s until the next log.
      *  Undefined = once per period. Ignored for 'hours' and `countBy: 'duration'`. */
     thenEvery?: number;
     thenUnit?: 'days' | 'weeks';

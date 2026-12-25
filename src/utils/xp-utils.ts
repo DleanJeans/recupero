@@ -1,4 +1,5 @@
 import type { BehaviorEntry, LogEntry, XpDecayUnit } from '../types/behavior';
+import { NAP_MAX_HOURS } from './adenosine-utils';
 import { MS_PER_DAY, operationalDayDiff } from './date-utils';
 import {
   getLogDurationMinutes,
@@ -12,8 +13,10 @@ import { getLogWakeMultiplier, getWakeIndex, getWakeIndexVersion } from './wake-
 export const XP_PER_LOG = LEGACY_LOG_XP;
 /** Version of the XP decay rules. Bump it when a change makes XP saved before it (away snapshots) not comparable.
  *  2 (REC-70): each missed period loses every log of the oldest day with logs, not one log.
- *  3 (REC-70): those days start when you wake from the Sleep log, else at the day cut-off. */
-export const XP_DECAY_RULE = 3;
+ *  3 (REC-70): those days start when you wake from the Sleep log, else at the day cut-off.
+ *  4: misses only take days logged before them; the day of a log is never a missed one; logged hours count toward
+ *  the day they end. */
+export const XP_DECAY_RULE = 4;
 const MS_PER_HOUR = 60 * 60 * 1000;
 const MS_PER_MINUTE = 60 * 1000;
 const behaviorXpCache = new WeakMap<LogEntry[], { version: number; xp: number }>();
@@ -60,48 +63,62 @@ export function hasThenDecay(decay: BehaviorEntry['xpDecay']): boolean {
   return !!decay?.thenEvery && decay.thenEvery > 0 && decay.unit !== 'hours' && !isDurationDecay(decay);
 }
 
-/** Days lost after `days` days since the last log: one once a whole period has passed, then one per `thenEvery`. */
+/** Days lost `days` days after the last log: one once a whole period of days without a log is over, then one per
+ *  `thenEvery`. The log's own day and the later day (still running, or logged) are not days without a log. */
 function thenGapTicks(days: number, decay: Decay): number {
+  const missedDays = days - 1;
   const period = getDecayPeriodDays(decay);
-  if (days < period) return 0;
-  return 1 + Math.floor((days - period) / decayEveryInDays(decay.thenEvery as number, decay.thenUnit ?? 'days'));
+  if (missedDays < period) return 0;
+  return 1 + Math.floor((missedDays - period) / decayEveryInDays(decay.thenEvery as number, decay.thenUnit ?? 'days'));
 }
 
-/** Count of the oldest chronological logs lost under `thenEvery` decay. Each gap takes days only from the logs before
- *  it, so ticks left over from a long break never eat later logs. A period that has logs but misses the target still
- *  loses one day. `onLog` reports the lost count once each log is added. */
-function walkThenDecay(
+/** Count of the oldest chronological logs lost to decay (every mode but logged hours). Walks the logs in order: each
+ *  decay tick takes every log of the oldest day left (REC-70), but only from days logged before it, so ticks left over
+ *  from a long break never eat later logs. A day that also has logs after the gap is kept whole.
+ *  `onLog` reports the lost count once each log is added. */
+function walkDecay(
   sorted: LogEntry[],
   now: number,
   decay: Decay,
   dayCutoffHour: number,
   onLog?: (index: number, lost: number) => void,
 ): number {
+  const byPeriod = decay.unit !== 'hours';
   const everyDays = getDecayPeriodDays(decay);
+  const currentPeriod = byPeriod ? decayPeriodIndex(now, everyDays, dayCutoffHour) : 0;
+  const dayOf = (index: number) => decayDayIndex(getLogStartTimestamp(sorted[index]), dayCutoffHour);
   let lost = 0;
-  let periodCount = 0;
-  const applyGap = (end: number, nextTimestamp: number) => {
-    const previous = sorted[end - 1];
+  let periodValue = 0;
+
+  /** Ticks between a log and the next one (or now). */
+  const getTicks = (log: LogEntry, laterMs: number, isNow: boolean): number => {
+    if (!byPeriod) return decayForGap(getLogEndTimestamp(log), laterMs, decay, dayCutoffHour, isNow);
+    const period = decayPeriodIndex(getLogStartTimestamp(log), everyDays, dayCutoffHour);
+    const laterPeriod = Math.min(currentPeriod, decayPeriodIndex(laterMs, everyDays, dayCutoffHour));
+    if (laterPeriod <= period) return 0;
+    const failed = periodMeetsTarget(periodValue, decay) ? 0 : 1;
+    periodValue = 0;
+    if (!hasThenDecay(decay)) return failed + laterPeriod - period - 1;
     const days =
-      operationalDayIndex(nextTimestamp, dayCutoffHour) -
-      operationalDayIndex(getLogEndTimestamp(previous), dayCutoffHour);
-    const newPeriod =
-      decayPeriodIndex(nextTimestamp, everyDays, dayCutoffHour) >
-      decayPeriodIndex(getLogStartTimestamp(previous), everyDays, dayCutoffHour);
-    let ticks = thenGapTicks(days, decay);
-    if (ticks === 0 && newPeriod && !periodMeetsTarget(periodCount, decay)) ticks = 1;
-    if (newPeriod) periodCount = 0;
-    for (; ticks > 0 && lost < end; ticks--) {
-      const day = decayDayIndex(getLogStartTimestamp(sorted[lost]), dayCutoffHour);
-      while (lost < end && decayDayIndex(getLogStartTimestamp(sorted[lost]), dayCutoffHour) === day) lost++;
-    }
+      operationalDayIndex(Math.min(laterMs, now), dayCutoffHour) -
+      operationalDayIndex(getLogEndTimestamp(log), dayCutoffHour);
+    return failed + thenGapTicks(days, decay);
   };
+
   for (let i = 0; i < sorted.length; i++) {
-    if (i > 0) applyGap(i, getLogStartTimestamp(sorted[i]));
-    periodCount++;
+    periodValue += logPeriodValue(sorted[i], decay);
     onLog?.(i, lost);
+    const end = i + 1;
+    const isLast = end === sorted.length;
+    let ticks = getTicks(sorted[i], isLast ? now : getLogStartTimestamp(sorted[end]), isLast);
+    for (; ticks > 0 && lost < end; ticks--) {
+      const day = dayOf(lost);
+      let dayEnd = lost + 1;
+      while (dayEnd < end && dayOf(dayEnd) === day) dayEnd++;
+      if (!isLast && dayEnd === end && dayOf(end) === day) break;
+      lost = dayEnd;
+    }
   }
-  applyGap(sorted.length, now);
   return lost;
 }
 
@@ -121,37 +138,9 @@ export function getDecayLogCount(behavior: BehaviorEntry, now: number = Date.now
   if (!isValidDecay(xpDecay)) return 0;
 
   const sorted = getChronologicalLogs(logs);
-  const N = sorted.length;
 
-  if (isDurationDecay(xpDecay)) return getFailedPeriodLogs(sorted, now, xpDecay, dayCutoffHour).length;
-  if (hasThenDecay(xpDecay)) return walkThenDecay(sorted, now, xpDecay, dayCutoffHour);
-
-  if (xpDecay.unit !== 'hours') {
-    const everyDays = getDecayPeriodDays(xpDecay);
-    return getLogsInOldestDays(
-      getDayEnds(sorted, dayCutoffHour),
-      decayForCompletedPeriods(sorted, now, xpDecay, everyDays, dayCutoffHour),
-      N - getProtectedLatestPeriodLogCount(sorted, now, xpDecay, everyDays, dayCutoffHour),
-    );
-  }
-
-  let decayLogCount = 0;
-  for (let i = 1; i < N; i++) {
-    decayLogCount += decayForGap(
-      getLogEndTimestamp(sorted[i - 1]),
-      getLogStartTimestamp(sorted[i]),
-      xpDecay,
-      dayCutoffHour,
-    );
-  }
-
-  // Final gap: most recent log → now. Caps at N since we can't cancel more logs than exist.
-  const finalDecay = decayForGap(getLogEndTimestamp(sorted[N - 1]), now, xpDecay, dayCutoffHour, true);
-  return getLogsInOldestDays(
-    getDayEnds(sorted, dayCutoffHour),
-    decayLogCount + finalDecay,
-    N - getProtectedLatestLogCount(sorted, xpDecay, finalDecay, dayCutoffHour),
-  );
+  if (isDurationDecay(xpDecay)) return getFailedPeriodLogs(sorted, behavior.id, now, xpDecay, dayCutoffHour).length;
+  return walkDecay(sorted, now, xpDecay, dayCutoffHour);
 }
 
 /** Wake-up time (end of the first main sleep) of each operational day, from the wake index's Sleep logs. */
@@ -178,46 +167,45 @@ export function decayDayIndex(timestamp: number, dayCutoffHour: number): number 
   return wake !== undefined && timestamp < wake ? day - 1 : day;
 }
 
-/** Log counts at the end of each operational day of chronological logs, e.g. [2, 3, 6] for 2, 1 and 3 logs. */
-function getDayEnds(sorted: LogEntry[], dayCutoffHour: number): number[] {
-  const ends: number[] = [];
-  let day: number | undefined;
-  for (let i = 0; i < sorted.length; i++) {
-    const logDay = decayDayIndex(getLogStartTimestamp(sorted[i]), dayCutoffHour);
-    if (day !== undefined && logDay !== day) ends.push(i);
-    day = logDay;
+/** The period each chronological log's hours count toward in logged-hours decay: the day it ends, so a night goes
+ *  with the day you wake up to and that day's naps. A night's sleep that ends before the day cut-off still belongs to
+ *  the calendar day it ends on. */
+function getDurationPeriods(
+  sorted: LogEntry[],
+  behaviorId: string,
+  everyDays: number,
+  dayCutoffHour: number,
+): number[] {
+  const isSleep = getWakeIndex()?.sleepBehaviorIds.has(behaviorId) === true;
+  const periods: number[] = [];
+  for (const log of sorted) {
+    const end = getLogEndTimestamp(log);
+    const isNight = isSleep && getLogDurationMs(log) >= NAP_MAX_HOURS * MS_PER_HOUR;
+    // Noon is past any cut-off, so it gives the calendar day.
+    const period = decayPeriodIndex(isNight ? new Date(end).setHours(12, 0, 0, 0) : end, everyDays, dayCutoffHour);
+    // Never before the previous log's: a nap between that night and the cut-off goes with the night.
+    periods.push(Math.max(period, periods[periods.length - 1] ?? period));
   }
-  if (sorted.length > 0) ends.push(sorted.length);
-  return ends;
-}
-
-/** Logs lost to `decays` decay ticks: each tick takes every log of the oldest day left (REC-70). A day that holds
- *  any of the logs past `unprotectedCount` (the protected latest streak) is kept whole. */
-function getLogsInOldestDays(dayEnds: number[], decays: number, unprotectedCount: number): number {
-  let lost = 0;
-  for (let d = 0; d < dayEnds.length && d < decays; d++) {
-    if (dayEnds[d] > unprotectedCount) break;
-    lost = dayEnds[d];
-  }
-  return lost;
+  return periods;
 }
 
 /** Hours-per-period decay: every log of a finished period that missed the hour target is lost together
  *  (a sleep and a nap on the same short day both decay). The current period is never judged yet. */
-function getFailedPeriodLogs(sorted: LogEntry[], now: number, decay: Decay, dayCutoffHour: number): LogEntry[] {
+function getFailedPeriodLogs(
+  sorted: LogEntry[],
+  behaviorId: string,
+  now: number,
+  decay: Decay,
+  dayCutoffHour: number,
+): LogEntry[] {
   const everyDays = getDecayPeriodDays(decay);
   const currentPeriod = decayPeriodIndex(now, everyDays, dayCutoffHour);
-  const periodOf = new Map<LogEntry, number>();
+  const periods = getDurationPeriods(sorted, behaviorId, everyDays, dayCutoffHour);
   const totals = new Map<number, number>();
-  for (const log of sorted) {
-    const period = decayPeriodIndex(getLogStartTimestamp(log), everyDays, dayCutoffHour);
-    periodOf.set(log, period);
-    totals.set(period, (totals.get(period) ?? 0) + logPeriodValue(log, decay));
-  }
-  return sorted.filter(log => {
-    const period = periodOf.get(log) as number;
-    return period < currentPeriod && !periodMeetsTarget(totals.get(period) ?? 0, decay);
+  sorted.forEach((log, i) => {
+    totals.set(periods[i], (totals.get(periods[i]) ?? 0) + logPeriodValue(log, decay));
   });
+  return sorted.filter((_, i) => periods[i] < currentPeriod && !periodMeetsTarget(totals.get(periods[i]) ?? 0, decay));
 }
 
 function isValidDecay(decay: BehaviorEntry['xpDecay']): decay is NonNullable<BehaviorEntry['xpDecay']> {
@@ -256,28 +244,6 @@ export function getDecayForGap(
   return decayForGap(earlierMs, laterMs, decay, dayCutoffHour);
 }
 
-function getProtectedLatestLogCount(
-  sorted: LogEntry[],
-  decay: NonNullable<BehaviorEntry['xpDecay']>,
-  finalDecay: number,
-  dayCutoffHour: number,
-): number {
-  if (finalDecay > 0) return 0;
-
-  let count = 1;
-  for (let i = sorted.length - 1; i > 0; i--) {
-    const gapDecay = decayForGap(
-      getLogEndTimestamp(sorted[i - 1]),
-      getLogStartTimestamp(sorted[i]),
-      decay,
-      dayCutoffHour,
-    );
-    if (gapDecay > 0) break;
-    count += 1;
-  }
-  return count;
-}
-
 /** Effective log count for a behavior after applying XP decay. Floors at 0.
  *  Returns the raw log count when XP is off (decay is implicitly 0). */
 export function getEffectiveLogCount(behavior: BehaviorEntry, now: number = Date.now(), dayCutoffHour = 0): number {
@@ -287,7 +253,7 @@ export function getEffectiveLogCount(behavior: BehaviorEntry, now: number = Date
 export function getDecayedLogs(behavior: BehaviorEntry, now: number = Date.now(), dayCutoffHour = 0): LogEntry[] {
   const { xpDecay } = behavior;
   if (behavior.xpEnabled && isDurationDecay(xpDecay) && isValidDecay(xpDecay) && behavior.logs.length > 0) {
-    return getFailedPeriodLogs(getChronologicalLogs(behavior.logs), now, xpDecay, dayCutoffHour);
+    return getFailedPeriodLogs(getChronologicalLogs(behavior.logs), behavior.id, now, xpDecay, dayCutoffHour);
   }
   const decayLogCount = getDecayLogCount(behavior, now, dayCutoffHour);
   if (decayLogCount <= 0) return [];
@@ -372,11 +338,12 @@ export function getHighestEffectiveXp(behavior: BehaviorEntry, now: number = Dat
     const everyDays = getDecayPeriodDays(decay);
     let highestXp = getEffectiveXp(behavior, now, dayCutoffHour);
     let keptXp = 0;
-    let period = decayPeriodIndex(getLogStartTimestamp(sorted[0]), everyDays, dayCutoffHour);
+    const periods = getDurationPeriods(sorted, behavior.id, everyDays, dayCutoffHour);
+    let period = periods[0];
     let periodXp = 0;
     let periodValue = 0;
-    for (const log of sorted) {
-      const logPeriod = decayPeriodIndex(getLogStartTimestamp(log), everyDays, dayCutoffHour);
+    for (const [i, log] of sorted.entries()) {
+      const logPeriod = periods[i];
       if (logPeriod !== period) {
         // The finished period keeps its XP only if it reached the hour target.
         if (periodMeetsTarget(periodValue, decay)) keptXp += periodXp;
@@ -390,140 +357,14 @@ export function getHighestEffectiveXp(behavior: BehaviorEntry, now: number = Dat
     }
     return highestXp;
   }
-  if (hasThenDecay(behavior.xpDecay)) {
-    let highestXp = getEffectiveXp(behavior, now, dayCutoffHour);
-    const prefixXp = [0];
-    walkThenDecay(sorted, now, behavior.xpDecay, dayCutoffHour, (i, lost) => {
-      prefixXp.push(prefixXp[i] + getLogXp(sorted[i], behavior));
-      highestXp = Math.max(highestXp, prefixXp[i + 1] - prefixXp[lost]);
-    });
-    return highestXp;
-  }
-  if (behavior.xpDecay.unit !== 'hours') {
-    let highestXp = getEffectiveXp(behavior, now, dayCutoffHour);
-    const everyDays = getDecayPeriodDays(behavior.xpDecay);
-    const firstPeriod = decayPeriodIndex(getLogStartTimestamp(sorted[0]), everyDays, dayCutoffHour);
-    const prefixXp = [0];
-    let currentPeriod = firstPeriod;
-    let currentPeriodCount = 0;
-    let currentPeriodValue = 0;
-    let protectedPreviousCount = 0;
-    let failedPeriods = 0;
-    const dayEnds: number[] = [];
-    let lastDay: number | undefined;
-
-    for (const log of sorted) {
-      const day = decayDayIndex(getLogStartTimestamp(log), dayCutoffHour);
-      if (lastDay !== undefined && day !== lastDay) dayEnds.push(prefixXp.length - 1);
-      lastDay = day;
-      const period = decayPeriodIndex(getLogStartTimestamp(log), everyDays, dayCutoffHour);
-      if (period !== currentPeriod) {
-        const missingPeriods = Math.max(0, period - currentPeriod - 1);
-        const met = periodMeetsTarget(currentPeriodValue, behavior.xpDecay);
-        failedPeriods += missingPeriods + (met ? 0 : 1);
-        protectedPreviousCount = missingPeriods === 0 && met ? currentPeriodCount + protectedPreviousCount : 0;
-        currentPeriod = period;
-        currentPeriodCount = 0;
-        currentPeriodValue = 0;
-      }
-
-      currentPeriodCount += 1;
-      currentPeriodValue += logPeriodValue(log, behavior.xpDecay);
-      prefixXp.push(prefixXp[prefixXp.length - 1] + getLogXp(log, behavior));
-      const protectedCount = currentPeriodCount + protectedPreviousCount;
-      const logCount = prefixXp.length - 1;
-      const decayedCount = getLogsInOldestDays([...dayEnds, logCount], failedPeriods, logCount - protectedCount);
-      const effectiveXp = prefixXp[prefixXp.length - 1] - prefixXp[decayedCount];
-      highestXp = Math.max(highestXp, effectiveXp);
-    }
-    return highestXp;
-  }
-
   let highestXp = getEffectiveXp(behavior, now, dayCutoffHour);
-  let decayLogCount = 0;
-  let protectedLatestLogCount = 1;
+  if (!isValidDecay(behavior.xpDecay)) return highestXp;
   const prefixXp = [0];
-  const dayEnds: number[] = [];
-
-  for (let i = 0; i < sorted.length; i++) {
-    if (i > 0) {
-      const day = decayDayIndex(getLogStartTimestamp(sorted[i]), dayCutoffHour);
-      if (day !== decayDayIndex(getLogStartTimestamp(sorted[i - 1]), dayCutoffHour)) dayEnds.push(i);
-      const gapDecay = decayForGap(
-        getLogEndTimestamp(sorted[i - 1]),
-        getLogStartTimestamp(sorted[i]),
-        behavior.xpDecay,
-        dayCutoffHour,
-      );
-      decayLogCount += gapDecay;
-      protectedLatestLogCount = gapDecay > 0 ? 1 : protectedLatestLogCount + 1;
-    }
+  walkDecay(sorted, now, behavior.xpDecay, dayCutoffHour, (i, lost) => {
     prefixXp.push(prefixXp[i] + getLogXp(sorted[i], behavior));
-    const cappedDecayLogCount = getLogsInOldestDays(
-      [...dayEnds, i + 1],
-      decayLogCount,
-      i + 1 - protectedLatestLogCount,
-    );
-    highestXp = Math.max(highestXp, prefixXp[i + 1] - prefixXp[cappedDecayLogCount]);
-  }
-
+    highestXp = Math.max(highestXp, prefixXp[i + 1] - prefixXp[lost]);
+  });
   return highestXp;
-}
-
-function decayForCompletedPeriods(
-  sorted: LogEntry[],
-  now: number,
-  decay: NonNullable<BehaviorEntry['xpDecay']>,
-  everyDays: number,
-  dayCutoffHour: number,
-): number {
-  const firstPeriod = decayPeriodIndex(getLogStartTimestamp(sorted[0]), everyDays, dayCutoffHour);
-  const currentPeriod = decayPeriodIndex(now, everyDays, dayCutoffHour);
-  if (currentPeriod <= firstPeriod) return 0;
-
-  const totals = new Map<number, number>();
-  for (const log of sorted) {
-    const period = decayPeriodIndex(getLogStartTimestamp(log), everyDays, dayCutoffHour);
-    if (period < firstPeriod || period >= currentPeriod) continue;
-    totals.set(period, (totals.get(period) ?? 0) + logPeriodValue(log, decay));
-  }
-
-  let failedPeriods = 0;
-  for (let period = firstPeriod; period < currentPeriod; period++) {
-    if (!periodMeetsTarget(totals.get(period) ?? 0, decay)) failedPeriods++;
-  }
-  return failedPeriods;
-}
-
-function getProtectedLatestPeriodLogCount(
-  sorted: LogEntry[],
-  now: number,
-  decay: NonNullable<BehaviorEntry['xpDecay']>,
-  everyDays: number,
-  dayCutoffHour: number,
-): number {
-  const counts = new Map<number, number>();
-  const totals = new Map<number, number>();
-  for (const log of sorted) {
-    const period = decayPeriodIndex(getLogStartTimestamp(log), everyDays, dayCutoffHour);
-    counts.set(period, (counts.get(period) ?? 0) + 1);
-    totals.set(period, (totals.get(period) ?? 0) + logPeriodValue(log, decay));
-  }
-
-  const currentPeriod = decayPeriodIndex(now, everyDays, dayCutoffHour);
-  let period = decayPeriodIndex(getLogStartTimestamp(sorted[sorted.length - 1]), everyDays, dayCutoffHour);
-  let protectedCount = 0;
-  if (period < currentPeriod - 1) return 0;
-
-  while (period <= currentPeriod) {
-    const count = counts.get(period) ?? 0;
-    if (count === 0) break;
-    if (period !== currentPeriod && !periodMeetsTarget(totals.get(period) ?? 0, decay)) break;
-    protectedCount += count;
-    period -= 1;
-  }
-
-  return protectedCount;
 }
 
 /** Operational day number of a timestamp, cached: building the Dates for every log on every render was slow

@@ -222,12 +222,13 @@ export function BehaviorFormScreen() {
   const twoPane = landscape;
   const capped = wide ? styles.capped : undefined;
   const parsedFlatXp = parseDecimalInput(flatXpText);
-  const flatLogXpToSave =
-    xpEnabled && durationXpEnabled && flatXpEnabled ? Math.max(0, parsedFlatXp ?? LEGACY_LOG_XP) : undefined;
+  // Kept while duration or XP is off, so old timed logs don't jump back to 1 XP per minute.
+  const flatLogXpToSave = flatXpEnabled ? Math.max(0, parsedFlatXp ?? LEGACY_LOG_XP) : undefined;
   const moneyRewardDurationBased = durationXpEnabled;
   const handleDurationXpToggle = () => {
     const nextEnabled = !durationXpEnabled;
     setDurationXpEnabled(nextEnabled);
+    handleXpDecayTrackDurationChange(nextEnabled);
     if (nextEnabled && moneyReward && !moneyRewardAmountTouched) {
       setMoneyRewardAmount(String(getMoneyRewardAmount(undefined, true)));
     }
@@ -287,6 +288,7 @@ export function BehaviorFormScreen() {
     handleChangeThenEvery: handleXpDecayChangeThenEvery,
     handleThenUnitChange: handleXpDecayThenUnitChange,
     handleToggleByDuration: handleXpDecayToggleByDuration,
+    handleTrackDurationChange: handleXpDecayTrackDurationChange,
     handleChangePeriodLength: handleXpDecayChangePeriodLength,
     xpDecayChanged,
     handleToggle: handleXpDecayToggle,
@@ -753,11 +755,15 @@ export function BehaviorFormScreen() {
         checked={durationXpEnabled}
         onToggle={handleDurationXpToggle}
       >
-        {xpEnabled && durationXpEnabled && (
+        {xpEnabled && (durationXpEnabled || flatXpEnabled) && (
           <View style={styles.xpOptions}>
             <CheckboxRow
               label="Don't count duration for XP"
-              hint="Duration is still tracked; each log earns flat XP"
+              hint={
+                durationXpEnabled
+                  ? 'Duration is still tracked; each log earns flat XP'
+                  : 'Each log earns flat XP, older timed logs too'
+              }
               checked={flatXpEnabled}
               onToggle={() => setFlatXpEnabled(v => !v)}
               variant="row"
@@ -799,6 +805,7 @@ export function BehaviorFormScreen() {
               unit={xpDecayUnit}
               periodLength={xpDecayPeriodLength}
               byDuration={xpDecayByDuration}
+              trackDuration={durationXpEnabled}
               thenEvery={xpDecayThenEvery}
               thenUnit={xpDecayThenUnit}
               onChangeThenEvery={handleXpDecayChangeThenEvery}
@@ -1094,6 +1101,7 @@ const styles = StyleSheet.create({
   },
   flatXpInput: {
     flex: 1,
+    minWidth: 0,
     backgroundColor: Colors.bg.elevated,
     color: Colors.text.primary,
     borderRadius: 8,

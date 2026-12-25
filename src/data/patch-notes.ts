@@ -97,6 +97,15 @@ export const PATCH_NOTES: PatchNotesDay[] = [
         web: true,
       },
       'XP decay can now speed up after the first missed period, e.g. after 3 days, then every day.',
+      'Fixed: with "Then decay every" set, logging on time no longer loses XP.',
+      'Fixed: after an old break, missing one day costs one day of XP instead of the whole streak.',
+      'Fixed: with "Count logged hours", a night and the naps after it count as the same day.',
+      'Fixed: turning off "Track duration" keeps your flat XP per log.',
+      {
+        text: 'Fixed: in Health, a second long sleep pays sleep debt back, and very short or skipped nights now cost.',
+        screen: 'Health',
+        linkPhrase: 'Health',
+      },
       {
         text: 'The Stats tab is tidier on wide windows: date and range sit in the header, Body and Journal share a row.',
         screen: 'Day',

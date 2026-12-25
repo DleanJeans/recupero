@@ -21,6 +21,8 @@ interface UseXPDecayFormResult {
   handleChangeEvery: (every: number) => void;
   handleChangePeriodLength: (length: number) => void;
   handleToggleByDuration: () => void;
+  /** Logged hours can't be judged without durations: falls back to 1 log per period, and back again. */
+  handleTrackDurationChange: (trackDuration: boolean) => void;
   handleUnitChange: (unit: DurationUnit) => void;
   /** Serialized form value to pass to addBehavior / updateBehavior. */
   serialized: BehaviorEntry['xpDecay'];
@@ -36,6 +38,7 @@ export function useXPDecayForm(behavior: BehaviorEntry | undefined, isEdit: bool
   const [byDuration, setByDuration] = useState(() => behavior?.xpDecay?.countBy === 'duration');
   const [thenEvery, setThenEvery] = useState(() => behavior?.xpDecay?.thenEvery ?? 0);
   const [thenUnit, setThenUnit] = useState<'days' | 'weeks'>(() => behavior?.xpDecay?.thenUnit ?? 'days');
+  const hoursTarget = useRef<number | undefined>(undefined);
   const skipInitialHydration = useRef(behavior != null);
 
   // Hydrate from the behavior whenever it changes (e.g. on edit mount).
@@ -85,6 +88,18 @@ export function useXPDecayForm(behavior: BehaviorEntry | undefined, isEdit: bool
     setEvery(Math.max(0, value));
   };
 
+  const handleTrackDurationChange = (trackDuration: boolean) => {
+    if (!trackDuration && byDuration) {
+      hoursTarget.current = every;
+      setByDuration(false);
+      setEvery(1);
+    } else if (trackDuration && hoursTarget.current != null) {
+      setByDuration(true);
+      setEvery(hoursTarget.current);
+      hoursTarget.current = undefined;
+    }
+  };
+
   const length = Math.max(1, Math.round(periodLength));
   const durationMode = byDuration && unit !== 'hours';
   const serialized: BehaviorEntry['xpDecay'] = enabled
@@ -111,6 +126,7 @@ export function useXPDecayForm(behavior: BehaviorEntry | undefined, isEdit: bool
     handleChangeEvery,
     handleChangePeriodLength: (value: number) => setPeriodLength(Math.max(0, value)),
     handleToggleByDuration: () => setByDuration(prev => !prev),
+    handleTrackDurationChange,
     handleUnitChange,
     thenEvery,
     thenUnit,

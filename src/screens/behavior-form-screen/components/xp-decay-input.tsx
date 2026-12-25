@@ -15,6 +15,8 @@ interface Props {
   unit: DurationUnit;
   periodLength: number;
   byDuration: boolean;
+  /** Whether logs have a duration to count. */
+  trackDuration: boolean;
   thenEvery: number;
   thenUnit: DurationUnit;
   onChangeThenEvery: (every: number) => void;
@@ -32,6 +34,7 @@ export function XPDecayInput({
   unit,
   periodLength,
   byDuration,
+  trackDuration,
   thenEvery,
   thenUnit,
   onChangeThenEvery,
@@ -138,7 +141,7 @@ export function XPDecayInput({
               </View>
             </>
           )}
-          {unit !== 'hours' && (
+          {unit !== 'hours' && (trackDuration || byDuration) && (
             <CheckboxRow
               label="Count logged hours"
               hint="Under the target, all logs of that period decay"

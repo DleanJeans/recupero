@@ -745,6 +745,33 @@ describe('decay by logged hours', () => {
     expect(getDecayLogCount(b, NOW_TS)).toBeGreaterThan(0);
   });
 
+  describe('a night counts toward the day you wake up (REC-30)', () => {
+    const decay = { every: 7, unit: 'days', countBy: 'duration' } as const;
+    afterEach(() => setWakeIndex(undefined));
+
+    it('is judged together with the nap after it', () => {
+      const b = make(decay, [makeTimedLog(day(17, 23), 300), makeTimedLog(day(18, 14), 150)]);
+      expect(getDecayLogCount(b, NOW_TS)).toBe(0);
+      expect(getDecayLogCount(b, NOW_TS, 4)).toBe(0);
+    });
+
+    it('two short nights that start on one date are not added up', () => {
+      const b = make(decay, [makeTimedLog(day(17, 0), 300), makeTimedLog(day(17, 23), 300)]);
+      expect(getDecayLogCount(b, NOW_TS)).toBe(2);
+    });
+
+    it('a night that ends before the cut-off still belongs to the day it ends', () => {
+      const b = make(decay, [makeTimedLog(day(17, 22), 300), makeTimedLog(day(18, 14), 150)]);
+      setWakeIndex({
+        anchors: [],
+        sleepBehaviorIds: new Set([b.id]),
+        settings: { enabled: false, plateauHours: 1, targetSleepHours: 8 },
+      });
+      expect(getDecayLogCount(b, NOW_TS, 4)).toBe(0);
+      expect(getHighestEffectiveXp(b, NOW_TS, 4)).toBe(450);
+    });
+  });
+
   it('ignores countBy for elapsed-hours decay', () => {
     const b = make({ every: 7, unit: 'hours', countBy: 'duration' }, [sleep(19, 480)]);
     const plain = make({ every: 7, unit: 'hours' }, [sleep(19, 480)]);
@@ -874,6 +901,27 @@ describe('per-day decay (REC-70)', () => {
   });
 });
 
+describe('an old break never eats later logs (REC-70)', () => {
+  const day = (n: number, hour = 12) => new Date(2026, 4, 1 + n, hour).getTime();
+  const streak = [0, ...Array.from({ length: 20 }, (_, i) => 19 + i)];
+  const make = (xpDecay: BehaviorEntry['xpDecay'], logDays = streak) =>
+    makeBehavior({ xpEnabled: true, xpDecay, logs: logDays.map(n => ({ timestamp: day(n) })) });
+
+  it('daily: one missed day after a streak costs one day', () => {
+    const b = make({ every: 1, unit: 'days' });
+    expect(getDecayLogCount(b, day(39))).toBe(1);
+    expect(getDecayLogCount(b, day(40))).toBe(2);
+    expect(getDecayLogCount(b, day(41))).toBe(3);
+    expect(getHighestEffectiveXp(b, day(41))).toBe(20 * 5);
+  });
+
+  it('hourly: one missed cycle after a streak costs one day', () => {
+    const b = make({ every: 30, unit: 'hours' });
+    expect(getDecayLogCount(b, day(38, 20))).toBe(1);
+    expect(getDecayLogCount(b, day(39, 20))).toBe(2);
+  });
+});
+
 describe('per-day decay follows the Sleep log (REC-70)', () => {
   const daily = { every: 1, unit: 'days' as const };
   function at(daysAgo: number, hour: number, minute = 0): number {
@@ -930,20 +978,37 @@ describe('then decay every (REC-95)', () => {
 
   it('loses the first day after a full period, then one every interval', () => {
     const b = behavior([0, 1, 2, 3, 4]);
-    expect(getDecayLogCount(b, day(6))).toBe(0);
-    expect(getDecayLogCount(b, day(7))).toBe(1);
-    expect(getDecayLogCount(b, day(8))).toBe(2);
-    expect(getDecayLogCount(b, day(9))).toBe(3);
-    expect(getDecayLogCount(behavior([0, 1, 2, 3, 4], 1, 2), day(8))).toBe(1);
-    expect(getDecayLogCount(behavior([0, 1, 2, 3, 4], 1, 2), day(9))).toBe(2);
+    // Days 5, 6 and 7 without a log, so the first loss comes when day 7 is over.
+    expect(getDecayLogCount(b, day(7))).toBe(0);
+    expect(getDecayLogCount(b, day(8))).toBe(1);
+    expect(getDecayLogCount(b, day(9))).toBe(2);
+    expect(getDecayLogCount(b, day(10))).toBe(3);
+    expect(getDecayLogCount(behavior([0, 1, 2, 3, 4], 1, 2), day(9))).toBe(1);
+    expect(getDecayLogCount(behavior([0, 1, 2, 3, 4], 1, 2), day(10))).toBe(2);
+  });
+
+  it('loses nothing while logging on schedule', () => {
+    const then = { thenEvery: 1, thenUnit: 'days' as const };
+    const make = (unit: 'days' | 'weeks', step: number) =>
+      makeBehavior({
+        xpEnabled: true,
+        xpDecay: { every: 1, unit, ...then },
+        logs: Array.from({ length: 10 }, (_, i) => ({ timestamp: day(i * step) })),
+      });
+    expect(getDecayLogCount(make('days', 1), day(9))).toBe(0);
+    // Not before today's log either.
+    expect(getDecayLogCount(make('days', 1), day(10))).toBe(0);
+    expect(getDecayLogCount(make('days', 1), day(11))).toBe(1);
+    expect(getDecayLogCount(make('weeks', 7), day(63))).toBe(0);
+    expect(getDecayLogCount(behavior([0, 3, 6, 9]), day(9))).toBe(0);
   });
 
   it('keeps lost days lost and stops at the next log, without leftover decay', () => {
     // Two days of logs, a long break, then daily logs, then a 3 day break.
     const b = behavior([0, 1, 30, 31, 32, 33]);
     expect(getDecayLogCount(b, day(34))).toBe(2);
-    expect(getDecayLogCount(b, day(36))).toBe(3);
-    expect(getDecayForGap(day(1), day(6), b.xpDecay)).toBe(3);
+    expect(getDecayLogCount(b, day(37))).toBe(3);
+    expect(getDecayForGap(day(1), day(6), b.xpDecay)).toBe(2);
     expect(getHighestEffectiveXp(b, day(34))).toBeGreaterThanOrEqual(getEffectiveXp(b, day(34)));
   });
 
