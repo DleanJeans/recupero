@@ -48,7 +48,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
     paddingVertical: 9,
   },
-  emoji: { fontSize: 21 },
+  emoji: { color: Colors.text.muted, fontSize: 21 },
   value: { color: Colors.text.primary, fontSize: 13.5, fontWeight: '700' },
   label: { color: Colors.text.secondary, fontSize: 12 },
 });

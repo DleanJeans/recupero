@@ -105,7 +105,7 @@ const styles = StyleSheet.create({
   },
   compactGrid: { gap: 7 },
   compactTile: { width: '22%', height: 70, justifyContent: 'center', gap: 3, paddingHorizontal: 4, paddingVertical: 0 },
-  compactSelected: { paddingHorizontal: 3 },
+  compactSelected: { paddingHorizontal: 3, paddingVertical: 0 },
   compactEmoji: { fontSize: 25 },
   compactLabel: { fontSize: 12.5 },
   addTile: { borderStyle: 'dashed' },

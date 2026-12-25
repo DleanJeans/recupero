@@ -40,7 +40,7 @@ export function MoodMixCard({ data, onOpenMood }: MoodMixCardProps) {
                   style={({ pressed }) => [styles.row, pressed && styles.pressed]}
                   onPress={() => onOpenMood(mood)}
                   accessibilityRole="button"
-                  accessibilityLabel={`${option.label}, ${count} times`}
+                  accessibilityLabel={`${option.label}, ${count} ${count === 1 ? 'time' : 'times'}`}
                 >
                   <View style={styles.icon}>
                     <AppIcon
