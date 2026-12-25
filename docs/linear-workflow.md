@@ -17,6 +17,8 @@ Several people may work on a project. Times in Linear comments are GMT+7.
 - If one thread takes on several issues, put every key in the thread title: "REC-28 REC-32: …".
 
 ## Screenshots and mockups
+Tickets now live in Plane: attach screenshots as described in [plane-workflow.md](plane-workflow.md), not with `prepare_file_upload`.
+
 - The requester's screenshots arrive in `/mnt/project-files/uploads/hearth/`, named by id with no extension. Copy each to `/tmp` with the right extension (e.g. `.png`), upload it with `prepare_file_upload`, and embed the returned markdown. Never upload straight from `/mnt/project-files`.
 - Screenshots from the first prompt go at the top of the issue description. Screenshots from later prompts go in the comment that holds that prompt's text (see Issues).
 - A mockup is a published HTML artifact (`publish_files`), never a PNG or a text description. Match the app's dark UI colours (src/utils/colors.ts; sunlight accent `#fbbf24`). Keep the source in `/mnt/project-files/rec-n/` (e.g. `rec-n/pause-mockup.html`).
