@@ -5,6 +5,7 @@ import React, { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '../../components/button';
+import { ColumnFlow } from '../../components/column-flow';
 import { CueSectionLabel } from '../../components/cues/cue-section-label';
 import { CueSegmentedControl } from '../../components/cues/cue-segmented-control';
 import { HealthChart } from '../../components/health/health-chart';
@@ -13,7 +14,7 @@ import { ScreenFrame } from '../../components/screen-frame';
 import { Text } from '../../components/text';
 import { wideContentStyle } from '../../components/wide-container';
 import { useHealthBars } from '../../hooks/use-health-bars';
-import { useIsWide } from '../../hooks/use-wide-layout';
+import { useIsLandscape, useIsWide } from '../../hooks/use-wide-layout';
 import { useHealthBarsStore } from '../../store/health-bars-store';
 import { useWakeBonusStore } from '../../store/wake-bonus-store';
 import type { HealthBarId } from '../../types/health-bar';
@@ -44,6 +45,7 @@ export function HealthScreen() {
   const [range, setRange] = useState<HealthChartRange>('week');
   const insets = useSafeAreaInsets();
   const wide = useIsWide();
+  const landscape = useIsLandscape();
   const snapshot = useHealthBars();
   const enabled = useHealthBarsStore(state => state.enabled);
   const rates = useHealthBarsStore(state => state.rates);
@@ -60,71 +62,76 @@ export function HealthScreen() {
     const color = HEALTH_TONE_COLORS[getHealthTone(state.hp)];
     const line = getHealthLine(bar, health, now, ts => formatTime(ts), rates.paybackFullPct);
     return (
-      <>
-        <View style={styles.hero}>
-          <View style={styles.bigRow}>
-            <Text
-              style={[styles.big, { color }]}
-              numberOfLines={1}
-            >
-              {Math.round(state.hp)}
-              <Text style={styles.max}>{` / ${MAX_HEALTH}`}</Text>
-            </Text>
-            <Text
-              style={[styles.tone, { color }]}
-              numberOfLines={1}
-            >
-              {getHealthToneLabel(state.hp)}
-            </Text>
-            <Text
-              style={[
-                styles.change,
-                Math.round(state.todayChange) === 0 && styles.same,
-                Math.round(state.todayChange) < 0 && styles.down,
-              ]}
-              numberOfLines={1}
-            >
-              {formatHp(state.todayChange)} today
-            </Text>
+      <ColumnFlow gap={10}>
+        <View style={styles.section}>
+          <View style={styles.hero}>
+            <View style={styles.bigRow}>
+              <Text
+                style={[styles.big, { color }]}
+                numberOfLines={1}
+              >
+                {Math.round(state.hp)}
+                <Text style={styles.max}>{` / ${MAX_HEALTH}`}</Text>
+              </Text>
+              <Text
+                style={[styles.tone, { color }]}
+                numberOfLines={1}
+              >
+                {getHealthToneLabel(state.hp)}
+              </Text>
+              <Text
+                style={[
+                  styles.change,
+                  Math.round(state.todayChange) === 0 && styles.same,
+                  Math.round(state.todayChange) < 0 && styles.down,
+                ]}
+                numberOfLines={1}
+              >
+                {formatHp(state.todayChange)} today
+              </Text>
+            </View>
+            <Text style={[styles.line, line.hurting && styles.down]}>{line.text}</Text>
           </View>
-          <Text style={[styles.line, line.hurting && styles.down]}>{line.text}</Text>
-        </View>
 
-        {bar === 'body' && health.pending ? (
-          <HealthPayback
-            pending={health.pending}
+          {bar === 'body' && health.pending ? (
+            <HealthPayback
+              pending={health.pending}
+              targetSleepHours={targetSleepHours}
+              rates={rates}
+            />
+          ) : null}
+        </View>
+        <View style={styles.section}>
+          <CueSectionLabel>{range === 'week' ? 'Last 7 days' : 'Last 30 days'}</CueSectionLabel>
+          <View style={styles.card}>
+            <CueSegmentedControl
+              value={range}
+              options={RANGES}
+              onChange={setRange}
+            />
+            <HealthChart
+              health={health}
+              range={range}
+              now={now}
+            />
+          </View>
+        </View>
+        <View style={styles.section}>
+          <CueSectionLabel>What moved it today</CueSectionLabel>
+          <HealthCauses causes={state.causes} />
+        </View>
+        <View style={styles.section}>
+          <CueSectionLabel>Today</CueSectionLabel>
+          <HealthLog
+            entries={health.log.filter(entry => entry.bars.includes(bar))}
             targetSleepHours={targetSleepHours}
-            rates={rates}
           />
-        ) : null}
-
-        <CueSectionLabel>{range === 'week' ? 'Last 7 days' : 'Last 30 days'}</CueSectionLabel>
-        <View style={styles.card}>
-          <CueSegmentedControl
-            value={range}
-            options={RANGES}
-            onChange={setRange}
-          />
-          <HealthChart
-            health={health}
-            range={range}
-            now={now}
-          />
+          <Text style={styles.hint}>
+            Worked out from everything you logged since {formatCompactDate(health.startedAt)}. Change an old log and
+            your health follows.
+          </Text>
         </View>
-
-        <CueSectionLabel>What moved it today</CueSectionLabel>
-        <HealthCauses causes={state.causes} />
-
-        <CueSectionLabel>Today</CueSectionLabel>
-        <HealthLog
-          entries={health.log.filter(entry => entry.bars.includes(bar))}
-          targetSleepHours={targetSleepHours}
-        />
-        <Text style={styles.hint}>
-          Worked out from everything you logged since {formatCompactDate(health.startedAt)}. Change an old log and your
-          health follows.
-        </Text>
-      </>
+      </ColumnFlow>
     );
   };
 
@@ -164,7 +171,7 @@ export function HealthScreen() {
       <ScrollView
         contentContainerStyle={[
           styles.content,
-          wideContentStyle(wide),
+          wideContentStyle(wide, undefined, landscape),
           { paddingBottom: styles.content.paddingBottom + insets.bottom },
         ]}
       >
@@ -194,6 +201,7 @@ const styles = StyleSheet.create({
   },
   content: { padding: 16, paddingBottom: 32, gap: 10 },
   empty: { color: Colors.text.muted, fontSize: 14, lineHeight: 20, paddingVertical: 12 },
+  section: { gap: 10 },
   hero: { gap: 4 },
   bigRow: { flexDirection: 'row', alignItems: 'baseline', gap: 10 },
   big: { flexShrink: 0, fontSize: 40, fontWeight: '700' },

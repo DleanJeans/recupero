@@ -14,12 +14,13 @@ interface ColumnFlowProps {
 
 /**
  * Lays its children (a screen's sections) out by the shared column rule: one column in portrait, side-by-side
- * columns in landscape, filled top to bottom in reading order.
+ * columns in landscape, filled top to bottom in reading order. A lone section keeps to the first column, so it doesn't
+ * stretch across the page and then shrink when a second one appears.
  */
 export function ColumnFlow({ maxCols = 2, gap = 16, style, children }: ColumnFlowProps) {
   const [columns, onLayout] = useColumns(maxCols);
   const items = React.Children.toArray(children);
-  if (columns === 1 || items.length < 2) {
+  if (columns === 1) {
     return (
       <View
         style={[{ gap }, style]}
@@ -34,7 +35,7 @@ export function ColumnFlow({ maxCols = 2, gap = 16, style, children }: ColumnFlo
       style={[styles.row, { gap: Math.max(gap, 16) }, style]}
       onLayout={onLayout}
     >
-      {splitIntoColumns(items, columns).map((run, index) => (
+      {(items.length < 2 ? [items, []] : splitIntoColumns(items, columns)).map((run, index) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: columns are positional
         <View
           key={index}

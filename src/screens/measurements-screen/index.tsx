@@ -5,6 +5,7 @@ import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '../../components/button';
+import { ColumnFlow } from '../../components/column-flow';
 import { CueSectionLabel } from '../../components/cues/cue-section-label';
 import { BodyLogSheet } from '../../components/measurements/body-log-sheet';
 import { BodySettingsDialog } from '../../components/measurements/body-settings-dialog';
@@ -159,65 +160,70 @@ export function MeasurementsScreen() {
           {latest ? `Weighed ${weighedWhen(latest.ts, now)}${goalText}` : `No weigh-ins yet${goalText}`}
         </Text>
 
-        <View style={styles.sectionRow}>
-          <CueSectionLabel>Weight</CueSectionLabel>
-          <RangeChips
-            value={range}
-            onChange={setRange}
-          />
-        </View>
-        <MeasurementChart
-          series={weights}
-          from={from}
-          now={now}
-          height={150}
-          color={WEIGHT_COLOR}
-          trend
-          goal={goalKg}
-          toShown={value => toDisplay(value, 'kg', units)}
-          onDotPress={openEntry}
-        />
-        <MeasurementStats stats={stats} />
-        {weights.length > 0 && (
-          <Text style={styles.hint}>Dots are weigh-ins, the line is the 7-day average. Tap a dot to edit it.</Text>
-        )}
-
-        {summaryText && summary && (
-          <>
-            <CueSectionLabel>Ready to measure</CueSectionLabel>
-            <ReadyBanner
-              ready={summary.readyNow >= summary.tracked}
-              title={summaryText.title}
-              sub={summaryText.sub}
+        <ColumnFlow gap={8}>
+          <View style={styles.section}>
+            <View style={styles.sectionRow}>
+              <CueSectionLabel>Weight</CueSectionLabel>
+              <RangeChips
+                value={range}
+                onChange={setRange}
+              />
+            </View>
+            <MeasurementChart
+              series={weights}
+              from={from}
+              now={now}
+              height={150}
+              color={WEIGHT_COLOR}
+              trend
+              goal={goalKg}
+              toShown={value => toDisplay(value, 'kg', units)}
+              onDotPress={openEntry}
             />
-          </>
-        )}
+            <MeasurementStats stats={stats} />
+            {weights.length > 0 && (
+              <Text style={styles.hint}>Dots are weigh-ins, the line is the 7-day average. Tap a dot to edit it.</Text>
+            )}
+          </View>
+          <View style={styles.section}>
+            {summaryText && summary && (
+              <>
+                <CueSectionLabel>Ready to measure</CueSectionLabel>
+                <ReadyBanner
+                  ready={summary.readyNow >= summary.tracked}
+                  title={summaryText.title}
+                  sub={summaryText.sub}
+                />
+              </>
+            )}
 
-        <View style={styles.sectionRow}>
-          <CueSectionLabel>Measurements</CueSectionLabel>
-          <Pressable
-            onPress={() => setSettingsOpen(true)}
-            hitSlop={8}
-            accessibilityRole="button"
-          >
-            <Text style={styles.action}>Edit list ›</Text>
-          </Pressable>
-        </View>
-        {defs.length > 0 ? (
-          <MeasurementList
-            defs={defs}
-            entries={entries}
-            from={from}
-            rangeLabel={RANGE_LABELS[range]}
-            now={now}
-            units={units}
-            direction={direction}
-            readiness={readiness}
-            onOpen={id => navigation.navigate('Measurement', { measurementId: id })}
-          />
-        ) : (
-          <Text style={styles.hint}>No tape measurements on. Tap Edit list to pick some.</Text>
-        )}
+            <View style={styles.sectionRow}>
+              <CueSectionLabel>Measurements</CueSectionLabel>
+              <Pressable
+                onPress={() => setSettingsOpen(true)}
+                hitSlop={8}
+                accessibilityRole="button"
+              >
+                <Text style={styles.action}>Edit list ›</Text>
+              </Pressable>
+            </View>
+            {defs.length > 0 ? (
+              <MeasurementList
+                defs={defs}
+                entries={entries}
+                from={from}
+                rangeLabel={RANGE_LABELS[range]}
+                now={now}
+                units={units}
+                direction={direction}
+                readiness={readiness}
+                onOpen={id => navigation.navigate('Measurement', { measurementId: id })}
+              />
+            ) : (
+              <Text style={styles.hint}>No tape measurements on. Tap Edit list to pick some.</Text>
+            )}
+          </View>
+        </ColumnFlow>
       </ScrollView>
       {/* Wide windows: a compact centred button instead of one across the whole page. */}
       <View style={[styles.footer, wide && styles.footerWide, { paddingBottom: 12 + insets.bottom }]}>
@@ -244,6 +250,7 @@ export function MeasurementsScreen() {
 
 const styles = StyleSheet.create({
   content: { gap: 8, paddingHorizontal: 16 },
+  section: { gap: 8 },
   headerEmoji: { fontSize: 22 },
   title: { flex: 1, color: Colors.text.primary, fontSize: 17, fontWeight: '700' },
   subtitle: { color: Colors.text.muted, fontSize: 12, lineHeight: 16 },

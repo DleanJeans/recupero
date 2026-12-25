@@ -2,12 +2,13 @@ import { useNavigation } from '@react-navigation/native';
 import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ColumnFlow } from '../../components/column-flow';
 import { CueSectionLabel } from '../../components/cues/cue-section-label';
 import { NeedAmountDialog } from '../../components/needs/need-amount-dialog';
 import { ScreenFrame } from '../../components/screen-frame';
 import { Text } from '../../components/text';
 import { wideContentStyle } from '../../components/wide-container';
-import { useIsWide } from '../../hooks/use-wide-layout';
+import { useIsLandscape, useIsWide } from '../../hooks/use-wide-layout';
 import { useBehaviorStore } from '../../store/behavior-store';
 import { useHealthBarsStore } from '../../store/health-bars-store';
 import { useSettingsStore } from '../../store/settings-store';
@@ -25,6 +26,7 @@ export function HealthBarsSettingsScreen() {
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
   const wide = useIsWide();
+  const landscape = useIsLandscape();
   const enabled = useHealthBarsStore(state => state.enabled);
   const setEnabled = useHealthBarsStore(state => state.setEnabled);
   const rates = useHealthBarsStore(state => state.rates);
@@ -55,74 +57,81 @@ export function HealthBarsSettingsScreen() {
       <ScrollView
         contentContainerStyle={[
           styles.content,
-          wideContentStyle(wide),
+          wideContentStyle(wide, undefined, landscape),
           { paddingBottom: styles.content.paddingBottom + insets.bottom },
         ]}
       >
-        <View style={styles.card}>
-          <Pressable
-            style={({ pressed }) => [styles.switchRow, pressed && styles.pressed]}
-            onPress={() => setEnabled(!enabled)}
-            accessibilityRole="switch"
-            accessibilityState={{ checked: enabled }}
-          >
-            <View style={styles.switchText}>
-              <Text style={styles.switchLabel}>Health bars (experimental)</Text>
-              <Text style={styles.hint}>Shows Mind and Body on top of your needs</Text>
-            </View>
-            <View style={[styles.toggle, enabled && styles.toggleOn]}>
-              <View style={[styles.thumb, enabled && styles.thumbOn]} />
-            </View>
-          </Pressable>
-          <SettingsLine
-            label="Max health"
-            value={String(MAX_HEALTH)}
-          />
-          <SettingsLine
-            label="Starting health"
-            hint="Worked out from everything you've logged"
-            value="Full history"
-          />
-          <SettingsLine
-            label="Sleep target"
-            hint="Same as the wake-up bonus"
-            value={`${targetSleepHours}h`}
-          />
-        </View>
+        <ColumnFlow gap={10}>
+          <View style={styles.card}>
+            <Pressable
+              style={({ pressed }) => [styles.switchRow, pressed && styles.pressed]}
+              onPress={() => setEnabled(!enabled)}
+              accessibilityRole="switch"
+              accessibilityState={{ checked: enabled }}
+            >
+              <View style={styles.switchText}>
+                <Text style={styles.switchLabel}>Health bars (experimental)</Text>
+                <Text style={styles.hint}>Shows Mind and Body on top of your needs</Text>
+              </View>
+              <View style={[styles.toggle, enabled && styles.toggleOn]}>
+                <View style={[styles.thumb, enabled && styles.thumbOn]} />
+              </View>
+            </Pressable>
+            <SettingsLine
+              label="Max health"
+              value={String(MAX_HEALTH)}
+            />
+            <SettingsLine
+              label="Starting health"
+              hint="Worked out from everything you've logged"
+              value="Full history"
+            />
+            <SettingsLine
+              label="Sleep target"
+              hint="Same as the wake-up bonus"
+              value={`${targetSleepHours}h`}
+            />
+          </View>
 
-        <CueSectionLabel>Which bar each need hits</CueSectionLabel>
-        <NeedTargetGrid />
+          <View style={styles.section}>
+            <CueSectionLabel>Which bar each need hits</CueSectionLabel>
+            <NeedTargetGrid />
+          </View>
 
-        {HEALTH_RATE_SECTIONS.map(section => (
-          <React.Fragment key={section.title}>
-            <CueSectionLabel>{section.title}</CueSectionLabel>
-            <View style={styles.card}>
-              {section.title === 'Workouts' ? (
-                <SettingsLine
-                  first
-                  label="Counts as a workout"
-                  hint={
-                    workoutNames.length > 0
-                      ? `Muscles worked is on: ${workoutNames.join(', ')}. Cardio counts too.`
-                      : 'Behaviours with Muscles worked on (none yet), and Cardio'
-                  }
-                  value={String(workoutNames.length)}
-                />
-              ) : null}
-              {section.rows.map((row, index) => (
-                <SettingsLine
-                  key={row.key}
-                  first={index === 0 && section.title !== 'Workouts'}
-                  label={row.label}
-                  hint={row.hint}
-                  value={row.format(rates[row.key])}
-                  tone={row.tone}
-                  onPress={() => setEditing(row)}
-                />
-              ))}
+          {HEALTH_RATE_SECTIONS.map(section => (
+            <View
+              key={section.title}
+              style={styles.section}
+            >
+              <CueSectionLabel>{section.title}</CueSectionLabel>
+              <View style={styles.card}>
+                {section.title === 'Workouts' ? (
+                  <SettingsLine
+                    first
+                    label="Counts as a workout"
+                    hint={
+                      workoutNames.length > 0
+                        ? `Muscles worked is on: ${workoutNames.join(', ')}. Cardio counts too.`
+                        : 'Behaviours with Muscles worked on (none yet), and Cardio'
+                    }
+                    value={String(workoutNames.length)}
+                  />
+                ) : null}
+                {section.rows.map((row, index) => (
+                  <SettingsLine
+                    key={row.key}
+                    first={index === 0 && section.title !== 'Workouts'}
+                    label={row.label}
+                    hint={row.hint}
+                    value={row.format(rates[row.key])}
+                    tone={row.tone}
+                    onPress={() => setEditing(row)}
+                  />
+                ))}
+              </View>
             </View>
-          </React.Fragment>
-        ))}
+          ))}
+        </ColumnFlow>
         {changed ? (
           <Pressable
             style={({ pressed }) => [styles.reset, pressed && styles.pressed]}
@@ -159,6 +168,7 @@ export function HealthBarsSettingsScreen() {
 
 const styles = StyleSheet.create({
   content: { padding: 16, paddingBottom: 32, gap: 10 },
+  section: { gap: 10 },
   card: {
     backgroundColor: Colors.bg.input,
     borderRadius: 12,

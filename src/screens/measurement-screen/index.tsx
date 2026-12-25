@@ -4,6 +4,7 @@ import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '../../components/button';
+import { ColumnFlow } from '../../components/column-flow';
 import { CueSectionLabel } from '../../components/cues/cue-section-label';
 import { BodyLogSheet } from '../../components/measurements/body-log-sheet';
 import { MeasurementChart, WEIGHT_COLOR } from '../../components/measurements/measurement-chart';
@@ -167,78 +168,84 @@ export function MeasurementScreen() {
             : 'Nothing logged yet'}
         </Text>
         {showHint && def.hint && <Text style={styles.howTo}>{def.hint}</Text>}
-        {banner && (
-          <ReadyBanner
-            ready={readiness?.ready === true}
-            title={banner.title}
-            sub={banner.sub}
-          />
-        )}
-        <MeasurementChart
-          series={series}
-          from={from}
-          now={now}
-          height={130}
-          color={color}
-          trend={isWeight}
-          goal={isWeight ? goalKg : undefined}
-          toShown={value => toDisplay(value, def.unit, units)}
-          onDotPress={openEntry}
-        />
-        <MeasurementStats stats={stats} />
-        {rows.length > 0 && <CueSectionLabel>Entries</CueSectionLabel>}
-        {rows.length > 0 && (
-          <View style={styles.list}>
-            {rows.map((point, index) => {
-              // Change from the previous fair reading; an early one shows "Early" instead.
-              const previous = rows.slice(index + 1).find(row => !row.early);
-              const change = previous && !point.early ? point.value - previous.value : undefined;
-              const good = change != null && isTowardGoal(change, def, direction) === true;
-              return (
-                <Pressable
-                  key={point.entryId}
-                  style={[styles.row, index > 0 && styles.divider]}
-                  onPress={() => openEntry(point.entryId)}
-                  accessibilityRole="button"
-                >
-                  <Text
-                    style={styles.date}
-                    numberOfLines={1}
-                  >
-                    {new Date(point.ts).toLocaleDateString('en-US', {
-                      weekday: 'short',
-                      month: 'short',
-                      day: 'numeric',
-                    })}
-                  </Text>
-                  {point.early && (
-                    <Text
-                      style={[styles.change, styles.early]}
-                      numberOfLines={1}
-                    >
-                      Early
-                    </Text>
-                  )}
-                  {change != null && (
-                    <Text
-                      style={[styles.change, good && styles.good]}
-                      numberOfLines={1}
-                    >
-                      {formatChange(change, def.unit, units)}
-                    </Text>
-                  )}
-                  <Text
-                    style={styles.value}
-                    numberOfLines={1}
-                  >
-                    {formatMeasurement(point.value, def.unit, units)}
-                  </Text>
-                </Pressable>
-              );
-            })}
+        <ColumnFlow gap={8}>
+          <View style={styles.section}>
+            {banner && (
+              <ReadyBanner
+                ready={readiness?.ready === true}
+                title={banner.title}
+                sub={banner.sub}
+              />
+            )}
+            <MeasurementChart
+              series={series}
+              from={from}
+              now={now}
+              height={130}
+              color={color}
+              trend={isWeight}
+              goal={isWeight ? goalKg : undefined}
+              toShown={value => toDisplay(value, def.unit, units)}
+              onDotPress={openEntry}
+            />
+            <MeasurementStats stats={stats} />
           </View>
-        )}
-        {rows.length > 0 && <Text style={styles.hint}>Tap an entry to change or delete it.</Text>}
+          {rows.length > 0 && (
+            <View style={styles.section}>
+              <CueSectionLabel>Entries</CueSectionLabel>
+              <View style={styles.list}>
+                {rows.map((point, index) => {
+                  // Change from the previous fair reading; an early one shows "Early" instead.
+                  const previous = rows.slice(index + 1).find(row => !row.early);
+                  const change = previous && !point.early ? point.value - previous.value : undefined;
+                  const good = change != null && isTowardGoal(change, def, direction) === true;
+                  return (
+                    <Pressable
+                      key={point.entryId}
+                      style={[styles.row, index > 0 && styles.divider]}
+                      onPress={() => openEntry(point.entryId)}
+                      accessibilityRole="button"
+                    >
+                      <Text
+                        style={styles.date}
+                        numberOfLines={1}
+                      >
+                        {new Date(point.ts).toLocaleDateString('en-US', {
+                          weekday: 'short',
+                          month: 'short',
+                          day: 'numeric',
+                        })}
+                      </Text>
+                      {point.early && (
+                        <Text
+                          style={[styles.change, styles.early]}
+                          numberOfLines={1}
+                        >
+                          Early
+                        </Text>
+                      )}
+                      {change != null && (
+                        <Text
+                          style={[styles.change, good && styles.good]}
+                          numberOfLines={1}
+                        >
+                          {formatChange(change, def.unit, units)}
+                        </Text>
+                      )}
+                      <Text
+                        style={styles.value}
+                        numberOfLines={1}
+                      >
+                        {formatMeasurement(point.value, def.unit, units)}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+              <Text style={styles.hint}>Tap an entry to change or delete it.</Text>
+            </View>
+          )}
+        </ColumnFlow>
       </ScrollView>
       {/* Wide windows: a compact centred button instead of one across the whole page. */}
       <View style={[styles.footer, wide && styles.footerWide, { paddingBottom: 12 + insets.bottom }]}>
@@ -269,6 +276,7 @@ export function MeasurementScreen() {
 
 const styles = StyleSheet.create({
   content: { gap: 8, paddingHorizontal: 16 },
+  section: { gap: 8 },
   headerEmoji: { fontSize: 22 },
   title: { flex: 1, color: Colors.text.primary, fontSize: 17, fontWeight: '700' },
   subtitle: { color: Colors.text.muted, fontSize: 12, lineHeight: 16 },

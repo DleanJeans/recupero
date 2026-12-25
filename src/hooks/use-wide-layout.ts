@@ -1,17 +1,14 @@
 import { useCallback, useState } from 'react';
-import { type LayoutChangeEvent, useWindowDimensions } from 'react-native';
-import { getColumns, isLandscape } from '../utils/wide-layout-utils';
+import type { LayoutChangeEvent } from 'react-native';
+import { getColumns } from '../utils/wide-layout-utils';
+import { useIsLandscape } from './use-is-landscape';
 import { useNavLayout } from './use-nav-layout';
+
+export { useIsLandscape };
 
 /** True on wide windows (side rail or sidebar); false on phone portrait. Use useColumns for column counts. */
 export function useIsWide(): boolean {
   return useNavLayout() !== 'phone';
-}
-
-/** True when the window is wider than it is tall. */
-export function useIsLandscape(): boolean {
-  const { width, height } = useWindowDimensions();
-  return isLandscape(width, height);
 }
 
 /** Width of a view, measured on layout. Pass `onLayout` to the view. */

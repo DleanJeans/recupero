@@ -5,6 +5,7 @@ import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BehaviorIcon } from '../../components/behavior-icon';
+import { ColumnFlow } from '../../components/column-flow';
 import { DoInsteadChips } from '../../components/cravings/do-instead-chips';
 import { URGE_HISTORY_COLORS, UrgeLevelChart } from '../../components/cravings/urge-level-chart';
 import { UrgeRateLearning } from '../../components/cravings/urge-rate-learning';
@@ -18,7 +19,7 @@ import { Text } from '../../components/text';
 import { wideContentStyle } from '../../components/wide-container';
 import { useCopingUrges } from '../../hooks/use-coping-urges';
 import { useNeedLevels } from '../../hooks/use-need-levels';
-import { useIsWide } from '../../hooks/use-wide-layout';
+import { useIsLandscape, useIsWide } from '../../hooks/use-wide-layout';
 import { useBehaviorStore } from '../../store/behavior-store';
 import { useCravingsStore } from '../../store/cravings-store';
 import { useSettingsStore } from '../../store/settings-store';
@@ -52,6 +53,7 @@ export function UrgeScreen() {
   const { behaviorId } = useRoute<RouteProp<RootStackParamList, 'Urge'>>().params;
   const insets = useSafeAreaInsets();
   const wide = useIsWide();
+  const landscape = useIsLandscape();
   const { items, now } = useCopingUrges();
   const behaviors = useBehaviorStore(state => state.behaviors);
   const cravings = useCravingsStore(state => state.cravings);
@@ -124,238 +126,248 @@ export function UrgeScreen() {
       <ScrollView
         contentContainerStyle={[
           styles.content,
-          wideContentStyle(wide),
+          wideContentStyle(wide, undefined, landscape),
           { paddingBottom: styles.content.paddingBottom + insets.bottom },
         ]}
       >
-        <View style={styles.hero}>
-          <View style={styles.bigRow}>
-            <Text
-              style={[styles.bigPct, { color }]}
-              numberOfLines={1}
-            >
-              {Math.round(state.level)}%
-            </Text>
-            <Text
-              style={[styles.tone, { color }]}
-              numberOfLines={1}
-            >
-              {TONE_LABELS[tone]}
-            </Text>
-          </View>
-          <View style={styles.track}>
-            <StripedProgressBar
-              ratio={state.level / 100}
-              color={color}
-              direction={1}
-              height={14}
-              motionEnabled={tone === 'past'}
-            />
-            <View style={[styles.tick, { left: `${urge.line}%` }]} />
-          </View>
-          <Text style={styles.summary}>{summary}</Text>
-        </View>
-
-        <View style={styles.actions}>
-          <Pressable
-            style={({ pressed }) => [styles.rideButton, pressed && styles.pressed]}
-            onPress={() => navigation.navigate('RideItOut', { behaviorId })}
-            accessibilityRole="button"
-            accessibilityLabel={`Ride out a craving for ${name}`}
-          >
-            <Ionicons
-              name="stopwatch-outline"
-              size={20}
-              color="#fecaca"
-            />
-            <Text
-              style={styles.rideText}
-              numberOfLines={1}
-            >
-              Ride it out
-            </Text>
-          </Pressable>
-          <Pressable
-            style={({ pressed }) => [styles.gaveButton, pressed && styles.pressed]}
-            onPress={() => navigation.navigate('BehaviorLog', { behaviorId, initialMode: 'log' })}
-            accessibilityRole="button"
-            accessibilityLabel={`Log ${name}`}
-          >
-            <Text
-              style={styles.gaveText}
-              numberOfLines={1}
-            >
-              I gave in
-            </Text>
-          </Pressable>
-        </View>
-
-        <CueSectionLabel>How strong is the urge?</CueSectionLabel>
-        <View style={styles.grid}>
-          {URGE_CHECK_INS.map(choice => (
-            <Pressable
-              key={choice.label}
-              style={({ pressed }) => [styles.checkIn, pressed && styles.pressed]}
-              onPress={() => checkIn(choice.level)}
-              accessibilityRole="button"
-              accessibilityLabel={`${choice.label}, ${choice.level}%`}
-            >
-              <Text
-                style={styles.checkInLabel}
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                minimumFontScale={0.7}
-              >
-                {choice.label}
-              </Text>
-              <Text
-                style={styles.checkInLevel}
-                numberOfLines={1}
-              >
-                {choice.level}%
-              </Text>
-            </Pressable>
-          ))}
-          <Pressable
-            style={({ pressed }) => [styles.checkIn, pressed && styles.pressed]}
-            onPress={() => setCustomOpen(true)}
-            accessibilityRole="button"
-            accessibilityLabel="Enter a custom level"
-          >
-            <Ionicons
-              name="create-outline"
-              size={16}
-              color={Colors.text.muted}
-            />
-            <Text
-              style={styles.checkInLevel}
-              numberOfLines={1}
-            >
-              Custom
-            </Text>
-          </Pressable>
-        </View>
-
-        <CueSectionLabel>Last 3 days</CueSectionLabel>
-        <UrgeLevelChart
-          item={item}
-          now={now}
-        />
-
-        {copesNeed ? (
-          <>
-            <CueSectionLabel>Copes for {NEED_INFO[copesNeed.id]?.label}</CueSectionLabel>
-            <View style={styles.card}>
-              <NeedsPanel onlyIds={[copesNeed.id]} />
-              <DoInsteadChips
-                behaviors={instead}
-                onDo={id => navigation.navigate('BehaviorLog', { behaviorId: id, initialMode: 'log' })}
-              />
+        <ColumnFlow gap={10}>
+          <View style={styles.section}>
+            <View style={styles.hero}>
+              <View style={styles.bigRow}>
+                <Text
+                  style={[styles.bigPct, { color }]}
+                  numberOfLines={1}
+                >
+                  {Math.round(state.level)}%
+                </Text>
+                <Text
+                  style={[styles.tone, { color }]}
+                  numberOfLines={1}
+                >
+                  {TONE_LABELS[tone]}
+                </Text>
+              </View>
+              <View style={styles.track}>
+                <StripedProgressBar
+                  ratio={state.level / 100}
+                  color={color}
+                  direction={1}
+                  height={14}
+                  motionEnabled={tone === 'past'}
+                />
+                <View style={[styles.tick, { left: `${urge.line}%` }]} />
+              </View>
+              <Text style={styles.summary}>{summary}</Text>
             </View>
-          </>
-        ) : null}
 
-        {history.length > 0 ? (
-          <>
-            <CueSectionLabel>Recent</CueSectionLabel>
-            <View style={styles.card}>
-              {history.map(entry => (
-                <View
-                  key={entry.key}
-                  style={styles.historyRow}
+            <View style={styles.actions}>
+              <Pressable
+                style={({ pressed }) => [styles.rideButton, pressed && styles.pressed]}
+                onPress={() => navigation.navigate('RideItOut', { behaviorId })}
+                accessibilityRole="button"
+                accessibilityLabel={`Ride out a craving for ${name}`}
+              >
+                <Ionicons
+                  name="stopwatch-outline"
+                  size={20}
+                  color="#fecaca"
+                />
+                <Text
+                  style={styles.rideText}
+                  numberOfLines={1}
+                >
+                  Ride it out
+                </Text>
+              </Pressable>
+              <Pressable
+                style={({ pressed }) => [styles.gaveButton, pressed && styles.pressed]}
+                onPress={() => navigation.navigate('BehaviorLog', { behaviorId, initialMode: 'log' })}
+                accessibilityRole="button"
+                accessibilityLabel={`Log ${name}`}
+              >
+                <Text
+                  style={styles.gaveText}
+                  numberOfLines={1}
+                >
+                  I gave in
+                </Text>
+              </Pressable>
+            </View>
+          </View>
+          <View style={styles.section}>
+            <CueSectionLabel>How strong is the urge?</CueSectionLabel>
+            <View style={styles.grid}>
+              {URGE_CHECK_INS.map(choice => (
+                <Pressable
+                  key={choice.label}
+                  style={({ pressed }) => [styles.checkIn, pressed && styles.pressed]}
+                  onPress={() => checkIn(choice.level)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${choice.label}, ${choice.level}%`}
                 >
                   <Text
-                    style={styles.historyName}
+                    style={styles.checkInLabel}
                     numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.7}
                   >
-                    {HISTORY_LABELS[entry.kind]}
+                    {choice.label}
                   </Text>
                   <Text
-                    style={[styles.historyAmount, { color: URGE_HISTORY_COLORS[entry.kind] }]}
+                    style={styles.checkInLevel}
                     numberOfLines={1}
                   >
-                    {entry.kind === 'checkIn'
-                      ? `${entry.level}%`
-                      : entry.kind === 'rodeOut'
-                        ? `−${entry.level}%`
-                        : '0%'}
+                    {choice.level}%
                   </Text>
-                  <Text
-                    style={styles.historyTime}
-                    numberOfLines={1}
+                </Pressable>
+              ))}
+              <Pressable
+                style={({ pressed }) => [styles.checkIn, pressed && styles.pressed]}
+                onPress={() => setCustomOpen(true)}
+                accessibilityRole="button"
+                accessibilityLabel="Enter a custom level"
+              >
+                <Ionicons
+                  name="create-outline"
+                  size={16}
+                  color={Colors.text.muted}
+                />
+                <Text
+                  style={styles.checkInLevel}
+                  numberOfLines={1}
+                >
+                  Custom
+                </Text>
+              </Pressable>
+            </View>
+          </View>
+          <View style={styles.section}>
+            <CueSectionLabel>Last 3 days</CueSectionLabel>
+            <UrgeLevelChart
+              item={item}
+              now={now}
+            />
+          </View>
+
+          {copesNeed ? (
+            <View style={styles.section}>
+              <CueSectionLabel>Copes for {NEED_INFO[copesNeed.id]?.label}</CueSectionLabel>
+              <View style={styles.card}>
+                <NeedsPanel onlyIds={[copesNeed.id]} />
+                <DoInsteadChips
+                  behaviors={instead}
+                  onDo={id => navigation.navigate('BehaviorLog', { behaviorId: id, initialMode: 'log' })}
+                />
+              </View>
+            </View>
+          ) : null}
+
+          {history.length > 0 ? (
+            <View style={styles.section}>
+              <CueSectionLabel>Recent</CueSectionLabel>
+              <View style={styles.card}>
+                {history.map(entry => (
+                  <View
+                    key={entry.key}
+                    style={styles.historyRow}
                   >
-                    {now - entry.ts < 24 * 3_600_000
-                      ? formatElapsedNumeric(entry.ts, now)
-                      : `${formatCompactDate(entry.ts)} ${formatTime(entry.ts)}`}
-                  </Text>
-                  {entry.checkInId ? (
-                    <Pressable
-                      onPress={() => removeUrgeCheckIn(entry.checkInId ?? '')}
-                      hitSlop={8}
-                      accessibilityRole="button"
-                      accessibilityLabel="Remove check-in"
+                    <Text
+                      style={styles.historyName}
+                      numberOfLines={1}
                     >
-                      <Ionicons
-                        name="close"
-                        size={16}
-                        color={Colors.text.faint}
-                      />
-                    </Pressable>
-                  ) : (
-                    <View style={styles.closeSpacer} />
-                  )}
-                </View>
+                      {HISTORY_LABELS[entry.kind]}
+                    </Text>
+                    <Text
+                      style={[styles.historyAmount, { color: URGE_HISTORY_COLORS[entry.kind] }]}
+                      numberOfLines={1}
+                    >
+                      {entry.kind === 'checkIn'
+                        ? `${entry.level}%`
+                        : entry.kind === 'rodeOut'
+                          ? `−${entry.level}%`
+                          : '0%'}
+                    </Text>
+                    <Text
+                      style={styles.historyTime}
+                      numberOfLines={1}
+                    >
+                      {now - entry.ts < 24 * 3_600_000
+                        ? formatElapsedNumeric(entry.ts, now)
+                        : `${formatCompactDate(entry.ts)} ${formatTime(entry.ts)}`}
+                    </Text>
+                    {entry.checkInId ? (
+                      <Pressable
+                        onPress={() => removeUrgeCheckIn(entry.checkInId ?? '')}
+                        hitSlop={8}
+                        accessibilityRole="button"
+                        accessibilityLabel="Remove check-in"
+                      >
+                        <Ionicons
+                          name="close"
+                          size={16}
+                          color={Colors.text.faint}
+                        />
+                      </Pressable>
+                    ) : (
+                      <View style={styles.closeSpacer} />
+                    )}
+                  </View>
+                ))}
+              </View>
+            </View>
+          ) : null}
+
+          <UrgeRateLearning item={item} />
+
+          <View style={styles.section}>
+            <CueSectionLabel>Your line</CueSectionLabel>
+            <View style={styles.chips}>
+              {LINES.map(line => (
+                <Chip
+                  key={line}
+                  label={`${line}%`}
+                  active={urge.line === line}
+                  onPress={() => update({ line })}
+                />
               ))}
             </View>
-          </>
-        ) : null}
-
-        <UrgeRateLearning item={item} />
-
-        <CueSectionLabel>Your line</CueSectionLabel>
-        <View style={styles.chips}>
-          {LINES.map(line => (
-            <Chip
-              key={line}
-              label={`${line}%`}
-              active={urge.line === line}
-              onPress={() => update({ line })}
-            />
-          ))}
-        </View>
-
-        <CueSectionLabel>Riding it out lowers it by</CueSectionLabel>
-        <View style={styles.chips}>
-          {DROPS.map(drop => (
-            <Chip
-              key={drop}
-              label={drop === 100 ? 'All' : `${drop}%`}
-              active={urge.resistDrop === drop}
-              onPress={() => update({ resistDrop: drop })}
-            />
-          ))}
-        </View>
-
-        <CueSectionLabel>Copes for</CueSectionLabel>
-        <View style={styles.chips}>
-          <Chip
-            label="None"
-            active={urge.copesFor == null}
-            onPress={() => update({ copesFor: undefined })}
-          />
-          {needs.map(need => {
-            const info = NEED_INFO[need.id];
-            if (!info) return null;
-            return (
+          </View>
+          <View style={styles.section}>
+            <CueSectionLabel>Riding it out lowers it by</CueSectionLabel>
+            <View style={styles.chips}>
+              {DROPS.map(drop => (
+                <Chip
+                  key={drop}
+                  label={drop === 100 ? 'All' : `${drop}%`}
+                  active={urge.resistDrop === drop}
+                  onPress={() => update({ resistDrop: drop })}
+                />
+              ))}
+            </View>
+          </View>
+          <View style={styles.section}>
+            <CueSectionLabel>Copes for</CueSectionLabel>
+            <View style={styles.chips}>
               <Chip
-                key={need.id}
-                label={`${info.emoji} ${info.label}`}
-                active={urge.copesFor === need.id}
-                onPress={() => update({ copesFor: need.id })}
+                label="None"
+                active={urge.copesFor == null}
+                onPress={() => update({ copesFor: undefined })}
               />
-            );
-          })}
-        </View>
+              {needs.map(need => {
+                const info = NEED_INFO[need.id];
+                if (!info) return null;
+                return (
+                  <Chip
+                    key={need.id}
+                    label={`${info.emoji} ${info.label}`}
+                    active={urge.copesFor === need.id}
+                    onPress={() => update({ copesFor: need.id })}
+                  />
+                );
+              })}
+            </View>
+          </View>
+        </ColumnFlow>
 
         <Pressable
           style={({ pressed }) => [styles.remove, pressed && styles.pressed]}
@@ -412,6 +424,7 @@ function Chip({ label, active, onPress }: { label: string; active: boolean; onPr
 const styles = StyleSheet.create({
   title: { flex: 1, color: Colors.text.primary, fontSize: 17, fontWeight: '700' },
   content: { padding: 16, paddingBottom: 32, gap: 10 },
+  section: { gap: 10 },
   hero: { gap: 8 },
   bigRow: { flexDirection: 'row', alignItems: 'baseline', gap: 10 },
   bigPct: { flexShrink: 0, fontSize: 40, fontWeight: '700' },

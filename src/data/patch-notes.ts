@@ -41,6 +41,13 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2026-12-25',
     items: [
       {
+        text: 'Typing in a phone browser no longer loses the keyboard, e.g. in the New behavior form.',
+        web: true,
+        screen: 'BehaviorForm',
+        linkPhrase: 'New behavior form',
+      },
+      { text: 'Urges, Health and Body measurements use two columns on wide windows.', web: true },
+      {
         text: 'New: the Fridge shows how many days of food you have at home. Open it from the Hunger screen.',
         screen: 'Fridge',
         linkPhrase: 'Fridge',
