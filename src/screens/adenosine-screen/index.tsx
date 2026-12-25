@@ -6,6 +6,7 @@ import { CueSectionLabel } from '../../components/cues/cue-section-label';
 import { NeedLineChart } from '../../components/needs/charts/need-line-chart';
 import { FitbitConnectRow } from '../../components/needs/fitbit-connect-row';
 import { ScreenFrame } from '../../components/screen-frame';
+import { ScreenTitleIcon } from '../../components/sidebar/screen-title-icon';
 import { Text } from '../../components/text';
 import { wideContentStyle } from '../../components/wide-container';
 import { useAdenosine } from '../../hooks/use-adenosine';
@@ -55,7 +56,7 @@ export function AdenosineScreen() {
   const [width, onLayout] = useMeasuredWidth();
   // Wide windows: Now and Sleeps on the left; the chart, settings and How it works on the right.
   const twoPane = landscape;
-  const { emoji, label } = PANEL_EXTRA_ROWS.adenosine;
+  const { label } = PANEL_EXTRA_ROWS.adenosine;
   const { now, points, sleeps } = adenosine;
   const from = now - lookbackDays * MS_PER_DAY;
 
@@ -151,7 +152,7 @@ export function AdenosineScreen() {
       onClose={() => navigation.goBack()}
       headerContent={
         <>
-          <Text style={styles.headerEmoji}>{emoji}</Text>
+          <ScreenTitleIcon id="adenosine" />
           <Text
             style={styles.title}
             numberOfLines={1}
@@ -238,7 +239,6 @@ const styles = StyleSheet.create({
     minWidth: 0,
     gap: 8,
   },
-  headerEmoji: { fontSize: 22 },
   linkButton: { paddingHorizontal: 8, flexShrink: 0 },
   title: {
     flex: 1,

@@ -9,6 +9,7 @@ import { CueSectionLabel } from '../../components/cues/cue-section-label';
 import { NeedPauseBanner } from '../../components/needs/need-pause-banner';
 import { NeedPauseButton } from '../../components/needs/need-pause-button';
 import { ScreenFrame } from '../../components/screen-frame';
+import { ScreenTitleIcon } from '../../components/sidebar/screen-title-icon';
 import { Text } from '../../components/text';
 import { wideContentStyle } from '../../components/wide-container';
 import { useTidiness } from '../../hooks/use-tidiness';
@@ -150,7 +151,17 @@ export function TidinessScreen() {
 
   return (
     <ScreenFrame
-      title="🏠 Tidiness"
+      headerContent={
+        <>
+          <ScreenTitleIcon id="tidiness" />
+          <Text
+            style={styles.title}
+            numberOfLines={1}
+          >
+            Tidiness
+          </Text>
+        </>
+      }
       onClose={() => navigation.goBack()}
       rightContent={
         <>
@@ -252,6 +263,7 @@ const LIST_GAP = 8;
 const ROOM_CARD_MIN = 230;
 
 const styles = StyleSheet.create({
+  title: { flex: 1, color: Colors.text.primary, fontSize: 17, fontWeight: '700' },
   content: { padding: 16, gap: 10 },
   sectionHeader: {
     flexDirection: 'row',

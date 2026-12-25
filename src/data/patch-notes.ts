@@ -41,6 +41,11 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2026-12-25',
     items: [
       {
+        text: 'Body, Sunlight, Tidiness and Adenosine titles show their sidebar icons instead of emoji.',
+        screen: 'Sunlight',
+        linkPhrase: 'Sunlight',
+      },
+      {
         text: 'The Body and Journal cards are gone from Stats. Open both screens from the sidebar.',
         screen: 'Day',
         linkPhrase: 'Stats',

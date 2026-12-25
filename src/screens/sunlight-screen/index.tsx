@@ -15,6 +15,7 @@ import { SunlightSettings } from '../../components/needs/sunlight-settings';
 import { SunlightTimeline } from '../../components/needs/sunlight-timeline';
 import { SunlightWeekChart } from '../../components/needs/sunlight-week-chart';
 import { ScreenFrame } from '../../components/screen-frame';
+import { ScreenTitleIcon } from '../../components/sidebar/screen-title-icon';
 import { Text } from '../../components/text';
 import { wideContentStyle } from '../../components/wide-container';
 import { resyncReminders } from '../../hooks/use-reminder-engine';
@@ -213,7 +214,7 @@ export function SunlightScreen() {
       onClose={() => navigation.goBack()}
       headerContent={
         <>
-          <Text style={styles.headerEmoji}>☀️</Text>
+          <ScreenTitleIcon id="sunlight" />
           <Text
             style={styles.title}
             numberOfLines={1}
@@ -289,9 +290,6 @@ const styles = StyleSheet.create({
   content: {
     gap: 8,
     paddingHorizontal: 16,
-  },
-  headerEmoji: {
-    fontSize: 22,
   },
   title: {
     flex: 1,

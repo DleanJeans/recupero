@@ -14,6 +14,7 @@ import { type MeasurementStat, MeasurementStats } from '../../components/measure
 import { RangeChips } from '../../components/measurements/range-chips';
 import { ReadyBanner } from '../../components/measurements/ready-banner';
 import { ScreenFrame } from '../../components/screen-frame';
+import { ScreenTitleIcon } from '../../components/sidebar/screen-title-icon';
 import { Text } from '../../components/text';
 import { wideContentStyle } from '../../components/wide-container';
 import { useRecoveryContext } from '../../hooks/use-recovery-context';
@@ -123,7 +124,7 @@ export function MeasurementsScreen() {
       onClose={() => navigation.goBack()}
       headerContent={
         <>
-          <Text style={styles.headerEmoji}>📏</Text>
+          <ScreenTitleIcon id="body" />
           <Text
             style={styles.title}
             numberOfLines={1}
@@ -251,7 +252,6 @@ export function MeasurementsScreen() {
 const styles = StyleSheet.create({
   content: { gap: 8, paddingHorizontal: 16 },
   section: { gap: 8 },
-  headerEmoji: { fontSize: 22 },
   title: { flex: 1, color: Colors.text.primary, fontSize: 17, fontWeight: '700' },
   subtitle: { color: Colors.text.muted, fontSize: 12, lineHeight: 16 },
   sectionRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
