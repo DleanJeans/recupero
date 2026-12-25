@@ -22,7 +22,7 @@
 
 13. Pick the model per thread by complexity and say why. Use the most capable model for a new design or redesign (big overhaul) and for complex bugs or features (hard-to-diagnose bugs, cross-cutting changes); use a faster, cheaper model for contained bugs and features. With Claude models: Opus for the first, Sonnet for the second. Don't name any person in repo docs; write "the requester" or "the owner".
 
-14. A new main screen gets its place on the sidebar (phone rail, All screens and web sidebar) from one entry in `src/data/sidebar-screens.ts`; an optional live value goes in `src/hooks/use-sidebar-value.ts`. On phones the rail takes 60 px beside those screens, so size content by its own container, not the window width.
+14. A new main screen gets its place on the sidebar (phone rail, All screens and web sidebar) from one entry in `src/data/sidebar-screens.ts`; an optional live value goes in `src/hooks/use-sidebar-value.ts`. Its header must be `TabHeader`, `CueScreenHeader` or `ScreenFrame`, or have `BackButton` at the start and `<SidebarMenuButton spot="end" />` at the end: that is where the ☰ button shows, because the sidebar is hidden by default. The open sidebar (or the phone's rail, with Always show on) takes width beside the screen, so size content by its own container, not the window width.
 
 When creating an icon Button, use variant="icon"
 

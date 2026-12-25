@@ -1,6 +1,8 @@
+import type { SidebarSide } from '../types/sidebar';
+
 /**
  * What the sidebar looks like:
- * - phone: a slim rail of icons with names, on the side the user picked (portrait, narrow windows)
+ * - phone: a panel over the page, or with Always show a slim rail of icons on the side the user picked
  * - rail: icon-only column on the left (windows at least RAIL_MIN_WIDTH wide, any orientation)
  * - sidebar: labelled column on the left (desktop browser windows)
  */
@@ -15,13 +17,45 @@ export function getNavLayout(width: number, _height?: number): NavLayout {
   return 'phone';
 }
 
+/** What the user chose: both off at first, so the sidebar stays hidden until its ☰ button is pressed. */
+export interface SidebarVisibility {
+  /** Phone: keep the rail of icons beside the page. */
+  alwaysShow: boolean;
+  /** Wide windows: slid in with the ☰ button. */
+  open: boolean;
+}
+
 /**
- * Whether the sidebar shows beside the current screen. On the phone it only sits beside the sidebar's own screens, so
+ * Whether the sidebar shows beside the current screen, when the user has it showing. On the phone it only sits beside the sidebar's own screens, so
  * logs and forms get the full width; on wide web windows it stays beside every screen, so opening one never turns the
  * window into a full-screen page.
  */
-export function shouldShowSideNav(layout: NavLayout, onSidebarRoute: boolean, isWeb: boolean): boolean {
-  return onSidebarRoute || (isWeb && layout !== 'phone');
+export function shouldShowSideNav(
+  layout: NavLayout,
+  onSidebarRoute: boolean,
+  isWeb: boolean,
+  { alwaysShow, open }: SidebarVisibility,
+): boolean {
+  if (layout === 'phone') return alwaysShow && onSidebarRoute;
+  return open && (onSidebarRoute || isWeb);
+}
+
+export type SidebarButtonSpot = 'start' | 'end';
+
+/**
+ * Which end of a screen's header has the ☰ button: the end the phone's panel slides in from, always the start on wide
+ * windows. Undefined on screens outside the sidebar, and where the phone's rail already shows.
+ */
+export function getSidebarButtonSpot(
+  layout: NavLayout,
+  onSidebarRoute: boolean,
+  alwaysShow: boolean,
+  side: SidebarSide,
+): SidebarButtonSpot | undefined {
+  if (!onSidebarRoute) return undefined;
+  if (layout !== 'phone') return 'start';
+  if (alwaysShow) return undefined;
+  return side === 'left' ? 'start' : 'end';
 }
 
 /** Width the rail or sidebar takes from the side of the window: 0 when it is hidden. */
@@ -31,9 +65,9 @@ export function sideNavWidth(layout: NavLayout, shown: boolean, sidebarWidth: nu
   return layout === 'sidebar' ? sidebarWidth : RAIL_WIDTH;
 }
 
-/** On the web, running timers sit in the side rail or sidebar instead of floating over the page. */
-export function timerPillInSidebar(layout: NavLayout, isWeb: boolean): boolean {
-  return isWeb && layout !== 'phone';
+/** On the web, running timers sit in the sidebar while it is open, instead of floating over the page. */
+export function timerPillInSidebar(layout: NavLayout, isWeb: boolean, open: boolean): boolean {
+  return isWeb && open && layout !== 'phone';
 }
 
 /** "/" focuses the header search on the web, unless you are already typing somewhere or holding a modifier. */

@@ -22,7 +22,7 @@ interface SidebarPanelProps {
   onOpen: (screen: SidebarScreen) => void;
 }
 
-/** Slides over the page from the rail's side: every screen with its live value, or Customize. */
+/** Slides over the page from the sidebar's side: every screen with its live value, or Customize. */
 export function SidebarPanel({ activeId, onOpen }: SidebarPanelProps) {
   const insets = useSafeAreaInsets();
   const wide = useIsWide();
@@ -33,6 +33,7 @@ export function SidebarPanel({ activeId, onOpen }: SidebarPanelProps) {
   const panel = useSidebarUiStore(state => state.panel);
   const openPanel = useSidebarUiStore(state => state.openPanel);
   const closePanel = useSidebarUiStore(state => state.closePanel);
+  const setSidebarOpen = useSidebarStore(state => state.setOpen);
   const setEditingSidebar = useSidebarUiStore(state => state.setEditingSidebar);
   const side = wide ? 'left' : phoneSide;
   const editing = panel === 'edit';
@@ -66,6 +67,7 @@ export function SidebarPanel({ activeId, onOpen }: SidebarPanelProps) {
     // Beside a wide page the sidebar itself turns into the editor
     if (wide) {
       closePanel();
+      setSidebarOpen(true);
       setEditingSidebar(true);
     } else openPanel('edit');
   };
@@ -173,7 +175,7 @@ export function SidebarPanel({ activeId, onOpen }: SidebarPanelProps) {
                 ))}
               {hidden.length > 0 && (
                 <>
-                  <Text style={styles.section}>Hidden from the sidebar</Text>
+                  <Text style={styles.section}>More screens</Text>
                   {tiles(hidden)}
                 </>
               )}

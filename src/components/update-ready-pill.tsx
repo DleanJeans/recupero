@@ -3,6 +3,7 @@ import React from 'react';
 import { Platform, Pressable, type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
 import { useNavLayout } from '../hooks/use-nav-layout';
 import { useUpdateReady } from '../hooks/use-update-ready';
+import { useSidebarStore } from '../store/sidebar-store';
 import { Colors } from '../utils/colors';
 import { timerPillInSidebar } from '../utils/nav-layout-utils';
 import { Text } from './text';
@@ -12,7 +13,8 @@ import { Text } from './text';
  * instead of closing and reopening the app twice. Also checks for updates when the app returns to the foreground.
  */
 export function UpdateReadyPill({ style, sidebar }: { style?: StyleProp<ViewStyle>; sidebar?: 'rail' | 'full' }) {
-  const inSidebar = timerPillInSidebar(useNavLayout(), Platform.OS === 'web');
+  const sidebarOpen = useSidebarStore(state => state.open);
+  const inSidebar = timerPillInSidebar(useNavLayout(), Platform.OS === 'web', sidebarOpen);
   const { isReady, isReloading, reload } = useUpdateReady();
 
   if (!isReady) return null;

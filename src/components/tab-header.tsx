@@ -1,10 +1,13 @@
 import React from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { useNavLayout } from '../hooks/use-nav-layout';
+import { useSidebarButton } from '../hooks/use-sidebar-button';
 import { useSyncIndicator } from '../hooks/use-sync-indicator';
 import { useSettingsStore } from '../store/settings-store';
+import { useSidebarStore } from '../store/sidebar-store';
 import { MoneyBalance } from './money-balance';
 import { ScreenTitle } from './screen-title';
+import { SidebarMenuButton } from './sidebar/sidebar-menu-button';
 import { SyncIndicatorButton } from './sync-indicator';
 
 interface TabHeaderProps {
@@ -21,10 +24,12 @@ interface TabHeaderProps {
 
 /** Shared header of the main screens: title, optional actions and the balance in the same spot. */
 export function TabHeader({ title, titleContent, actions, center, idle }: TabHeaderProps) {
-  // Sync shows in the header's balance (or on its own when the balance is off); with a sidebar or rail it
+  // Sync shows in the header's balance (or on its own when the balance is off); with the sidebar open it
   // shows on the sidebar's account row instead
   const { indicator } = useSyncIndicator();
-  const sync = useNavLayout() === 'phone' ? indicator : 'hidden';
+  const sidebarOpen = useSidebarStore(state => state.open);
+  const sync = useNavLayout() === 'phone' || !sidebarOpen ? indicator : 'hidden';
+  const menuAtStart = useSidebarButton() === 'start';
   const moneyRewardsEnabled = useSettingsStore(state => state.moneyRewardsEnabled);
   const balance =
     moneyRewardsEnabled || sync === 'hidden' ? <MoneyBalance sync={sync} /> : <SyncIndicatorButton indicator={sync} />;
@@ -33,8 +38,9 @@ export function TabHeader({ title, titleContent, actions, center, idle }: TabHea
   if (center) {
     // Equal-width sides keep the centre item in the middle of the header
     return (
-      <View style={styles.header}>
+      <View style={[styles.header, menuAtStart && styles.headerWithMenu]}>
         <View style={styles.side}>
+          <SidebarMenuButton spot="start" />
           <View
             style={styles.titleContent}
             accessibilityLabel={title}
@@ -52,7 +58,8 @@ export function TabHeader({ title, titleContent, actions, center, idle }: TabHea
     );
   }
   return (
-    <View style={styles.header}>
+    <View style={[styles.header, menuAtStart && styles.headerWithMenu]}>
+      <SidebarMenuButton spot="start" />
       {titleContent ? (
         <View
           style={styles.titleContent}
@@ -66,6 +73,7 @@ export function TabHeader({ title, titleContent, actions, center, idle }: TabHea
       {actions}
       {idleItem}
       {balance}
+      <SidebarMenuButton spot="end" />
     </View>
   );
 }
@@ -82,6 +90,7 @@ const styles = StyleSheet.create({
     paddingBottom: 8,
     gap: 6,
   },
+  headerWithMenu: { paddingLeft: 8 },
   side: {
     flex: 1,
     flexDirection: 'row',

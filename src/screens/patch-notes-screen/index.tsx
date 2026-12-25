@@ -4,6 +4,7 @@ import { BackButton } from '../../components/back-button';
 import { ColumnFlow } from '../../components/column-flow';
 import { SafeAreaView } from '../../components/safe-area-view';
 import { ScreenTitle } from '../../components/screen-title';
+import { SidebarMenuButton } from '../../components/sidebar/sidebar-menu-button';
 import { PATCH_NOTES } from '../../data/patch-notes';
 import { usePatchNotesStore } from '../../store/patch-notes-store';
 import { Colors } from '../../utils/colors';
@@ -24,7 +25,8 @@ export function PatchNotesScreen() {
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
         <BackButton />
-        <ScreenTitle>Patch notes</ScreenTitle>
+        <ScreenTitle style={styles.headerTitle}>Patch notes</ScreenTitle>
+        <SidebarMenuButton spot="end" />
       </View>
 
       <ScrollView contentContainerStyle={styles.content}>
@@ -47,6 +49,7 @@ export function PatchNotesScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.bg.primary },
+  headerTitle: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, paddingBottom: 8 },
   content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 32 },
 });

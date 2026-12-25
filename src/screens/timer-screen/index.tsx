@@ -6,6 +6,7 @@ import { BackButton } from '../../components/back-button';
 import { MoneyBalance } from '../../components/money-balance';
 import { SafeAreaView } from '../../components/safe-area-view';
 import { ScreenTitle } from '../../components/screen-title';
+import { SidebarMenuButton } from '../../components/sidebar/sidebar-menu-button';
 import { wideContentStyle } from '../../components/wide-container';
 import { useIsLandscape, useIsWide, useMeasuredWidth } from '../../hooks/use-wide-layout';
 import { useBehaviorStore } from '../../store/behavior-store';
@@ -285,6 +286,7 @@ export function TimerScreen() {
                 <ScreenTitle style={styles.headerTitle}>Timer</ScreenTitle>
               </View>
               <MoneyBalance />
+              <SidebarMenuButton spot="end" />
             </View>
 
             <TimerPicker
@@ -326,6 +328,8 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   header: {
+    // Lines the button up with the other main screens
+    marginHorizontal: -8,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',

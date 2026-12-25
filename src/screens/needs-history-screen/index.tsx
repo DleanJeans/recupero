@@ -8,6 +8,7 @@ import { ColumnFlow } from '../../components/column-flow';
 import { CueSegmentedControl } from '../../components/cues/cue-segmented-control';
 import { SafeAreaView } from '../../components/safe-area-view';
 import { ScreenTitle } from '../../components/screen-title';
+import { SidebarMenuButton } from '../../components/sidebar/sidebar-menu-button';
 import { Text } from '../../components/text';
 import { useNeedHistory } from '../../hooks/use-need-history';
 import { type NeedHistoryDisplay, useNeedsStore } from '../../store/needs-store';
@@ -79,7 +80,8 @@ export function NeedsHistoryScreen() {
     >
       <View style={styles.header}>
         <BackButton />
-        <ScreenTitle>Needs history</ScreenTitle>
+        <ScreenTitle style={styles.headerTitle}>Needs history</ScreenTitle>
+        <SidebarMenuButton spot="end" />
       </View>
       <ScrollView contentContainerStyle={styles.content}>
         <ColumnFlow gap={12}>
@@ -153,6 +155,7 @@ export function NeedsHistoryScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.bg.primary },
+  headerTitle: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, paddingBottom: 8 },
   content: { gap: 12, paddingHorizontal: 16, paddingBottom: 40 },
   period: {

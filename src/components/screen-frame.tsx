@@ -1,10 +1,10 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import React, { useEffect, useRef } from 'react';
 import { Animated, Dimensions, Easing, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors } from '../utils/colors';
-import { Button } from './button';
+import { BackButton } from './back-button';
+import { SidebarMenuButton } from './sidebar/sidebar-menu-button';
 import { Text } from './text';
 
 interface ScreenFrameProps {
@@ -57,17 +57,7 @@ export function ScreenFrame({ title, headerContent, rightContent, onClose, child
   return (
     <Animated.View style={[styles.screen, { paddingTop: insets.top, transform: [{ translateY: slide }] }]}>
       <View style={styles.bar}>
-        <Button
-          variant="icon"
-          onPress={onClose}
-          accessibilityLabel="Close"
-        >
-          <Ionicons
-            name="chevron-back"
-            size={28}
-            color={Colors.text.primary}
-          />
-        </Button>
+        <BackButton onPress={onClose} />
         {headerContent ? (
           <View style={styles.headerContent}>{headerContent}</View>
         ) : title ? (
@@ -81,6 +71,7 @@ export function ScreenFrame({ title, headerContent, rightContent, onClose, child
           <View style={styles.spacer} />
         )}
         {rightContent}
+        <SidebarMenuButton spot="end" />
       </View>
       {children}
     </Animated.View>

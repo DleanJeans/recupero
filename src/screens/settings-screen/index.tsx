@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { BackButton } from '../../components/back-button';
 import { SafeAreaView } from '../../components/safe-area-view';
 import { ScreenTitle } from '../../components/screen-title';
+import { SidebarMenuButton } from '../../components/sidebar/sidebar-menu-button';
 import { wideContentStyle } from '../../components/wide-container';
 import { useIsLandscape, useIsWide, useMeasuredWidth } from '../../hooks/use-wide-layout';
 import { Colors } from '../../utils/colors';
@@ -67,7 +68,8 @@ export function SettingsScreen() {
     <SafeAreaView style={styles.container}>
       <View style={[styles.header, wideContentStyle(wide, undefined, landscape)]}>
         <BackButton />
-        <ScreenTitle>Settings</ScreenTitle>
+        <ScreenTitle style={styles.headerTitle}>Settings</ScreenTitle>
+        <SidebarMenuButton spot="end" />
       </View>
 
       <ScrollView
@@ -94,6 +96,7 @@ export function SettingsScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.bg.primary },
+  headerTitle: { flex: 1 },
   header: {
     flexDirection: 'row',
     alignItems: 'center',

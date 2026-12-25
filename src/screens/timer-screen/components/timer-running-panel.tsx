@@ -1,11 +1,12 @@
-import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { BackButton } from '../../../components/back-button';
 import { BehaviorIcon } from '../../../components/behavior-icon';
 import { Button } from '../../../components/button';
 import { LogRewardPreview } from '../../../components/log-reward-preview';
 import { MoneyBalance } from '../../../components/money-balance';
 import { ScreenTitle } from '../../../components/screen-title';
+import { SidebarMenuButton } from '../../../components/sidebar/sidebar-menu-button';
 import { Text } from '../../../components/text';
 import { useIsLandscape, useIsWide, useMeasuredWidth } from '../../../hooks/use-wide-layout';
 import { useBehaviorStore } from '../../../store/behavior-store';
@@ -127,18 +128,7 @@ export function TimerRunningPanel({
     ) : null;
   const header = (
     <View style={styles.header}>
-      <Button
-        variant="icon"
-        onPress={onBack}
-        accessibilityLabel="Back"
-        style={styles.backButton}
-      >
-        <Ionicons
-          name="chevron-back"
-          size={28}
-          color={Colors.text.primary}
-        />
-      </Button>
+      <BackButton onPress={onBack} />
       <View
         pointerEvents="none"
         style={styles.headerTitleWrap}
@@ -146,6 +136,7 @@ export function TimerRunningPanel({
         <ScreenTitle style={styles.headerTitle}>Timer</ScreenTitle>
       </View>
       <MoneyBalance />
+      <SidebarMenuButton spot="end" />
     </View>
   );
 
@@ -440,15 +431,14 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   header: {
+    // Lines the button up with the other main screens
+    marginHorizontal: -8,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 8,
     minHeight: 44,
     position: 'relative',
-  },
-  backButton: {
-    marginLeft: -8,
   },
   headerTitle: {
     textAlign: 'center',

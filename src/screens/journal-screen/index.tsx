@@ -10,6 +10,7 @@ import type { JournalEditorHandle } from '../../components/journal/journal-edito
 import { PersonDialog } from '../../components/needs/person-dialog';
 import { SafeAreaView } from '../../components/safe-area-view';
 import { ScreenTitle } from '../../components/screen-title';
+import { SidebarMenuButton } from '../../components/sidebar/sidebar-menu-button';
 import { Text } from '../../components/text';
 import { WideContainer } from '../../components/wide-container';
 import { useJournal } from '../../hooks/use-journal';
@@ -270,7 +271,8 @@ export function JournalScreen() {
       <SafeAreaView style={styles.container}>
         <View style={styles.header}>
           <BackButton />
-          <ScreenTitle>Journal</ScreenTitle>
+          <ScreenTitle style={styles.flex}>Journal</ScreenTitle>
+          <SidebarMenuButton spot="end" />
         </View>
         <Text style={styles.hiddenText}>
           The journal is hidden while Hide private behaviors is on. Turn it off in Settings to see your pages.
@@ -304,6 +306,7 @@ export function JournalScreen() {
                 onNext={() => setPickedDate(addDaysToDateString(date, 1))}
               />
             </View>
+            <SidebarMenuButton spot="end" />
           </View>
           <JournalProgress
             words={words}

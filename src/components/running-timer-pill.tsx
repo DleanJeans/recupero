@@ -2,6 +2,7 @@ import React from 'react';
 import { Platform, type StyleProp, StyleSheet, type ViewStyle } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useNavLayout } from '../hooks/use-nav-layout';
+import { useSidebarStore } from '../store/sidebar-store';
 import { isTimerSessionActive, useTimerStore } from '../store/timer-store';
 import { timerPillInSidebar } from '../utils/nav-layout-utils';
 import { TimerPill } from './timer-pill';
@@ -22,7 +23,8 @@ interface RunningTimerPillProps {
  * list is scrolled down.
  */
 export function RunningTimerPill({ onPress, style, compact = false, sidebar }: RunningTimerPillProps) {
-  const inSidebar = timerPillInSidebar(useNavLayout(), Platform.OS === 'web');
+  const sidebarOpen = useSidebarStore(state => state.open);
+  const inSidebar = timerPillInSidebar(useNavLayout(), Platform.OS === 'web', sidebarOpen);
   const lockedBehaviorId = useTimerStore(s => s.lockedBehaviorId);
   const startTimestamp = useTimerStore(s => s.startTimestamp);
   const stopTimestamp = useTimerStore(s => s.stopTimestamp);

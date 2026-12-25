@@ -7,6 +7,7 @@ import { BackButton } from '../../components/back-button';
 import { ColumnFlow } from '../../components/column-flow';
 import { SafeAreaView } from '../../components/safe-area-view';
 import { ScreenTitle } from '../../components/screen-title';
+import { SidebarMenuButton } from '../../components/sidebar/sidebar-menu-button';
 import { Text } from '../../components/text';
 import { useFabCollapse } from '../../hooks/use-fab-collapse';
 import { useBehaviorStore } from '../../store/behavior-store';
@@ -109,7 +110,8 @@ export function ShopScreen() {
     >
       <View style={styles.header}>
         <BackButton onPress={() => navigation.goBack()} />
-        <ScreenTitle>Shop</ScreenTitle>
+        <ScreenTitle style={styles.headerTitle}>Shop</ScreenTitle>
+        <SidebarMenuButton spot="end" />
       </View>
 
       <ScrollView
@@ -214,6 +216,7 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: Colors.bg.primary,
   },
+  headerTitle: { flex: 1 },
   header: {
     flexDirection: 'row',
     alignItems: 'center',

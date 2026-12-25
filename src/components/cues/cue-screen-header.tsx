@@ -4,6 +4,7 @@ import { useSettingsStore } from '../../store/settings-store';
 import { BackButton } from '../back-button';
 import { MoneyBalance } from '../money-balance';
 import { ScreenTitle } from '../screen-title';
+import { SidebarMenuButton } from '../sidebar/sidebar-menu-button';
 
 interface CueScreenHeaderProps {
   title: string;
@@ -20,6 +21,7 @@ export function CueScreenHeader({ title, showBalance = true, right }: CueScreenH
       <BackButton />
       <ScreenTitle style={styles.title}>{title}</ScreenTitle>
       {right ?? (showBalance && moneyRewardsEnabled ? <MoneyBalance /> : <View style={styles.trailingSpacer} />)}
+      <SidebarMenuButton spot="end" />
     </View>
   );
 }

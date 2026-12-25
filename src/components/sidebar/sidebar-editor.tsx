@@ -41,7 +41,7 @@ interface Drag {
 }
 
 interface SidebarEditorProps {
-  /** The rail's side and names, which only the phone has. */
+  /** Always show, the side and names, which only the phone has. */
   phoneOptions?: boolean;
   contentStyle?: StyleProp<ViewStyle>;
 }
@@ -49,7 +49,8 @@ interface SidebarEditorProps {
 /** Customize: options, then every screen by section to drag, hide or show, with names and sections to edit. */
 export function SidebarEditor({ phoneOptions = false, contentStyle }: SidebarEditorProps) {
   const layout = useSidebarLayout();
-  const { side, showNames, liveValues, setSide, setShowNames, setLiveValues } = useSidebarStore();
+  const { alwaysShow, side, showNames, liveValues, setAlwaysShow, setSide, setShowNames, setLiveValues } =
+    useSidebarStore();
   const setLayout = useSidebarStore(state => state.setLayout);
   const toggleScreen = useSidebarStore(state => state.toggleScreen);
   const addSection = useSidebarStore(state => state.addSection);
@@ -167,17 +168,25 @@ export function SidebarEditor({ phoneOptions = false, contentStyle }: SidebarEdi
         {phoneOptions && (
           <>
             <SidebarOptionRow
+              label="Always show"
+              value={alwaysShow}
+              options={ON_OFF}
+              onChange={setAlwaysShow}
+            />
+            <SidebarOptionRow
               label="Side"
               value={side}
               options={SIDES}
               onChange={setSide}
             />
-            <SidebarOptionRow
-              label="Names under icons"
-              value={showNames}
-              options={ON_OFF}
-              onChange={setShowNames}
-            />
+            {alwaysShow && (
+              <SidebarOptionRow
+                label="Names under icons"
+                value={showNames}
+                options={ON_OFF}
+                onChange={setShowNames}
+              />
+            )}
           </>
         )}
         <SidebarOptionRow
@@ -239,7 +248,7 @@ export function SidebarEditor({ phoneOptions = false, contentStyle }: SidebarEdi
                   key={row.key}
                   style={[style, styles.hiddenHeader]}
                 >
-                  <Text style={styles.hiddenText}>Hidden, still in All screens</Text>
+                  <Text style={styles.hiddenText}>Hidden, under More screens</Text>
                 </View>
               );
             }

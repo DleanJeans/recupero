@@ -17,7 +17,7 @@ interface PhoneRailProps {
   onOpen: (screen: SidebarScreen) => void;
 }
 
-/** The phone's sidebar: a slim rail of the user's screens that never hides, with All screens at the bottom. */
+/** The phone's sidebar with Always show on: a slim rail of the user's screens beside the page, with All screens at the bottom. */
 export function PhoneRail({ activeId, width, onOpen }: PhoneRailProps) {
   const insets = useSafeAreaInsets();
   const { sections } = useSidebarLayout();

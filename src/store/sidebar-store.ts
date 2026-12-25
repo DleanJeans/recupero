@@ -11,7 +11,11 @@ export const SIDEBAR_STORAGE_KEY = 'recupero-sidebar';
 interface SidebarStore {
   /** The user's layout; null until they change something, so the starting order can still improve. */
   layout: SidebarLayout | null;
-  /** Phone rail only. */
+  /** Wide windows: the sidebar is slid in beside the page. Kept per device, not synced. */
+  open: boolean;
+  /** Phone only: a rail of icons stays beside the page, instead of opening with the ☰ button. */
+  alwaysShow: boolean;
+  /** Phone only: the side the panel and the rail are on. */
   side: SidebarSide;
   /** Phone rail only: names under the icons. */
   showNames: boolean;
@@ -22,6 +26,8 @@ interface SidebarStore {
   addSection: () => void;
   renameSection: (sectionId: string, name: string) => void;
   removeSection: (sectionId: string) => void;
+  setOpen: (open: boolean) => void;
+  setAlwaysShow: (alwaysShow: boolean) => void;
   setSide: (side: SidebarSide) => void;
   setShowNames: (showNames: boolean) => void;
   setLiveValues: (liveValues: boolean) => void;
@@ -33,7 +39,7 @@ export function getSidebarLayout(layout: SidebarLayout | null): SidebarLayout {
   return resolveSidebarLayout(layout ?? { sections: [], hidden: [] }, SIDEBAR_SCREENS, DEFAULT_SIDEBAR_SECTIONS);
 }
 
-const DEFAULTS = { layout: null, side: 'left', showNames: true, liveValues: true } as const;
+const DEFAULTS = { layout: null, alwaysShow: false, side: 'left', showNames: true, liveValues: true } as const;
 
 export const useSidebarStore = create<SidebarStore>()(
   persist(
@@ -42,6 +48,7 @@ export const useSidebarStore = create<SidebarStore>()(
         set(state => ({ layout: edit(getSidebarLayout(state.layout)) }));
       return {
         ...DEFAULTS,
+        open: false,
         setLayout: layout => set({ layout }),
         toggleScreen: id => change(layout => toggleSidebarScreen(layout, SIDEBAR_SCREENS, id)),
         addSection: () =>
@@ -57,6 +64,8 @@ export const useSidebarStore = create<SidebarStore>()(
             ),
           })),
         removeSection: sectionId => change(layout => removeSidebarSection(layout, sectionId)),
+        setOpen: open => set({ open }),
+        setAlwaysShow: alwaysShow => set({ alwaysShow }),
         setSide: side => set({ side }),
         setShowNames: showNames => set({ showNames }),
         setLiveValues: liveValues => set({ liveValues }),

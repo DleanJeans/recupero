@@ -1,6 +1,7 @@
 import {
   dragSidebarWidth,
   getNavLayout,
+  getSidebarButtonSpot,
   isSearchShortcut,
   RAIL_WIDTH,
   SIDEBAR_DEFAULT_WIDTH,
@@ -71,32 +72,57 @@ describe('sidebar resizing', () => {
   });
 });
 
+const SHOWN = { alwaysShow: true, open: true };
+
+describe('hidden sidebar (REC-106)', () => {
+  it('stays away until it is opened, or always shown on the phone', () => {
+    const hidden = { alwaysShow: false, open: false };
+    for (const layout of ['phone', 'rail', 'sidebar'] as const) {
+      expect(shouldShowSideNav(layout, true, true, hidden)).toBe(false);
+    }
+    expect(shouldShowSideNav('phone', true, true, { alwaysShow: false, open: true })).toBe(false);
+    expect(shouldShowSideNav('sidebar', true, true, { alwaysShow: true, open: false })).toBe(false);
+  });
+  it('has its button on the side the panel comes from', () => {
+    expect(getSidebarButtonSpot('phone', true, false, 'left')).toBe('start');
+    expect(getSidebarButtonSpot('phone', true, false, 'right')).toBe('end');
+    expect(getSidebarButtonSpot('sidebar', true, true, 'right')).toBe('start');
+  });
+  it('has no button on logs and forms, or beside the rail', () => {
+    expect(getSidebarButtonSpot('phone', false, false, 'left')).toBeUndefined();
+    expect(getSidebarButtonSpot('phone', true, true, 'left')).toBeUndefined();
+  });
+  it('floats the timer over the page while the sidebar is hidden', () => {
+    expect(timerPillInSidebar('sidebar', true, false)).toBe(false);
+  });
+});
+
 describe('shouldShowSideNav', () => {
   it('keeps the sidebar beside every screen on the web', () => {
-    expect(shouldShowSideNav('sidebar', false, true)).toBe(true);
-    expect(shouldShowSideNav('rail', false, true)).toBe(true);
-    expect(shouldShowSideNav('sidebar', true, true)).toBe(true);
+    expect(shouldShowSideNav('sidebar', false, true, SHOWN)).toBe(true);
+    expect(shouldShowSideNav('rail', false, true, SHOWN)).toBe(true);
+    expect(shouldShowSideNav('sidebar', true, true, SHOWN)).toBe(true);
   });
   it('shows the rail only beside the main tabs on the phone', () => {
-    expect(shouldShowSideNav('rail', true, false)).toBe(true);
-    expect(shouldShowSideNav('rail', false, false)).toBe(false);
+    expect(shouldShowSideNav('rail', true, false, SHOWN)).toBe(true);
+    expect(shouldShowSideNav('rail', false, false, SHOWN)).toBe(false);
   });
   it('leaves logs and forms the full width on the phone and in narrow browser windows', () => {
-    expect(shouldShowSideNav('phone', true, false)).toBe(true);
-    expect(shouldShowSideNav('phone', true, true)).toBe(true);
-    expect(shouldShowSideNav('phone', false, false)).toBe(false);
-    expect(shouldShowSideNav('phone', false, true)).toBe(false);
+    expect(shouldShowSideNav('phone', true, false, SHOWN)).toBe(true);
+    expect(shouldShowSideNav('phone', true, true, SHOWN)).toBe(true);
+    expect(shouldShowSideNav('phone', false, false, SHOWN)).toBe(false);
+    expect(shouldShowSideNav('phone', false, true, SHOWN)).toBe(false);
   });
 });
 
 describe('timerPillInSidebar', () => {
   it('moves the timer into the sidebar and rail on the web', () => {
-    expect(timerPillInSidebar('sidebar', true)).toBe(true);
-    expect(timerPillInSidebar('rail', true)).toBe(true);
+    expect(timerPillInSidebar('sidebar', true, true)).toBe(true);
+    expect(timerPillInSidebar('rail', true, true)).toBe(true);
   });
   it('keeps the floating pill on phones and narrow windows', () => {
-    expect(timerPillInSidebar('phone', true)).toBe(false);
-    expect(timerPillInSidebar('rail', false)).toBe(false);
+    expect(timerPillInSidebar('phone', true, true)).toBe(false);
+    expect(timerPillInSidebar('rail', false, true)).toBe(false);
   });
 });
 

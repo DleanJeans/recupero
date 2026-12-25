@@ -215,6 +215,8 @@ export default function App() {
   const [sidebarWidth, setSidebarWidth] = useSidebarWidth();
   const phoneSide = useSidebarStore(state => state.side);
   const showNames = useSidebarStore(state => state.showNames);
+  const alwaysShow = useSidebarStore(state => state.alwaysShow);
+  const sidebarOpen = useSidebarStore(state => state.open);
   const editingSidebar = useSidebarUiStore(state => state.editingSidebar);
   const cuesTab = useScreenUiStore(state => state.cuesTab);
 
@@ -309,7 +311,10 @@ export default function App() {
 
   const onSidebarRoute = isSidebarRoute(activeRouteName);
   const onPhone = navLayout === 'phone';
-  const sideNavShown = shouldShowSideNav(navLayout, onSidebarRoute, Platform.OS === 'web');
+  const sideNavShown = shouldShowSideNav(navLayout, onSidebarRoute, Platform.OS === 'web', {
+    alwaysShow,
+    open: sidebarOpen,
+  });
   const navPx = sideNavWidth(navLayout, sideNavShown, sidebarWidth, showNames);
   // Customizing needs room for the names, so the icon-only rail widens for it
   const sideNavPx = editingSidebar && sideNavShown && !onPhone ? Math.max(navPx, SIDEBAR_DEFAULT_WIDTH) : navPx;

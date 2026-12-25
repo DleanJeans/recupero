@@ -95,6 +95,8 @@ export const SYNCED_KEYS = Object.keys(SYNCED_STORES);
 export const DEVICE_ONLY_FIELDS: Record<string, readonly string[]> = {
   // Routines Timeline order (Now on top or at the bottom)
   'recupero-settings': ['timelineNewestFirst'],
+  // Whether the sidebar is slid in
+  'recupero-sidebar': ['open'],
   // The dashboard on screen
   'recupero-dashboards': ['activeId'],
   // Only the levels sync: the XP, the dialogs waiting and the wake-up bonus key are this device's

@@ -79,8 +79,8 @@ export const PATCH_NOTES: PatchNotesDay[] = [
       'Cooldowns that end while you sleep arrive as one notification around your usual wake-up time.',
       'New: a "Rank up!" notification when a timer or log reaches a new rank while Recupero is closed.',
       'The timer notification now shows a moving level bar and a Stop button (needs new APK).',
-      'The bottom bar is now a sidebar with every main screen. All, at its end, opens the ones you hide.',
-      'Hold an icon on the sidebar to customize it: reorder, hide, make sections, or move it to the right side.',
+      'The bottom bar is gone. The ☰ button at the top opens every main screen, so pages get the full width.',
+      'Press Customize there to reorder screens, hide them, make sections, or always show the icons on your phone.',
       {
         text: 'Needs has its own screen now, moved out of Cravings.',
         screen: 'Needs',
@@ -93,7 +93,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
       },
       'Settings, Patch notes, While you were away and Check for updates moved from the ⋮ menu to All screens.',
       {
-        text: 'The sidebar has a Customize button and shows live values, with the same order as your phone.',
+        text: 'The sidebar stays hidden until you press ☰, then stays open until you press it again.',
         web: true,
       },
       'XP decay can now speed up after the first missed period, e.g. after 3 days, then every day.',
