@@ -18,6 +18,19 @@ export function getActiveNeedPauseRegions(now = Date.now()): ReminderGeofenceReg
   return getNeedPauseGeofenceRegions(useNeedsStore.getState().needs, getHome(), now);
 }
 
+const getNeedsWaitingForHome = () => {
+  const { needs } = useNeedsStore.getState();
+  return Object.keys(needs).filter(needId => getActiveNeedPause(needs[needId], Date.now())?.home === true);
+};
+
+export const hasNeedsWaitingForHome = () => getNeedsWaitingForHome().length > 0;
+
+/** With no Home saved any more, nothing can notice you coming home: resumes the needs that wait for it. */
+export function resumeNeedsWithoutHome(): void {
+  if (getHome()) return;
+  for (const needId of getNeedsWaitingForHome()) useNeedsStore.getState().resumeNeed(needId);
+}
+
 /** A geofence event for a paused need's pin or for Home: resumes the needs that were waiting for it. */
 export async function handleNeedPauseRegionEvent(identifier: string, direction: 'enter' | 'exit'): Promise<void> {
   await waitForHydration(useNeedsStore);

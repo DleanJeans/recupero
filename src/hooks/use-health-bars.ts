@@ -32,11 +32,16 @@ let sunCache: { state: unknown; places: unknown; at: number; stretches: HealthSu
 
 function readSunlight(now: number, dayCutoffHour: number): HealthSunStretch[] {
   const state = useSunlightStore.getState();
-  const { places } = useCuesStore.getState();
+  const { places, removedPlaces } = useCuesStore.getState();
   const fresh =
     sunCache && sunCache.state === state && sunCache.places === places && now - sunCache.at < SUN_REFRESH_MS;
   if (!sunCache || !fresh) {
-    sunCache = { state, places, at: now, stretches: getHealthSunlight(state, places, now, dayCutoffHour) };
+    sunCache = {
+      state,
+      places,
+      at: now,
+      stretches: getHealthSunlight(state, places, removedPlaces, now, dayCutoffHour),
+    };
   }
   return sunCache.stretches;
 }

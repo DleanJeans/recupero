@@ -82,6 +82,21 @@ export function getIndoorPlaces(
     .map(place => ({ ...place, radiusM: getSunlightExitRadius(place.radiusM, exitExtraM) }));
 }
 
+/**
+ * Indoor places for reading past events and checks: the saved ones plus the ones deleted since. Without those, time
+ * spent at a place would turn into time outside once it's deleted. New position checks use `getIndoorPlaces`.
+ */
+export function getPastIndoorPlaces(
+  places: SavedPlace[],
+  removedPlaces: SavedPlace[],
+  outdoorPlaceIds: string[],
+  exitExtraM = DEFAULT_SUNLIGHT_EXIT_EXTRA_M,
+): SavedPlace[] {
+  const saved = new Set(places.map(place => place.id));
+  const removed = removedPlaces.filter(place => !saved.has(place.id));
+  return getIndoorPlaces([...places, ...removed], outdoorPlaceIds, exitExtraM);
+}
+
 /** A fix this deep inside a place (within half its radius) can't be the edge noise of a real departure. */
 export function isClearlyInsidePlace(distanceM: number, radiusM: number): boolean {
   return distanceM <= radiusM / 2;

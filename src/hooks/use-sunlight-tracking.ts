@@ -35,10 +35,13 @@ export function useSunlightTracking(ready: boolean) {
     const unsubscribePlaces = useCuesStore.subscribe((state, previous) => {
       if (state.places === previous.places) return;
       syncSunlightNotification();
-      const known = new Set(previous.places.map(place => place.id));
+      const known = new Map(previous.places.map(place => [place.id, place]));
       const addedAt = Date.now();
       for (const place of state.places) {
-        if (!known.has(place.id)) {
+        const before = known.get(place.id);
+        const covers =
+          !before || before.lat !== place.lat || before.lng !== place.lng || place.radiusM > before.radiusM;
+        if (covers) {
           closeOutdoorStretchAtNewPlace(place, addedAt).catch(error =>
             console.warn('Sunlight new place check failed', error),
           );

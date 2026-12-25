@@ -11,7 +11,7 @@ import {
   type SunlightPathSegment,
   type SunlightTimelineItem,
 } from '../utils/sunlight-timeline-utils';
-import { getIndoorPlaces, getPausedRanges } from '../utils/sunlight-utils';
+import { getPastIndoorPlaces, getPausedRanges } from '../utils/sunlight-utils';
 import type { SunlightSnapshot } from './use-sunlight';
 
 export interface SunlightTimeline {
@@ -29,6 +29,7 @@ export interface SunlightTimeline {
  */
 export function useSunlightTimeline(sunlight: SunlightSnapshot, dayStart?: number): SunlightTimeline {
   const places = useCuesStore(state => state.places);
+  const removedPlaces = useCuesStore(state => state.removedPlaces);
   const outdoorPlaceIds = useSunlightStore(state => state.outdoorPlaceIds);
   const exitExtraM = useSunlightStore(state => state.exitExtraM);
   const enterDwellMin = useSunlightStore(state => state.enterDwellMin);
@@ -46,7 +47,7 @@ export function useSunlightTimeline(sunlight: SunlightSnapshot, dayStart?: numbe
     const isToday = day.dayStart === sunlight.today.dayStart;
     // A past day ends at midnight; nothing on it is still going.
     const end = isToday ? now : Math.min(now, addLocalDays(day.dayStart, 1));
-    const indoor = getIndoorPlaces(places, outdoorPlaceIds, exitExtraM);
+    const indoor = getPastIndoorPlaces(places, removedPlaces, outdoorPlaceIds, exitExtraM);
     const stays = getPlaceStays(events, samples, indoor, Math.max(trackingSince, day.dayStart), end, enterDwellMin);
     const items = getSunlightTimeline({
       dayStart: day.dayStart,
@@ -74,6 +75,7 @@ export function useSunlightTimeline(sunlight: SunlightSnapshot, dayStart?: numbe
     return { items, path, dwells };
   }, [
     places,
+    removedPlaces,
     outdoorPlaceIds,
     exitExtraM,
     enterDwellMin,

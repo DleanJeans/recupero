@@ -123,6 +123,23 @@ export const PATCH_NOTES: PatchNotesDay[] = [
         screen: 'SavedPlaces',
         linkPhrase: 'saved places',
       },
+      {
+        text: 'Deleting a saved place no longer turns the time you spent there into Sunlight minutes.',
+        screen: 'Sunlight',
+        linkPhrase: 'Sunlight',
+      },
+      {
+        text: 'Deleting a place keeps it on its tasks, and needs waiting for a deleted Home start again.',
+        screen: 'SavedPlaces',
+        linkPhrase: 'place',
+      },
+      'Adding a place: the pin you tap stays put when your GPS position arrives late.',
+      {
+        text: 'Cravings: an urge now builds from the end of a session, not its start, so long games stop filling it early.',
+        screen: 'Cravings',
+        linkPhrase: 'Cravings',
+      },
+      'Urge screen: Show more under Recent, so older check-ins can be removed too.',
     ],
   },
   {

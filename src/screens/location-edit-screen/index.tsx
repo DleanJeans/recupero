@@ -17,6 +17,8 @@ import type { RootStackParamList } from '../../types/navigation';
 import { Colors } from '../../utils/colors';
 import { clampGeofenceRadius, type GeoPoint, hasPlaceFormChanges } from '../../utils/geofence-utils';
 import { geocodeAddress, getCurrentPoint, reverseGeocodePoint } from '../../utils/location-utils';
+import { resumeNeedsWithoutHome } from '../../utils/need-pause-sync';
+import { getRemovePlaceMessage, removeSavedPlace } from '../../utils/remove-saved-place';
 import { GeofenceMap } from './components/geofence-map';
 
 type LocationEditRoute = NativeStackScreenProps<RootStackParamList, 'LocationEdit'>['route'];
@@ -29,7 +31,6 @@ export function LocationEditScreen() {
   const existingPlace = useCuesStore(state => state.places.find(place => place.id === placeId));
   const addPlace = useCuesStore(state => state.addPlace);
   const updatePlace = useCuesStore(state => state.updatePlace);
-  const removePlace = useCuesStore(state => state.removePlace);
   const [name, setName] = useState(existingPlace?.name ?? '');
   const [emoji, setEmoji] = useState(existingPlace?.emoji ?? '');
   const [address, setAddress] = useState(existingPlace?.address ?? '');
@@ -56,9 +57,12 @@ export function LocationEditScreen() {
   };
 
   const handleLocateMe = async (silent = false) => {
+    const pinBefore = pinRequestId.current;
     setIsLocating(true);
     try {
       const current = await getCurrentPoint();
+      // A pin placed while waiting (map tap or search) is the one you want
+      if (pinRequestId.current !== pinBefore) return;
       if (current) await dropPin(current, true);
       else if (!silent) Alert.alert('Location unavailable', 'Allow location access, or tap the map to drop a pin.');
     } catch {
@@ -108,6 +112,7 @@ export function LocationEditScreen() {
     };
     if (existingPlace) updatePlace(existingPlace.id, input);
     else addPlace(input);
+    resumeNeedsWithoutHome();
     navigation.goBack();
   };
 
@@ -115,13 +120,13 @@ export function LocationEditScreen() {
 
   const handleDelete = () => {
     if (!existingPlace) return;
-    Alert.alert('Delete location?', 'Cues using this place will be turned off.', [
+    Alert.alert('Delete location?', getRemovePlaceMessage(existingPlace), [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete',
         style: 'destructive',
         onPress: () => {
-          removePlace(existingPlace.id);
+          removeSavedPlace(existingPlace);
           navigation.goBack();
         },
       },

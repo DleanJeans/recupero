@@ -68,6 +68,11 @@ export interface SavedPlace {
   isHome: boolean;
 }
 
+/** A deleted place, kept so past days still know the time spent there was indoors. */
+export interface RemovedPlace extends SavedPlace {
+  removedAt: number;
+}
+
 export interface MoodLog {
   id: string;
   mood: MoodId;

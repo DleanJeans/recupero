@@ -45,7 +45,16 @@ export interface RemoteRecord extends SyncRecord {
  */
 export const SYNCED_STORES: Record<string, readonly string[]> = {
   'recupero-behaviors': ['behaviors', 'tasks', 'categories'],
-  'recupero-cues': ['cues', 'places', 'moodLogs', 'bodyLogs', 'activity', 'customMoods', 'customSensations'],
+  'recupero-cues': [
+    'cues',
+    'places',
+    'removedPlaces',
+    'moodLogs',
+    'bodyLogs',
+    'activity',
+    'customMoods',
+    'customSensations',
+  ],
   'recupero-cravings': ['cravings', 'urgeCheckIns'],
   'recupero-needs': ['checkIns', 'customNeeds'],
   'recupero-people': ['people', 'contacts'],

@@ -19,7 +19,7 @@ import {
 } from './need-utils';
 import { addStayGapRanges, backdateOngoingOutside, getPlaceStays } from './sunlight-timeline-utils';
 import {
-  getIndoorPlaces,
+  getPastIndoorPlaces,
   getPausedRanges,
   getSunlightDays,
   getSunlightPresence,
@@ -46,12 +46,13 @@ type SunlightSource = Omit<SunlightHistory, 'luxCalibrations' | 'eyeLevelFactors
 export function getHealthSunlight(
   sun: SunlightSource,
   places: SavedPlace[],
+  removedPlaces: SavedPlace[],
   now: number,
   dayCutoffHour: number,
 ): HealthSunStretch[] {
   if (!sun.enabled) return [];
   const { events, samples, trail, manualSessions } = sun;
-  const indoor = getIndoorPlaces(places, sun.outdoorPlaceIds, sun.exitExtraM);
+  const indoor = getPastIndoorPlaces(places, removedPlaces, sun.outdoorPlaceIds, sun.exitExtraM);
   const stays = getPlaceStays(events, samples, indoor, sun.trackingSince, now, sun.enterDwellMin);
   const presence = backdateOngoingOutside(
     getSunlightPresence(events, samples, indoor, sun.trackingSince, now, trail, sun.enterDwellMin),

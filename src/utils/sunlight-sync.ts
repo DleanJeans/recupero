@@ -168,7 +168,7 @@ export async function syncSunlight(force = false): Promise<void> {
 const MAX_NEW_PLACE_ACCURACY_M = 150;
 
 /**
- * You just saved a place. If you're standing in it (the usual reason to add one), the stretch outside ends
+ * You just saved a place, or moved or enlarged one. If you're standing in it (the usual reason to add one), the stretch outside ends
  * now, not whenever the next geofence event or position check happens to notice, so time already counted stays.
  */
 export async function closeOutdoorStretchAtNewPlace(place: SavedPlace, addedAt: number): Promise<void> {

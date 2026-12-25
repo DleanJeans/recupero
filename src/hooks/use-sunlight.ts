@@ -21,8 +21,8 @@ import {
   getActivePause,
   getCalibrationFactorAt,
   getEyeLevelFactorAt,
-  getIndoorPlaces,
   getLuxAt,
+  getPastIndoorPlaces,
   getPausedRanges,
   getRunningManualSession,
   getSunlightDays,
@@ -102,6 +102,7 @@ function useBackgroundLocationAllowed(): boolean {
 /** Today's (and the past week's) outdoor time while the sun was up, refreshed each minute. */
 export function useSunlight(): SunlightSnapshot {
   const places = useCuesStore(state => state.places);
+  const removedPlaces = useCuesStore(state => state.removedPlaces);
   const enabled = useSunlightStore(state => state.enabled);
   const goalMinutes = useSunlightStore(state => state.goalMinutes);
   const outdoorPlaceIds = useSunlightStore(state => state.outdoorPlaceIds);
@@ -131,7 +132,7 @@ export function useSunlight(): SunlightSnapshot {
   return useMemo(() => {
     const now = Date.now();
     const weather = calibrateWeather(rawWeather, luxCalibrations, eyeLevelFactors);
-    const indoor = getIndoorPlaces(places, outdoorPlaceIds, exitExtraM);
+    const indoor = getPastIndoorPlaces(places, removedPlaces, outdoorPlaceIds, exitExtraM);
     const stays = getPlaceStays(events, samples, indoor, trackingSince, now, enterDwellMin);
     const presence = backdateOngoingOutside(
       getSunlightPresence(events, samples, indoor, trackingSince, now, trail, enterDwellMin),
@@ -153,7 +154,7 @@ export function useSunlight(): SunlightSnapshot {
       days[0],
       now,
       locationAllowed,
-      id => places.find(place => place.id === id)?.name,
+      id => [...places, ...removedPlaces].find(place => place.id === id)?.name,
     );
     const sunUp = isSunUp(days[0], now);
     const activePause = getActivePause(pause, now);
@@ -211,6 +212,7 @@ export function useSunlight(): SunlightSnapshot {
     exitExtraM,
     enterDwellMin,
     places,
+    removedPlaces,
     samples,
     manualSessions,
     trackingSince,

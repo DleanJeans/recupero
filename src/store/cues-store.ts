@@ -12,14 +12,20 @@ import type {
   CueOption,
   MoodId,
   MoodLog,
+  RemovedPlace,
   SavedPlace,
   SavedPlaceInput,
 } from '../types/cue';
 import { trackEvent } from '../utils/analytics';
 
+/** Enough for every deleted place the saved position history can still mention. */
+const MAX_REMOVED_PLACES = 100;
+
 export interface CuesStore {
   cues: Cue[];
   places: SavedPlace[];
+  /** Places you deleted, only used to work out past sunlight. */
+  removedPlaces: RemovedPlace[];
   moodLogs: MoodLog[];
   bodyLogs: BodySensationLog[];
   activity: CueActivityEvent[];
@@ -59,6 +65,7 @@ export const useCuesStore = create<CuesStore>()(
     set => ({
       cues: [],
       places: [],
+      removedPlaces: [],
       moodLogs: [],
       bodyLogs: [],
       activity: [],
@@ -113,6 +120,10 @@ export const useCuesStore = create<CuesStore>()(
       removePlace: id =>
         set(state => ({
           places: state.places.filter(place => place.id !== id),
+          removedPlaces: [
+            ...state.removedPlaces.filter(place => place.id !== id),
+            ...state.places.filter(place => place.id === id).map(place => ({ ...place, removedAt: Date.now() })),
+          ].slice(-MAX_REMOVED_PLACES),
           cues: state.cues.map(cue => {
             const triggers = [cue.trigger, ...(cue.conditions ?? [])];
             const referencesPlace = triggers.some(trigger => trigger.type === 'location' && trigger.placeId === id);
@@ -231,6 +242,7 @@ export const useCuesStore = create<CuesStore>()(
           ...state,
           cues,
           places: state.places ?? [],
+          removedPlaces: state.removedPlaces ?? [],
           moodLogs: state.moodLogs ?? [],
           bodyLogs: state.bodyLogs ?? [],
           activity: state.activity ?? [],

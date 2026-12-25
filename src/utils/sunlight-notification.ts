@@ -7,7 +7,7 @@ import { addStayGapRanges, backdateOngoingOutside, getPlaceStays } from './sunli
 import {
   calibrateWeather,
   getActivePause,
-  getIndoorPlaces,
+  getPastIndoorPlaces,
   getPausedRanges,
   getRunningManualSession,
   getSunlightDay,
@@ -26,7 +26,7 @@ let lastPlanKey: string | null = null;
  */
 export function syncSunlightNotification(): void {
   if (!SunlightNotification) return;
-  const { places } = useCuesStore.getState();
+  const { places, removedPlaces } = useCuesStore.getState();
   const {
     enabled,
     liveNotification,
@@ -52,7 +52,7 @@ export function syncSunlightNotification(): void {
   // Paused: nothing is counting, so there's no notification. A manual session has its own light level, which
   // the notification's weather curve doesn't know about.
   if (enabled && liveNotification && !getActivePause(pause, now) && !getRunningManualSession(manualSessions, now)) {
-    const indoor = getIndoorPlaces(places, outdoorPlaceIds, exitExtraM);
+    const indoor = getPastIndoorPlaces(places, removedPlaces, outdoorPlaceIds, exitExtraM);
     const stays = getPlaceStays(events, samples, indoor, trackingSince, now, enterDwellMin);
     const presence = backdateOngoingOutside(
       getSunlightPresence(events, samples, indoor, trackingSince, now, trail, enterDwellMin),

@@ -56,6 +56,7 @@ function clipGapToDaylight(gap: SunlightRange | undefined, daylight: SunlightRan
 /** Today newest first: stays at your places, the sessions outside that counted (with their light dose) and pauses. */
 export function SunlightTimeline({ items, dwells, pendingSince, onEdit, onAddGap, daylight }: SunlightTimelineProps) {
   const places = useCuesStore(state => state.places);
+  const removedPlaces = useCuesStore(state => state.removedPlaces);
   const addPausedRange = useSunlightStore(state => state.addPausedRange);
 
   if (items.length === 0 && pendingSince == null) {
@@ -78,7 +79,7 @@ export function SunlightTimeline({ items, dwells, pendingSince, onEdit, onAddGap
       )}
       {items.map((item, index) => {
         if (item.kind === 'place') {
-          const place = places.find(candidate => candidate.id === item.placeId);
+          const place = [...places, ...removedPlaces].find(candidate => candidate.id === item.placeId);
           const gap = clipGapToDaylight(getTimelineGapAfter(items, index), daylight);
           return (
             <React.Fragment key={`p${item.placeId}${item.start}`}>
