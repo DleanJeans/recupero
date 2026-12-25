@@ -9,6 +9,12 @@ import { useTimerStore } from '../store/timer-store';
 import { applyMoodsToNeeds } from './body-need-utils';
 import { getNextMoodXp, presentCheckInConfirmation } from './checkin-notifications';
 import { isCheckInNotificationData, parseCheckInAction } from './checkin-utils';
+import {
+  COOLDOWN_LATER_ACTION_ID,
+  COOLDOWN_TIMER_ACTION_ID,
+  isCooldownNotificationData,
+} from './cooldown-notification-utils';
+import { snoozeCooldownAlert } from './cooldown-notifications';
 import { type NotificationActionInput, readTaskNotificationAction } from './notification-action-utils';
 import { isOutsideModeNotificationData, OUTSIDE_MODE_STOP_ACTION_ID } from './outside-mode-notification-utils';
 import { isPlaceVisitNotificationData, parsePlaceVisitAction } from './place-visit-notifications';
@@ -17,6 +23,7 @@ import { snoozeReminder } from './reminder-notifications';
 import { isReminderNotificationData, parseReminderAction } from './reminder-utils';
 import { waitForHydration } from './store-hydration';
 import { syncPreciseTracking } from './sunlight-precise-tracking';
+import { syncTimerNotification } from './timer-live-notification';
 import {
   getTimerStartDecision,
   isTimerNotificationData,
@@ -55,6 +62,8 @@ export function isBackgroundNotificationAction({
   if (isTimerNotificationData(data)) return actionIdentifier === TIMER_STOP_ACTION_ID;
   if (isCheckInNotificationData(data)) return parseCheckInAction(actionIdentifier) !== undefined;
   if (isPlaceVisitNotificationData(data)) return parsePlaceVisitAction(actionIdentifier) !== undefined;
+  if (isCooldownNotificationData(data))
+    return actionIdentifier === COOLDOWN_TIMER_ACTION_ID || actionIdentifier === COOLDOWN_LATER_ACTION_ID;
   if (!isReminderNotificationData(data)) return false;
   const action = parseReminderAction(actionIdentifier);
   return action.kind === 'timer' || action.kind === 'snooze';
@@ -70,6 +79,8 @@ async function startTimer(behaviorId: string, now: number): Promise<void> {
   // A timer for another behavior keeps running; the new one starts next to it.
   if (decision === 'start' || decision === 'busy') timer.start(behaviorId, now);
   const startedAt = useTimerStore.getState().startTimestamp ?? now;
+  // The live notification (newer builds) shows every running timer itself.
+  if (syncTimerNotification()) return;
   await presentTimerRunningNotification(behaviorId, behaviorName(behaviorId), startedAt);
 }
 
@@ -88,7 +99,7 @@ async function stopTimer(now: number): Promise<void> {
 
 /**
  * Runs a notification button that doesn't open Recupero: log a check-in mood, start a suggested behaviour's timer, snooze a
- * suggestion, or stop the timer. Safe to run twice for one tap (the background task and an in-app listener
+ * suggestion or cooldown alert, or stop the timer. Safe to run twice for one tap (the background task and an in-app listener
  * can both see it): starting the same timer again and re-snoozing are no-ops.
  */
 export async function handleBackgroundNotificationAction(
@@ -128,6 +139,14 @@ export async function handleBackgroundNotificationAction(
 
   if (isTimerNotificationData(data)) {
     await stopTimer(now);
+    return;
+  }
+  if (isCooldownNotificationData(data)) {
+    await Notifications.dismissNotificationAsync(notificationId).catch(() => undefined);
+    const behavior = useBehaviorStore.getState().behaviors.find(item => item.id === data.behaviorIds[0]);
+    if (!behavior) return;
+    if (actionIdentifier === COOLDOWN_TIMER_ACTION_ID) await startTimer(behavior.id, now);
+    else await snoozeCooldownAlert(behavior, now);
     return;
   }
   if (!isReminderNotificationData(data)) return;

@@ -1,4 +1,6 @@
+import type { BehaviorEntry } from '../types/behavior';
 import type { NeedId } from '../types/need';
+import { isCooldownActive } from './cooldown-utils';
 import { cumulativeXpForLevel, getLevelProgress, getRankLevel, MAX_RANK_LEVEL, XP_DECAY_RULE } from './xp-utils';
 
 /** Effective XP of each behavior and level of each need, saved when the app goes to the background. */
@@ -25,12 +27,23 @@ export interface AwayNeedItem {
   cravingLine: number;
 }
 
+/** A behavior whose cooldown ended inside the report's window. */
+export interface AwayCooledItem {
+  behaviorId: string;
+  /** When the cooldown ended. */
+  endedAt: number;
+  cooldownMinutes: number;
+  limit: boolean;
+}
+
 export interface AwayReport {
   since: number;
   /** When the report was made (the end of the window). */
   until: number;
   needs: AwayNeedItem[];
   behaviors: AwayBehaviorItem[];
+  /** Newest first. Missing on reports saved before this existed. */
+  cooled?: AwayCooledItem[];
 }
 
 /** A need shows when it dropped at least this many points (of 100) since the last open. */
@@ -61,6 +74,7 @@ export function buildAwayReport(
   currentXp: Record<string, number>,
   currentNeeds: CurrentNeed[],
   until: number,
+  cooled: AwayCooledItem[] = [],
 ): AwayReport {
   const needs: AwayNeedItem[] = [];
   for (const need of currentNeeds) {
@@ -86,11 +100,30 @@ export function buildAwayReport(
     return dropB - dropA || b.from - b.to - (a.from - a.to);
   });
 
-  return { since: snapshot.at, until, needs, behaviors };
+  return { since: snapshot.at, until, needs, behaviors, cooled };
+}
+
+/** Behaviors whose cooldown ended after `since` and by `until`, newest first. */
+export function getCooledDownItems(
+  behaviors: BehaviorEntry[],
+  since: number,
+  until: number,
+  hidePrivate = false,
+): AwayCooledItem[] {
+  const items: AwayCooledItem[] = [];
+  for (const behavior of behaviors) {
+    if (behavior.archivedAt != null || behavior.lastTimestamp == null || !isCooldownActive(behavior)) continue;
+    if (hidePrivate && behavior.private) continue;
+    const { cooldownMinutes } = behavior;
+    const endedAt = behavior.lastTimestamp + cooldownMinutes * 60_000;
+    if (endedAt <= since || endedAt > until) continue;
+    items.push({ behaviorId: behavior.id, endedAt, cooldownMinutes, limit: behavior.cooldownType === 'limit' });
+  }
+  return items.sort((a, b) => b.endedAt - a.endedAt);
 }
 
 export function isAwayReportEmpty(report: AwayReport): boolean {
-  return report.needs.length === 0 && report.behaviors.length === 0;
+  return report.needs.length === 0 && report.behaviors.length === 0 && !report.cooled?.length;
 }
 
 export function getAwayRankDropCount(report: AwayReport): number {
@@ -223,6 +256,22 @@ export function getBehaviorRowFrame(
   };
 }
 
+export interface CooledRowFrame {
+  opacity: number;
+  scale: number;
+  /** 0..1 fill of the cooldown bar. */
+  progress: number;
+}
+
+/** A cooled-down row pops in, then its bar charges up to full. */
+export function getCooledRowFrame(t: number, popSeconds: number, barSeconds: number): CooledRowFrame {
+  return {
+    opacity: popOpacity(t, popSeconds),
+    scale: t < 0 ? 0.5 : popScale(t, popSeconds),
+    progress: easeInOut(fraction(t - drainDelay(popSeconds), barSeconds)),
+  };
+}
+
 export interface NeedRowFrame {
   opacity: number;
   scale: number;
@@ -304,6 +353,7 @@ export function buildAwayPreviewReport(
   currentXp: Record<string, number>,
   currentNeeds: CurrentNeed[],
   now: number,
+  cooled: AwayCooledItem[] = [],
 ): AwayReport {
   const ids = Object.entries(currentXp)
     .filter(([, xp]) => xp > 0)
@@ -332,6 +382,7 @@ export function buildAwayPreviewReport(
     Object.fromEntries(behaviors.map(item => [item.behaviorId, item.to])),
     needs.map(item => ({ id: item.needId, level: item.to, cravingLine: item.cravingLine })),
     now,
+    cooled,
   );
 }
 
@@ -368,7 +419,7 @@ export function roundAwayAnimationSeconds(seconds: number): number {
   return Math.round(Math.max(0, Math.min(1, seconds)) * 10) / 10;
 }
 
-/** Dialog tabs: since the last open, or a fixed window back from now. */
+/** Screen tabs: since the last open, or a fixed window back from now. */
 export type AwayPeriod = 'last' | '1h' | '6h' | '12h' | '1d' | '3d' | '7d' | '1mo';
 
 const HOUR_MS = 60 * 60 * 1000;

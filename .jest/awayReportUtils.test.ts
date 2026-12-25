@@ -12,8 +12,11 @@ import {
   getAwayRowEnd,
   getAwayTotalXpLost,
   getBehaviorRowFrame,
+  getCooledDownItems,
+  getCooledRowFrame,
   getNeedRowFrame,
   getVisibleRowKeys,
+  isAwayReportEmpty,
   roundAwayAnimationSeconds,
   scheduleRowStarts,
 } from '../src/utils/away-report-utils';
@@ -206,5 +209,53 @@ describe('canCompareAwaySnapshot', () => {
   it('skips snapshots from other rules or from before the bonus', () => {
     expect(canCompareAwaySnapshot({ ...base, wakeKey: 'off' } as never, 'on:1:8')).toBe(false);
     expect(canCompareAwaySnapshot(base as never, 'on:1:8')).toBe(false);
+  });
+});
+
+describe('cooled down', () => {
+  const HOUR = 60 * 60 * 1000;
+  const rest = {
+    id: 'stretch',
+    name: 'Stretch',
+    type: 'neutral' as const,
+    lastTimestamp: 0,
+    metadata: {},
+    logs: [],
+    cooldownMinutes: 24 * 60,
+    cooldownEnabled: true,
+  };
+
+  it('lists cooldowns that ended while away, newest first', () => {
+    const items = getCooledDownItems(
+      [
+        rest,
+        { ...rest, id: 'limit', cooldownType: 'limit', lastTimestamp: HOUR },
+        { ...rest, id: 'before', lastTimestamp: -20 * HOUR },
+        { ...rest, id: 'later', lastTimestamp: 10 * HOUR },
+        { ...rest, id: 'archived', archivedAt: 1 },
+        { ...rest, id: 'off', cooldownEnabled: false },
+        { ...rest, id: 'private', private: true },
+      ],
+      20 * HOUR,
+      30 * HOUR,
+      true,
+    );
+    expect(items.map(item => [item.behaviorId, item.limit])).toEqual([
+      ['limit', true],
+      ['stretch', false],
+    ]);
+  });
+
+  it('is enough for the screen to open, and old saved reports still read as empty', () => {
+    const empty = { since: 0, until: 1, needs: [], behaviors: [] };
+    expect(isAwayReportEmpty(empty)).toBe(true);
+    expect(
+      isAwayReportEmpty({ ...empty, cooled: [{ behaviorId: 'a', endedAt: 1, cooldownMinutes: 1, limit: false }] }),
+    ).toBe(false);
+  });
+
+  it('charges the bar to full', () => {
+    expect(getCooledRowFrame(-1, 0.5, 0.8)).toMatchObject({ opacity: 0, progress: 0 });
+    expect(getCooledRowFrame(5, 0.5, 0.8)).toEqual({ opacity: 1, scale: 1, progress: 1 });
   });
 });

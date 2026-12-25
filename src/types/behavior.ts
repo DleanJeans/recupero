@@ -304,6 +304,8 @@ export interface BehaviorEntry {
   /** Whether the user has opted into a cooldown. `undefined` for v1 logs;
    *  treat as `!!cooldownMinutes` for backward compat. */
   cooldownEnabled?: boolean;
+  /** Notify when the cooldown ends. Undefined = on for a rest, off for a limit. */
+  cooldownNotify?: boolean;
   /** Opt-in star rating (1-3 stars). Undefined = feature off.
    *  A `null` slot means that tier is skipped (e.g. `[1, null, 5]` = jump
    *  from 1★ to 3★; `[1, 3, null]` = only 1★ and 2★).
@@ -326,6 +328,10 @@ export interface BehaviorEntry {
   flatLogXp?: number;
   /** Leave this behaviour out of the wake-up XP bonus. Undefined = it gets the bonus. */
   wakeBonusOff?: true;
+  /** Hide the level bar in the timer notification. Undefined = shown. */
+  timerLevelBarOff?: true;
+  /** No alert when a rank is reached while Recupero is closed. Undefined = alert. */
+  rankUpNotifyOff?: true;
   /** Hide the lifetime Total XP bar. Undefined = show total XP when XP bars are visible. */
   hideTotalXp?: true;
   /** Opt-in money effects. Desirable logs earn, undesirable logs lose, and neutral logs do nothing. */

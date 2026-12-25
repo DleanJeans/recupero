@@ -11,6 +11,7 @@ import { useSunlightStore } from '../store/sunlight-store';
 import { useTimerStore } from '../store/timer-store';
 import type { RootStackParamList } from '../types/navigation';
 import { syncAppOpenWatches } from '../utils/app-open-watches';
+import { isCooldownNotificationData } from '../utils/cooldown-notification-utils';
 import { checkNeedPausesHere, getActiveNeedPauseRegions } from '../utils/need-pause-sync';
 import { handleBackgroundNotificationAction, isBackgroundNotificationAction } from '../utils/notification-actions';
 import {
@@ -231,6 +232,8 @@ export function useReminderEngine(
         .catch(error => console.warn('Opening a place visit failed', error));
       return;
     }
+    // Cooldown alerts run in useCooldownAlerts.
+    if (isCooldownNotificationData(data)) return;
     if (isTimerNotificationData(data) || isBackgroundNotificationAction({ actionIdentifier, data })) {
       handledResponseIds.current.add(responseId);
       if (actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) {

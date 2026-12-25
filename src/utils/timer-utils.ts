@@ -1,3 +1,4 @@
+import type { TimerSession } from '../store/timer-store';
 import type { BehaviorEntry, LogEntry } from '../types/behavior';
 import { addDaysToDateString, getDayStartTimestamp, toDateString } from './date-utils';
 import { getLogDurationMs, hasTimedLogRange } from './log-utils';
@@ -10,6 +11,19 @@ export const MIN_TIMER_SEGMENT_MS = 5_000;
 
 export function shouldLogTimerSegment(startTimestamp: number, endTimestamp: number): boolean {
   return endTimestamp - startTimestamp >= MIN_TIMER_SEGMENT_MS;
+}
+
+/** Behaviors whose timer is counting (not stopped or paused), on the Timer screen or parked. */
+export function getRunningTimerIds(
+  state: Partial<Pick<TimerSession, 'lockedBehaviorId' | 'startTimestamp' | 'stopTimestamp'>> & {
+    parked: Pick<TimerSession, 'lockedBehaviorId' | 'startTimestamp' | 'stopTimestamp'>[];
+  },
+): Set<string> {
+  const ids = new Set<string>();
+  for (const { lockedBehaviorId, startTimestamp, stopTimestamp } of [state, ...state.parked]) {
+    if (lockedBehaviorId != null && startTimestamp != null && stopTimestamp == null) ids.add(lockedBehaviorId);
+  }
+  return ids;
 }
 
 export interface TimerLevelProgress {

@@ -62,6 +62,15 @@ export const PATCH_NOTES: PatchNotesDay[] = [
         linkPhrase: 'Inventory',
       },
       'When a supply runs low, a Buy task is added to Shopping. Ticking it lets you restock right away.',
+      {
+        text: 'While you were away is now a full screen, with behaviors that cooled down at the top.',
+        screen: 'AwayReport',
+        linkPhrase: 'While you were away',
+      },
+      'New: a notification when a cooldown ends. Rests are on, limits are off; change it in the behavior form.',
+      'Cooldowns that end while you sleep arrive as one notification around your usual wake-up time.',
+      'New: a "Rank up!" notification when a timer or log reaches a new rank while Recupero is closed.',
+      'The timer notification now shows a moving level bar and a Stop button (needs new APK).',
       'XP decay can now speed up after the first missed period, e.g. after 3 days, then every day.',
       {
         text: 'The Stats tab is tidier on wide windows: date and range sit in the header, Body and Journal share a row.',

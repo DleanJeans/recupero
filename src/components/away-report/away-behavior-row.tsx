@@ -108,7 +108,7 @@ const styles = StyleSheet.create({
   row: {
     height: 62,
     marginBottom: 8,
-    backgroundColor: Colors.bg.input,
+    backgroundColor: Colors.bg.card,
     borderRadius: 14,
     flexDirection: 'row',
     alignItems: 'center',

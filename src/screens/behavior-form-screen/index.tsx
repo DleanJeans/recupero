@@ -39,6 +39,7 @@ import {
 import { getBehaviorFormKey } from '../../utils/behavior-form-sync-utils';
 import { getGroupKey, normalizeGroupName } from '../../utils/behavior-group-utils';
 import { Colors } from '../../utils/colors';
+import { getCooldownNotifyDefault } from '../../utils/cooldown-notification-utils';
 import { LEGACY_LOG_XP } from '../../utils/log-utils';
 import {
   DEFAULT_METADATA_RATE_BASIS,
@@ -50,6 +51,7 @@ import {
   resolveMetadataRateBasis,
 } from '../../utils/metadata-calculation-utils';
 import { getMoneyRewardAmount, parseVndInput, sanitizeVndInput } from '../../utils/money-utils';
+import { requestNotificationPermission } from '../../utils/reminder-notifications';
 import { requestPlaceTaskPermissions } from '../../utils/reminder-permissions';
 import { FORM_CONTENT_MAX } from '../../utils/wide-layout-utils';
 import { AutoLogPlacesField } from './components/auto-log-places-field';
@@ -164,6 +166,15 @@ export function BehaviorFormScreen() {
   const [cooldownEnabled, setCooldownEnabled] = useState(
     () => behavior?.cooldownEnabled ?? !!behavior?.cooldownMinutes,
   );
+  // Undefined = follow the type's default (on for a rest, off for a limit)
+  const [cooldownNotify, setCooldownNotify] = useState(() => behavior?.cooldownNotify);
+  const cooldownNotifyOn = cooldownNotify ?? getCooldownNotifyDefault(cooldownType);
+  const [timerLevelBar, setTimerLevelBar] = useState(() => behavior?.timerLevelBarOff !== true);
+  const [rankUpNotify, setRankUpNotify] = useState(() => behavior?.rankUpNotifyOff !== true);
+  const toggleWithPermission = (on: boolean, set: (on: boolean) => void) => {
+    set(on);
+    if (on) requestNotificationPermission().catch(() => undefined);
+  };
   const handleCooldownToggle = () => setCooldownEnabled(v => !v);
   const [restTimer, setRestTimer] = useState<BehaviorRestTimer | undefined>(() => behavior?.restTimer);
   const [muscles, setMuscles] = useState<BehaviorEntry['muscles']>(() => behavior?.muscles);
@@ -321,6 +332,9 @@ export function BehaviorFormScreen() {
     setCooldownType(behavior.cooldownType || 'rest');
     setCooldownUnit(behavior.cooldownUnit);
     setCooldownEnabled(behavior.cooldownEnabled ?? !!behavior.cooldownMinutes);
+    setCooldownNotify(behavior.cooldownNotify);
+    setTimerLevelBar(behavior.timerLevelBarOff !== true);
+    setRankUpNotify(behavior.rankUpNotifyOff !== true);
     setRestTimer(behavior.restTimer);
     setMuscles(behavior.muscles);
     setBehaviorDefaultMetadata(
@@ -402,6 +416,9 @@ export function BehaviorFormScreen() {
       cooldownMinutes !== (behavior.cooldownMinutes || 0) ||
       cooldownType !== (behavior.cooldownType || 'rest') ||
       cooldownUnit !== behavior.cooldownUnit ||
+      cooldownNotify !== behavior.cooldownNotify ||
+      timerLevelBar !== (behavior.timerLevelBarOff !== true) ||
+      rankUpNotify !== (behavior.rankUpNotifyOff !== true) ||
       JSON.stringify(restTimer) !== JSON.stringify(behavior.restTimer) ||
       JSON.stringify(muscles) !== JSON.stringify(behavior.muscles) ||
       defaultMetadataChanged ||
@@ -472,6 +489,11 @@ export function BehaviorFormScreen() {
       behavior?.autoTrackSite,
       useSettingsStore.getState().dayCutoffHour,
     );
+    const notifySettings = {
+      cooldownNotify,
+      timerLevelBarOff: timerLevelBar ? undefined : (true as const),
+      rankUpNotifyOff: rankUpNotify ? undefined : (true as const),
+    };
     if (isEdit && behavior) {
       updateBehavior(behavior.id, {
         name: trimmed,
@@ -495,6 +517,7 @@ export function BehaviorFormScreen() {
         durationXpEnabled: durationXpEnabled ? true : undefined,
         hideTotalXp: xpEnabled && hideTotalXp ? true : undefined,
         wakeBonusOff: wakeBonus ? undefined : true,
+        ...notifySettings,
         flatLogXp: flatLogXpToSave,
         moneyReward: moneyRewardConfig,
         autoTrackApp,
@@ -540,7 +563,7 @@ export function BehaviorFormScreen() {
       );
       // New behaviours append, so the last one is the one just added.
       const added = useBehaviorStore.getState().behaviors.at(-1);
-      const extras = { ...(muscles !== undefined ? { muscles } : {}), ...automation.values };
+      const extras = { ...(muscles !== undefined ? { muscles } : {}), ...automation.values, ...notifySettings };
       if (added && Object.values(extras).some(value => value !== undefined)) {
         useBehaviorStore.getState().updateBehavior(added.id, extras);
       }
@@ -657,6 +680,13 @@ export function BehaviorFormScreen() {
               onChange={setCooldownMinutes}
               preferredUnit={cooldownUnit}
               onUnitChange={setCooldownUnit}
+            />
+            <CheckboxRow
+              label="Notify when it ends"
+              hint={cooldownType === 'limit' ? 'Tells you the limit is over' : 'Tells you when you can do it again'}
+              checked={cooldownNotifyOn}
+              onToggle={() => toggleWithPermission(!cooldownNotifyOn, setCooldownNotify)}
+              variant="row"
             />
           </View>
         )}
@@ -786,6 +816,22 @@ export function BehaviorFormScreen() {
               onToggle={() => setWakeBonus(v => !v)}
               variant="row"
             />
+            <CheckboxRow
+              label="Level bar on timer"
+              hint="In the timer notification"
+              checked={timerLevelBar}
+              onToggle={() => setTimerLevelBar(v => !v)}
+              variant="row"
+            />
+            {type !== 'undesirable' && (
+              <CheckboxRow
+                label="Notify on rank up"
+                hint="Only while Recupero is closed"
+                checked={rankUpNotify}
+                onToggle={() => toggleWithPermission(!rankUpNotify, setRankUpNotify)}
+                variant="row"
+              />
+            )}
             <CheckboxRow
               label="Hide Total XP"
               hint="Hide lifetime XP in habit details"

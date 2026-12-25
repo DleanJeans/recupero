@@ -14,7 +14,6 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { initialWindowMetrics, SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppBackgroundHooks } from './src/components/app-background-hooks';
-import { AwayReportHost } from './src/components/away-report/away-report-host';
 import { BOTTOM_NAV_HEIGHT, BottomNav, type BottomNavRoute, SideNav } from './src/components/bottom-nav';
 import { ConfettiOverlay } from './src/components/confetti-overlay';
 import { ImageClearHost } from './src/components/image-clear-host';
@@ -27,10 +26,12 @@ import { ReminderToastHost } from './src/components/reminder-toast-host';
 import { Text } from './src/components/text';
 import { WakeBonusSheet } from './src/components/wake-bonus-sheet';
 import { useAppFonts } from './src/hooks/use-app-fonts';
+import { useAwayReportNavigation } from './src/hooks/use-away-report-navigation';
 import { useDeferredBottomNavNavigation } from './src/hooks/use-deferred-bottom-nav-navigation';
 import { useNavLayout } from './src/hooks/use-nav-layout';
 import { useSidebarWidth } from './src/hooks/use-sidebar-width';
 import { AdenosineScreen } from './src/screens/adenosine-screen';
+import { AwayReportScreen } from './src/screens/away-report-screen';
 import { BehaviorFormScreen } from './src/screens/behavior-form-screen';
 import { BehaviorScreen } from './src/screens/behavior-screen';
 import { BodyLogScreen } from './src/screens/body-log-screen';
@@ -276,6 +277,8 @@ export default function App() {
     [deferNavigation, navigationRef],
   );
 
+  useAwayReportNavigation(navigationRef, activeRouteName != null);
+
   const backgroundHooks = (
     <AppBackgroundHooks
       storesReady={storesReady}
@@ -389,6 +392,11 @@ export default function App() {
                       <Stack.Screen
                         name="PatchNotes"
                         component={PatchNotesScreen}
+                      />
+                      <Stack.Screen
+                        name="AwayReport"
+                        component={AwayReportScreen}
+                        options={FADE_FROM_BOTTOM}
                       />
                       <Stack.Screen
                         name="NeedsHistory"
@@ -567,17 +575,6 @@ export default function App() {
               sideNavWidth={sideNavPx}
             />
             <EffectPromptHost />
-            <AwayReportHost
-              onOpenBehavior={behaviorId =>
-                navigationRef.isReady() && navigationRef.navigate('BehaviorLog', { behaviorId })
-              }
-              onOpenNeed={needId =>
-                navigationRef.isReady() &&
-                (needId === 'tidiness'
-                  ? navigationRef.navigate('Tidiness')
-                  : navigationRef.navigate('Need', { needId }))
-              }
-            />
             <LevelUpHost
               onOpenBehavior={behaviorId =>
                 navigationRef.isReady() && navigationRef.navigate('BehaviorLog', { behaviorId })

@@ -52,6 +52,8 @@ export type RootStackParamList = {
   MoneyLog: undefined;
   Settings: undefined;
   PatchNotes: undefined;
+  /** "While you were away": what cooled down, dropped or decayed since the last open. */
+  AwayReport: undefined;
   NeedsHistory: undefined;
   NeedsSettings: { needId?: NeedId } | undefined;
   /** One need (Hunger, Thirst...): refills, check-ins, history. */

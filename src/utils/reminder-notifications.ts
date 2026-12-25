@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
+import { AppState } from 'react-native';
 import type { BehaviorEntry } from '../types/behavior';
 import type { Cue, SavedPlace } from '../types/cue';
 import { PLACE_TASK_NOTIFICATION_KIND } from './place-task-utils';
@@ -12,6 +13,7 @@ import {
   SNOOZE_MINUTES,
   TIME_REMINDER_ID_PREFIX,
 } from './reminder-utils';
+import { RANK_UP_NOTIFICATION_KIND } from './timer-live-plan-utils';
 
 const SNOOZE_ID_PREFIX = 'reminder-snooze:';
 
@@ -29,6 +31,10 @@ export function setupReminderNotifications(): Promise<void> {
         const data = notification.request.content.data as { kind?: unknown; alert?: unknown } | undefined;
         if (data?.kind === 'rest-timer' && data.alert === 'buzz') {
           return { shouldShowBanner: false, shouldShowList: true, shouldPlaySound: false, shouldSetBadge: false };
+        }
+        // A rank up shows as a dialog in the app.
+        if (data?.kind === RANK_UP_NOTIFICATION_KIND && AppState.currentState === 'active') {
+          return { shouldShowBanner: false, shouldShowList: false, shouldPlaySound: false, shouldSetBadge: false };
         }
         // A habit reminder that arrives while the app is open shows as an in-app toast instead.
         const shownAsToast = showToastForNotification(notification);

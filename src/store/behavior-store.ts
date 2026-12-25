@@ -150,6 +150,7 @@ interface BehaviorStore {
       categoryId?: string | undefined;
       cooldownUnit?: 'minutes' | 'hours' | 'days' | 'weeks' | undefined;
       cooldownEnabled?: boolean;
+      cooldownNotify?: boolean | undefined;
       private?: boolean;
       defaultMetadata?: Record<string, number>;
       metadataAmountFieldKey?: string;
@@ -164,6 +165,8 @@ interface BehaviorStore {
       hideTotalXp?: true;
       flatLogXp?: number | undefined;
       wakeBonusOff?: true | undefined;
+      timerLevelBarOff?: true | undefined;
+      rankUpNotifyOff?: true | undefined;
       moneyReward?: BehaviorEntry['moneyReward'];
       autoTrackApp?: AutoTrackApp | undefined;
       autoTrackSite?: AutoTrackSite | undefined;

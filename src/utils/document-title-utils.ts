@@ -7,6 +7,7 @@ export const TIMER_RUNNING_MARK = '⏱';
 const SCREEN_NAMES: Record<string, string> = {
   Home: 'Routines',
   Day: 'Stats',
+  AwayReport: 'While you were away',
 };
 
 /** Browser tab title: "<Screen> | Recupero". Splits CamelCase route names into words. */

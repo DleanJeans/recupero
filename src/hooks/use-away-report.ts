@@ -14,6 +14,7 @@ import {
   buildAwayReport,
   canCompareAwaySnapshot,
   filterLogsUpTo,
+  getCooledDownItems,
   isAwayReportEmpty,
 } from '../utils/away-report-utils';
 import { computeNeedSnapshots } from '../utils/need-level-utils';
@@ -63,24 +64,36 @@ function takeSnapshot(now: number, past = false, current = readCurrent(now, past
   return { at: now, xp, needs: needLevels, wakeKey: getWakeBonusRuleKey(), decayRule: XP_DECAY_RULE };
 }
 
-/** Compare with the snapshot from the last time the app was left, show what decayed, then save a fresh snapshot. */
+/** Cooldowns that ended between `since` and `now`. */
+function readCooled(since: number, now: number) {
+  return getCooledDownItems(useBehaviorStore.getState().behaviors, since, now, useSettingsStore.getState().hidePrivate);
+}
+
+/** Compare with the snapshot from the last time the app was left, show what decayed or cooled down, then save a fresh snapshot. */
 function checkSinceLastOpen() {
   const now = Date.now();
   const store = useAwayStore.getState();
   const current = readCurrent(now);
   if (store.snapshot && !store.open && canCompareAwaySnapshot(store.snapshot, getWakeBonusRuleKey())) {
-    const report = buildAwayReport(store.snapshot, current.xp, current.needs, now);
+    const report = buildAwayReport(store.snapshot, current.xp, current.needs, now, readCooled(store.snapshot.at, now));
     if (!isAwayReportEmpty(report)) store.showReport(report);
   }
   // Reuse what was just read: working it out again from every log doubled the time to open the app.
   store.setSnapshot(takeSnapshot(now, false, current));
 }
 
-/** Settings "Preview": the dialog with sample losses on real behaviors and needs. */
+/** Settings "Preview": the screen with sample losses on real behaviors and needs. */
 export function showAwayPreview() {
   const now = Date.now();
   const { xp, needs } = readCurrent(now);
-  const report = buildAwayPreviewReport(xp, needs, now);
+  const report = buildAwayPreviewReport(
+    xp,
+    needs,
+    now,
+    readCooled(0, now)
+      .slice(0, 3)
+      .map((item, index) => ({ ...item, endedAt: now - (index + 1) * 80 * 60_000 })),
+  );
   if (!isAwayReportEmpty(report)) useAwayStore.getState().showPreview(report);
 }
 
@@ -88,10 +101,10 @@ export function showAwayPreview() {
 export function buildAwayWindowReport(ms: number): AwayReport {
   const now = Date.now();
   const { xp, needs } = readCurrent(now);
-  return buildAwayReport(takeSnapshot(now - ms, true), xp, needs, now);
+  return buildAwayReport(takeSnapshot(now - ms, true), xp, needs, now, readCooled(now - ms, now));
 }
 
-/** Shows the "While you were away" dialog on app open when behaviors or needs decayed since the last open. */
+/** Opens the "While you were away" screen on app open when something decayed or cooled down since the last open. */
 export function useAwayReport(storesReady: boolean) {
   useEffect(() => {
     if (!storesReady) return;

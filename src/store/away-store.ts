@@ -9,13 +9,13 @@ interface AwayStore {
   setSnapshot: (snapshot: AwaySnapshot) => void;
   /** The last real "since you last opened" report, kept so it can be shown again. */
   lastReport: AwayReport | null;
-  /** Dialog on screen. Not persisted. */
+  /** The screen should be (or is) open. Not persisted. */
   open: boolean;
   /** Sample report from the Settings preview; tabs are hidden while it shows. */
   previewReport: AwayReport | null;
   showReport: (report: AwayReport) => void;
   showPreview: (report: AwayReport) => void;
-  /** Open the dialog again on the last report (or on a time tab when there is none). */
+  /** Open the screen again on the last report (or on a time tab when there is none). */
   reopen: () => void;
   dismissReport: () => void;
 }

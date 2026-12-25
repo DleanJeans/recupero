@@ -13,6 +13,7 @@ import {
   syncedLevelsOf,
   withSyncedLevels,
 } from '../utils/level-up-utils';
+import { presentRankUps } from '../utils/timer-live-notification';
 import { getEffectiveXp } from '../utils/xp-utils';
 
 function check(previous?: BehaviorEntry[], rebase = false) {
@@ -37,7 +38,12 @@ function check(previous?: BehaviorEntry[], rebase = false) {
   if (result.changed || seen !== store.seen) store.setSeen(result.seen);
   const levels = syncedLevelsOf(result.seen);
   if (!sameSyncedLevels(store.levels, levels)) store.setLevels(levels);
-  if (result.events.length > 0) store.enqueue(result.events);
+  if (result.events.length === 0) return;
+  store.enqueue(result.events);
+  // Logged while Recupero is closed (e.g. app time): the dialog waits for the next open, so tell about it now.
+  if (AppState.currentState === 'background') {
+    presentRankUps(result.events).catch(error => console.warn('Rank-up alert failed', error));
+  }
 }
 
 /** Queues a level-up dialog whenever a behavior reaches a new level: from a log in the app, an app usage sync,
