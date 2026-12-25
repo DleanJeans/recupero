@@ -95,6 +95,16 @@ export function mergeMacBlocksIntoLogs(
   return { logs: added.length > 0 ? [...logs, ...added] : logs, syncedUntil: until };
 }
 
+/** Whether any behavior has blocks still to turn into logs. */
+export function hasNewMacBlocks(
+  behaviors: Pick<BehaviorEntry, 'archivedAt' | 'autoTrackMacApp'>[],
+  blocks: MacBlock[],
+): boolean {
+  return behaviors.some(({ archivedAt, autoTrackMacApp: app }) =>
+    Boolean(app && archivedAt == null && blocks.some(b => b.app === app.bundleId && b.end > app.syncedUntil)),
+  );
+}
+
 /** The `autoTrackMacApp` value to save from the form: a newly picked app fills in its last 7 days, as on the phone. */
 export function getAutoTrackMacApp(
   picked: { bundleId: string; label: string } | undefined,

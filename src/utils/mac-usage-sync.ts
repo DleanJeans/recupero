@@ -3,9 +3,10 @@ import { useBehaviorStore } from '../store/behavior-store';
 import { useCloudSyncStore } from '../store/cloud-sync-store';
 import { useMacUsageStore } from '../store/mac-usage-store';
 import { useSettingsStore } from '../store/settings-store';
+import { syncNow } from './cloud-sync';
 import { MS_PER_DAY } from './date-utils';
 import { firestore } from './firebase-app';
-import { getMacTrackedText, type MacBlock, parseMacApps, parseMacBlocks } from './mac-usage-utils';
+import { getMacTrackedText, hasNewMacBlocks, type MacBlock, parseMacApps, parseMacBlocks } from './mac-usage-utils';
 
 /** How far back to read. The Mac sends the last 7 days, and an older document was last changed before that. */
 const READ_DAYS = 9;
@@ -19,6 +20,8 @@ export function startMacUsageSync(): () => void {
   let uid: string | null = null;
   let stopReading: (() => void) | null = null;
   let blocks: MacBlock[] = [];
+  /** The blocks that were here when the running sync started: that sync's pull is newer than them */
+  let blocksAtSyncStart: MacBlock[] = [];
   /** The `tracked` document as the cloud has it, once read */
   let told: string | null = null;
 
@@ -36,7 +39,9 @@ export function startMacUsageSync(): () => void {
         const apps = docs.filter(d => d.kind === 'apps').map(d => d.data);
         useMacUsageStore.setState({ apps: apps.length > 0 ? parseMacApps(apps) : null });
         blocks = docs.filter(d => d.kind === 'day').flatMap(d => parseMacBlocks(d.data, Date.now()));
-        useBehaviorStore.getState().applyMacBlocks(blocks);
+        // This device may have just woken up with old logs. Adding to them before other devices' deletes and edits are
+        // in would count as a change here too, and the merge would undo those. So sync first, then add.
+        if (hasNewMacBlocks(useBehaviorStore.getState().behaviors, blocks)) void syncNow();
       },
       // Also when the cloud's rules don't have macUsage yet
       e => console.warn('Mac usage: reading stopped', e),
@@ -66,20 +71,22 @@ export function startMacUsageSync(): () => void {
     stopReading = null;
     uid = null;
     blocks = [];
+    blocksAtSyncStart = [];
     told = null;
     useMacUsageStore.setState({ apps: null });
   };
 
   const unsubscribe = useCloudSyncStore.subscribe((state, prev) => {
     if (uid && state.user?.uid !== uid) stop();
+    if (state.syncing && !prev.syncing) blocksAtSyncStart = blocks;
     const synced = prev.syncing && !state.syncing && !state.error && !state.pending;
     if (!state.user || !synced) return;
     if (!uid) {
       uid = state.user.uid;
       read();
     } else {
-      // A behavior may track a new Mac app since: its time could be here already
-      useBehaviorStore.getState().applyMacBlocks(blocks);
+      // New blocks, or a behavior tracks a new Mac app since and its time was here already
+      useBehaviorStore.getState().applyMacBlocks(blocksAtSyncStart);
     }
     void tell(uid);
   });
