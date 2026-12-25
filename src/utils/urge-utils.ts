@@ -1,4 +1,4 @@
-import type { BehaviorEntry } from '../types/behavior';
+import type { BehaviorEntry, LogEntry } from '../types/behavior';
 import type { CravingLog, UrgeLevel } from '../types/craving';
 import type { NeedConfig, NeedMetadataSource } from '../types/need';
 import type { CopingUrge, UrgeCheckIn } from '../types/urge';
@@ -20,18 +20,31 @@ export function createCopingUrge(behaviorId: string, now: number): CopingUrge {
   return { behaviorId, addedAt: now, line: URGE_DEFAULT_LINE, resistDrop: URGE_DEFAULT_RESIST_DROP };
 }
 
-/** Median gap between recent sessions of the behaviour, in hours. Undefined with fewer than two sessions. */
-export function getLearnedFullInHours(logTimestamps: number[]): number | undefined {
-  const sorted = [...logTimestamps].sort((a, b) => a - b);
-  const sessions: number[] = [];
-  for (const ts of sorted) {
-    if (sessions.length === 0 || ts - sessions[sessions.length - 1] > SESSION_GAP_MS) sessions.push(ts);
-    else sessions[sessions.length - 1] = ts;
+/** A log of the behaviour as the urge sees it; without an end it took no time. */
+export type UrgeLog = Pick<LogEntry, 'timestamp' | 'endTimestamp'>;
+
+/** When a log was over: the urge starts building again from here, not from the start of a long session. */
+function getUrgeLogEnd(log: UrgeLog): number {
+  return Math.max(log.timestamp, log.endTimestamp ?? log.timestamp);
+}
+
+/**
+ * Median time off between recent sessions of the behaviour (end of one to the start of the next), in hours.
+ * Undefined with fewer than two sessions.
+ */
+export function getLearnedFullInHours(logs: readonly UrgeLog[]): number | undefined {
+  const sorted = [...logs].sort((a, b) => a.timestamp - b.timestamp);
+  const sessions: Array<{ start: number; end: number }> = [];
+  for (const log of sorted) {
+    const last = sessions.at(-1);
+    const end = getUrgeLogEnd(log);
+    if (last && log.timestamp - last.end <= SESSION_GAP_MS) last.end = Math.max(last.end, end);
+    else sessions.push({ start: log.timestamp, end });
   }
   if (sessions.length < 2) return undefined;
   const gaps = sessions
     .slice(1)
-    .map((ts, i) => ts - sessions[i])
+    .map((session, i) => session.start - sessions[i].end)
     .slice(-LEARN_GAPS)
     .sort((a, b) => a - b);
   const mid = Math.floor(gaps.length / 2);
@@ -110,15 +123,16 @@ export interface UrgeState {
 }
 
 type UrgeEvent =
-  | { ts: number; kind: 'reset' }
+  /** `until`: the end of the session it opens; the urge doesn't build while you're at it. */
+  | { ts: number; kind: 'reset'; until?: number }
   | { ts: number; kind: 'set'; level: number; learn: boolean }
   | { ts: number; kind: 'drop' };
 
 const EVENT_ORDER: Record<UrgeEvent['kind'], number> = { reset: 0, set: 1, drop: 2 };
 
-function getStartRate(urge: CopingUrge, logTimestamps: number[]): Pick<UrgeState, 'startHours' | 'startSource'> {
+function getStartRate(urge: CopingUrge, logs: readonly UrgeLog[]): Pick<UrgeState, 'startHours' | 'startSource'> {
   if (urge.fullInHours != null) return { startHours: clampFullInHours(urge.fullInHours), startSource: 'manual' };
-  const gaps = getLearnedFullInHours(logTimestamps);
+  const gaps = getLearnedFullInHours(logs);
   return gaps != null
     ? { startHours: gaps, startSource: 'gaps' }
     : { startHours: URGE_DEFAULT_FULL_IN_HOURS, startSource: 'default' };
@@ -127,27 +141,36 @@ function getStartRate(urge: CopingUrge, logTimestamps: number[]): Pick<UrgeState
 /**
  * Replays all saved history: the urge rises at its rate, a check-in or an urge rating (1-5) sets
  * it (rating x 20), a craving that ended without giving in lowers it by `resistDrop`, and a log of the
- * behaviour (giving in) resets it to 0. Each check-in, and the first rating of each ride, also teaches the
+ * behaviour (giving in) resets it to 0 and holds it there until the log ends. Each check-in, and the first rating of each ride, also teaches the
  * rate with `learnUrgeFullInHours`, so the rate is already learned from past rides.
  */
 export function getUrgeState(
   urge: CopingUrge,
-  logTimestamps: number[],
+  logs: readonly UrgeLog[],
   cravings: CravingLog[],
   checkIns: readonly UrgeCheckIn[],
   now: number,
   sampleTimes: readonly number[] = [],
 ): UrgeState {
-  const past = logTimestamps.filter(ts => ts <= now);
+  const past = logs.filter(log => log.timestamp <= now);
   const { startHours, startSource } = getStartRate(urge, past);
   // Learns from everything, or only after a rate set by hand.
   const learnFrom = urge.fullInSetAt ?? Number.NEGATIVE_INFINITY;
-  const lastDoneAt = past.length ? Math.max(...past) : undefined;
   let fullInHours = startHours;
   let learnedFrom = 0;
 
   const events: UrgeEvent[] = [];
-  for (const ts of past) events.push({ ts, kind: 'reset' });
+  let lastDoneAt: number | undefined;
+  const done = (ts: number) => {
+    lastDoneAt = Math.max(lastDoneAt ?? ts, ts);
+  };
+  for (const log of past) {
+    const end = Math.min(now, getUrgeLogEnd(log));
+    events.push({ ts: log.timestamp, kind: 'reset', until: end });
+    // Reset again at the end, so a check-in made halfway doesn't outlive the session
+    if (end > log.timestamp) events.push({ ts: end, kind: 'reset' });
+    done(end);
+  }
   for (const checkIn of checkIns)
     if (checkIn.behaviorId === urge.behaviorId && checkIn.ts <= now)
       events.push({ ts: checkIn.ts, kind: 'set', level: checkIn.level, learn: true });
@@ -158,6 +181,7 @@ export function getUrgeState(
     });
     const end = craving.endedAt;
     if (craving.outcome == null || end == null || end > now) continue;
+    if (craving.outcome === 'gaveIn') done(end);
     events.push(craving.outcome === 'gaveIn' ? { ts: end, kind: 'reset' } : { ts: end, kind: 'drop' });
   }
   events.sort((a, b) => a.ts - b.ts || EVENT_ORDER[a.kind] - EVENT_ORDER[b.kind]);
@@ -167,12 +191,15 @@ export function getUrgeState(
   let t = Math.min(urge.addedAt, now, events[0]?.ts ?? now);
   let level = 0;
   let anchor: { ts: number; level: number } | undefined;
+  /** The end of the session going on: the level holds until then. */
+  let heldUntil = Number.NEGATIVE_INFINITY;
   const rateHistory: UrgeRatePoint[] = [{ ts: urge.fullInSetAt ?? t, fullInHours }];
 
   const samples: Array<{ ts: number; level: number }> = [];
   const pending = [...sampleTimes].filter(ts => ts <= now).sort((a, b) => a - b);
   let next = 0;
-  const levelAt = (to: number) => Math.min(100, level + ((to - t) / MS_PER_HOUR) * (100 / fullInHours));
+  const levelAt = (to: number) =>
+    Math.min(100, level + (Math.max(0, to - Math.max(t, heldUntil)) / MS_PER_HOUR) * (100 / fullInHours));
   const rise = (to: number) => {
     while (next < pending.length && pending[next] < to) {
       const ts = pending[next++];
@@ -184,7 +211,7 @@ export function getUrgeState(
 
   for (const event of events) {
     rise(event.ts);
-    if (event.kind === 'set' && event.learn && event.ts >= learnFrom) {
+    if (event.kind === 'set' && event.learn && event.ts >= learnFrom && event.ts >= heldUntil) {
       const learned = learnUrgeFullInHours(fullInHours, anchor, { ts: event.ts, level: event.level });
       if (learned !== fullInHours) {
         fullInHours = learned;
@@ -192,8 +219,10 @@ export function getUrgeState(
         rateHistory.push({ ts: event.ts, fullInHours });
       }
     }
-    if (event.kind === 'reset') level = 0;
-    else if (event.kind === 'set') level = event.level;
+    if (event.kind === 'reset') {
+      level = 0;
+      heldUntil = Math.max(heldUntil, event.until ?? event.ts);
+    } else if (event.kind === 'set') level = event.level;
     else level = Math.max(0, level - urge.resistDrop);
     anchor = { ts: event.ts, level };
   }
@@ -231,7 +260,7 @@ export interface UrgeHistoryEntry {
 /** The urge's recent check-ins, ride-outs and logs (giving in), newest first. */
 export function getUrgeHistory(
   urge: CopingUrge,
-  logs: ReadonlyArray<{ id: string; timestamp: number }>,
+  logs: ReadonlyArray<UrgeLog & { id: string }>,
   cravings: readonly CravingLog[],
   checkIns: readonly UrgeCheckIn[],
   limit: number,
@@ -253,7 +282,14 @@ export function getUrgeHistory(
       (craving.outcome === 'resisted' || craving.outcome === 'redirected')
     )
       entries.push({ key: `r${craving.id}`, kind: 'rodeOut', ts: craving.endedAt, level: urge.resistDrop });
-  for (const log of logs) entries.push({ key: `l${log.id}`, kind: 'did', ts: log.timestamp });
+  for (const log of logs) entries.push({ key: `l${log.id}`, kind: 'did', ts: getUrgeLogEnd(log) });
+  // Gave in on Ride it out but never saved the log: it dropped the bar, so it belongs in the list too
+  for (const craving of cravings) {
+    const ts = craving.endedAt;
+    if (craving.behaviorId !== urge.behaviorId || craving.outcome !== 'gaveIn' || ts == null) continue;
+    const logged = logs.some(log => log.timestamp <= ts + SESSION_GAP_MS && getUrgeLogEnd(log) >= ts - SESSION_GAP_MS);
+    if (!logged) entries.push({ key: `g${craving.id}`, kind: 'did', ts });
+  }
   return entries.sort((a, b) => b.ts - a.ts).slice(0, limit);
 }
 
@@ -346,7 +382,7 @@ export interface UrgeChartData {
  */
 export function getUrgeChartData(
   urge: CopingUrge,
-  logs: ReadonlyArray<{ id: string; timestamp: number }>,
+  logs: ReadonlyArray<UrgeLog & { id: string }>,
   cravings: CravingLog[],
   checkIns: readonly UrgeCheckIn[],
   now: number,
@@ -360,7 +396,9 @@ export function getUrgeChartData(
     .filter(craving => craving.behaviorId === urge.behaviorId)
     .flatMap(craving => craving.ratings.map(rating => rating.ts))
     .filter(ts => ts >= from && ts <= now);
-  const eventTimes = [...history.map(entry => entry.ts), ...ratingTimes];
+  // The bar drops when a session starts and rises again from its end
+  const startTimes = logs.map(log => log.timestamp).filter(ts => ts >= from && ts <= now);
+  const eventTimes = [...history.map(entry => entry.ts), ...startTimes, ...ratingTimes];
   const times = new Set<number>();
   for (let ts = from; ts <= now; ts += MS_PER_HOUR / 2) times.add(ts);
   times.add(now);
@@ -368,14 +406,7 @@ export function getUrgeChartData(
     times.add(Math.max(from, ts - 1));
     times.add(ts);
   }
-  const state = getUrgeState(
-    urge,
-    logs.map(log => log.timestamp),
-    cravings,
-    checkIns,
-    now,
-    [...times],
-  );
+  const state = getUrgeState(urge, logs, cravings, checkIns, now, [...times]);
   const levelAt = new Map(state.samples.map(sample => [sample.ts, sample.level]));
   const toX = (ts: number) => (ts - now) / MS_PER_HOUR;
   return {
@@ -415,8 +446,7 @@ export function getCopingUrgeItems(
   for (const urge of urges) {
     const behavior = byId.get(urge.behaviorId);
     if (!behavior || behavior.archivedAt != null) continue;
-    const logTimestamps = behavior.logs.map(log => log.timestamp);
-    list.push({ urge, behavior, state: getUrgeState(urge, logTimestamps, cravings, checkIns, now) });
+    list.push({ urge, behavior, state: getUrgeState(urge, behavior.logs, cravings, checkIns, now) });
   }
   return sortUrges(list);
 }

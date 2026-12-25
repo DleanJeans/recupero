@@ -14,6 +14,9 @@ interface UrgeRateLearningProps {
   item: CopingUrgeItem;
 }
 
+/** Changes the chart shows, newest last. */
+const MAX_POINTS = 50;
+
 const START_LABELS = {
   manual: 'the time you set',
   gaps: 'your usual gap between give-ins',
@@ -25,7 +28,7 @@ export function UrgeRateLearning({ item }: UrgeRateLearningProps) {
   const setUrgeFullIn = useCravingsStore(state => state.setUrgeFullIn);
   const [editing, setEditing] = useState(false);
   const { urge, state } = item;
-  const points = state.rateHistory.map((point, index) => ({ x: index, y: point.fullInHours }));
+  const points = state.rateHistory.slice(-MAX_POINTS).map((point, index) => ({ x: index, y: point.fullInHours }));
   const values = points.map(point => point.y);
   const lo = Math.min(...values);
   const hi = Math.max(...values);
@@ -61,7 +64,7 @@ export function UrgeRateLearning({ item }: UrgeRateLearningProps) {
           label="Set rate"
           onPress={() => setEditing(true)}
         />
-        {urge.fullInHours != null || state.learnedFrom > 0 ? (
+        {urge.fullInHours != null ? (
           <SmallButton
             label="Reset to auto"
             onPress={() => setUrgeFullIn(urge.behaviorId, undefined)}

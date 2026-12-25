@@ -27,19 +27,22 @@ const craving = (over: Partial<CravingLog>): CravingLog => ({
   ...over,
 });
 
+/** Logs without an end at these times. */
+const logsAt = (times: number[]) => times.map(timestamp => ({ timestamp }));
+
 describe('learned full-in time', () => {
   it('needs two sessions', () => {
     expect(getLearnedFullInHours([])).toBeUndefined();
-    expect(getLearnedFullInHours([T0])).toBeUndefined();
+    expect(getLearnedFullInHours(logsAt([T0]))).toBeUndefined();
   });
   it('uses the median gap and merges logs within 30 min', () => {
     const logs = [T0, T0 + 10 * 60_000, T0 + 20 * H, T0 + 40 * H, T0 + 100 * H];
     // sessions at 0, 20, 40, 100 h -> gaps 20, 20, 60 -> median 20
-    expect(getLearnedFullInHours(logs)).toBe(20);
+    expect(getLearnedFullInHours(logsAt(logs))).toBe(20);
   });
   it('clamps to 1h..60d', () => {
-    expect(getLearnedFullInHours([T0, T0 + 40 * 60_000])).toBe(1);
-    expect(getLearnedFullInHours([T0, T0 + 200 * 24 * H])).toBe(24 * 60);
+    expect(getLearnedFullInHours(logsAt([T0, T0 + 40 * 60_000]))).toBe(1);
+    expect(getLearnedFullInHours(logsAt([T0, T0 + 200 * 24 * H]))).toBe(24 * 60);
   });
 });
 
@@ -47,8 +50,8 @@ describe('urge level', () => {
   const urge = { ...createCopingUrge('b', T0 - 100 * H), fullInHours: 20 };
 
   it('rises from the last log and caps at 100', () => {
-    expect(getUrgeState(urge, [T0], [], [], T0 + 10 * H).level).toBeCloseTo(50);
-    expect(getUrgeState(urge, [T0], [], [], T0 + 30 * H).level).toBe(100);
+    expect(getUrgeState(urge, logsAt([T0]), [], [], T0 + 10 * H).level).toBeCloseTo(50);
+    expect(getUrgeState(urge, logsAt([T0]), [], [], T0 + 30 * H).level).toBe(100);
   });
   it('starts from addedAt when never logged', () => {
     const fresh = { ...urge, addedAt: T0 };
@@ -58,25 +61,25 @@ describe('urge level', () => {
     const rated = craving({ ratings: [{ ts: T0 + 2 * H, level: 4 }], outcome: 'resisted', endedAt: T0 + 2 * H });
     // 2h: rated 4 -> 80 (the ride's first rating also speeds the rate up 15%: 5 -> 5.75/h),
     // then resisted -> 40, then +5.75/h for 2h -> ~51.5
-    const state = getUrgeState(urge, [T0], [rated], [], T0 + 4 * H);
+    const state = getUrgeState(urge, logsAt([T0]), [rated], [], T0 + 4 * H);
     expect(state.fullInHours).toBeCloseTo(17.4);
     expect(state.level).toBeCloseTo(40 + 2 * (100 / 17.4));
     const gaveIn = craving({ outcome: 'gaveIn', endedAt: T0 + 8 * H });
-    expect(getUrgeState(urge, [T0], [gaveIn], [], T0 + 10 * H).level).toBeCloseTo(10);
+    expect(getUrgeState(urge, logsAt([T0]), [gaveIn], [], T0 + 10 * H).level).toBeCloseTo(10);
   });
   it('ignores cravings from before the last log and for other behaviours', () => {
     const old = craving({ outcome: 'gaveIn', endedAt: T0 - H });
     const other = craving({ behaviorId: 'x', outcome: 'gaveIn', endedAt: T0 + 5 * H });
-    expect(getUrgeState(urge, [T0], [old, other], [], T0 + 10 * H).level).toBeCloseTo(50);
+    expect(getUrgeState(urge, logsAt([T0]), [old, other], [], T0 + 10 * H).level).toBeCloseTo(50);
   });
   it('predicts when it crosses the line', () => {
-    const state = getUrgeState(urge, [T0], [], [], T0 + 10 * H);
+    const state = getUrgeState(urge, logsAt([T0]), [], [], T0 + 10 * H);
     expect(state.crossesLineAt).toBe(T0 + 14 * H);
-    expect(getUrgeState(urge, [T0], [], [], T0 + 15 * H).crossesLineAt).toBeUndefined();
+    expect(getUrgeState(urge, logsAt([T0]), [], [], T0 + 15 * H).crossesLineAt).toBeUndefined();
   });
   it('falls back to 24h without a set or learned rate', () => {
     const auto = { ...urge, fullInHours: undefined };
-    const state = getUrgeState(auto, [T0], [], [], T0 + 12 * H);
+    const state = getUrgeState(auto, logsAt([T0]), [], [], T0 + 12 * H);
     expect(state.startSource).toBe('default');
     expect(state.level).toBeCloseTo(50);
   });
@@ -137,7 +140,7 @@ describe('learning the build-up from check-ins', () => {
   });
 
   it('a check-in sets the level and teaches the rate', () => {
-    const state = getUrgeState(urge, [T0], [], [checkIn(2, 20)], T0 + 4 * H);
+    const state = getUrgeState(urge, logsAt([T0]), [], [checkIn(2, 20)], T0 + 4 * H);
     expect(state.fullInHours).toBe(17.4);
     expect(state.learnedFrom).toBe(1);
     expect(state.rateHistory.map(p => p.fullInHours)).toEqual([20, 17.4]);
@@ -146,7 +149,7 @@ describe('learning the build-up from check-ins', () => {
   it('replays past check-ins so the rate is learned already', () => {
     const logs = [T0, T0 + 24 * H, T0 + 48 * H];
     const checkIns = [checkIn(10, 90, 'a'), checkIn(34, 90, 'b'), checkIn(58, 90, 'c')];
-    const state = getUrgeState({ ...urge, fullInHours: undefined }, logs, [], checkIns, T0 + 60 * H);
+    const state = getUrgeState({ ...urge, fullInHours: undefined }, logsAt(logs), [], checkIns, T0 + 60 * H);
     expect(state.startSource).toBe('gaps');
     expect(state.startHours).toBe(24);
     expect(state.learnedFrom).toBe(3);
@@ -154,14 +157,14 @@ describe('learning the build-up from check-ins', () => {
   });
   it('does not learn from check-ins before the rate was set by hand', () => {
     const set = { ...urge, fullInSetAt: T0 + 3 * H };
-    const state = getUrgeState(set, [T0], [], [checkIn(2, 20)], T0 + 4 * H);
+    const state = getUrgeState(set, logsAt([T0]), [], [checkIn(2, 20)], T0 + 4 * H);
     expect(state.fullInHours).toBe(20);
     expect(state.level).toBeCloseTo(30);
   });
   it('learns from all saved history, even before the urge was added', () => {
     const now = T0 + 90 * 24 * H;
     const ride = craving({ ratings: [{ ts: T0 + 2 * H, level: 4 }], outcome: 'resisted', endedAt: T0 + 2 * H });
-    const state = getUrgeState({ ...urge, addedAt: now - H }, [T0], [ride], [], now);
+    const state = getUrgeState({ ...urge, addedAt: now - H }, logsAt([T0]), [ride], [], now);
     expect(state.learnedFrom).toBe(1);
     expect(state.rateHistory[0].ts).toBe(T0);
   });
@@ -172,7 +175,59 @@ describe('learning the build-up from check-ins', () => {
         { ts: T0 + 3 * H, level: 1 },
       ],
     });
-    expect(getUrgeState(urge, [T0], [ride], [], T0 + 4 * H).learnedFrom).toBe(1);
+    expect(getUrgeState(urge, logsAt([T0]), [ride], [], T0 + 4 * H).learnedFrom).toBe(1);
+  });
+});
+
+describe('sessions with an end', () => {
+  const MIN = 60_000;
+  const DAY = 24 * H;
+  /** Four 42 min matches with 3 min between, every evening for 5 days. */
+  const evenings = Array.from({ length: 5 }, (_, day) =>
+    Array.from({ length: 4 }, (_, i) => {
+      const timestamp = T0 + day * DAY + i * 45 * MIN;
+      return { id: `${day}-${i}`, timestamp, endTimestamp: timestamp + 42 * MIN };
+    }),
+  ).flat();
+  const lastEnd = evenings[evenings.length - 1].endTimestamp;
+  const auto = { ...createCopingUrge('b', T0) };
+
+  it('learns the time off between evenings, not between matches', () => {
+    // 3 h minus the last 3 min of play a day: 24 h - 2 h 57 min
+    expect(getLearnedFullInHours(evenings)).toBeCloseTo(21.05);
+  });
+  it('is at 0% when the last match ends and counts from there', () => {
+    const state = getUrgeState(auto, evenings, [], [], lastEnd);
+    expect(state.level).toBe(0);
+    expect(state.lastDoneAt).toBe(lastEnd);
+    expect(getUrgeState(auto, evenings, [], [], lastEnd + 3 * MIN).level).toBeLessThan(1);
+  });
+  it('does not build during the session, also after a check-in halfway', () => {
+    const urge = { ...auto, fullInHours: 20 };
+    const long = [{ timestamp: T0, endTimestamp: T0 + 3 * H }];
+    const halfway = { id: 'c', behaviorId: 'b', ts: T0 + H, level: 80 };
+    const state = getUrgeState(urge, long, [], [halfway], T0 + 5 * H, [T0 + 2 * H]);
+    expect(state.samples[0].level).toBe(80);
+    expect(state.learnedFrom).toBe(0);
+    expect(state.level).toBeCloseTo(10);
+  });
+  it('None right after a long session does not change the rate', () => {
+    const urge = { ...auto, fullInHours: 20 };
+    const long = [{ timestamp: T0, endTimestamp: T0 + 3 * H }];
+    const none = { id: 'c', behaviorId: 'b', ts: T0 + 3 * H + MIN, level: 0 };
+    expect(getUrgeState(urge, long, [], [none], T0 + 4 * H).fullInHours).toBe(20);
+  });
+  it('an end before the start, or still ahead, is not trusted', () => {
+    const urge = { ...auto, fullInHours: 20 };
+    const odd = [{ timestamp: T0, endTimestamp: T0 - H }];
+    expect(getUrgeState(urge, odd, [], [], T0 + 10 * H).level).toBeCloseTo(50);
+    const ahead = [{ timestamp: T0, endTimestamp: T0 + 9 * H }];
+    expect(getUrgeState(urge, ahead, [], [], T0 + H).lastDoneAt).toBe(T0 + H);
+  });
+  it('a give-in without a saved log is listed and counts as last done', () => {
+    const gave = craving({ id: 'g', outcome: 'gaveIn', endedAt: T0 + 5 * H });
+    expect(getUrgeHistory(auto, [], [gave], [], 10)).toEqual([{ key: 'gg', kind: 'did', ts: T0 + 5 * H }]);
+    expect(getUrgeState(auto, [], [gave], [], T0 + 6 * H).lastDoneAt).toBe(T0 + 5 * H);
   });
 });
 

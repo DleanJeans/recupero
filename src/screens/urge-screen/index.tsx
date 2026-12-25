@@ -39,7 +39,7 @@ import {
 
 const LINES = [50, 60, 70, 80, 90];
 const DROPS = [20, 40, 60, 100];
-const HISTORY_LIMIT = 8;
+const HISTORY_PAGE = 8;
 const TONE_LABELS = { past: 'Past your line', near: 'Near your line', calm: 'Calm' } as const;
 const HISTORY_LABELS: Record<UrgeHistoryKind, string> = {
   checkIn: 'You checked in',
@@ -65,11 +65,12 @@ export function UrgeScreen() {
   const hidePrivate = useSettingsStore(state => state.hidePrivate);
   const { needs } = useNeedLevels();
   const [customOpen, setCustomOpen] = useState(false);
+  const [historyLimit, setHistoryLimit] = useState(HISTORY_PAGE);
 
   const item = items.find(entry => entry.urge.behaviorId === behaviorId);
   const history = useMemo(
-    () => (item ? getUrgeHistory(item.urge, item.behavior.logs, cravings, checkIns, HISTORY_LIMIT) : []),
-    [item, cravings, checkIns],
+    () => (item ? getUrgeHistory(item.urge, item.behavior.logs, cravings, checkIns, historyLimit + 1) : []),
+    [item, cravings, checkIns, historyLimit],
   );
   const urgeIds = useMemo(() => new Set(items.map(entry => entry.urge.behaviorId)), [items]);
   const copesNeed = item?.urge.copesFor ? needs.find(need => need.id === item.urge.copesFor) : undefined;
@@ -266,7 +267,7 @@ export function UrgeScreen() {
             <View style={styles.section}>
               <CueSectionLabel>Recent</CueSectionLabel>
               <View style={styles.card}>
-                {history.map(entry => (
+                {history.slice(0, historyLimit).map(entry => (
                   <View
                     key={entry.key}
                     style={styles.historyRow}
@@ -313,6 +314,15 @@ export function UrgeScreen() {
                     )}
                   </View>
                 ))}
+                {history.length > historyLimit ? (
+                  <Pressable
+                    onPress={() => setHistoryLimit(limit => limit + HISTORY_PAGE)}
+                    hitSlop={8}
+                    accessibilityRole="button"
+                  >
+                    <Text style={styles.showMore}>Show more</Text>
+                  </Pressable>
+                ) : null}
               </View>
             </View>
           ) : null}
@@ -478,6 +488,7 @@ const styles = StyleSheet.create({
   historyName: { flex: 1, color: Colors.text.primary, fontSize: 13 },
   historyAmount: { flexShrink: 0, minWidth: 40, textAlign: 'right', fontSize: 13, fontWeight: '700' },
   historyTime: { flexShrink: 0, color: Colors.text.faint, fontSize: 12 },
+  showMore: { color: Colors.text.muted, fontSize: 13, fontWeight: '600', paddingVertical: 4 },
   closeSpacer: { width: 16 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: {
