@@ -7,13 +7,13 @@ import { Colors } from '../../utils/colors';
 import { Text } from '../text';
 
 /** Pinned under the phone rail: opens every screen, hidden ones too. A red dot means an update is ready. */
-export function AllScreensButton({ showName }: { showName: boolean }) {
+export function AllScreensButton({ showName, onPress }: { showName: boolean; onPress: () => void }) {
   const openPanel = useSidebarUiStore(state => state.openPanel);
   const { isUpdatePending } = Updates.useUpdates();
   return (
     <Pressable
       style={({ pressed }) => [styles.item, pressed && styles.pressed]}
-      onPress={() => openPanel('all')}
+      onPress={onPress}
       onLongPress={() => openPanel('edit')}
       accessibilityRole="button"
       accessibilityLabel={isUpdatePending ? 'All screens, update ready' : 'All screens'}

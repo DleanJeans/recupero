@@ -3,7 +3,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { DEFAULT_SIDEBAR_SECTIONS, SIDEBAR_SCREENS } from '../data/sidebar-screens';
-import type { SidebarLayout, SidebarSide } from '../types/sidebar';
+import type { SidebarLayout, SidebarPhoneView, SidebarSide } from '../types/sidebar';
 import { removeSidebarSection, resolveSidebarLayout, toggleSidebarScreen } from '../utils/sidebar-layout-utils';
 
 export const SIDEBAR_STORAGE_KEY = 'recupero-sidebar';
@@ -13,6 +13,8 @@ interface SidebarStore {
   layout: SidebarLayout | null;
   /** Wide windows: the sidebar is slid in beside the page. Kept per device, not synced. */
   open: boolean;
+  /** Phone only: what ☰ opens, the narrow icon strip or the full list, as last used. Kept per device. */
+  phoneView: SidebarPhoneView;
   /** Phone only: a rail of icons stays beside the page, instead of opening with the ☰ button. */
   alwaysShow: boolean;
   /** Phone only: the side the panel and the rail are on. */
@@ -27,6 +29,7 @@ interface SidebarStore {
   renameSection: (sectionId: string, name: string) => void;
   removeSection: (sectionId: string) => void;
   setOpen: (open: boolean) => void;
+  setPhoneView: (phoneView: SidebarPhoneView) => void;
   setAlwaysShow: (alwaysShow: boolean) => void;
   setSide: (side: SidebarSide) => void;
   setShowNames: (showNames: boolean) => void;
@@ -39,7 +42,14 @@ export function getSidebarLayout(layout: SidebarLayout | null): SidebarLayout {
   return resolveSidebarLayout(layout ?? { sections: [], hidden: [] }, SIDEBAR_SCREENS, DEFAULT_SIDEBAR_SECTIONS);
 }
 
-const DEFAULTS = { layout: null, alwaysShow: false, side: 'left', showNames: true, liveValues: true } as const;
+const DEFAULTS = {
+  layout: null,
+  alwaysShow: false,
+  phoneView: 'mini',
+  side: 'left',
+  showNames: true,
+  liveValues: true,
+} as const;
 
 export const useSidebarStore = create<SidebarStore>()(
   persist(
@@ -65,6 +75,7 @@ export const useSidebarStore = create<SidebarStore>()(
           })),
         removeSection: sectionId => change(layout => removeSidebarSection(layout, sectionId)),
         setOpen: open => set({ open }),
+        setPhoneView: phoneView => set({ phoneView }),
         setAlwaysShow: alwaysShow => set({ alwaysShow }),
         setSide: side => set({ side }),
         setShowNames: showNames => set({ showNames }),

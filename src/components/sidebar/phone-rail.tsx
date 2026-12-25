@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useCallback, useMemo } from 'react';
 import { PanResponder, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getSidebarScreen, type SidebarScreen } from '../../data/sidebar-screens';
@@ -16,33 +16,43 @@ interface PhoneRailProps {
   activeId: string | undefined;
   width: number;
   onOpen: (screen: SidebarScreen) => void;
+  /** Slid in over the page with ☰: icons only, and opening the full list is remembered. */
+  popOut?: boolean;
 }
 
-/** The phone's sidebar with Always show on: a slim rail of the user's screens beside the page, with All screens at the bottom. */
-export function PhoneRail({ activeId, width, onOpen }: PhoneRailProps) {
+/** A slim rail of the user's screens with All screens at the bottom: beside the page with Always show on, else what ☰ opens. */
+export function PhoneRail({ activeId, width, onOpen, popOut = false }: PhoneRailProps) {
   const insets = useSafeAreaInsets();
   const { sections } = useSidebarLayout();
   const side = useSidebarStore(state => state.side);
-  const showName = useSidebarStore(state => state.showNames);
+  const showNames = useSidebarStore(state => state.showNames);
+  const setPhoneView = useSidebarStore(state => state.setPhoneView);
   const liveValues = useSidebarStore(state => state.liveValues);
   const openPanel = useSidebarUiStore(state => state.openPanel);
 
   const keptScroll = useKeptScroll('phone-rail');
+  const showName = !popOut && showNames;
+
+  const expand = useCallback(() => {
+    if (popOut) setPhoneView('all');
+    openPanel('all');
+  }, [popOut, setPhoneView, openPanel]);
 
   // Swiping the rail towards the page pulls All screens out
   const swipe = useMemo(() => {
     const towardsPage = (dx: number) => (side === 'left' ? dx : -dx);
     return PanResponder.create({
       onMoveShouldSetPanResponder: (_, { dx, dy }) => towardsPage(dx) > SWIPE_PX && Math.abs(dx) > Math.abs(dy) * 2,
-      onPanResponderGrant: () => openPanel('all'),
+      onPanResponderGrant: expand,
     });
-  }, [side, openPanel]);
+  }, [side, expand]);
 
   return (
     <View
       style={[
         styles.rail,
         side === 'left' ? styles.left : styles.right,
+        popOut && (side === 'left' ? styles.popLeft : styles.popRight),
         { width, paddingTop: insets.top + 6, paddingBottom: insets.bottom + 6 },
       ]}
       {...swipe.panHandlers}
@@ -84,7 +94,10 @@ export function PhoneRail({ activeId, width, onOpen }: PhoneRailProps) {
           ))}
       </ScrollView>
       <View style={styles.separator} />
-      <AllScreensButton showName={showName} />
+      <AllScreensButton
+        showName={showName}
+        onPress={expand}
+      />
     </View>
   );
 }
@@ -93,6 +106,8 @@ const styles = StyleSheet.create({
   rail: { backgroundColor: Colors.bg.darker, alignItems: 'center', borderColor: Colors.bg.input },
   left: { borderRightWidth: StyleSheet.hairlineWidth },
   right: { borderLeftWidth: StyleSheet.hairlineWidth },
+  popLeft: { flex: 1, borderTopRightRadius: 18, borderBottomRightRadius: 18 },
+  popRight: { flex: 1, borderTopLeftRadius: 18, borderBottomLeftRadius: 18 },
   scroll: { flex: 1, alignSelf: 'stretch' },
   content: { alignItems: 'center' },
   separator: { width: 28, height: 1, marginVertical: 5, backgroundColor: Colors.border.default },

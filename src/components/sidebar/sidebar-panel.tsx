@@ -1,3 +1,4 @@
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import React, { useEffect, useRef } from 'react';
 import { Animated, Easing, Modal, PanResponder, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8,9 +9,11 @@ import { useIsWide } from '../../hooks/use-wide-layout';
 import { useSidebarStore } from '../../store/sidebar-store';
 import { useSidebarUiStore } from '../../store/sidebar-ui-store';
 import { Colors } from '../../utils/colors';
+import { PHONE_RAIL_WIDTH } from '../../utils/nav-layout-utils';
 import { Button } from '../button';
 import { Text } from '../text';
 import { CheckUpdateRow } from './check-update-row';
+import { PhoneRail } from './phone-rail';
 import { SidebarEditor } from './sidebar-editor';
 import { SidebarTile } from './sidebar-tile';
 
@@ -23,7 +26,7 @@ interface SidebarPanelProps {
   onOpen: (screen: SidebarScreen) => void;
 }
 
-/** Slides over the page from the sidebar's side: every screen with its live value, or Customize. */
+/** Slides over the page from the sidebar's side: the phone's icon strip, every screen with its live value, or Customize. */
 export function SidebarPanel({ activeId, onOpen }: SidebarPanelProps) {
   const insets = useSafeAreaInsets();
   const wide = useIsWide();
@@ -31,6 +34,8 @@ export function SidebarPanel({ activeId, onOpen }: SidebarPanelProps) {
   const phoneSide = useSidebarStore(state => state.side);
   const live = useSidebarStore(state => state.liveValues);
   const reset = useSidebarStore(state => state.reset);
+  const alwaysShow = useSidebarStore(state => state.alwaysShow);
+  const setPhoneView = useSidebarStore(state => state.setPhoneView);
   const panel = useSidebarUiStore(state => state.panel);
   const openPanel = useSidebarUiStore(state => state.openPanel);
   const closePanel = useSidebarUiStore(state => state.closePanel);
@@ -39,6 +44,8 @@ export function SidebarPanel({ activeId, onOpen }: SidebarPanelProps) {
   const side = wide ? 'left' : phoneSide;
   const editing = panel === 'edit';
   const open = panel !== 'closed';
+  const mini = panel === 'mini' && !wide;
+  const width = mini ? PHONE_RAIL_WIDTH : PANEL_WIDTH;
 
   const keptScroll = useKeptScroll('all-screens');
 
@@ -52,7 +59,7 @@ export function SidebarPanel({ activeId, onOpen }: SidebarPanelProps) {
       easing: Easing.out(Easing.cubic),
       useNativeDriver: true,
     }).start();
-  }, [open, slide]);
+  }, [open, mini, slide]);
 
   const latest = useRef({ side, closePanel });
   latest.current = { side, closePanel };
@@ -73,6 +80,16 @@ export function SidebarPanel({ activeId, onOpen }: SidebarPanelProps) {
       setSidebarOpen(true);
       setEditingSidebar(true);
     } else openPanel('edit');
+  };
+
+  const collapse = () => {
+    // With Always show on, the icons are already beside the page
+    if (alwaysShow) {
+      closePanel();
+      return;
+    }
+    setPhoneView('mini');
+    openPanel('mini');
   };
 
   const tiles = (ids: string[]) => (
@@ -112,13 +129,44 @@ export function SidebarPanel({ activeId, onOpen }: SidebarPanelProps) {
           Reset
         </Button>
       )}
-      <Button
-        size="sm"
-        variant={editing ? 'primary' : 'secondary'}
-        onPress={editing ? closePanel : customize}
-      >
-        {editing ? 'Done' : 'Customize'}
-      </Button>
+      {editing ? (
+        <Button
+          size="sm"
+          variant="primary"
+          onPress={wide ? closePanel : () => openPanel('all')}
+        >
+          Done
+        </Button>
+      ) : (
+        <>
+          <Button
+            variant="icon"
+            style={styles.round}
+            onPress={customize}
+            accessibilityLabel="Customize"
+          >
+            <Ionicons
+              name="pencil-outline"
+              size={19}
+              color={Colors.text.primary}
+            />
+          </Button>
+          {!wide && (
+            <Button
+              variant="icon"
+              style={styles.round}
+              onPress={collapse}
+              accessibilityLabel="Collapse to icons"
+            >
+              <MaterialCommunityIcons
+                name={side === 'left' ? 'chevron-double-left' : 'chevron-double-right'}
+                size={24}
+                color={Colors.text.primary}
+              />
+            </Button>
+          )}
+        </>
+      )}
     </View>
   );
   const padding = { paddingTop: 10, paddingBottom: insets.bottom + 20 };
@@ -141,15 +189,14 @@ export function SidebarPanel({ activeId, onOpen }: SidebarPanelProps) {
         />
         <Animated.View
           style={[
-            styles.panel,
-            side === 'left' ? styles.panelLeft : styles.panelRight,
+            mini ? { width } : [styles.panel, side === 'left' ? styles.panelLeft : styles.panelRight],
             {
-              paddingTop: insets.top + 10,
+              paddingTop: mini ? 0 : insets.top + 10,
               transform: [
                 {
                   translateX: slide.interpolate({
                     inputRange: [0, 1],
-                    outputRange: [side === 'left' ? -PANEL_WIDTH : PANEL_WIDTH, 0],
+                    outputRange: [side === 'left' ? -width : width, 0],
                   }),
                 },
               ],
@@ -157,8 +204,15 @@ export function SidebarPanel({ activeId, onOpen }: SidebarPanelProps) {
           ]}
           {...swipe.panHandlers}
         >
-          {header}
-          {editing ? (
+          {!mini && header}
+          {mini ? (
+            <PhoneRail
+              popOut
+              activeId={activeId}
+              width={width}
+              onOpen={onOpen}
+            />
+          ) : editing ? (
             <SidebarEditor
               phoneOptions
               contentStyle={padding}
@@ -200,6 +254,7 @@ const styles = StyleSheet.create({
   panelLeft: { borderTopRightRadius: 22, borderBottomRightRadius: 22 },
   panelRight: { borderTopLeftRadius: 22, borderBottomLeftRadius: 22 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 4, minHeight: 44 },
+  round: { width: 40, height: 40, borderRadius: 20, backgroundColor: Colors.bg.input },
   title: { flex: 1, color: Colors.text.primary, fontSize: 21, fontWeight: '700' },
   section: {
     color: Colors.text.muted,

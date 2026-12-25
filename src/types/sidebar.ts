@@ -13,4 +13,7 @@ export interface SidebarLayout {
 }
 
 /** Which side of the phone the rail sits on. */
+/** The phone's two sizes of the sidebar opened with ☰. */
+export type SidebarPhoneView = 'mini' | 'all';
+
 export type SidebarSide = 'left' | 'right';

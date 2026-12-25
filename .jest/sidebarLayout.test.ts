@@ -6,7 +6,7 @@ import {
   SIDEBAR_SCREENS,
 } from '../src/data/sidebar-screens';
 import type { SidebarLayout } from '../src/types/sidebar';
-import { SYNCED_KEYS } from '../src/utils/cloud-sync-records';
+import { DEVICE_ONLY_FIELDS, SYNCED_KEYS } from '../src/utils/cloud-sync-records';
 import {
   defaultSidebarLayout,
   moveSidebarRow,
@@ -63,6 +63,9 @@ describe('sidebar screens (REC-106)', () => {
   });
   it('syncs the layout between phone and web', () => {
     expect(SYNCED_KEYS).toContain('recupero-sidebar');
+  });
+  it('keeps what ☰ opens to each device', () => {
+    expect(DEVICE_ONLY_FIELDS['recupero-sidebar']).toContain('phoneView');
   });
 });
 

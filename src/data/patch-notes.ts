@@ -40,6 +40,8 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-25',
     items: [
+      'On your phone, ☰ now slides in just the icons. The button under them opens the full list.',
+      'In the full list, the pencil customizes your screens and « shrinks it back to icons.',
       'The sidebar stays where you scrolled it, including after closing and opening it again.',
       {
         text: 'New: mark a project as done to move it to Archived on the Projects screen.',
@@ -96,7 +98,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
       'New: a "Rank up!" notification when a timer or log reaches a new rank while Recupero is closed.',
       'The timer notification now shows a moving level bar and a Stop button (needs new APK).',
       'The bottom bar is gone. The ☰ button at the top opens every main screen, so pages get the full width.',
-      'Press Customize there to reorder screens, hide them, make sections, or always show the icons on your phone.',
+      'Customize your screens there: reorder, hide, make sections, or always show the icons on your phone.',
       {
         text: 'Needs has its own screen now, moved out of Cravings.',
         screen: 'Needs',

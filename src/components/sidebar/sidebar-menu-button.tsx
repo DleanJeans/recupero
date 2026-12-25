@@ -9,7 +9,7 @@ import type { SidebarButtonSpot } from '../../utils/nav-layout-utils';
 import { Button } from '../button';
 
 /**
- * ☰ in the header of a main screen. On the phone it opens every screen over the page; on wide windows it slides the
+ * ☰ in the header of a main screen. On the phone it opens the sidebar over the page, at the size last used; on wide windows it slides the
  * sidebar in or out. Put one at each end of the header: only the one on the sidebar's side shows.
  */
 export function SidebarMenuButton({ spot }: { spot: SidebarButtonSpot }) {
@@ -23,7 +23,7 @@ export function SidebarMenuButton({ spot }: { spot: SidebarButtonSpot }) {
 
   const press = () => {
     if (!wide) {
-      openPanel('all');
+      openPanel(useSidebarStore.getState().phoneView);
       return;
     }
     setEditingSidebar(false);

@@ -1,9 +1,9 @@
 import { create } from 'zustand';
 
 interface SidebarUiStore {
-  /** The All screens panel over the page, or the same panel in Customize mode. */
-  panel: 'closed' | 'all' | 'edit';
-  openPanel: (mode: 'all' | 'edit') => void;
+  /** Over the page: the phone's icon strip, the All screens panel, or that panel in Customize mode. */
+  panel: 'closed' | 'mini' | 'all' | 'edit';
+  openPanel: (mode: 'mini' | 'all' | 'edit') => void;
   closePanel: () => void;
   /** The web sidebar is being customized in place. */
   editingSidebar: boolean;
