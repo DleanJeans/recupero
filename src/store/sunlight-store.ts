@@ -109,6 +109,12 @@ export interface SunlightStore {
     next: { start: number; end?: number; lux?: number },
   ) => void;
   samples: SunlightPresenceSample[];
+  /**
+   * Minutes of sun per finished day (YYYY-MM-DD), kept after the position history they came from is gone. Written by
+   * the phone (sunlight-daily-totals.ts).
+   */
+  dailyMinutes: Record<string, number>;
+  setDailyMinutes: (dailyMinutes: Record<string, number>) => void;
   weather?: SunlightWeather;
   setEnabled: (enabled: boolean) => void;
   setGoalMinutes: (minutes: number) => void;
@@ -273,6 +279,8 @@ export const useSunlightStore = create<SunlightStore>()(
           const samples = [...state.samples, { ts: Date.now(), placeId: override.placeIds[0] ?? null }];
           return { alreadyOutside: null, samples: samples.slice(-MAX_SUNLIGHT_SAMPLES) };
         }),
+      dailyMinutes: {},
+      setDailyMinutes: dailyMinutes => set({ dailyMinutes }),
       addEvent: event => set(state => ({ events: [...state.events, event].slice(-MAX_SUNLIGHT_EVENTS) })),
       addSample: sample => set(state => ({ samples: [...state.samples, sample].slice(-MAX_SUNLIGHT_SAMPLES) })),
       setWeather: weather => set({ weather }),

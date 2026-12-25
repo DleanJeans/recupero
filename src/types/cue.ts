@@ -80,6 +80,12 @@ export interface MoodLog {
   ts: number;
 }
 
+/** Where a mood sits on the mood chart: 1 (low) to 5 (great). */
+export type MoodLevel = 1 | 2 | 3 | 4 | 5;
+
+/** Heights by mood id. */
+export type MoodLevels = Partial<Record<string, MoodLevel>>;
+
 export interface BodySensationLog {
   id: string;
   sensation: BodySensationId;

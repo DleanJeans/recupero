@@ -40,6 +40,21 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-25',
     items: [
+      {
+        text: 'New Mood screen: log in one tap, look back by week, month or year, and fix or add old logs.',
+        screen: 'Mood',
+        linkPhrase: 'Mood screen',
+      },
+      {
+        text: 'Mood shows what goes with your better days. Sunlight joins in about two weeks.',
+        screen: 'Mood',
+        linkPhrase: 'Mood',
+      },
+      {
+        text: 'The mood calendar and mood mix moved from Check-in to Mood.',
+        screen: 'CheckIn',
+        linkPhrase: 'Check-in',
+      },
       'On your phone, ☰ now slides in just the icons. The button under them opens the full list.',
       'In the full list, the pencil customizes your screens and « shrinks it back to icons.',
       'The sidebar stays where you scrolled it, including after closing and opening it again.',

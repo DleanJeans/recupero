@@ -19,6 +19,7 @@ import { usePlaceVisits } from '../hooks/use-place-visits';
 import { useProjectUnlocks } from '../hooks/use-project-unlocks';
 import { useReminderEngine } from '../hooks/use-reminder-engine';
 import { useRestTimer } from '../hooks/use-rest-timer';
+import { useSunlightDailyTotals } from '../hooks/use-sunlight-daily-totals';
 import { useSunlightTracking } from '../hooks/use-sunlight-tracking';
 import { useTimerNotification } from '../hooks/use-timer-notification';
 import { useTimerOverlay } from '../hooks/use-timer-overlay';
@@ -56,6 +57,7 @@ export function AppBackgroundHooks({ storesReady, navigationRef }: Props) {
   useCooldownAlerts(phoneReady, navigationRef);
   useTimerNotification(phoneReady, navigationRef);
   useSunlightTracking(phoneReady);
+  useSunlightDailyTotals(phoneReady);
   useDevHandoffImport(phoneReady);
   useProjectUnlocks(storesReady);
   useInventoryBuyTasks(storesReady);

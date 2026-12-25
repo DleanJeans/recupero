@@ -62,7 +62,7 @@ import { MealFormScreen } from './src/screens/meal-form-screen';
 import { MeasurementScreen } from './src/screens/measurement-screen';
 import { MeasurementsScreen } from './src/screens/measurements-screen';
 import { MoneyLogScreen } from './src/screens/money-log-screen';
-import { MoodLogScreen } from './src/screens/mood-log-screen';
+import { MoodScreen } from './src/screens/mood-screen';
 import { NeedScreen } from './src/screens/need-screen';
 import { NeedsHistoryScreen } from './src/screens/needs-history-screen';
 import { NeedsScreen } from './src/screens/needs-screen';
@@ -186,7 +186,7 @@ const linking: LinkingOptions<RootStackParamList> = {
       SavedPlaces: 'cues/places',
       LocationEdit: 'cues/places/edit',
       CheckIn: 'cues/check-in',
-      MoodLog: 'cues/mood',
+      Mood: 'mood',
       BodyLog: 'cues/body',
       Cravings: 'cravings',
       Needs: 'needs',
@@ -514,8 +514,8 @@ export default function App() {
                         component={CheckInScreen}
                       />
                       <Stack.Screen
-                        name="MoodLog"
-                        component={MoodLogScreen}
+                        name="Mood"
+                        component={MoodScreen}
                       />
                       <Stack.Screen
                         name="BodyLog"

@@ -8,25 +8,36 @@ import { useCuesStore } from '../../../store/cues-store';
 import type { MoodId } from '../../../types/cue';
 import { Colors } from '../../../utils/colors';
 import { getMoodOptions } from '../../../utils/cue-utils';
+import { sortMoodsByLevel } from '../../../utils/mood-utils';
 
 interface MoodGridProps {
   selectedMood?: MoodId;
   /** Multi-select mode (check-in sheet): these ids are highlighted instead of the single selection. */
   selectedMany?: readonly MoodId[];
   onSelect: (mood: MoodId) => void;
+  /** Mood screen: four smaller tiles a row, best mood first. */
+  compact?: boolean;
 }
 
-export function MoodGrid({ selectedMood, selectedMany, onSelect }: MoodGridProps) {
+export function MoodGrid({ selectedMood, selectedMany, onSelect, compact }: MoodGridProps) {
   const customMoods = useCuesStore(state => state.customMoods);
+  const levels = useCuesStore(state => state.moodLevels);
   const [adding, setAdding] = useState(false);
+  const options = getMoodOptions(customMoods);
   return (
-    <View style={styles.grid}>
-      {getMoodOptions(customMoods).map(option => {
+    <View style={[styles.grid, compact && styles.compactGrid]}>
+      {(compact ? sortMoodsByLevel(options, levels) : options).map(option => {
         const selected = selectedMany ? selectedMany.includes(option.id) : option.id === selectedMood;
         return (
           <Pressable
             key={option.id}
-            style={({ pressed }) => [styles.tile, selected && styles.selectedTile, pressed && styles.pressed]}
+            style={({ pressed }) => [
+              styles.tile,
+              compact && styles.compactTile,
+              selected && styles.selectedTile,
+              compact && selected && styles.compactSelected,
+              pressed && styles.pressed,
+            ]}
             onPress={() => onSelect(option.id)}
             accessibilityRole={selectedMany ? 'checkbox' : 'radio'}
             accessibilityLabel={option.label}
@@ -34,28 +45,33 @@ export function MoodGrid({ selectedMood, selectedMany, onSelect }: MoodGridProps
           >
             <AppIcon
               value={option.emoji}
-              style={styles.emoji}
+              style={[styles.emoji, compact && styles.compactEmoji]}
             />
-            <Text style={[styles.label, selected && styles.selectedLabel]}>{option.label}</Text>
+            <Text
+              style={[styles.label, compact && styles.compactLabel, selected && styles.selectedLabel]}
+              numberOfLines={1}
+            >
+              {option.label}
+            </Text>
           </Pressable>
         );
       })}
       <Pressable
-        style={({ pressed }) => [styles.tile, styles.addTile, pressed && styles.pressed]}
+        style={({ pressed }) => [styles.tile, compact && styles.compactTile, styles.addTile, pressed && styles.pressed]}
         onPress={() => setAdding(true)}
         accessibilityRole="button"
         accessibilityLabel="Add mood"
       >
         <Ionicons
           name="add"
-          size={30}
+          size={compact ? 24 : 30}
           color={Colors.text.muted}
         />
         <Text
-          style={styles.label}
+          style={[styles.label, compact && styles.compactLabel]}
           numberOfLines={1}
         >
-          Add mood
+          {compact ? 'Add' : 'Add mood'}
         </Text>
       </Pressable>
       <AddCueOptionModal
@@ -87,6 +103,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 7,
     paddingVertical: 14,
   },
+  compactGrid: { gap: 7 },
+  compactTile: { width: '22%', height: 70, justifyContent: 'center', gap: 3, paddingHorizontal: 4, paddingVertical: 0 },
+  compactSelected: { paddingHorizontal: 3 },
+  compactEmoji: { fontSize: 25 },
+  compactLabel: { fontSize: 12.5 },
   addTile: { borderStyle: 'dashed' },
   emoji: { fontSize: 30 },
   label: { color: Colors.text.muted, fontSize: 13, fontWeight: '700' },

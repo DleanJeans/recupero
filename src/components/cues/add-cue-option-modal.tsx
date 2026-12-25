@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useCustomCueOptions } from '../../hooks/use-custom-cue-options';
 import { useKeyboardVisible } from '../../hooks/use-keyboard-visible';
 import { useCuesStore } from '../../store/cues-store';
+import type { MoodLevel } from '../../types/cue';
 import { Colors } from '../../utils/colors';
 import {
   buildCustomCueOption,
@@ -15,6 +16,7 @@ import { AppModal } from '../app-modal';
 import { Button } from '../button';
 import { EmojiPicker } from '../emoji-picker';
 import { Text, TextInput } from '../text';
+import { MoodLevelDots } from './mood-level-dots';
 
 export type AddCueOptionKind = 'mood' | 'body';
 
@@ -35,10 +37,12 @@ interface AddCueOptionModalProps {
 export function AddCueOptionModal({ kind, onClose, onAdded }: AddCueOptionModalProps) {
   const keyboardUp = useKeyboardVisible();
   const custom = useCustomCueOptions();
+  const setMoodLevel = useCuesStore(state => state.setMoodLevel);
   const addCustomMood = useCuesStore(state => state.addCustomMood);
   const addCustomSensation = useCuesStore(state => state.addCustomSensation);
   const [label, setLabel] = useState('');
   const [emoji, setEmoji] = useState('');
+  const [level, setLevel] = useState<MoodLevel>(3);
 
   const copy = COPY[kind ?? 'mood'];
   const existing = kind === 'body' ? getBodySensationOptions(custom.sensations) : getMoodOptions(custom.moods);
@@ -46,9 +50,14 @@ export function AddCueOptionModal({ kind, onClose, onAdded }: AddCueOptionModalP
   const taken = trimmed.length > 0 && isCueOptionLabelTaken(trimmed, existing);
   const canSave = trimmed.length > 0 && !taken;
 
-  const close = () => {
+  const reset = () => {
     setLabel('');
     setEmoji('');
+    setLevel(3);
+  };
+
+  const close = () => {
+    reset();
     onClose();
   };
 
@@ -56,8 +65,8 @@ export function AddCueOptionModal({ kind, onClose, onAdded }: AddCueOptionModalP
     if (!kind || !canSave) return;
     const option = buildCustomCueOption(label, emoji, findEmojiByKeyword(trimmed) ?? copy.fallbackEmoji);
     const id = kind === 'mood' ? addCustomMood(option) : addCustomSensation(option);
-    setLabel('');
-    setEmoji('');
+    if (kind === 'mood') setMoodLevel(id, level);
+    reset();
     onAdded?.(kind, id);
     onClose();
   };
@@ -95,6 +104,15 @@ export function AddCueOptionModal({ kind, onClose, onAdded }: AddCueOptionModalP
               maxLength={32}
             />
           </View>
+          {kind === 'mood' ? (
+            <View style={styles.levelRow}>
+              <Text style={styles.levelLabel}>Low to great</Text>
+              <MoodLevelDots
+                value={level}
+                onChange={setLevel}
+              />
+            </View>
+          ) : null}
           {taken ? <Text style={styles.error}>That one already exists.</Text> : null}
           <View style={styles.actions}>
             <Button
@@ -141,6 +159,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
   },
+  levelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  levelLabel: { flexShrink: 1, color: Colors.text.secondary, fontSize: 14 },
   emojiBox: {
     width: 52,
     height: 46,

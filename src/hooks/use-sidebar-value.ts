@@ -60,6 +60,7 @@ function useToday(): string {
   return toDateString(new Date(), dayCutoffHour);
 }
 
+/** The current mood, on Cues and on Mood. */
 function useCuesValue(): SidebarValue | undefined {
   const mood = getCurrentMood(useCuesStore(state => state.moodLogs));
   const { moods } = useCustomCueOptions();
@@ -216,6 +217,7 @@ function useAdenosineValue(): SidebarValue | undefined {
 /** By screen id. Screens without a value here just show their name. */
 const VALUE_HOOKS: Record<string, () => SidebarValue | undefined> = {
   cues: useCuesValue,
+  mood: useCuesValue,
   cravings: useCravingsValue,
   routines: useRoutinesValue,
   checkin: useCheckInValue,

@@ -11,6 +11,8 @@ import type {
   CueInput,
   CueOption,
   MoodId,
+  MoodLevel,
+  MoodLevels,
   MoodLog,
   RemovedPlace,
   SavedPlace,
@@ -33,6 +35,8 @@ export interface CuesStore {
   customMoods: CueOption[];
   /** Body sensations the user added on top of the built-in ones. */
   customSensations: CueOption[];
+  /** Chart heights the user changed or gave to their own moods. Others use DEFAULT_MOOD_LEVELS (mood-utils). */
+  moodLevels: MoodLevels;
   addCue: (cue: CueInput) => string;
   updateCue: (id: string, updates: Partial<CueInput>) => void;
   removeCue: (id: string) => void;
@@ -42,7 +46,16 @@ export interface CuesStore {
   updatePlace: (id: string, updates: Partial<SavedPlaceInput>) => void;
   removePlace: (id: string) => void;
   logMood: (mood: MoodId, note?: string) => string;
-  updateMoodNote: (id: string, note?: string) => void;
+  /**
+   * Saves one mood check-in (moods picked together share one time) and its activity entries. `ids` are the logs it had
+   * before: none for a new one. No moods deletes it. Returns the check-in's log ids (none when it is gone); the note is
+   * on the first.
+   */
+  saveMoodCheckIn: (
+    ids: readonly string[],
+    checkIn: { moods: readonly MoodId[]; ts: number; note?: string },
+  ) => string[];
+  setMoodLevel: (mood: MoodId, level: MoodLevel) => void;
   /** Undoes a mood log (and its activity entry). */
   removeMoodLog: (id: string) => void;
   logBodySensation: (sensation: BodySensationId, note?: string) => string;
@@ -71,6 +84,7 @@ export const useCuesStore = create<CuesStore>()(
       activity: [],
       customMoods: [],
       customSensations: [],
+      moodLevels: {},
       addCue: cue => {
         const id = uuidv4();
         set(state => ({ cues: [...state.cues, { ...cue, id }] }));
@@ -141,10 +155,47 @@ export const useCuesStore = create<CuesStore>()(
         }));
         return id;
       },
-      updateMoodNote: (id, note) =>
-        set(state => ({
-          moodLogs: state.moodLogs.map(log => (log.id === id ? { ...log, note: note?.trim() || undefined } : log)),
-        })),
+      saveMoodCheckIn: (ids, { moods, ts, note }) => {
+        if (ids.length === 0 && moods.length > 0) trackEvent('mood_logged', { count: moods.length });
+        const newIds = moods.map(() => uuidv4());
+        let saved: string[] = [];
+        set(state => {
+          const before = state.moodLogs.filter(log => ids.includes(log.id));
+          // Deleted meanwhile, e.g. on another device: don't bring it back
+          if (ids.length > 0 && before.length === 0) return state;
+          const next = moods.map((mood, index): MoodLog => {
+            const old = before.find(log => log.mood === mood);
+            return {
+              id: old?.id ?? newIds[index],
+              mood,
+              note: index === 0 ? note?.trim() || undefined : undefined,
+              ts,
+            };
+          });
+          saved = next.map(log => log.id);
+          const oldLogOf = (event: CueActivityEvent) =>
+            event.kind === 'mood' ? before.find(log => log.ts === event.ts && log.mood === event.mood) : undefined;
+          const added = next.filter(log => !before.some(old => old.id === log.id));
+          return {
+            moodLogs: [
+              ...state.moodLogs.flatMap(log =>
+                ids.includes(log.id) ? next.filter(item => item.id === log.id) : [log],
+              ),
+              ...added,
+            ],
+            activity: [
+              ...state.activity.flatMap(event => {
+                const old = oldLogOf(event);
+                if (!old) return [event];
+                return moods.includes(old.mood) ? [{ ...event, ts }] : [];
+              }),
+              ...added.map(log => ({ id: uuidv4(), kind: 'mood' as const, mood: log.mood, ts })),
+            ],
+          };
+        });
+        return saved;
+      },
+      setMoodLevel: (mood, level) => set(state => ({ moodLevels: { ...state.moodLevels, [mood]: level } })),
       removeMoodLog: id =>
         set(state => {
           const log = state.moodLogs.find(item => item.id === id);
@@ -248,6 +299,7 @@ export const useCuesStore = create<CuesStore>()(
           activity: state.activity ?? [],
           customMoods: state.customMoods ?? [],
           customSensations: state.customSensations ?? [],
+          moodLevels: state.moodLevels ?? {},
         } as CuesStore;
       },
     },

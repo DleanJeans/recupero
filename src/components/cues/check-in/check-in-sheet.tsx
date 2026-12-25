@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useIsWide } from '../../../hooks/use-wide-layout';
 import { BodySensationGrid } from '../../../screens/body-log-screen/components/body-sensation-grid';
 import { BodyStartTime } from '../../../screens/body-log-screen/components/body-start-time';
-import { MoodGrid } from '../../../screens/mood-log-screen/components/mood-grid';
+import { MoodGrid } from '../../../screens/mood-screen/components/mood-grid';
 import type { BodySensationId, MoodId } from '../../../types/cue';
 import type { RootStackParamList } from '../../../types/navigation';
 import { Colors } from '../../../utils/colors';
@@ -42,7 +42,7 @@ export function CheckInSheet({ kind, xp, onLogMoods, onLogSensations, onClose }:
   const wide = useIsWide();
   const openFullScreen = () => {
     onClose();
-    navigation.navigate(kind === 'mood' ? 'MoodLog' : 'BodyLog');
+    navigation.navigate(kind === 'mood' ? 'Mood' : 'BodyLog');
   };
 
   const sheetContent = (

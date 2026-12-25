@@ -58,7 +58,7 @@ export const SIDEBAR_SCREENS: readonly SidebarScreen[] = [
   { id: 'cues', label: 'Cues', icon: 'eye', route: 'Cues', cuesTab: 'cues', section: 'habit' },
   { id: 'cravings', label: 'Cravings', icon: 'flame', route: 'Cravings', section: 'habit' },
   { id: 'routines', label: 'Routines', icon: 'repeat', route: 'Home', section: 'habit' },
-  { id: 'checkin', label: 'Check-in', icon: 'happy', route: 'CheckIn', section: 'habit', startsHidden: true },
+  { id: 'checkin', label: 'Check-in', icon: 'ribbon', route: 'CheckIn', section: 'habit', startsHidden: true },
   {
     id: 'reminders',
     label: 'Reminders',
@@ -96,6 +96,7 @@ export const SIDEBAR_SCREENS: readonly SidebarScreen[] = [
   { id: 'projects', label: 'Projects', icon: 'git-branch', route: 'Projects', section: 'today' },
   { id: 'shop', label: 'Shop', icon: 'bag-handle', route: 'Shop', section: 'today', startsHidden: true },
 
+  { id: 'mood', label: 'Mood', icon: 'happy', route: 'Mood', section: 'you' },
   { id: 'needs', label: 'Needs', icon: 'battery-half', route: 'Needs', section: 'you' },
   { id: 'social', label: 'Social', icon: 'people', route: 'Social', section: 'you' },
   { id: 'body', label: 'Body', icon: 'body', route: 'Measurements', section: 'you' },

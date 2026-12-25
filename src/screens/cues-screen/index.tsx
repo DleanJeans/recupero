@@ -135,7 +135,7 @@ function CueSourcesTab({ twoPane }: { twoPane: boolean }) {
     if (source.kind === 'place') {
       navigation.navigate('CueLogs', { cueRef: source.ref });
     } else if (source.kind === 'mood') {
-      navigation.navigate('MoodLog');
+      navigation.navigate('Mood');
     } else {
       navigation.navigate('BodyLog');
     }

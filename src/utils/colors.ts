@@ -83,6 +83,8 @@ export const Colors = {
     body: '#f0936c',
     app: '#4fc9b0',
   },
+  /** Mood heights 1 (low) to 5 (great): blue to grey to yellow, no red. */
+  moodLevel: ['#7584ff', '#929dd6', '#8f8f8f', '#cdb06a', '#fbbf24'],
   energy: '#fbbf24',
   sleepStage: {
     deep: '#5b6cff',

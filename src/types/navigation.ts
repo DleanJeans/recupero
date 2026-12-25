@@ -88,7 +88,7 @@ export type RootStackParamList = {
   SavedPlaces: undefined;
   LocationEdit: { placeId?: string } | undefined;
   CheckIn: undefined;
-  MoodLog: undefined;
+  Mood: undefined;
   BodyLog: undefined;
   Cravings: undefined;
   /** Urge-surfing timer for a craving. Resumes cravingId, or an unfinished craving for the behaviour, or starts one. */
