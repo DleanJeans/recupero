@@ -266,6 +266,10 @@ export function BehaviorFormScreen() {
     unit: xpDecayUnit,
     periodLength: xpDecayPeriodLength,
     byDuration: xpDecayByDuration,
+    thenEvery: xpDecayThenEvery,
+    thenUnit: xpDecayThenUnit,
+    handleChangeThenEvery: handleXpDecayChangeThenEvery,
+    handleThenUnitChange: handleXpDecayThenUnitChange,
     handleToggleByDuration: handleXpDecayToggleByDuration,
     handleChangePeriodLength: handleXpDecayChangePeriodLength,
     xpDecayChanged,
@@ -729,6 +733,10 @@ export function BehaviorFormScreen() {
               unit={xpDecayUnit}
               periodLength={xpDecayPeriodLength}
               byDuration={xpDecayByDuration}
+              thenEvery={xpDecayThenEvery}
+              thenUnit={xpDecayThenUnit}
+              onChangeThenEvery={handleXpDecayChangeThenEvery}
+              onThenUnitChange={handleXpDecayThenUnitChange}
               onToggleByDuration={handleXpDecayToggleByDuration}
               onChangePeriodLength={handleXpDecayChangePeriodLength}
               onToggle={handleXpDecayToggle}

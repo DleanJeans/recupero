@@ -38,6 +38,10 @@ export interface PatchNotesDay {
  */
 export const PATCH_NOTES: PatchNotesDay[] = [
   {
+    date: '2026-12-25',
+    items: ['XP decay can now speed up after the first missed period, e.g. after 3 days, then every day.'],
+  },
+  {
     date: '2026-12-24',
     items: [
       {

@@ -274,7 +274,16 @@ export interface BehaviorEntry {
   /** `every` = min logs per period (or hours between decays for 'hours'); `periodLength` = how many `unit`s one period lasts (default 1, ignored for hours). */
   /** `countBy: 'duration'` (days/weeks/months only): a period fails when its logged time is under `every` hours,
    *  instead of fewer than `every` logs. */
-  xpDecay?: { every: number; unit: XpDecayUnit; periodLength?: number; countBy?: 'duration' };
+  xpDecay?: {
+    every: number;
+    unit: XpDecayUnit;
+    periodLength?: number;
+    countBy?: 'duration';
+    /** After a full period with no logs, lose another day every `thenEvery` `thenUnit`s until the next log.
+     *  Undefined = once per period. Ignored for 'hours' and `countBy: 'duration'`. */
+    thenEvery?: number;
+    thenUnit?: 'days' | 'weeks';
+  };
   /** Opt-in automatic logging of time spent in an Android app. Undefined = feature off. */
   autoTrackApp?: AutoTrackApp;
   /** Opt-in automatic logging of time spent on a website in Firefox. Undefined = feature off. */

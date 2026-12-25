@@ -7,6 +7,7 @@ import { UnitDropdown } from '../../../components/unit-dropdown';
 import { Colors } from '../../../utils/colors';
 
 const DECAY_UNITS: DurationUnit[] = ['hours', 'days', 'weeks', 'months'];
+const THEN_UNITS: DurationUnit[] = ['days', 'weeks'];
 
 interface Props {
   enabled: boolean;
@@ -14,6 +15,10 @@ interface Props {
   unit: DurationUnit;
   periodLength: number;
   byDuration: boolean;
+  thenEvery: number;
+  thenUnit: DurationUnit;
+  onChangeThenEvery: (every: number) => void;
+  onThenUnitChange: (unit: DurationUnit) => void;
   onToggleByDuration: () => void;
   onChangePeriodLength: (length: number) => void;
   onToggle: () => void;
@@ -27,6 +32,10 @@ export function XPDecayInput({
   unit,
   periodLength,
   byDuration,
+  thenEvery,
+  thenUnit,
+  onChangeThenEvery,
+  onThenUnitChange,
   onToggleByDuration,
   onChangePeriodLength,
   onToggle,
@@ -104,6 +113,31 @@ export function XPDecayInput({
               onChange={onUnitChange}
             />
           </View>
+          {unit !== 'hours' && !byDuration && (
+            <>
+              <Text style={styles.inputsLabel}>Then decay every:</Text>
+              <View style={styles.inputRow}>
+                <TextInput
+                  style={[styles.numberInput, styles.thenInput]}
+                  keyboardType="numeric"
+                  value={thenEvery === 0 ? '' : String(thenEvery)}
+                  onChangeText={text => {
+                    const num = Number(text);
+                    if (!Number.isNaN(num) && num >= 0) onChangeThenEvery(num);
+                  }}
+                  placeholder="Same as above"
+                  placeholderTextColor={Colors.text.faint}
+                  accessibilityLabel="Then decay every"
+                  selectTextOnFocus
+                />
+                <UnitDropdown
+                  value={thenUnit}
+                  options={THEN_UNITS}
+                  onChange={onThenUnitChange}
+                />
+              </View>
+            </>
+          )}
           {unit !== 'hours' && (
             <CheckboxRow
               label="Count logged hours"
@@ -144,6 +178,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 10,
     fontSize: 16,
+  },
+  thenInput: {
+    flex: 1,
   },
   periodInput: {
     width: 56,

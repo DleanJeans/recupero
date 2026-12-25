@@ -55,6 +55,56 @@ function decayEveryInMs(every: number, unit: XpDecayUnit): number {
   return decayEveryInDays(every, unit) * MS_PER_DAY;
 }
 
+/** True when decay speeds up after the first period with no logs (REC-95). */
+export function hasThenDecay(decay: BehaviorEntry['xpDecay']): boolean {
+  return !!decay?.thenEvery && decay.thenEvery > 0 && decay.unit !== 'hours' && !isDurationDecay(decay);
+}
+
+/** Days lost after `days` days since the last log: one once a whole period has passed, then one per `thenEvery`. */
+function thenGapTicks(days: number, decay: Decay): number {
+  const period = getDecayPeriodDays(decay);
+  if (days < period) return 0;
+  return 1 + Math.floor((days - period) / decayEveryInDays(decay.thenEvery as number, decay.thenUnit ?? 'days'));
+}
+
+/** Count of the oldest chronological logs lost under `thenEvery` decay. Each gap takes days only from the logs before
+ *  it, so ticks left over from a long break never eat later logs. A period that has logs but misses the target still
+ *  loses one day. `onLog` reports the lost count once each log is added. */
+function walkThenDecay(
+  sorted: LogEntry[],
+  now: number,
+  decay: Decay,
+  dayCutoffHour: number,
+  onLog?: (index: number, lost: number) => void,
+): number {
+  const everyDays = getDecayPeriodDays(decay);
+  let lost = 0;
+  let periodCount = 0;
+  const applyGap = (end: number, nextTimestamp: number) => {
+    const previous = sorted[end - 1];
+    const days =
+      operationalDayIndex(nextTimestamp, dayCutoffHour) -
+      operationalDayIndex(getLogEndTimestamp(previous), dayCutoffHour);
+    const newPeriod =
+      decayPeriodIndex(nextTimestamp, everyDays, dayCutoffHour) >
+      decayPeriodIndex(getLogStartTimestamp(previous), everyDays, dayCutoffHour);
+    let ticks = thenGapTicks(days, decay);
+    if (ticks === 0 && newPeriod && !periodMeetsTarget(periodCount, decay)) ticks = 1;
+    if (newPeriod) periodCount = 0;
+    for (; ticks > 0 && lost < end; ticks--) {
+      const day = decayDayIndex(getLogStartTimestamp(sorted[lost]), dayCutoffHour);
+      while (lost < end && decayDayIndex(getLogStartTimestamp(sorted[lost]), dayCutoffHour) === day) lost++;
+    }
+  };
+  for (let i = 0; i < sorted.length; i++) {
+    if (i > 0) applyGap(i, getLogStartTimestamp(sorted[i]));
+    periodCount++;
+    onLog?.(i, lost);
+  }
+  applyGap(sorted.length, now);
+  return lost;
+}
+
 /** Number of "log equivalents" lost to XP decay across the behavior's lifetime,
  *  computed on read.
  *
@@ -74,6 +124,7 @@ export function getDecayLogCount(behavior: BehaviorEntry, now: number = Date.now
   const N = sorted.length;
 
   if (isDurationDecay(xpDecay)) return getFailedPeriodLogs(sorted, now, xpDecay, dayCutoffHour).length;
+  if (hasThenDecay(xpDecay)) return walkThenDecay(sorted, now, xpDecay, dayCutoffHour);
 
   if (xpDecay.unit !== 'hours') {
     const everyDays = getDecayPeriodDays(xpDecay);
@@ -188,6 +239,7 @@ function decayForGap(
 
   const everyDays = getDecayPeriodDays(decay);
   const diff = operationalDayIndex(laterMs, dayCutoffHour) - operationalDayIndex(earlierMs, dayCutoffHour);
+  if (hasThenDecay(decay)) return thenGapTicks(diff, decay);
   const elapsedPeriods = Math.floor(diff / everyDays) - (includeLaterDay ? 0 : 1);
   return Math.max(0, elapsedPeriods);
 }
@@ -336,6 +388,15 @@ export function getHighestEffectiveXp(behavior: BehaviorEntry, now: number = Dat
       periodValue += logPeriodValue(log, decay);
       highestXp = Math.max(highestXp, keptXp + periodXp);
     }
+    return highestXp;
+  }
+  if (hasThenDecay(behavior.xpDecay)) {
+    let highestXp = getEffectiveXp(behavior, now, dayCutoffHour);
+    const prefixXp = [0];
+    walkThenDecay(sorted, now, behavior.xpDecay, dayCutoffHour, (i, lost) => {
+      prefixXp.push(prefixXp[i] + getLogXp(sorted[i], behavior));
+      highestXp = Math.max(highestXp, prefixXp[i + 1] - prefixXp[lost]);
+    });
     return highestXp;
   }
   if (behavior.xpDecay.unit !== 'hours') {
@@ -514,6 +575,13 @@ export function getTimeUntilNextDecay(
   }
 
   const daysSinceLastLog = Math.max(0, (now - lastTimestamp) / MS_PER_DAY);
+  if (hasThenDecay(decay)) {
+    const period = getDecayPeriodDays(decay);
+    const then = decayEveryInDays(decay.thenEvery as number, decay.thenUnit ?? 'days');
+    const cycle = daysSinceLastLog < period ? period : then;
+    const left = daysSinceLastLog < period ? period - daysSinceLastLog : then - ((daysSinceLastLog - period) % then);
+    return { daysLeft: left, everyDays: cycle, every: decay.every, unit: decay.unit };
+  }
   const daysLeft = everyDays - (daysSinceLastLog % everyDays);
   return { daysLeft, everyDays, every: decay.every, unit: decay.unit };
 }

@@ -918,3 +918,43 @@ describe('per-day decay follows the Sleep log (REC-70)', () => {
     expect(getDecayLogCount(b, NOW_TS)).toBe(2);
   });
 });
+
+describe('then decay every (REC-95)', () => {
+  const day = (n: number) => new Date(2026, 5, 1 + n, 12).getTime();
+  const behavior = (logDays: number[], every = 1, thenEvery: number | undefined = 1) =>
+    makeBehavior({
+      xpEnabled: true,
+      xpDecay: { every, unit: 'days', periodLength: 3, ...(thenEvery ? { thenEvery, thenUnit: 'days' as const } : {}) },
+      logs: logDays.map(n => ({ timestamp: day(n) })),
+    });
+
+  it('loses the first day after a full period, then one every interval', () => {
+    const b = behavior([0, 1, 2, 3, 4]);
+    expect(getDecayLogCount(b, day(6))).toBe(0);
+    expect(getDecayLogCount(b, day(7))).toBe(1);
+    expect(getDecayLogCount(b, day(8))).toBe(2);
+    expect(getDecayLogCount(b, day(9))).toBe(3);
+    expect(getDecayLogCount(behavior([0, 1, 2, 3, 4], 1, 2), day(8))).toBe(1);
+    expect(getDecayLogCount(behavior([0, 1, 2, 3, 4], 1, 2), day(9))).toBe(2);
+  });
+
+  it('keeps lost days lost and stops at the next log, without leftover decay', () => {
+    // Two days of logs, a long break, then daily logs, then a 3 day break.
+    const b = behavior([0, 1, 30, 31, 32, 33]);
+    expect(getDecayLogCount(b, day(34))).toBe(2);
+    expect(getDecayLogCount(b, day(36))).toBe(3);
+    expect(getDecayForGap(day(1), day(6), b.xpDecay)).toBe(3);
+    expect(getHighestEffectiveXp(b, day(34))).toBeGreaterThanOrEqual(getEffectiveXp(b, day(34)));
+  });
+
+  it('still takes one day when a period has logs but misses the target', () => {
+    expect(getDecayLogCount(behavior([0], 3), day(0))).toBe(0);
+    expect(getDecayLogCount(behavior([0], 3), day(3))).toBe(1);
+  });
+
+  it('counts down to the first loss, then to the next interval', () => {
+    const b = { ...behavior([0]), lastTimestamp: day(0) };
+    expect(getTimeUntilNextDecay(b, day(1))?.daysLeft).toBe(2);
+    expect(getTimeUntilNextDecay(b, day(4))).toMatchObject({ daysLeft: 1, everyDays: 1 });
+  });
+});
