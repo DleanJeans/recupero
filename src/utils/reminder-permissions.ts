@@ -38,13 +38,12 @@ export async function requestReminderPermissions(triggers: CueTrigger[]): Promis
 }
 
 /** Asks for what a "Go to this location" task needs. Resolves to the permissions still missing afterwards. */
-export async function requestPlaceTaskPermissions(): Promise<MissingReminderPermission[]> {
+export async function requestPlaceTaskPermissions(
+  reason = 'Place tasks tick themselves off when you arrive, even while Recupero is closed.',
+): Promise<MissingReminderPermission[]> {
   const missing: MissingReminderPermission[] = [];
   if (!(await hasBackgroundLocationPermission())) {
-    const granted =
-      (await explainBackgroundLocation(
-        'Place tasks tick themselves off when you arrive, even while Recupero is closed.',
-      )) && (await requestBackgroundLocationPermission());
+    const granted = (await explainBackgroundLocation(reason)) && (await requestBackgroundLocationPermission());
     if (!granted) missing.push('location');
   }
   if (!(await requestNotificationPermission())) missing.push('notifications');

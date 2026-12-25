@@ -87,12 +87,14 @@ import { useJournalStore } from './src/store/journal-store';
 import { useLevelUpStore } from './src/store/level-up-store';
 import { useMeasurementsStore } from './src/store/measurements-store';
 import { useNeedsStore } from './src/store/needs-store';
+import { usePlaceVisitsStore } from './src/store/place-visits-store';
 import { useProjectsStore } from './src/store/projects-store';
 import { useSettingsStore } from './src/store/settings-store';
 import { useShopStore } from './src/store/shop-store';
 import { useSunlightStore } from './src/store/sunlight-store';
 import { useTidinessStore } from './src/store/tidiness-store';
 import { hasRunningTimer, useTimerStore } from './src/store/timer-store';
+import { useUpNextStore } from './src/store/up-next-store';
 import { startWakeIndexSync, useWakeBonusStore } from './src/store/wake-bonus-store';
 import type { RootStackParamList } from './src/types/navigation';
 import { trackScreen } from './src/utils/analytics';
@@ -137,6 +139,8 @@ const PERSISTED_STORES = [
   useSunlightStore,
   useTidinessStore,
   useTimerStore,
+  usePlaceVisitsStore,
+  useUpNextStore,
   useWakeBonusStore,
 ];
 

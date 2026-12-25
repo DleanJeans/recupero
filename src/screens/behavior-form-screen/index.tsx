@@ -16,6 +16,8 @@ import { EmojiPicker } from '../../components/emoji-picker';
 import { SafeAreaView } from '../../components/safe-area-view';
 import { ScreenTitle } from '../../components/screen-title';
 import { Text, TextInput } from '../../components/text';
+import { useBehaviorAutomationForm } from '../../hooks/use-behavior-automation-form';
+import { resyncReminders } from '../../hooks/use-reminder-engine';
 import { useStarMoneyMultipliersForm } from '../../hooks/use-star-money-multipliers-form';
 import { useStarThresholdsForm } from '../../hooks/use-star-thresholds-form';
 import { useIsLandscape, useIsWide, useMeasuredWidth } from '../../hooks/use-wide-layout';
@@ -48,7 +50,9 @@ import {
   resolveMetadataRateBasis,
 } from '../../utils/metadata-calculation-utils';
 import { getMoneyRewardAmount, parseVndInput, sanitizeVndInput } from '../../utils/money-utils';
+import { requestPlaceTaskPermissions } from '../../utils/reminder-permissions';
 import { FORM_CONTENT_MAX } from '../../utils/wide-layout-utils';
+import { AutoLogPlacesField } from './components/auto-log-places-field';
 import { AutoTrackAppField } from './components/auto-track-app-field';
 import { AutoTrackSiteField } from './components/auto-track-site-field';
 import { BehaviorGroupField } from './components/behavior-group-field';
@@ -61,6 +65,7 @@ import { CooldownInput } from './components/cooldown-input';
 import { CooldownTypeToggle } from './components/cooldown-type-toggle';
 import { CravingAlternativesField } from './components/craving-alternatives-field';
 import { MoneyRewardInput } from './components/money-reward-input';
+import { QueueNextField } from './components/queue-next-field';
 import { SimilarBehaviorsList } from './components/similar-behaviors-list';
 import { StarMoneyMultipliersFormField } from './components/star-money-multipliers-form-field';
 import { StarThresholdsFormField } from './components/star-thresholds-form-field';
@@ -279,6 +284,8 @@ export function BehaviorFormScreen() {
     serialized: xpDecaySerialized,
   } = useXPDecayForm(behavior, isEdit);
 
+  const automation = useBehaviorAutomationForm(behavior, behaviorFormKey);
+
   useEffect(() => {
     const showSub = Keyboard.addListener('keyboardDidShow', () => setIsKeyboardOpen(true));
     const hideSub = Keyboard.addListener('keyboardDidHide', () => setIsKeyboardOpen(false));
@@ -406,6 +413,7 @@ export function BehaviorFormScreen() {
       starThresholdsChanged ||
       starPeriodChanged ||
       xpDecayChanged ||
+      automation.changed ||
       (autoTrackEnabled && autoTrackPick ? autoTrackPick.packageName : undefined) !==
         behavior.autoTrackApp?.packageName ||
       (normalizedSiteDomain || undefined) !== behavior.autoTrackSite?.domain ||
@@ -494,6 +502,7 @@ export function BehaviorFormScreen() {
         group: normalizeGroupName(group),
         restTimer,
         muscles,
+        ...automation.values,
       });
       useCravingsStore.getState().setAlternatives(behavior.id, alternativeIds);
       useBehaviorStore.getState().setSubBehaviors(
@@ -531,13 +540,21 @@ export function BehaviorFormScreen() {
       );
       // New behaviours append, so the last one is the one just added.
       const added = useBehaviorStore.getState().behaviors.at(-1);
-      if (added && muscles !== undefined) useBehaviorStore.getState().updateBehavior(added.id, { muscles });
+      const extras = { ...(muscles !== undefined ? { muscles } : {}), ...automation.values };
+      if (added && Object.values(extras).some(value => value !== undefined)) {
+        useBehaviorStore.getState().updateBehavior(added.id, extras);
+      }
     }
     const groupName = normalizeGroupName(group);
     if (groupName && groupEmoji.trim() !== savedGroupEmoji) {
       useBehaviorStore.getState().setGroupEmoji(groupName, groupEmoji.trim() || undefined);
     }
     if (autoTrackApp || autoTrackSite) syncAppUsage();
+    if (automation.values.autoLogPlaces && automation.changed && !IS_WEB) {
+      requestPlaceTaskPermissions('Auto-log needs to know when you arrive or leave while Recupero is closed.')
+        .then(() => resyncReminders())
+        .catch(error => console.warn('Auto-log place setup failed', error));
+    }
     savedRef.current = true;
     navigation.goBack();
   };
@@ -667,6 +684,14 @@ export function BehaviorFormScreen() {
         onPeriodChange={handleStarPeriodChange}
       />
 
+      <QueueNextField
+        behaviorId={behavior?.id}
+        enabled={automation.queueEnabled}
+        value={automation.queueNext}
+        onToggle={automation.toggleQueue}
+        onChange={automation.setQueueNext}
+      />
+
       <AutoTrackAppField
         enabled={autoTrackEnabled}
         app={autoTrackPick}
@@ -679,6 +704,17 @@ export function BehaviorFormScreen() {
         domain={siteDomain}
         onToggle={handleSiteTrackToggle}
         onDomainChange={setSiteDomain}
+      />
+
+      <AutoLogPlacesField
+        enabled={automation.placesEnabled}
+        value={automation.autoLogPlaces}
+        onToggle={() => {
+          // Visits are logged with a start and an end.
+          if (!automation.placesEnabled) setDurationXpEnabled(true);
+          automation.togglePlaces();
+        }}
+        onChange={automation.setAutoLogPlaces}
       />
 
       <CheckboxRow

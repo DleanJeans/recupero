@@ -20,6 +20,7 @@ import {
   type PlaceArrivals,
   pruneStalePlaceArrivals,
 } from './place-task-utils';
+import { notePlaceVisitEvent } from './place-visit-sync';
 import {
   cancelDwellReminders,
   presentPlaceTaskNotification,
@@ -150,6 +151,7 @@ async function handleGeofenceEvent({ eventType, region }: GeofenceTaskData): Pro
   // A task's own place has no reminders or activity log, only the task to tick off.
   if (initialReport || isOneOff) return;
   addActivityEvent({ kind: direction, placeId });
+  await notePlaceVisitEvent(placeId, direction, now);
 
   const behaviors = useBehaviorStore.getState().behaviors;
   await waitForHydration(useSettingsStore);

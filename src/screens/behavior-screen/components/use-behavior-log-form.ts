@@ -10,6 +10,7 @@ import { useCuesStore } from '../../../store/cues-store';
 import { usePendingLogsStore } from '../../../store/pending-logs-store';
 import { useSettingsStore } from '../../../store/settings-store';
 import { useTimerStore } from '../../../store/timer-store';
+import { useUpNextStore } from '../../../store/up-next-store';
 import type { BehaviorEntry, LogEntry } from '../../../types/behavior';
 import type { CueRef } from '../../../types/cue';
 import type { RootStackParamList } from '../../../types/navigation';
@@ -61,6 +62,7 @@ import { getMoneyRewardForLog, getStarMoneyMultiplierForLog } from '../../../uti
 import { getDefaultSubId, getSubBehaviors } from '../../../utils/sub-behavior-utils';
 import { MIGRATION_TASK_FIELD_KEY, withTaskField } from '../../../utils/task-note-migration-utils';
 import { formatDuration } from '../../../utils/time-utils';
+import { getQueueTargets, getUpNextItemId } from '../../../utils/up-next-utils';
 import { getBonusXp, getLogWakeMultiplier } from '../../../utils/wake-bonus-utils';
 import { getBaseLogXp, getFlatLogXp, XP_PER_LOG } from '../../../utils/xp-utils';
 import { TimePicker } from './time-picker';
@@ -329,6 +331,20 @@ export function useBehaviorLogForm({
     },
     [allBehaviors, categories],
   );
+  /** Behaviours this log would queue in Up next (new logs of today only), and the ones left out this time. */
+  const queueTargets = useMemo(
+    () =>
+      existingLog || selectedDate !== todayStr
+        ? []
+        : getQueueTargets(behavior, allBehaviors, nowRef.current.getTime(), dayCutoffHour).filter(
+            target => !stackedLogs.some(stacked => stacked.behaviorId === target.behavior.id),
+          ),
+    [allBehaviors, behavior, dayCutoffHour, existingLog, selectedDate, stackedLogs, todayStr],
+  );
+  const [queueLeftOutIds, setQueueLeftOutIds] = useState<string[]>([]);
+  const toggleQueueTarget = useCallback((id: string) => {
+    setQueueLeftOutIds(current => (current.includes(id) ? current.filter(item => item !== id) : [...current, id]));
+  }, []);
   /** What gets saved: the typed values with formula results filled in. */
   const { formulaFields, effectiveValues: effectiveMetadataValues } = useMemo(
     () =>
@@ -635,6 +651,10 @@ export function useBehaviorLogForm({
       : undefined;
     const stackId = checklistRun?.stackId ?? (stackedLogs.length > 0 ? uuidv4() : undefined);
     const logId = logBehavior(behaviorId, startTimestamp, metadataOrUndefined, saveEndTimestamp, selectedCues, stackId);
+    // Saving the log queued everything; take back what was unticked.
+    if (queueLeftOutIds.length > 0) {
+      useUpNextStore.getState().remove(queueLeftOutIds.map(id => getUpNextItemId(logId, id)));
+    }
     trackEvent('log_saved', {
       stacked: stackedLogs.length > 0,
       fromChecklist: Boolean(checklistItem),
@@ -710,6 +730,7 @@ export function useBehaviorLogForm({
     notes,
     onSaved,
     pendingLogId,
+    queueLeftOutIds,
     selectedCues,
     selectedDate,
     showSeconds,
@@ -830,6 +851,9 @@ export function useBehaviorLogForm({
     notesRef,
     pending,
     progressByField,
+    queueLeftOutIds,
+    queueTargets,
+    toggleQueueTarget,
     removeStackedBehavior,
     renderTimePicker,
     savedAt: pendingLog?.savedAt,

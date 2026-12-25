@@ -18,6 +18,8 @@ import {
   getPlaceTaskGeofenceWatches,
   PLACE_TASK_NOTIFICATION_KIND,
 } from '../utils/place-task-utils';
+import { isPlaceVisitNotificationData, openPlaceVisit } from '../utils/place-visit-notifications';
+import { getAutoLogPlaceWatches } from '../utils/place-visit-utils';
 import { completeDuePlaceTasks, syncReminderGeofences } from '../utils/reminder-geofencing';
 import {
   scheduleDelayedReminder,
@@ -40,13 +42,15 @@ import {
 } from '../utils/sunlight-utils';
 import { isTimerNotificationData, isTimerRunning } from '../utils/timer-notification-utils';
 import { dismissRunningTimerNotification } from '../utils/timer-notifications';
+import { isUpNextNotificationData } from '../utils/up-next-notifications';
 
 const NAVIGATION_RETRY_MS = 250;
 const NAVIGATION_MAX_RETRIES = 20;
 
-/** Places other features want arrive/leave events for, e.g. place tasks. */
+/** Places other features want arrive/leave events for: place tasks and auto-logged places. */
 function getExtraGeofenceWatches() {
-  return getPlaceTaskGeofenceWatches(useBehaviorStore.getState().tasks);
+  const { behaviors, tasks } = useBehaviorStore.getState();
+  return [...getPlaceTaskGeofenceWatches(tasks), ...getAutoLogPlaceWatches(behaviors)];
 }
 
 /** Sunlight's own small geofences around every indoor place (not floored to 100 m like reminders), and paused needs'. */
@@ -207,6 +211,24 @@ export function useReminderEngine(
     if (isSunlightPlaceAlertData(data)) {
       handledResponseIds.current.add(responseId);
       if (navigationRef.isReady()) navigationRef.navigate('Sunlight');
+      return;
+    }
+    if (isUpNextNotificationData(data)) {
+      handledResponseIds.current.add(responseId);
+      if (navigationRef.isReady()) {
+        navigationRef.navigate('BehaviorLog', { behaviorId: data.behaviorId, initialMode: 'log' });
+      }
+      return;
+    }
+    if (isPlaceVisitNotificationData(data) && !isBackgroundNotificationAction({ actionIdentifier, data })) {
+      handledResponseIds.current.add(responseId);
+      openPlaceVisit(data.visitId)
+        .then(log => {
+          if (!navigationRef.isReady()) return;
+          if (log) navigationRef.navigate('BehaviorLog', { ...log, initialMode: 'log' });
+          else navigationRef.navigate('Home');
+        })
+        .catch(error => console.warn('Opening a place visit failed', error));
       return;
     }
     if (isTimerNotificationData(data) || isBackgroundNotificationAction({ actionIdentifier, data })) {

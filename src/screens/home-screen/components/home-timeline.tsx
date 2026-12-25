@@ -16,6 +16,8 @@ import { NARROW_CONTENT_MAX, orderTimeline } from '../../../utils/wide-layout-ut
 import { HomeTimelineNow } from './home-timeline-now';
 import { HomeTimelineRow } from './home-timeline-row';
 import { HomeTimelineWakeRow } from './home-timeline-wake-row';
+import { PlaceVisitAskCards } from './place-visit-ask-cards';
+import { UpNextCard } from './up-next-card';
 
 /**
  * Routines Timeline tab: today's logs oldest to newest, each a node with its time. Tap one to edit it.
@@ -55,6 +57,14 @@ export function HomeTimeline() {
     />
   );
 
+  /** What comes after Now, on its far side from the logs. */
+  const nextNode = (
+    <View style={styles.next}>
+      <PlaceVisitAskCards />
+      <UpNextCard />
+    </View>
+  );
+
   return (
     <ScrollView
       ref={scrollRef}
@@ -70,6 +80,7 @@ export function HomeTimeline() {
       ]}
       showsVerticalScrollIndicator={false}
     >
+      {newestFirst && nextNode}
       {newestFirst && nowNode}
       {entries.length === 0 && <Text style={styles.empty}>Nothing logged today yet.</Text>}
       <View>
@@ -87,6 +98,7 @@ export function HomeTimeline() {
         })}
       </View>
       {!newestFirst && nowNode}
+      {!newestFirst && nextNode}
     </ScrollView>
   );
 }
@@ -94,6 +106,9 @@ export function HomeTimeline() {
 const styles = StyleSheet.create({
   scroll: {
     flex: 1,
+  },
+  next: {
+    paddingTop: 8,
   },
   empty: {
     color: Colors.text.faint,

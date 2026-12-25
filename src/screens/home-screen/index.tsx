@@ -33,9 +33,11 @@ import { HeaderSearchField } from './components/header-search-field';
 import { HomeHeader } from './components/home-header';
 import { HomeSearchBar } from './components/home-search-bar';
 import { HomeTimeline } from './components/home-timeline';
+import { PlaceVisitAskCards } from './components/place-visit-ask-cards';
 import { SavedLogFabs } from './components/saved-log-fabs';
 import { SearchFab } from './components/search-fab';
 import { SearchToggleButton } from './components/search-toggle-button';
+import { UpNextCard } from './components/up-next-card';
 
 export function HomeScreen() {
   useBackGuard();
@@ -207,6 +209,8 @@ export function HomeScreen() {
 
       {!selecting && !isSearching && !archivedSelected && (
         <FoldAway folded={fabCollapsed}>
+          <PlaceVisitAskCards />
+          <UpNextCard />
           <ChecklistStrip />
         </FoldAway>
       )}

@@ -38,6 +38,7 @@ import { useSyncedAppsStore } from '../store/synced-apps-store';
 import { useSyncedImagesStore } from '../store/synced-images-store';
 import { useTidinessStore } from '../store/tidiness-store';
 import { useTimerStore } from '../store/timer-store';
+import { useUpNextStore } from '../store/up-next-store';
 import { canSignIn, onCloudUser, signInWithGoogle, signInWithIdToken, signOutCloud } from './cloud-auth';
 import {
   applyToStore,
@@ -106,6 +107,7 @@ const STORES: Record<string, PersistedStore> = {
   'recupero-shop': useShopStore,
   'recupero-checklists': useChecklistsStore,
   'recupero-projects': useProjectsStore,
+  'recupero-up-next': useUpNextStore,
   [JOURNAL_STORAGE_KEY]: useJournalStore as unknown as PersistedStore,
   'recupero-settings': useSettingsStore,
   'recupero-adenosine': useAdenosineStore,
@@ -250,6 +252,9 @@ async function push(uid: string, records: SyncRecord[]): Promise<number> {
 }
 
 let applying = false;
+
+/** True while records from the cloud are being put into the stores, so what they bring isn't taken for something done here */
+export const isApplyingCloudRecords = () => applying;
 
 /** Puts records from the cloud (or merged) into the stores they belong to */
 async function applyRecords(records: SyncRecord[]): Promise<void> {

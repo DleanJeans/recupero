@@ -59,6 +59,16 @@ export const PATCH_NOTES: PatchNotesDay[] = [
         web: true,
       },
       { text: 'The date and time row of a log no longer stretches across wide windows.', web: true },
+      {
+        text: 'New: Queue next on a behavior lines up other behaviors in Up next on Routines when you log it.',
+        screen: 'Home',
+        linkPhrase: 'Routines',
+      },
+      {
+        text: 'New: Auto-log at places on a behavior logs the time you spend at any of your saved places.',
+        screen: 'SavedPlaces',
+        linkPhrase: 'saved places',
+      },
     ],
   },
   {

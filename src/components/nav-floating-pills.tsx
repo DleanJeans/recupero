@@ -2,6 +2,7 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BOTTOM_NAV_HEIGHT } from './bottom-nav';
+import { PlaceVisitPills } from './place-visit-pills';
 import { RestTimerPill } from './rest-timer-pill';
 import { RunningTimerPill } from './running-timer-pill';
 import { UpdateReadyPill } from './update-ready-pill';
@@ -25,6 +26,7 @@ export function NavFloatingPills({
     >
       <UpdateReadyPill />
       <RunningTimerPill onPress={onTimerPress} />
+      <PlaceVisitPills />
       <RestTimerPill />
     </View>
   );

@@ -12,6 +12,7 @@ import type {
   Category,
   CategoryRestTimer,
   FoodStock,
+  LogSource,
   MealBatch,
   MealRecipe,
   MealRecipeIngredient,
@@ -171,6 +172,8 @@ interface BehaviorStore {
       meal?: MealRecipe;
       restTimer?: BehaviorRestTimer | undefined;
       muscles?: BehaviorEntry['muscles'];
+      queueNext?: BehaviorEntry['queueNext'];
+      autoLogPlaces?: BehaviorEntry['autoLogPlaces'];
     },
   ) => void;
   /** Turns app sessions and Firefox site visits into logs for behaviors that auto-track them, then marks them synced. */
@@ -223,6 +226,8 @@ interface BehaviorStore {
     cues?: CueRef[],
     /** Links logs saved together with habit stacking. */
     stackId?: string,
+    /** Set for logs made by automatic tracking. */
+    source?: LogSource,
   ) => string;
   /** Makes or updates the day's log on the Journaling behaviour (see journal-log-utils). */
   saveJournalLog: (input: JournalLogInput) => void;
@@ -557,7 +562,7 @@ export const useBehaviorStore = create<BehaviorStore>()(
               : behavior,
           ),
         })),
-      logBehavior: (id, timestamp, metadata = {}, endTimestamp, cues, stackId) => {
+      logBehavior: (id, timestamp, metadata = {}, endTimestamp, cues, stackId, source) => {
         const logId = uuidv4();
         if (get().behaviors.some(behavior => behavior.id === id && behavior.meal)) {
           set(state => ({
@@ -597,6 +602,7 @@ export const useBehaviorStore = create<BehaviorStore>()(
                   metadata,
                   ...(cues && cues.length > 0 ? { cues } : {}),
                   ...(stackId ? { stackId } : {}),
+                  ...(source ? { source } : {}),
                 },
               ],
             };

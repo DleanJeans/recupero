@@ -53,6 +53,8 @@ export const SYNCED_STORES: Record<string, readonly string[]> = {
   'recupero-shop': ['items', 'purchases'],
   'recupero-checklists': ['checklists'],
   'recupero-projects': ['projects'],
+  // Behaviors lined up after a log, so one done or skipped here is gone there too
+  'recupero-up-next': ['items'],
   // One record per day's page
   'recupero-journal': ['pages'],
   'recupero-settings': [],

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet } from 'react-native';
+import { PlaceVisitPills } from '../../../components/place-visit-pills';
 import { RestTimerPill } from '../../../components/rest-timer-pill';
 import { RunningTimerPill } from '../../../components/running-timer-pill';
 import { UpdateReadyPill } from '../../../components/update-ready-pill';
@@ -41,6 +42,7 @@ export function DockingPills({ barHeight, bottomPadding, docked, onTimerPress }:
         compact={docked}
         onPress={onTimerPress}
       />
+      <PlaceVisitPills />
       <RestTimerPill />
     </Animated.View>
   );

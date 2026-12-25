@@ -1,12 +1,17 @@
+import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { BehaviorIcon } from '../../../components/behavior-icon';
 import { Text } from '../../../components/text';
+import { useCuesStore } from '../../../store/cues-store';
 import type { DayLogEntry } from '../../../utils/behavior-utils';
 import { Colors } from '../../../utils/colors';
+import { placeCueRef } from '../../../utils/cue-utils';
 import { getLogDurationMs, hasTimedLogRange } from '../../../utils/log-utils';
 import { formatDuration, formatTime } from '../../../utils/time-utils';
 import { HomeTimelineSleepCard } from './home-timeline-sleep-card';
+
+const PLACE_COLOR = '#8cc4f8';
 
 interface HomeTimelineRowProps {
   entry: DayLogEntry;
@@ -18,6 +23,10 @@ interface HomeTimelineRowProps {
 /** One log on the Routines timeline: hh:mm, a node on the line, and the behaviour. Tap to edit the log. */
 export function HomeTimelineRow({ entry, first, last, onEdit }: HomeTimelineRowProps) {
   const { behavior, log } = entry;
+  /** Where a log made from being at a saved place happened. */
+  const place = useCuesStore(s =>
+    log.source === 'place' ? s.places.find(item => log.cues?.includes(placeCueRef(item.id))) : undefined,
+  );
   return (
     <Pressable
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
@@ -47,12 +56,29 @@ export function HomeTimelineRow({ entry, first, last, onEdit }: HomeTimelineRowP
             behavior={behavior}
             size={24}
           />
-          <Text
-            style={styles.name}
-            numberOfLines={1}
-          >
-            {behavior.name}
-          </Text>
+          <View style={styles.texts}>
+            <Text
+              style={styles.name}
+              numberOfLines={1}
+            >
+              {behavior.name}
+            </Text>
+            {place && (
+              <View style={styles.place}>
+                <Ionicons
+                  name="location-outline"
+                  size={12}
+                  color={PLACE_COLOR}
+                />
+                <Text
+                  style={styles.placeText}
+                  numberOfLines={1}
+                >
+                  {place.name}
+                </Text>
+              </View>
+            )}
+          </View>
           {hasTimedLogRange(log) && (
             <Text
               style={styles.duration}
@@ -126,8 +152,21 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '600',
   },
-  name: {
+  texts: {
     flex: 1,
+    minWidth: 0,
+  },
+  place: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+  },
+  placeText: {
+    flex: 1,
+    color: PLACE_COLOR,
+    fontSize: 12,
+  },
+  name: {
     color: Colors.text.primary,
     fontSize: 15,
     fontWeight: '600',

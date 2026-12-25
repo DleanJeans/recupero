@@ -98,7 +98,9 @@ export const BehaviorLogItem = React.memo(function BehaviorLogItem({
   }, [log.deadlock, log.timestamp]);
   const isRange = hasTimedLogRange(log);
   /** Auto-tracked behaviours: the odd hand-made log gets a small pencil. */
-  const isManual = (behavior.autoTrackApp != null || behavior.autoTrackSite != null) && log.source == null;
+  const isManual =
+    (behavior.autoTrackApp != null || behavior.autoTrackSite != null || behavior.autoLogPlaces != null) &&
+    log.source == null;
   const sub = findSub(behavior, log.subId);
   const hasSubs = hasSubBehaviors(behavior);
   const durationText = useMemo(() => (isRange ? formatDuration(getLogDurationMs(log)) : undefined), [log, isRange]);
@@ -159,6 +161,14 @@ export const BehaviorLogItem = React.memo(function BehaviorLogItem({
                 size={12}
                 color={Colors.text.faint}
                 accessibilityLabel="Logged by hand"
+              />
+            ) : null}
+            {log.source === 'place' ? (
+              <Ionicons
+                name="location-outline"
+                size={12}
+                color={Colors.text.faint}
+                accessibilityLabel="Logged from being at a saved place"
               />
             ) : null}
             {log.source === 'browser-visit' ? (

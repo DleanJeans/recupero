@@ -11,6 +11,8 @@ import { getNextMoodXp, presentCheckInConfirmation } from './checkin-notificatio
 import { isCheckInNotificationData, parseCheckInAction } from './checkin-utils';
 import { type NotificationActionInput, readTaskNotificationAction } from './notification-action-utils';
 import { isOutsideModeNotificationData, OUTSIDE_MODE_STOP_ACTION_ID } from './outside-mode-notification-utils';
+import { isPlaceVisitNotificationData, parsePlaceVisitAction } from './place-visit-notifications';
+import { answerPlaceVisit } from './place-visit-sync';
 import { snoozeReminder } from './reminder-notifications';
 import { isReminderNotificationData, parseReminderAction } from './reminder-utils';
 import { waitForHydration } from './store-hydration';
@@ -52,6 +54,7 @@ export function isBackgroundNotificationAction({
   if (isOutsideModeNotificationData(data)) return actionIdentifier === OUTSIDE_MODE_STOP_ACTION_ID;
   if (isTimerNotificationData(data)) return actionIdentifier === TIMER_STOP_ACTION_ID;
   if (isCheckInNotificationData(data)) return parseCheckInAction(actionIdentifier) !== undefined;
+  if (isPlaceVisitNotificationData(data)) return parsePlaceVisitAction(actionIdentifier) !== undefined;
   if (!isReminderNotificationData(data)) return false;
   const action = parseReminderAction(actionIdentifier);
   return action.kind === 'timer' || action.kind === 'snooze';
@@ -113,6 +116,12 @@ export async function handleBackgroundNotificationAction(
     applyMoodsToNeeds([mood]);
     await Notifications.dismissNotificationAsync(notificationId).catch(() => undefined);
     await presentCheckInConfirmation(mood, xp);
+    return;
+  }
+  if (isPlaceVisitNotificationData(data)) {
+    const answer = parsePlaceVisitAction(actionIdentifier);
+    await Notifications.dismissNotificationAsync(notificationId).catch(() => undefined);
+    if (answer === 'log' || answer === 'skip') await answerPlaceVisit(data.visitId, answer);
     return;
   }
   await Promise.all([waitForHydration(useBehaviorStore), waitForHydration(useTimerStore)]);

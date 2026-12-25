@@ -13,11 +13,13 @@ import { useGoogleHealthSync } from '../hooks/use-google-health-sync';
 import { useLevelUpWatch } from '../hooks/use-level-up-watch';
 import { useNeedAppOverlayWatches } from '../hooks/use-need-app-overlay-watches';
 import { useNeedNudges } from '../hooks/use-need-nudges';
+import { usePlaceVisits } from '../hooks/use-place-visits';
 import { useProjectUnlocks } from '../hooks/use-project-unlocks';
 import { useReminderEngine } from '../hooks/use-reminder-engine';
 import { useRestTimer } from '../hooks/use-rest-timer';
 import { useSunlightTracking } from '../hooks/use-sunlight-tracking';
 import { useTimerOverlay } from '../hooks/use-timer-overlay';
+import { useUpNextQueue } from '../hooks/use-up-next-queue';
 import { useWebEscapeBack } from '../hooks/use-web-escape-back';
 import type { RootStackParamList } from '../types/navigation';
 
@@ -42,6 +44,8 @@ export function AppBackgroundHooks({ storesReady, navigationRef }: Props) {
   useDeadlockSync(phoneReady);
   useWebEscapeBack(navigationRef);
   useReminderEngine(storesReady, navigationRef);
+  useUpNextQueue(storesReady);
+  usePlaceVisits(phoneReady);
   useNeedNudges(storesReady, navigationRef);
   useBrowserExtension(storesReady, navigationRef);
   useChatAutoLog(phoneReady);

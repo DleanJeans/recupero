@@ -198,8 +198,27 @@ export interface LogSleepDetails {
   remMinutes?: number;
 }
 
-/** 'browser-visit': time on a site counted by the Recupero browser extension on a computer. */
-export type LogSource = 'app-usage' | 'site-visit' | 'browser-visit' | 'google-health' | 'deadlock';
+/** 'place': time at a saved place, see `AutoLogPlaces`. 'browser-visit': time on a site counted by the Recupero browser extension on a computer. */
+export type LogSource = 'app-usage' | 'site-visit' | 'browser-visit' | 'google-health' | 'deadlock' | 'place';
+
+/** What logging a behaviour lines up in Up next (up-next-store). */
+export interface QueueNext {
+  /** `delayMin` = minutes after the log ends before it is up (0 = right away). */
+  items: { behaviorId: string; delayMin: number }[];
+  /** Leave out behaviours already logged that day. */
+  skipIfDone: boolean;
+}
+
+/** Automatic logging of time spent at saved places (geofences, so phone only). */
+export interface AutoLogPlaces {
+  placeIds: string[];
+  /** Shorter visits aren't logged. A logged visit still counts from the moment of arriving. */
+  minStayMin: number;
+  /** Leaving for less than this doesn't end the visit. */
+  gapMin: number;
+  /** Ask on leaving instead of logging right away. Undefined = log. */
+  ask?: true;
+}
 
 /** Automatic logging from Android app usage (screen time). */
 export interface AutoTrackApp {
@@ -333,6 +352,10 @@ export interface BehaviorEntry {
   autoTrackSite?: AutoTrackSite;
   /** Sub-behaviors its logs can be tagged with (e.g. Recupero / Lyricsionary / Others under Claude). Undefined = none. */
   subBehaviors?: SubBehavior[];
+  /** Behaviours lined up in Up next after this one is logged. Undefined = none. */
+  queueNext?: QueueNext;
+  /** Logs time spent at any of these saved places, from arriving to leaving. Undefined = feature off. */
+  autoLogPlaces?: AutoLogPlaces;
   /** Rest timer after each log. Undefined = use the category's rest timer (see `BehaviorRestTimer`). */
   restTimer?: BehaviorRestTimer;
   /** Muscles each log trains: own list, `false` = none, undefined = its category's `muscles`. */

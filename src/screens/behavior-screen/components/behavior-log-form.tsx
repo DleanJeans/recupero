@@ -15,6 +15,7 @@ import { findTaskForNotes, notesEqualTaskTitle } from '../../../utils/task-match
 import { formatDuration } from '../../../utils/time-utils';
 import { TIME_ROW_MAX, timeRowInPane } from '../../../utils/wide-layout-utils';
 import { BehaviorMetadataFields } from './behavior-metadata-fields';
+import { QueuesNextSection } from './queues-next-section';
 import { SavedAgeBanner } from './saved-age-banner';
 import { StackedBehaviorsSection } from './stacked-behaviors-section';
 import { SubTagSheet } from './sub-tag-sheet';
@@ -267,6 +268,7 @@ export function BehaviorLogForm({ form }: Props) {
                     <StackedBehaviorsSection form={form} />
                   </View>
                 )}
+                <QueuesNextSection form={form} />
 
                 <Text style={styles.sectionLabel}>Notes</Text>
                 <TextInput
@@ -409,6 +411,7 @@ export function BehaviorLogForm({ form }: Props) {
                   <StackedBehaviorsSection form={form} />
                 </View>
               )}
+              <QueuesNextSection form={form} />
 
               <Text
                 style={[
