@@ -28,7 +28,6 @@ import { MONTHLY_GOAL_DAYS, WEEKLY_GOAL_DAYS } from '../../utils/weekly-goal-uti
 import { DateNavigationRow } from '../components/date-navigation-row';
 import { MetadataRangeSelector } from './components/metadata-range-selector';
 import { MetadataSummaryRow } from './components/metadata-summary-row';
-import { StatsCards } from './components/stats-cards';
 import { WeeklyGoalList } from './components/weekly-goal-list';
 
 export function DayScreen() {
@@ -140,10 +139,6 @@ export function DayScreen() {
             </View>
           )}
           {stacked && dateRow}
-          <StatsCards
-            date={selectedDate}
-            sideBySide={!stacked}
-          />
           {stacked && rangeSelector}
           {metadataRange !== 'day' ? (
             <WeeklyGoalList
@@ -178,6 +173,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: STATS_RANGE_GAP,
     paddingHorizontal: STATS_SIDE_INSET,
+    marginBottom: STATS_RANGE_GAP,
   },
   compactDate: { width: STATS_DATE_WIDTH, paddingHorizontal: 0 },
   compactRange: { width: STATS_RANGE_WIDTH, marginHorizontal: 0, marginTop: 0, marginBottom: 0 },

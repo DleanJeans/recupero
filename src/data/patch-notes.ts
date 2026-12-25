@@ -40,6 +40,11 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-25',
     items: [
+      {
+        text: 'The Body and Journal cards are gone from Stats. Open both screens from the sidebar.',
+        screen: 'Day',
+        linkPhrase: 'Stats',
+      },
       { text: 'Website time from a second computer or browser is no longer lost.', web: true },
       {
         text: 'Typing in a phone browser no longer loses the keyboard, e.g. in the New behavior form.',

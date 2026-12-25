@@ -37,6 +37,10 @@ describe('sidebar screens (REC-106)', () => {
     const shown = ids(defaultSidebarLayout(SIDEBAR_SCREENS, DEFAULT_SIDEBAR_SECTIONS)).flat();
     for (const id of ['social', 'needs', 'body', 'journal']) expect(shown).toContain(id);
   });
+  it('is the way into Body and Journal, which have no cards on Stats (REC-107)', () => {
+    expect(getSidebarScreen('body')?.route).toBe('Measurements');
+    expect(getSidebarScreen('journal')?.route).toBe('Journal');
+  });
   it('has unique ids and a section for every screen', () => {
     expect(new Set(SIDEBAR_SCREENS.map(screen => screen.id)).size).toBe(SIDEBAR_SCREENS.length);
     for (const screen of SIDEBAR_SCREENS) {
