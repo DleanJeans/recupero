@@ -80,6 +80,16 @@ export const FORM_CONTENT_MAX = 1080;
 /** Side panel (stats, subs, actions) on wide Behavior Details; the logs take the rest. */
 export const DETAILS_SIDE_PANE_WIDTH = 380;
 
+/** Widest the log form's date and time row grows in landscape while it sits above both columns. */
+export const TIME_ROW_MAX = 560;
+/** Form width from which the left column is wide enough to hold the date and time row. */
+export const TIME_ROW_PANE_MIN_WIDTH = 860;
+
+/** Whether the log form's date and time row sits at the top of the left column. `width` is 0 before the first layout. */
+export function timeRowInPane(landscape: boolean, width: number): boolean {
+  return landscape && (width === 0 || width >= TIME_ROW_PANE_MIN_WIDTH);
+}
+
 /** Splits items into `columns` runs in reading order (top to bottom, then the next column), as even as possible. */
 export function splitIntoColumns<T>(items: readonly T[], columns: number): T[][] {
   const n = Math.max(1, Math.floor(columns));

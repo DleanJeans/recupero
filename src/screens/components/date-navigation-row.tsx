@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
 import { DatePicker } from '../../components/date-picker';
 import type { CalendarDayMetrics, CalendarDayMetricType } from '../../utils/calendar-metrics';
 import { Colors } from '../../utils/colors';
@@ -14,6 +14,8 @@ interface DateNavigationRowProps {
   onSelect: (date: string) => void;
   onPrevious: () => void;
   onNext: () => void;
+  /** Overrides the full-width row, e.g. a fixed width beside other controls. */
+  style?: StyleProp<ViewStyle>;
 }
 
 export function DateNavigationRow({
@@ -25,9 +27,10 @@ export function DateNavigationRow({
   onSelect,
   onPrevious,
   onNext,
+  style,
 }: DateNavigationRowProps) {
   return (
-    <View style={styles.dateRow}>
+    <View style={[styles.dateRow, style]}>
       <Pressable
         onPress={onPrevious}
         style={styles.arrowBtn}

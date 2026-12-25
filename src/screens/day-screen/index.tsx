@@ -1,9 +1,11 @@
 import React, { useCallback, useEffect, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from '../../components/safe-area-view';
+import { ScreenTitle } from '../../components/screen-title';
 import { TabHeader } from '../../components/tab-header';
 import { WideContainer } from '../../components/wide-container';
 import { useDeferredComputation } from '../../hooks/use-deferred-computation';
+import { useIsLandscape, useMeasuredWidth } from '../../hooks/use-wide-layout';
 import { useBehaviorStore } from '../../store/behavior-store';
 import { useScreenUiStore } from '../../store/screen-ui-store';
 import { useSettingsStore } from '../../store/settings-store';
@@ -15,12 +17,18 @@ import {
 import { getCalendarStarMetrics } from '../../utils/calendar-metrics';
 import { Colors } from '../../utils/colors';
 import { toDateString } from '../../utils/date-utils';
+import {
+  getStatsLayout,
+  STATS_DATE_WIDTH,
+  STATS_RANGE_GAP,
+  STATS_RANGE_WIDTH,
+  STATS_SIDE_INSET,
+} from '../../utils/stats-layout-utils';
 import { MONTHLY_GOAL_DAYS, WEEKLY_GOAL_DAYS } from '../../utils/weekly-goal-utils';
 import { DateNavigationRow } from '../components/date-navigation-row';
-import { BodyCard } from './components/body-card';
-import { JournalDayCard } from './components/journal-day-card';
 import { MetadataRangeSelector } from './components/metadata-range-selector';
 import { MetadataSummaryRow } from './components/metadata-summary-row';
+import { StatsCards } from './components/stats-cards';
 import { WeeklyGoalList } from './components/weekly-goal-list';
 
 export function DayScreen() {
@@ -81,39 +89,74 @@ export function DayScreen() {
 
   const isToday = selectedDate === todayStr;
 
+  const landscape = useIsLandscape();
+  const [width, onLayout] = useMeasuredWidth();
+  const layout = getStatsLayout(landscape, width);
+  const stacked = layout === 'stacked';
+
+  const dateRow = (
+    <DateNavigationRow
+      selectedDate={selectedDate}
+      maxDate={todayStr}
+      dayMetrics={calendarDayMetrics}
+      dayMetricType="stars"
+      nextDisabled={isToday}
+      onSelect={setSelectedDate}
+      onPrevious={goToPrevDay}
+      onNext={goToNextDay}
+      style={!stacked && styles.compactDate}
+    />
+  );
+  const rangeSelector = <MetadataRangeSelector style={!stacked && styles.compactRange} />;
+
   return (
     <SafeAreaView
       style={styles.container}
       edges={['top', 'left', 'right']}
     >
-      <TabHeader title="Stats" />
-
       <WideContainer style={styles.body}>
-        <DateNavigationRow
-          selectedDate={selectedDate}
-          maxDate={todayStr}
-          dayMetrics={calendarDayMetrics}
-          dayMetricType="stars"
-          nextDisabled={isToday}
-          onSelect={setSelectedDate}
-          onPrevious={goToPrevDay}
-          onNext={goToNextDay}
-        />
-
-        <BodyCard />
-        <JournalDayCard date={selectedDate} />
-        <MetadataRangeSelector />
-        {metadataRange !== 'day' ? (
-          <WeeklyGoalList
-            selectedDate={selectedDate}
-            dayCount={metadataRange === 'month' ? MONTHLY_GOAL_DAYS : WEEKLY_GOAL_DAYS}
+        <View
+          style={styles.body}
+          onLayout={onLayout}
+        >
+          {layout === 'header' ? (
+            <TabHeader
+              title="Stats"
+              titleContent={
+                <View style={styles.headerRow}>
+                  <ScreenTitle style={styles.title}>Stats</ScreenTitle>
+                  {dateRow}
+                </View>
+              }
+              actions={rangeSelector}
+            />
+          ) : (
+            <TabHeader title="Stats" />
+          )}
+          {layout === 'toolbar' && (
+            <View style={styles.toolbar}>
+              {dateRow}
+              {rangeSelector}
+            </View>
+          )}
+          {stacked && dateRow}
+          <StatsCards
+            date={selectedDate}
+            sideBySide={!stacked}
           />
-        ) : (
-          <MetadataSummaryRow
-            totals={metadataTotals}
-            contributions={metadataContributions}
-          />
-        )}
+          {stacked && rangeSelector}
+          {metadataRange !== 'day' ? (
+            <WeeklyGoalList
+              selectedDate={selectedDate}
+              dayCount={metadataRange === 'month' ? MONTHLY_GOAL_DAYS : WEEKLY_GOAL_DAYS}
+            />
+          ) : (
+            <MetadataSummaryRow
+              totals={metadataTotals}
+              contributions={metadataContributions}
+            />
+          )}
+        </View>
       </WideContainer>
     </SafeAreaView>
   );
@@ -127,4 +170,15 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: Colors.bg.primary,
   },
+  headerRow: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  title: { fontSize: 26, paddingHorizontal: 0 },
+  toolbar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: STATS_RANGE_GAP,
+    paddingHorizontal: STATS_SIDE_INSET,
+  },
+  compactDate: { width: STATS_DATE_WIDTH, paddingHorizontal: 0 },
+  compactRange: { width: STATS_RANGE_WIDTH, marginHorizontal: 0, marginTop: 0, marginBottom: 0 },
 });

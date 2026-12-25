@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
 import { Text } from '../../../components/text';
 import { type DayMetadataRange, useScreenUiStore } from '../../../store/screen-ui-store';
 import { Colors } from '../../../utils/colors';
@@ -11,12 +11,17 @@ const RANGES: { key: DayMetadataRange; label: string }[] = [
   { key: 'month', label: 'Month' },
 ];
 
-export function MetadataRangeSelector() {
+interface MetadataRangeSelectorProps {
+  /** Overrides the full-width row, e.g. a fixed width beside other controls. */
+  style?: StyleProp<ViewStyle>;
+}
+
+export function MetadataRangeSelector({ style }: MetadataRangeSelectorProps) {
   const range = useScreenUiStore(s => s.dayScreenMetadataRange);
   const setRange = useScreenUiStore(s => s.setDayScreenMetadataRange);
 
   return (
-    <View style={styles.track}>
+    <View style={[styles.track, style]}>
       {RANGES.map(item => {
         const selected = item.key === range;
         return (

@@ -8,7 +8,6 @@ import { Text } from '../../../components/text';
 import { useJournal } from '../../../hooks/use-journal';
 import type { RootStackParamList } from '../../../types/navigation';
 import { Colors } from '../../../utils/colors';
-import { STATS_RANGE_GAP, STATS_SIDE_INSET } from '../../../utils/stats-layout-utils';
 import { formatSessionLength } from '../../../utils/time-utils';
 
 const BARS_HEIGHT = 32;
@@ -85,8 +84,6 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    marginHorizontal: STATS_SIDE_INSET,
-    marginTop: STATS_RANGE_GAP,
   },
   pressed: { opacity: 0.72 },
   emoji: { fontSize: 22 },

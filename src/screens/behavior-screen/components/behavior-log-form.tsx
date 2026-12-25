@@ -6,13 +6,14 @@ import { Button } from '../../../components/button';
 import { CuePicker } from '../../../components/cues/cue-picker';
 import { DatePicker } from '../../../components/date-picker';
 import { Text, TextInput } from '../../../components/text';
-import { useIsLandscape, useIsWide, useMeasuredWidth } from '../../../hooks/use-wide-layout';
+import { useIsLandscape, useMeasuredWidth } from '../../../hooks/use-wide-layout';
 import { useBehaviorStore } from '../../../store/behavior-store';
 import { Colors } from '../../../utils/colors';
 import { formatMetadataFieldLabel, getMetadataFieldCalculation } from '../../../utils/metadata-calculation-utils';
 import { getSubColor } from '../../../utils/sub-behavior-utils';
 import { findTaskForNotes, notesEqualTaskTitle } from '../../../utils/task-match-utils';
 import { formatDuration } from '../../../utils/time-utils';
+import { TIME_ROW_MAX, timeRowInPane } from '../../../utils/wide-layout-utils';
 import { BehaviorMetadataFields } from './behavior-metadata-fields';
 import { SavedAgeBanner } from './saved-age-banner';
 import { StackedBehaviorsSection } from './stacked-behaviors-section';
@@ -102,10 +103,67 @@ export function BehaviorLogForm({ form }: Props) {
     return counts;
   }, [behavior.logs]);
 
-  const wide = useIsWide();
   const landscape = useIsLandscape();
   const [bodyWidth, onBodyLayout] = useMeasuredWidth();
   const twoPane = landscape;
+  const stripInPane = timeRowInPane(landscape, bodyWidth);
+
+  const timeRow = (
+    <>
+      {savedAt != null && !editLogId && (
+        <SavedAgeBanner
+          savedAt={savedAt}
+          used={savedMomentUsed}
+          onToggleUse={showTimeRange ? undefined : toggleSavedMoment}
+        />
+      )}
+
+      {/* One row: Date · Start · duration · End (or Date · Time for a single-time log). */}
+      <View style={[styles.timeStrip, landscape && !stripInPane && styles.timeStripCapped]}>
+        <DatePicker
+          selectedDate={selectedDate}
+          maxDate={todayStr}
+          onSelect={setSelectedDate}
+          compact
+        />
+        {showTimeRange ? (
+          <>
+            {renderTimePicker('Start', startHour, startMinute, startSecond, applyStartSeconds, { compact: true })}
+            <View style={styles.stripDuration}>
+              <Text
+                style={styles.stripDurationText}
+                numberOfLines={1}
+              >
+                {formatDuration(durationMs, showSeconds)}
+              </Text>
+              <View style={styles.stripDurationLine} />
+            </View>
+            {renderTimePicker('End', endHour, endMinute, endSecond, applyEndSeconds, {
+              compact: true,
+              suffix: endsNextDay ? '+1' : undefined,
+            })}
+          </>
+        ) : (
+          renderTimePicker('Time', endHour, endMinute, endSecond, applyEndSeconds, { compact: true })
+        )}
+        {!showTimeRange && (
+          <Pressable
+            onPress={() => applyEndSeconds(Math.max(0, endHour * 3600 + endMinute * 60 + endSecond - 60))}
+            accessibilityRole="button"
+            accessibilityLabel="Go back 1 minute"
+            style={({ pressed }) => [styles.minusMinute, pressed && styles.pressed]}
+          >
+            <Text
+              style={styles.minusMinuteText}
+              numberOfLines={1}
+            >
+              -1m
+            </Text>
+          </Pressable>
+        )}
+      </View>
+    </>
+  );
 
   return (
     <View style={styles.flex}>
@@ -113,60 +171,7 @@ export function BehaviorLogForm({ form }: Props) {
         behavior="padding"
         style={styles.flex}
       >
-        <View style={styles.fixedTop}>
-          {savedAt != null && !editLogId && (
-            <SavedAgeBanner
-              savedAt={savedAt}
-              used={savedMomentUsed}
-              onToggleUse={showTimeRange ? undefined : toggleSavedMoment}
-            />
-          )}
-
-          {/* One row: Date · Start · duration · End (or Date · Time for a single-time log). */}
-          <View style={styles.timeStrip}>
-            <DatePicker
-              selectedDate={selectedDate}
-              maxDate={todayStr}
-              onSelect={setSelectedDate}
-              compact
-            />
-            {showTimeRange ? (
-              <>
-                {renderTimePicker('Start', startHour, startMinute, startSecond, applyStartSeconds, { compact: true })}
-                <View style={styles.stripDuration}>
-                  <Text
-                    style={styles.stripDurationText}
-                    numberOfLines={1}
-                  >
-                    {formatDuration(durationMs, showSeconds)}
-                  </Text>
-                  <View style={styles.stripDurationLine} />
-                </View>
-                {renderTimePicker('End', endHour, endMinute, endSecond, applyEndSeconds, {
-                  compact: true,
-                  suffix: endsNextDay ? '+1' : undefined,
-                })}
-              </>
-            ) : (
-              renderTimePicker('Time', endHour, endMinute, endSecond, applyEndSeconds, { compact: true })
-            )}
-            {!showTimeRange && (
-              <Pressable
-                onPress={() => applyEndSeconds(Math.max(0, endHour * 3600 + endMinute * 60 + endSecond - 60))}
-                accessibilityRole="button"
-                accessibilityLabel="Go back 1 minute"
-                style={({ pressed }) => [styles.minusMinute, pressed && styles.pressed]}
-              >
-                <Text
-                  style={styles.minusMinuteText}
-                  numberOfLines={1}
-                >
-                  -1m
-                </Text>
-              </Pressable>
-            )}
-          </View>
-        </View>
+        {!stripInPane && <View style={styles.fixedTop}>{timeRow}</View>}
         <ScrollView
           onLayout={onBodyLayout}
           style={styles.body}
@@ -182,6 +187,7 @@ export function BehaviorLogForm({ form }: Props) {
             // Wide windows: For, metadata, stack and notes on the left; cues on the right
             <View style={styles.panes}>
               <View style={styles.pane}>
+                {stripInPane && <View style={styles.paneTop}>{timeRow}</View>}
                 {subs.length > 0 && (
                   <>
                     <Text style={styles.sectionLabel}>For</Text>
@@ -495,6 +501,8 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     backgroundColor: Colors.bg.card,
   },
+  timeStripCapped: { width: '100%', maxWidth: TIME_ROW_MAX },
+  paneTop: { marginBottom: 16 },
   minusMinute: {
     minWidth: 44,
     height: 44,

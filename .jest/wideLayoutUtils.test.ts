@@ -12,6 +12,7 @@ import {
   orderTimeline,
   splitIntoColumns,
   THREE_COLUMN_MIN,
+  timeRowInPane,
   WIDE_BAR_MAX,
   WIDE_CONTENT_MAX,
   WIDE_DIALOG_MAX,
@@ -135,5 +136,14 @@ describe('floatingCardInsets (REC-92)', () => {
   it('caps floating cards and bars at a compact width', () => {
     expect(WIDE_TOAST_MAX).toBeLessThan(NARROW_CONTENT_MAX);
     expect(WIDE_BAR_MAX).toBe(WIDE_DIALOG_MAX);
+  });
+});
+
+describe('timeRowInPane', () => {
+  it('puts the time row in the left column only when that column can hold it', () => {
+    expect(timeRowInPane(true, 0)).toBe(true);
+    expect(timeRowInPane(true, 860)).toBe(true);
+    expect(timeRowInPane(true, 859)).toBe(false);
+    expect(timeRowInPane(false, 1100)).toBe(false);
   });
 });

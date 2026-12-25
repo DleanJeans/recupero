@@ -1,11 +1,13 @@
 import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/text';
+import { useIsLandscape } from '../../../hooks/use-wide-layout';
 import { useBehaviorStore } from '../../../store/behavior-store';
 import { useSettingsStore } from '../../../store/settings-store';
 import { Colors } from '../../../utils/colors';
 import { toDateString } from '../../../utils/date-utils';
 import { getWeeklyGoalSummaries } from '../../../utils/weekly-goal-utils';
+import { chunk } from '../../../utils/wide-layout-utils';
 import { SkipDaysRow } from './skip-days-row';
 import { WeeklyGoalCard } from './weekly-goal-card';
 
@@ -34,6 +36,7 @@ export function WeeklyGoalList({ selectedDate, dayCount }: WeeklyGoalListProps) 
     }, []);
   }, [behaviors, categories, dayCutoffHour, dayCount, selectedDate, todayStr]);
 
+  const columns = useIsLandscape() ? 2 : 1;
   const includesToday = selectedDate === todayStr;
 
   return (
@@ -85,12 +88,25 @@ export function WeeklyGoalList({ selectedDate, dayCount }: WeeklyGoalListProps) 
                   days={group.items[0].days}
                 />
               )}
-              {group.items.map(summary => (
-                <WeeklyGoalCard
-                  key={`${summary.categoryId}:${summary.fieldKey}`}
-                  summary={summary}
-                  selectedDate={selectedDate}
-                />
+              {chunk(group.items, columns).map(row => (
+                <View
+                  key={`${row[0].categoryId}:${row[0].fieldKey}`}
+                  style={styles.cardRow}
+                >
+                  {row.map(summary => (
+                    <View
+                      key={`${summary.categoryId}:${summary.fieldKey}`}
+                      style={styles.cardCell}
+                    >
+                      <WeeklyGoalCard
+                        summary={summary}
+                        selectedDate={selectedDate}
+                      />
+                    </View>
+                  ))}
+                  {/* Keeps the last card at column width */}
+                  {row.length < columns && <View style={styles.cardCell} />}
+                </View>
               ))}
             </View>
           ))}
@@ -158,6 +174,8 @@ const styles = StyleSheet.create({
   group: {
     gap: 10,
   },
+  cardRow: { flexDirection: 'row', gap: 10 },
+  cardCell: { flex: 1, flexBasis: 0, minWidth: 0 },
   groupHeader: {
     flexDirection: 'row',
     alignItems: 'center',

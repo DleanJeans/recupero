@@ -39,7 +39,16 @@ export interface PatchNotesDay {
 export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-25',
-    items: ['XP decay can now speed up after the first missed period, e.g. after 3 days, then every day.'],
+    items: [
+      'XP decay can now speed up after the first missed period, e.g. after 3 days, then every day.',
+      {
+        text: 'The Stats tab is tidier on wide windows: date and range sit in the header, Body and Journal share a row.',
+        screen: 'Day',
+        linkPhrase: 'Stats tab',
+        web: true,
+      },
+      { text: 'The date and time row of a log no longer stretches across wide windows.', web: true },
+    ],
   },
   {
     date: '2026-12-24',
