@@ -86,6 +86,7 @@ export function MeasurementList({
                   style={styles.value}
                   numberOfLines={1}
                 >
+                  {latest.early && <Text style={styles.early}>Early </Text>}
                   {formatMeasurement(latest.value, def.unit, units)}
                 </Text>
                 {change != null && (
@@ -122,6 +123,7 @@ const styles = StyleSheet.create({
   change: { color: Colors.text.muted, fontSize: 11, fontWeight: '700' },
   good: { color: Colors.type.desirable },
   wait: { color: Colors.type.neutral },
+  early: { color: Colors.type.neutral, fontSize: 11 },
   dot: { width: 8, height: 8, borderRadius: 4, flexShrink: 0 },
   dotReady: { backgroundColor: Colors.type.desirable },
   dotWait: { backgroundColor: Colors.type.neutral },

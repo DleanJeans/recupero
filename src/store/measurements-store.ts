@@ -7,10 +7,11 @@ import type { BodyUnits, MeasurementDef, MeasurementEntry, WeightGoalDirection }
 import {
   cleanValues,
   DEFAULT_ENABLED_MEASUREMENTS,
+  getBothSidesDefs,
   getLatestWeightKg,
   getMeasurementDefs,
 } from '../utils/measurement-utils';
-import { DEFAULT_RECOVERY_HOURS, getEarlyIds, type RecoveryContext } from '../utils/muscle-utils';
+import { DEFAULT_RECOVERY_HOURS, getEarlyIds, type RecoveryContext, recheckEarly } from '../utils/muscle-utils';
 import { useBehaviorStore } from './behavior-store';
 import { useNeedsStore } from './needs-store';
 
@@ -66,9 +67,25 @@ export function getRecoveryContext(
 }
 
 /** The tape readings of an entry taken before their muscles had recovered. Undefined when none. */
-function earlyFor(state: MeasurementsStore, ts: number, values: Record<string, number>): string[] | undefined {
-  const early = getEarlyIds(Object.keys(values), getMeasurementDefs(state.customDefs), getRecoveryContext(state), ts);
-  return early.length ? early : undefined;
+function earlyFor(
+  state: MeasurementsStore,
+  ts: number,
+  values: Record<string, number>,
+  previous?: MeasurementEntry,
+): string[] | undefined {
+  const ids = Object.keys(values);
+  const early = getEarlyIds(ids, entryDefs(state, ids), getRecoveryContext(state), ts);
+  // Re-saving a reading at the same time keeps how it was judged; only newly typed values are judged now.
+  const result =
+    previous && previous.ts === ts
+      ? ids.filter(id => (id in previous.values ? previous.early?.includes(id) : early.includes(id)))
+      : early;
+  return result.length ? result : undefined;
+}
+
+/** Definitions for the ids of an entry, including arm and leg readings from before left and right. */
+function entryDefs(state: MeasurementsStore, ids: readonly string[]): MeasurementDef[] {
+  return [...getMeasurementDefs(state.customDefs), ...getBothSidesDefs(ids, state.customDefs)];
 }
 
 function withEarly(entry: MeasurementEntry, early: string[] | undefined): MeasurementEntry {
@@ -113,7 +130,7 @@ export const useMeasurementsStore = create<MeasurementsStore>()(
           Object.keys(clean).length === 0
             ? get().entries.filter(entry => entry.id !== id)
             : get().entries.map(entry =>
-                entry.id === id ? withEarly({ ...entry, ts, values: clean }, earlyFor(get(), ts, clean)) : entry,
+                entry.id === id ? withEarly({ ...entry, ts, values: clean }, earlyFor(get(), ts, clean, entry)) : entry,
               );
         set({ entries });
         syncEnergyProfileWeight(entries);
@@ -154,3 +171,21 @@ export const useMeasurementsStore = create<MeasurementsStore>()(
     },
   ),
 );
+
+// A workout logged, edited or deleted after a measurement changes whether that reading was early.
+useBehaviorStore.subscribe((state, previous) => {
+  if (state.behaviors === previous.behaviors) return;
+  // Loading the saved data isn't a change.
+  if (!useBehaviorStore.persist.hasHydrated() || !useMeasurementsStore.persist.hasHydrated()) return;
+  const measurements = useMeasurementsStore.getState();
+  const { entries } = measurements;
+  if (entries.length === 0) return;
+  const ids = [...new Set(entries.flatMap(entry => Object.keys(entry.values)))];
+  const next = recheckEarly(
+    entries,
+    entryDefs(measurements, ids),
+    previous.behaviors,
+    getRecoveryContext(measurements),
+  );
+  if (next !== entries) useMeasurementsStore.setState({ entries: next });
+});

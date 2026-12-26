@@ -12,6 +12,7 @@ import {
   getReadiness,
   hasMuscleTracking,
   type RecoveryContext,
+  recheckEarly,
   resolveBehaviorMuscles,
   summarizeReadiness,
   toggleMuscle,
@@ -142,5 +143,53 @@ describe('labels', () => {
       /^You trained triceps 26 hours ago \(Push-ups\), so this arm reading may run high/,
     );
     expect(describeEarlyWarning([], NOW)).toBeUndefined();
+  });
+});
+
+describe('leftover review fixes', () => {
+  const sided = (side: 'l' | 'r') => ({ ...def('arm-flexed'), id: `arm-flexed:${side}`, baseId: 'arm-flexed' });
+
+  it('counts left and right as one body part', () => {
+    const summary = summarizeReadiness(
+      [sided('l'), sided('r')],
+      ctx([behavior('Curl', ['biceps'], [NOW - HOUR])]),
+      NOW,
+    );
+    expect(summary).toMatchObject({ tracked: 1, readyNow: 0 });
+  });
+
+  it('names a body part once in the early warning', () => {
+    const readiness = getReadiness(sided('l'), ctx([behavior('Curl', ['biceps'], [NOW - HOUR])]), NOW);
+    const text = describeEarlyWarning(
+      [
+        { name: 'Arm, left', readiness },
+        { name: 'Arm, right', readiness },
+      ],
+      NOW,
+    );
+    expect(text).toContain('this arm reading');
+    expect(text).not.toContain('Arm and Arm');
+  });
+
+  it('counts a workout still under way at the reading', () => {
+    const running = behavior('Curl', ['biceps'], []);
+    const logs = [{ id: 'x', timestamp: NOW - HOUR, endTimestamp: NOW + HOUR }];
+    expect(getReadiness(def('arm-flexed'), ctx([{ ...running, logs }]), NOW).ready).toBe(false);
+  });
+
+  it('re-checks early marks when a workout is added or deleted later', () => {
+    const entries = [{ id: 'e', ts: NOW, values: { 'arm-flexed': 33 } }];
+    const none = [behavior('Curl', ['biceps'], [])];
+    const one = [behavior('Curl', ['biceps'], [NOW - 3 * HOUR])];
+    const added = recheckEarly(entries, BUILT_IN_MEASUREMENTS, none, ctx(one));
+    expect(added[0]).toMatchObject({ early: ['arm-flexed'] });
+    const removed = recheckEarly(added, BUILT_IN_MEASUREMENTS, one, ctx(none));
+    expect(removed[0]).not.toHaveProperty('early');
+  });
+
+  it('leaves old marks alone when the change is unrelated', () => {
+    const entries = [{ id: 'e', ts: NOW, values: { 'arm-flexed': 33 }, early: ['arm-flexed'] }];
+    const squat = behavior('Squat', ['quads'], [NOW - HOUR]);
+    expect(recheckEarly(entries, BUILT_IN_MEASUREMENTS, [], ctx([squat]))).toBe(entries);
   });
 });

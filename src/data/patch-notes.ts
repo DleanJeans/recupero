@@ -40,6 +40,16 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-26',
     items: [
+      {
+        text: 'Body measurements marked Early now update when you add, edit or delete a workout.',
+        screen: 'Measurements',
+        linkPhrase: 'Body measurements',
+      },
+      {
+        text: 'Body counts left and right as one, names them once in warnings, and marks early values in the list.',
+        screen: 'Measurements',
+        linkPhrase: 'Body',
+      },
       'Opening a picker from a need or Tidiness no longer flashes white.',
       'A quick double tap on back no longer closes two screens.',
       {

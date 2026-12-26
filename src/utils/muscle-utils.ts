@@ -1,5 +1,5 @@
 import type { BehaviorEntry, Category, Muscle } from '../types/behavior';
-import type { MeasurementDef } from '../types/measurement';
+import type { MeasurementDef, MeasurementEntry } from '../types/measurement';
 import { formatTime } from './time-utils';
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -104,8 +104,9 @@ export function getLastSet(muscles: readonly Muscle[], ctx: RecoveryContext, at:
     const trained = resolveBehaviorMuscles(behavior, ctx.categories).filter(muscle => muscles.includes(muscle));
     if (trained.length === 0) continue;
     for (const log of behavior.logs) {
+      // A workout already under way at `at` counts too; the wait then runs from its end.
       const ts = setTime(log);
-      if (ts > at || (best && ts <= best.ts)) continue;
+      if (log.timestamp > at || (best && ts <= best.ts)) continue;
       best = { ts, behaviorId: behavior.id, behaviorName: behavior.name, muscle: trained[0] };
     }
   }
@@ -149,6 +150,64 @@ export function getEarlyIds(
   });
 }
 
+type RecoveryBehavior = RecoveryContext['behaviors'][number];
+
+/** The times of the sets that were added, removed or moved between two versions of the workouts. */
+function changedSetTimes(before: readonly RecoveryBehavior[], after: readonly RecoveryBehavior[]): number[] {
+  const beforeById = new Map(before.map(behavior => [behavior.id, behavior]));
+  const afterIds = new Set(after.map(behavior => behavior.id));
+  const times: number[] = [];
+  const diff = (a: RecoveryBehavior['logs'], b: RecoveryBehavior['logs']) => {
+    const others = new Set(b.map(log => `${log.timestamp}:${setTime(log)}`));
+    for (const log of a) if (!others.has(`${log.timestamp}:${setTime(log)}`)) times.push(log.timestamp, setTime(log));
+  };
+  for (const behavior of after) {
+    const old = beforeById.get(behavior.id)?.logs ?? [];
+    if (old === behavior.logs) continue;
+    diff(behavior.logs, old);
+    diff(old, behavior.logs);
+  }
+  for (const behavior of before) if (!afterIds.has(behavior.id)) diff(behavior.logs, []);
+  return times;
+}
+
+/**
+ * Early marks after workouts were added, edited or deleted. Only a reading whose answer those sets change is
+ * touched, so changing muscle tags or waits later never re-judges old readings. Returns `entries` itself when
+ * nothing changes.
+ */
+export function recheckEarly(
+  entries: MeasurementEntry[],
+  defs: readonly Pick<MeasurementDef, 'id' | 'baseId' | 'muscles'>[],
+  previousBehaviors: readonly RecoveryBehavior[],
+  ctx: RecoveryContext,
+): MeasurementEntry[] {
+  const times = changedSetTimes(previousBehaviors, ctx.behaviors);
+  if (times.length === 0) return entries;
+  const from = Math.min(...times);
+  const to = Math.max(...times) + Math.max(ctx.defaultHours, ...Object.values(ctx.waitHours)) * HOUR_MS;
+  // The workouts as they were, under today's muscle tags, so only the logs differ.
+  const current = new Map(ctx.behaviors.map(behavior => [behavior.id, behavior]));
+  const before = previousBehaviors.map(behavior => {
+    const now = current.get(behavior.id);
+    return now ? { ...now, logs: behavior.logs } : behavior;
+  });
+  let changed = false;
+  const next = entries.map(entry => {
+    if (entry.ts < from || entry.ts > to) return entry;
+    const ids = Object.keys(entry.values);
+    const was = new Set(getEarlyIds(ids, defs, { ...ctx, behaviors: before }, entry.ts));
+    const is = new Set(getEarlyIds(ids, defs, ctx, entry.ts));
+    const marked = entry.early ?? [];
+    const early = ids.filter(id => (was.has(id) === is.has(id) ? marked.includes(id) : is.has(id)));
+    if (early.length === marked.length && early.every(id => marked.includes(id))) return entry;
+    changed = true;
+    const { early: _old, ...rest } = entry;
+    return early.length ? { ...rest, early } : rest;
+  });
+  return changed ? next : entries;
+}
+
 export interface ReadinessSummary {
   /** Measurements that wait for muscles. */
   tracked: number;
@@ -162,17 +221,17 @@ export function summarizeReadiness(
   ctx: RecoveryContext,
   now: number,
 ): ReadinessSummary {
-  let tracked = 0;
-  let readyNow = 0;
+  // Left and right count as one body part: they share muscles and a wait.
+  const parts = new Map<string, boolean>();
   let allReadyAt: number | undefined;
   for (const def of defs) {
     const readiness = getReadiness(def, ctx, now);
     if (!readiness.tracked) continue;
-    tracked += 1;
-    if (readiness.ready) readyNow += 1;
-    else if (readiness.readyAt != null) allReadyAt = Math.max(allReadyAt ?? 0, readiness.readyAt);
+    const part = def.baseId ?? def.id;
+    parts.set(part, readiness.ready && parts.get(part) !== false);
+    if (!readiness.ready && readiness.readyAt != null) allReadyAt = Math.max(allReadyAt ?? 0, readiness.readyAt);
   }
-  return { tracked, readyNow, allReadyAt };
+  return { tracked: parts.size, readyNow: [...parts.values()].filter(Boolean).length, allReadyAt };
 }
 
 /** True once any behaviour trains a muscle, so the Body screen starts showing readiness. */
@@ -252,15 +311,19 @@ export function describeEarlyWarning(
   at: number,
 ): string | undefined {
   if (early.length === 0) return undefined;
-  if (early.length === 1) {
+  // Both sides of an arm or leg are one body part here.
+  const names = [...new Set(early.map(item => item.name.split(',')[0]))];
+  if (names.length === 1) {
     const { name, readiness } = early[0];
     const set = readiness?.lastSet;
-    const lead = set
-      ? `You trained ${muscleLabel(set.muscle).toLowerCase()} ${formatHoursAgo(set.ts, at)} ago (${set.behaviorName}), so`
-      : 'Its muscles haven’t recovered yet, so';
+    const muscle = set ? muscleLabel(set.muscle).toLowerCase() : '';
+    const lead = !set
+      ? 'Its muscles haven’t recovered yet, so'
+      : set.ts > at
+        ? `You were training ${muscle} then (${set.behaviorName}), so`
+        : `You trained ${muscle} ${formatHoursAgo(set.ts, at)} ago (${set.behaviorName}), so`;
     return `${lead} this ${name.split(',')[0].toLowerCase()} reading may run high. It’s saved as an early reading: it shows on the chart but doesn’t count toward your change.`;
   }
-  const names = early.map(item => item.name.split(',')[0]);
   const list = `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
   return `${list} were trained too recently, so they’re saved as early readings: they show on the chart but don’t count toward your change.`;
 }

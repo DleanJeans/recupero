@@ -1,6 +1,6 @@
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import React from 'react';
+import React, { useRef } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useBehaviorStore } from '../../store/behavior-store';
 import type { Muscle } from '../../types/behavior';
@@ -26,13 +26,19 @@ export function CategoryMusclesField({ categoryId, value, onChange }: Props) {
   const behaviors = useBehaviorStore(s => s.behaviors);
   const members = categoryId ? behaviors.filter(b => b.categoryId === categoryId && b.archivedAt == null) : [];
   const listed = members.slice(0, MAX_LISTED);
+  // Unticking and ticking again brings the same muscles back.
+  const unticked = useRef<Muscle[]>([]);
+  const toggle = () => {
+    if (value) unticked.current = value;
+    onChange(value ? undefined : unticked.current);
+  };
 
   return (
     <CheckboxRow
       label="Muscles worked"
       hint="Tag behaviors with the muscles they train, so the Body screen knows when each has recovered"
       checked={value != null}
-      onToggle={() => onChange(value ? undefined : [])}
+      onToggle={toggle}
     >
       {value && (
         <View style={styles.body}>

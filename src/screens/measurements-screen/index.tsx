@@ -17,6 +17,7 @@ import { ScreenFrame } from '../../components/screen-frame';
 import { ScreenTitleIcon } from '../../components/sidebar/screen-title-icon';
 import { Text } from '../../components/text';
 import { wideContentStyle } from '../../components/wide-container';
+import { useMinuteTick } from '../../hooks/use-minute-tick';
 import { useRecoveryContext } from '../../hooks/use-recovery-context';
 import { useIsLandscape, useIsWide } from '../../hooks/use-wide-layout';
 import { useMeasurementsStore } from '../../store/measurements-store';
@@ -70,7 +71,7 @@ export function MeasurementsScreen() {
   const [editing, setEditing] = useState<MeasurementEntry | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
-  const now = Date.now();
+  const now = useMinuteTick();
   const weights = useMemo(() => getSeries(entries, WEIGHT_ID), [entries]);
   const defs = useMemo(() => {
     // Arm and leg readings from before left and right keep their own row.

@@ -13,6 +13,7 @@ import { ReadyBanner } from '../../components/measurements/ready-banner';
 import { ScreenFrame } from '../../components/screen-frame';
 import { Text } from '../../components/text';
 import { wideContentStyle } from '../../components/wide-container';
+import { useMinuteTick } from '../../hooks/use-minute-tick';
 import { useRecoveryContext } from '../../hooks/use-recovery-context';
 import { useIsLandscape, useIsWide } from '../../hooks/use-wide-layout';
 import { useMeasurementsStore } from '../../store/measurements-store';
@@ -66,8 +67,8 @@ export function MeasurementScreen() {
   const def = [...getMeasurementDefs(customDefs), ...getBothSidesDefs([params.measurementId], customDefs)].find(
     item => item.id === params.measurementId,
   );
+  const now = useMinuteTick();
   const series = useMemo(() => getSeries(entries, params.measurementId), [entries, params.measurementId]);
-  const now = Date.now();
   if (!def) {
     return (
       <ScreenFrame onClose={() => navigation.goBack()}>
@@ -86,6 +87,7 @@ export function MeasurementScreen() {
   const lastMonth = changeSince(fair, now - 30 * DAY_MS);
   const muscles = getMeasurementMuscles(def, recovery.muscleOverrides);
   const readiness = recoveryOn ? getReadiness(def, recovery, now) : undefined;
+  const waitId = def.baseId ?? def.id;
   const setWhen = (ts: number) => {
     const ago = formatMeasuredAgo(ts, now);
     return `${ago === 'today' || ago === 'yesterday' ? ago : new Date(ts).toLocaleDateString('en-US', { weekday: 'short' })} ${formatTime(ts)}`;
@@ -95,8 +97,8 @@ export function MeasurementScreen() {
       ? {
           title: 'Ready to measure',
           sub: readiness.lastSet
-            ? `Last trained ${setWhen(readiness.lastSet.ts)} (${readiness.lastSet.behaviorName}) · waits ${getWaitHours(def.id, recovery)} h`
-            : `Waits ${getWaitHours(def.id, recovery)} h after a set for ${formatMuscles(muscles)}`,
+            ? `Last trained ${setWhen(readiness.lastSet.ts)} (${readiness.lastSet.behaviorName}) · waits ${getWaitHours(waitId, recovery)} h`
+            : `Waits ${getWaitHours(waitId, recovery)} h after a set for ${formatMuscles(muscles)}`,
         }
       : {
           title: readiness.readyAt != null ? `Ready ${formatReadyAt(readiness.readyAt, now)}` : 'Not ready yet',
