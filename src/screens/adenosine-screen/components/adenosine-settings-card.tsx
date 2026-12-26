@@ -7,6 +7,7 @@ import {
   ADENOSINE_CLEAR_CHOICES,
   ADENOSINE_LOOKBACK_CHOICES,
   ADENOSINE_MAX_HOURS_CHOICES,
+  DEFAULT_ADENOSINE_SETTINGS,
   formatAdenosineHours,
   NAP_MAX_HOURS,
 } from '../../../utils/adenosine-utils';
@@ -29,6 +30,8 @@ export function AdenosineSettingsCard({ dataNote }: AdenosineSettingsCardProps) 
   const [importing, setImporting] = useState(false);
   const [importResult, setImportResult] = useState<string>();
   const lookbackLabel = formatLookback(lookbackDays);
+  // A chip tap moves the ruler even when its value is already the saved one (the ruler is still gliding).
+  const [chipTaps, setChipTaps] = useState(0);
   const importOlder = async () => {
     setImporting(true);
     setImportResult(undefined);
@@ -65,23 +68,31 @@ export function AdenosineSettingsCard({ dataNote }: AdenosineSettingsCardProps) 
             key={value}
             label={formatAdenosineHours(value)}
             active={value === maxHours}
-            onPress={() => update({ maxHours: value })}
+            // On the curve the full night you picked stays; the line keeps its hours cleared per hour asleep.
+            onPress={() =>
+              update({ maxHours: value, ...(curve && { clearPerHour: (value * clearPerHour) / maxHours }) })
+            }
           />
         ))}
       </View>
       <Text style={styles.settingLabel}>{curve ? 'Full night (clears the max)' : 'Cleared per hour of sleep'}</Text>
       <View style={styles.choices}>
-        {ADENOSINE_CLEAR_CHOICES.map(value => (
-          <Choice
-            key={value}
-            label={formatAdenosineHours(curve ? maxHours / value : value)}
-            active={value === clearPerHour}
-            onPress={() => update({ clearPerHour: value })}
-          />
-        ))}
+        {ADENOSINE_CLEAR_CHOICES.map(value => {
+          // Curve chips are full nights (the hours a 16h max gives), whatever the max is now.
+          const ratio = curve ? (maxHours * value) / DEFAULT_ADENOSINE_SETTINGS.maxHours : value;
+          return (
+            <Choice
+              key={value}
+              label={formatAdenosineHours(curve ? maxHours / ratio : value)}
+              active={Math.abs(ratio - clearPerHour) < 0.001}
+              onPress={() => update({ clearPerHour: ratio })}
+            />
+          );
+        })}
       </View>
       <AdenosineLookbackRuler
         days={lookbackDays}
+        resetKey={chipTaps}
         onChange={days => update({ lookbackDays: days })}
       />
       <View style={styles.choices}>
@@ -90,7 +101,10 @@ export function AdenosineSettingsCard({ dataNote }: AdenosineSettingsCardProps) 
             key={choice.days}
             label={choice.label}
             active={choice.days === lookbackDays}
-            onPress={() => update({ lookbackDays: choice.days })}
+            onPress={() => {
+              setChipTaps(taps => taps + 1);
+              update({ lookbackDays: choice.days });
+            }}
           />
         ))}
       </View>

@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { type LayoutChangeEvent, Pressable, StyleSheet, View } from 'react-native';
-import { simplifyPolyline } from '../../../utils/chart-utils';
+import { dropCrowdedEnds, simplifyPolyline, splitAtBreaks, thinPoints } from '../../../utils/chart-utils';
 import { Colors } from '../../../utils/colors';
 import { Text } from '../../text';
 
@@ -8,6 +8,8 @@ export interface ChartPoint {
   /** X value: a timestamp, or any number when the axis isn't time. */
   x: number;
   y: number;
+  /** Start a new line here instead of joining it to the point before. */
+  breakBefore?: boolean;
 }
 
 export interface ChartSeries {
@@ -50,16 +52,8 @@ const DASH = 5;
 const DOT = 9;
 /** Wide enough for a date like "Dec 20" on one line. */
 const LABEL_WIDTH = 44;
-
-/** Keeps every jump (two points at the same x) and thins the rest so long ranges stay fast. */
-function thin(points: readonly ChartPoint[]): readonly ChartPoint[] {
-  if (points.length <= MAX_POINTS) return points;
-  const every = Math.ceil(points.length / MAX_POINTS);
-  return points.filter(
-    (point, i) =>
-      i % every === 0 || i === points.length - 1 || points[i - 1]?.x === point.x || points[i + 1]?.x === point.x,
-  );
-}
+/** Centres of two day names closer than this print on top of each other. */
+const MIN_LABEL_GAP = 24;
 
 /**
  * Line chart drawn with plain Views (no SVG dependency): each segment is a thin rotated bar.
@@ -98,9 +92,14 @@ export function NeedLineChart({
       color: string;
       w: number;
     }> = [];
-    for (const line of series) {
+    const parts = series.flatMap(line =>
+      splitAtBreaks(line.points).map((part, index) => ({ ...line, key: `${line.key}-${index}`, points: part })),
+    );
+    for (const line of parts) {
       const w = line.width ?? 2;
-      const points = simplifyPolyline(thin(line.points).map(point => ({ x: sx(point.x), y: sy(point.y) })));
+      const points = simplifyPolyline(
+        thinPoints(line.points, MAX_POINTS).map(point => ({ x: sx(point.x), y: sy(point.y) })),
+      );
       for (let i = 0; i + 1 < points.length; i++) {
         const { x: x1, y: y1 } = points[i];
         const { x: x2, y: y2 } = points[i + 1];
@@ -178,13 +177,16 @@ export function NeedLineChart({
       </View>
       {xLabels && width > 0 ? (
         <View style={styles.labels}>
-          {xLabels.map(label => (
+          {dropCrowdedEnds(
+            xLabels.map(label => ({
+              ...label,
+              center: Math.min(width - LABEL_WIDTH, Math.max(0, sx(label.x) - LABEL_WIDTH / 2)) + LABEL_WIDTH / 2,
+            })),
+            MIN_LABEL_GAP,
+          ).map(label => (
             <Text
               key={`${label.x}`}
-              style={[
-                styles.label,
-                { left: Math.min(width - LABEL_WIDTH, Math.max(0, sx(label.x) - LABEL_WIDTH / 2)) },
-              ]}
+              style={[styles.label, { left: label.center - LABEL_WIDTH / 2 }]}
               numberOfLines={1}
             >
               {label.label}

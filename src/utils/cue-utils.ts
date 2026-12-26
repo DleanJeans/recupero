@@ -281,7 +281,7 @@ export function getCueXpStats(behaviors: BehaviorEntry[]): Map<CueRef, CueXpStat
   for (const behavior of behaviors) {
     for (const log of behavior.logs) {
       if (!log.cues) continue;
-      const xp = getLogXp(log);
+      const xp = getLogXp(log, behavior);
       for (const ref of new Set(log.cues)) {
         const current = stats.get(ref) ?? { xp: 0, logCount: 0 };
         stats.set(ref, { xp: current.xp + xp, logCount: current.logCount + 1 });
@@ -311,7 +311,7 @@ export function getCueLogDays(behaviors: BehaviorEntry[], ref: CueRef, dayCutoff
       if (!log.cues?.includes(ref)) continue;
       const date = toDateString(new Date(log.timestamp), dayCutoffHour);
       const day = days.get(date) ?? { date, xp: 0, entries: [] };
-      day.xp += getLogXp(log);
+      day.xp += getLogXp(log, behavior);
       day.entries.push({ behavior, log });
       days.set(date, day);
     }

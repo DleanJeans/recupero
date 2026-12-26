@@ -118,6 +118,7 @@ function getNeedTracks(source: HealthSource): HealthNeedTrack[] {
       events: getNeedEvents(id, config, logged, checkIns, metadata, Number.NEGATIVE_INFINITY),
       rates,
       defaultEmptyHours: rates.length > 0 ? DEFAULT_NEED_CONFIGS[id].emptyHours : config.emptyHours,
+      currentEmptyHours: config.emptyHours,
     });
   }
   return tracks;

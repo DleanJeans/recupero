@@ -1,6 +1,6 @@
 import { useNavigation } from '@react-navigation/native';
 import React, { useMemo, useRef } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CueSectionLabel } from '../../components/cues/cue-section-label';
 import { NeedLineChart } from '../../components/needs/charts/need-line-chart';
@@ -20,7 +20,7 @@ import {
   getChartStart,
   getDayStarts,
 } from '../../utils/adenosine-utils';
-import { movingAverageTrend } from '../../utils/chart-utils';
+import { movingAverageTrend, splitAtBreaks } from '../../utils/chart-utils';
 import { Colors } from '../../utils/colors';
 import { formatLookback } from '../../utils/lookback-ruler-utils';
 import { PANEL_EXTRA_ROWS } from '../../utils/need-utils';
@@ -50,6 +50,7 @@ export function AdenosineScreen() {
     `Last ${formatLookback(lookbackDays)}`;
   const scrollRef = useRef<ScrollView>(null);
   const howY = useRef(0);
+  const howRef = useRef<View>(null);
   const panesY = useRef(0);
   const wide = useIsWide();
   const landscape = useIsLandscape();
@@ -65,18 +66,23 @@ export function AdenosineScreen() {
     const before = [...points].reverse().find(point => point.ts < from);
     const next = points.find(point => point.ts >= from);
     // Start the line at the left edge, part-way along the segment that crosses it.
-    if (before && next) {
+    if (before && next && !next.restart) {
       const share = (from - before.ts) / (next.ts - before.ts);
       shown.unshift({ ts: from, hours: before.hours + (next.hours - before.hours) * share });
     }
     // No sleep logged before the first point, so the chart starts where the data does (no empty gap at the left).
     const start = getChartStart(from, shown[0]?.ts);
     const top = Math.max(maxHours + 4, ...shown.map(point => point.hours));
-    const linePoints = shown.map(point => ({ x: point.ts, y: point.hours }));
+    const linePoints = shown.map(point => ({ x: point.ts, y: point.hours, breakBefore: point.restart }));
+    // Label by what is shown: with little data in a long look-back, dates would repeat.
+    const shownDays = (now - start) / MS_PER_DAY;
     return {
       start,
       points: linePoints,
-      trend: movingAverageTrend(linePoints, MS_PER_DAY),
+      // Each side of a gap is averaged on its own.
+      trend: splitAtBreaks(linePoints).flatMap(part =>
+        movingAverageTrend(part, MS_PER_DAY).map((point, i) => ({ ...point, breakBefore: i === 0 })),
+      ),
       yMax: Math.ceil(top / 4) * 4,
       // Sleep bands only while they're wide enough to see.
       shade:
@@ -86,7 +92,7 @@ export function AdenosineScreen() {
               .map(sleep => ({ from: Math.max(start, sleep.start), to: sleep.end }))
           : undefined,
       xLabels:
-        lookbackDays <= DAY_NAME_MAX_DAYS
+        shownDays <= DAY_NAME_MAX_DAYS
           ? // Each day's name at its noon, kept inside the chart for the first and last (part) days.
             getDayStarts(start, now).map(ts => ({
               x: Math.min(now - LABEL_INSET_MS, Math.max(start + LABEL_INSET_MS, ts + MS_PER_DAY / 2)),
@@ -136,6 +142,7 @@ export function AdenosineScreen() {
   const howBlock = (
     <>
       <View
+        ref={howRef}
         onLayout={event => {
           howY.current = event.nativeEvent.layout.y;
         }}
@@ -163,12 +170,17 @@ export function AdenosineScreen() {
       }
       rightContent={
         <Pressable
-          onPress={() =>
+          onPress={() => {
+            // Web only re-runs onLayout on a size change, not when content above moves: ask the element itself.
+            if (Platform.OS === 'web') {
+              (howRef.current as unknown as HTMLElement | null)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              return;
+            }
             scrollRef.current?.scrollTo({
               y: Math.max(0, (twoPane ? panesY.current : 0) + howY.current - 8),
               animated: true,
-            })
-          }
+            });
+          }}
           hitSlop={8}
           accessibilityRole="button"
           style={styles.linkButton}

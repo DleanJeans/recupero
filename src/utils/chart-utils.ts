@@ -95,3 +95,40 @@ export function movingAverageTrend(points: readonly TrendPoint[], windowMs: numb
   }
   return result;
 }
+
+/** Thins a long line to about `max` points, keeping each group's highest and lowest (so daily peaks and lows stay)
+ *  and every jump (two points at the same x). */
+export function thinPoints<T extends { x: number; y: number }>(points: readonly T[], max: number): readonly T[] {
+  if (points.length <= max) return points;
+  const size = Math.ceil(points.length / max) * 2;
+  const keep = new Set<number>([0, points.length - 1]);
+  for (let start = 0; start < points.length; start += size) {
+    let low = start;
+    let high = start;
+    for (let i = start; i < Math.min(points.length, start + size); i++) {
+      if (points[i].y < points[low].y) low = i;
+      if (points[i].y > points[high].y) high = i;
+      if (points[i - 1]?.x === points[i].x || points[i + 1]?.x === points[i].x) keep.add(i);
+    }
+    keep.add(low).add(high);
+  }
+  return points.filter((_, i) => keep.has(i));
+}
+
+/** Splits a line before each point marked `breakBefore`, so nothing is drawn across the gap. */
+export function splitAtBreaks<T extends { breakBefore?: boolean }>(points: readonly T[]): T[][] {
+  const parts: T[][] = [];
+  for (const point of points) {
+    if (parts.length === 0 || point.breakBefore) parts.push([point]);
+    else parts[parts.length - 1].push(point);
+  }
+  return parts;
+}
+
+/** Drops the first or last axis label when it sits closer than `minGap` to its neighbour (part days at the ends). */
+export function dropCrowdedEnds<T extends { center: number }>(labels: readonly T[], minGap: number): T[] {
+  const out = [...labels];
+  if (out.length > 1 && out[1].center - out[0].center < minGap) out.shift();
+  if (out.length > 1 && out[out.length - 1].center - out[out.length - 2].center < minGap) out.pop();
+  return out;
+}

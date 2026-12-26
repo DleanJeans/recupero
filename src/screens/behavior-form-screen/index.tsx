@@ -226,6 +226,7 @@ export function BehaviorFormScreen() {
   const capped = wide ? styles.capped : undefined;
   const parsedFlatXp = parseDecimalInput(flatXpText);
   // Kept while duration or XP is off, so old timed logs don't jump back to 1 XP per minute.
+  const flatXpInvalid = flatXpEnabled && !(parsedFlatXp != null && parsedFlatXp >= 0);
   const flatLogXpToSave = flatXpEnabled ? Math.max(0, parsedFlatXp ?? LEGACY_LOG_XP) : undefined;
   const moneyRewardDurationBased = durationXpEnabled;
   const handleDurationXpToggle = () => {
@@ -471,6 +472,9 @@ export function BehaviorFormScreen() {
     }
     setStarValidationError(null);
     if (moneyRewardInputInvalid || siteDomainInvalid) return;
+    // Both only show while Track XP is on; an empty box would otherwise save as a number nobody typed.
+    if (xpEnabled && xpDecayEnabled && xpDecayEvery <= 0) return;
+    if (xpEnabled && (durationXpEnabled || flatXpEnabled) && flatXpInvalid) return;
     if (starMoneyMultipliersInvalid) {
       setStarMoneyMultiplierValidationError(parsedMultipliers.error);
       return;
@@ -795,6 +799,7 @@ export function BehaviorFormScreen() {
                 />
               </View>
             )}
+            {flatXpInvalid && <Text style={styles.inputError}>Enter the XP per log</Text>}
           </View>
         )}
       </CheckboxRow>
@@ -1094,6 +1099,10 @@ const styles = StyleSheet.create({
   xpOptions: {
     gap: 10,
     paddingLeft: 16,
+  },
+  inputError: {
+    color: Colors.typeText.undesirable,
+    fontSize: 12,
   },
   flatXpRow: {
     flexDirection: 'row',

@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { type NativeScrollEvent, type NativeSyntheticEvent, ScrollView, StyleSheet, View } from 'react-native';
 import { Button } from '../../../components/button';
 import { Text } from '../../../components/text';
+import { useMouseDragScroll } from '../../../hooks/use-mouse-drag-scroll';
 import { Colors } from '../../../utils/colors';
 import {
   clampLookbackDays,
@@ -23,10 +24,12 @@ const TICKS = getRulerTicks();
 interface AdenosineLookbackRulerProps {
   days: number;
   onChange: (days: number) => void;
+  /** Change it to stop the ruler and put it back on `days`. */
+  resetKey?: number;
 }
 
 /** Look-back window picker: a ruler dragged under a fixed needle, with −/+ for single days. */
-export function AdenosineLookbackRuler({ days, onChange }: AdenosineLookbackRulerProps) {
+export function AdenosineLookbackRuler({ days, onChange, resetKey }: AdenosineLookbackRulerProps) {
   const scrollRef = useRef<ScrollView>(null);
   const [width, setWidth] = useState(0);
   const [shown, setShown] = useState(days);
@@ -35,17 +38,34 @@ export function AdenosineLookbackRuler({ days, onChange }: AdenosineLookbackRule
   /** Offset set from code: scroll events still there aren't the user's. */
   const movedTo = useRef<number | undefined>(undefined);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  /** A value the ruler shows that isn't saved yet. */
+  const pending = useRef<number | undefined>(undefined);
+  const save = useRef(onChange);
+  save.current = onChange;
+  const lastReset = useRef(resetKey);
+  const rulerRef = useRef<View>(null);
+  useMouseDragScroll(rulerRef, scrollRef);
 
-  useEffect(() => () => clearTimeout(timer.current), []);
+  // Leaving while it glides keeps the value on screen.
+  useEffect(
+    () => () => {
+      clearTimeout(timer.current);
+      if (pending.current != null) save.current(pending.current);
+    },
+    [],
+  );
 
   useEffect(() => {
     setShown(days);
-    if (width === 0 || rulerDays.current === days) return;
+    const reset = lastReset.current !== resetKey;
+    lastReset.current = resetKey;
+    if (width === 0 || (!reset && rulerDays.current === days)) return;
     clearTimeout(timer.current);
+    pending.current = undefined;
     rulerDays.current = days;
     movedTo.current = lookbackToOffset(days);
     scrollRef.current?.scrollTo({ x: movedTo.current, animated: false });
-  }, [days, width]);
+  }, [days, width, resetKey]);
 
   const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     const x = event.nativeEvent.contentOffset.x;
@@ -55,7 +75,11 @@ export function AdenosineLookbackRuler({ days, onChange }: AdenosineLookbackRule
     rulerDays.current = next;
     setShown(next);
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => onChange(next), SETTLE_MS);
+    pending.current = next;
+    timer.current = setTimeout(() => {
+      pending.current = undefined;
+      onChange(next);
+    }, SETTLE_MS);
   };
   const step = (delta: number) => onChange(clampLookbackDays(shown + delta));
 
@@ -100,6 +124,7 @@ export function AdenosineLookbackRuler({ days, onChange }: AdenosineLookbackRule
         </Button>
       </View>
       <View
+        ref={rulerRef}
         style={styles.ruler}
         onLayout={event => {
           rulerDays.current = undefined;

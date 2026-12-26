@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { NEED_TONE_COLORS } from '../../../components/needs/need-bar-row';
 import { Text } from '../../../components/text';
@@ -9,6 +9,8 @@ import { Colors } from '../../../utils/colors';
 import { formatDuration, formatTime } from '../../../utils/time-utils';
 
 const SHOWN = 5;
+/** Larger system text would push the last column off the card. */
+const MAX_FONT_SCALE = 1.1;
 
 interface AdenosineSleepsCardProps {
   sleeps: readonly AdenosineSleepResult[];
@@ -17,8 +19,12 @@ interface AdenosineSleepsCardProps {
 /** Recent sleeps as a table, newest first: when, time asleep, and the buildup before and after. */
 export function AdenosineSleepsCard({ sleeps }: AdenosineSleepsCardProps) {
   const maxHours = useAdenosineStore(state => state.maxHours);
-  if (sleeps.length === 0) return null;
+  // The table keeps its tallest height while the screen is open, so the settings below don't move as you drag them.
+  const tallest = useRef(0);
   const shown = sleeps.slice(0, SHOWN);
+  tallest.current = Math.max(tallest.current, shown.length);
+  if (tallest.current === 0) return null;
+  const blanks = Array.from({ length: tallest.current - shown.length }, (_, i) => `blank-${i}`);
   // Laid out column by column, so each column is as wide as its own longest text.
   const columns: Column[] = [
     { key: 'day', header: 'DAY', cells: shown.map(sleep => ({ text: formatSleepDay(sleep.start), strong: true })) },
@@ -52,7 +58,7 @@ export function AdenosineSleepsCard({ sleeps }: AdenosineSleepsCardProps) {
       align: 'right',
       cells: shown.map(sleep => ({
         text: formatAdenosineHours(sleep.after),
-        color: Colors.type.desirable,
+        color: NEED_TONE_COLORS[getAdenosineTone(sleep.after, maxHours)],
         strong: true,
       })),
     },
@@ -68,6 +74,7 @@ export function AdenosineSleepsCard({ sleeps }: AdenosineSleepsCardProps) {
             style={[styles.cell, styles.headerText, column.align && { textAlign: column.align }]}
             numberOfLines={1}
             ellipsizeMode="clip"
+            maxFontSizeMultiplier={MAX_FONT_SCALE}
           >
             {column.header}
           </Text>
@@ -86,8 +93,18 @@ export function AdenosineSleepsCard({ sleeps }: AdenosineSleepsCardProps) {
               ]}
               numberOfLines={1}
               ellipsizeMode="clip"
+              maxFontSizeMultiplier={MAX_FONT_SCALE}
             >
               {cell.text}
+            </Text>
+          ))}
+          {blanks.map(key => (
+            <Text
+              key={key}
+              style={[styles.cell, styles.cellText]}
+              maxFontSizeMultiplier={MAX_FONT_SCALE}
+            >
+              {' '}
             </Text>
           ))}
         </View>

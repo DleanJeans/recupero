@@ -1,6 +1,7 @@
 import type { BehaviorEntry } from '../types/behavior';
 import type { NeedConfig, NeedId, NeedMetadataSource } from '../types/need';
 import { iconText } from './icon-utils';
+import { getActiveNeedPause } from './need-pause-utils';
 import { getBehaviorRefill, getDecayPerHour, getSourceForBehavior, NEED_INFO } from './need-utils';
 import type { OverlaySub } from './sub-behavior-utils';
 import { buildOverlaySubs, getDefaultSubId, hasSubBehaviors } from './sub-behavior-utils';
@@ -98,7 +99,8 @@ export function getNeedAppOverlayWatches(
           label: info.label,
           level: need.level,
           at: now,
-          decayPerHour: getDecayPerHour(need.config),
+          // A paused need stands still, however long Recupero stays closed.
+          decayPerHour: getActiveNeedPause(need.config, now) ? 0 : getDecayPerHour(need.config),
           ...(refill.mode === 'duration' && refill.fullMinutes > 0 ? { fullMinutes: refill.fullMinutes } : {}),
         },
       });

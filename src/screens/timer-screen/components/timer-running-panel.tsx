@@ -93,7 +93,7 @@ export function TimerRunningPanel({
           timestamp: startTimestamp,
           endTimestamp: startTimestamp + elapsedMs,
         };
-  const rewardXp = isRunning && behavior.xpEnabled ? getTimerXp(elapsedMs, behavior) : undefined;
+  const rewardXp = isRunning && behavior.xpEnabled ? getTimerXp(elapsedMs, behavior, startTimestamp) : undefined;
   const rewardMoneyOriginal =
     moneyRewardsEnabled && isRunning && rewardLog && behavior.moneyReward != null && behavior.type !== 'neutral'
       ? getMoneyRewardForLog(rewardLog, behavior.moneyReward, true) * (behavior.type === 'undesirable' ? -1 : 1)
@@ -107,7 +107,10 @@ export function TimerRunningPanel({
       ? undefined
       : rewardMoneyOriginal * rewardMoneyMultiplier;
   // Logged segments are already in the behaviour's XP; only the one on the clock is added on top.
-  const levelProgress = getTimerLevelProgress(loggedXp, hasStarted ? getTimerXp(elapsedMs, behavior) : 0);
+  const levelProgress = getTimerLevelProgress(
+    loggedXp,
+    hasStarted ? getTimerXp(elapsedMs, behavior, startTimestamp) : 0,
+  );
 
   const isWide = useIsWide();
   const landscape = useIsLandscape();
@@ -172,7 +175,7 @@ export function TimerRunningPanel({
           level={
             <TimerLevelCard
               progress={levelProgress}
-              totalXp={loggedXp + (hasStarted ? getTimerXp(elapsedMs, behavior) : 0)}
+              totalXp={loggedXp + (hasStarted ? getTimerXp(elapsedMs, behavior, startTimestamp) : 0)}
             />
           }
           startTimestamp={startTimestamp}

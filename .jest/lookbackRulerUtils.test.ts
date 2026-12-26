@@ -25,7 +25,9 @@ describe('look-back ruler', () => {
   it('formats days, months and a year', () => {
     expect(formatLookback(12)).toBe('12 days');
     expect(formatLookback(90)).toBe('3 months');
-    expect(formatLookback(105)).toBe('3.5 months');
+    expect(formatLookback(105)).toBe('105 days');
+    expect(formatLookback(91)).toBe('91 days');
+    expect(formatLookback(364)).toBe('364 days');
     expect(formatLookback(365)).toBe('1 year');
   });
 });

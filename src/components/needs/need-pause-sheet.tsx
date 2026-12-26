@@ -8,7 +8,7 @@ import { useHealthBarsStore } from '../../store/health-bars-store';
 import { useNeedsStore } from '../../store/needs-store';
 import type { NeedId } from '../../types/need';
 import { Colors } from '../../utils/colors';
-import { getDefaultNeedPauseUntil, isNeedPauseOver } from '../../utils/need-pause-utils';
+import { getDefaultNeedPauseUntil, isNeedPauseOver, isVagueFix } from '../../utils/need-pause-utils';
 import { NEED_INFO } from '../../utils/need-utils';
 import { requestBackgroundLocationPermission } from '../../utils/reminder-geofencing';
 import { AppModal } from '../app-modal';
@@ -68,6 +68,11 @@ export function NeedPauseSheet({ needId, level, onClose }: NeedPauseSheetProps) 
       const { point, accuracy } = await locate();
       if (choice === 'home' && isNeedPauseOver({ start: 0, home: true }, point, accuracy, home)) {
         setProblem("You're at home already. Pick another way to end the pause.");
+        return;
+      }
+      // A pin dropped from a vague reading can land far off, and the next good one would count as leaving.
+      if (choice === 'here' && isVagueFix(accuracy)) {
+        setProblem('Your location is too vague here. Try again in a moment, or pick another way.');
         return;
       }
       pauseNeed(needId, choice === 'here' ? { pin: point } : { home: true });

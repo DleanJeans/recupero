@@ -29,7 +29,7 @@ export function HealthLog({ entries, targetSleepHours }: HealthLogProps) {
               style={styles.time}
               numberOfLines={1}
             >
-              {formatTime(entry.ts)}
+              {entry.untimed ? 'Today' : formatTime(entry.ts)}
             </Text>
             <Text style={styles.text}>{text}</Text>
             {value ? (

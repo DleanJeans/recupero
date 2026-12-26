@@ -16,7 +16,11 @@ import {
   withSyncedLevels,
 } from '../utils/level-up-utils';
 import { presentRankUps } from '../utils/timer-live-notification';
+import { getWakeIndexVersion } from '../utils/wake-bonus-utils';
 import { getEffectiveXp } from '../utils/xp-utils';
+
+/** Wake index version at the last check. */
+let checkedWakeVersion = 0;
 
 function check(previous?: BehaviorEntry[], rebase = false) {
   const { dayCutoffHour, hidePrivate } = useSettingsStore.getState();
@@ -30,12 +34,15 @@ function check(previous?: BehaviorEntry[], rebase = false) {
   // Levels synced from other devices count as seen, so a rank up shown there isn't shown here again
   const seen = sameRule ? withSyncedLevels(store.seen, store.levels) : {};
   if (!sameRule) store.setWakeRuleKey(ruleKey);
+  const bonusMoved = getWakeIndexVersion() !== checkedWakeVersion;
+  checkedWakeVersion = getWakeIndexVersion();
   const result = detectLevelUps(useBehaviorStore.getState().behaviors, seen, {
     now: Date.now(),
     dayCutoffHour,
     hidePrivate,
     previous,
     rebase,
+    bonusMoved,
   });
   if (result.changed || seen !== store.seen) store.setSeen(result.seen);
   const levels = syncedLevelsOf(result.seen);

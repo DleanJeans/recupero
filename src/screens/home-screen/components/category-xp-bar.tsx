@@ -4,6 +4,7 @@ import { AppIcon } from '../../../components/app-icon';
 import { XPBar } from '../../../components/xp-bar';
 import { useBehaviorStore } from '../../../store/behavior-store';
 import { useSettingsStore } from '../../../store/settings-store';
+import { useWakeBonusStore } from '../../../store/wake-bonus-store';
 import { Colors } from '../../../utils/colors';
 import { getEffectiveXp } from '../../../utils/xp-utils';
 
@@ -15,6 +16,8 @@ export function CategoryXPBar({ selectedCategoryId, motionEnabled = true }: Prop
   const behaviors = useBehaviorStore(s => s.behaviors);
   const categories = useBehaviorStore(s => s.categories);
   const dayCutoffHour = useSettingsStore(s => s.dayCutoffHour);
+  // The wake-up bonus changes XP without changing any behaviour.
+  const wakeRule = useWakeBonusStore(s => `${s.enabled}:${s.plateauHours}:${s.targetSleepHours}`);
 
   const xp = useMemo(() => {
     if (selectedCategoryId === null) return 0;
@@ -25,7 +28,7 @@ export function CategoryXPBar({ selectedCategoryId, motionEnabled = true }: Prop
       if (effectiveXp > 0) total += effectiveXp;
     }
     return total;
-  }, [behaviors, dayCutoffHour, selectedCategoryId]);
+  }, [behaviors, dayCutoffHour, selectedCategoryId, wakeRule]);
 
   if (selectedCategoryId === null) return null;
 

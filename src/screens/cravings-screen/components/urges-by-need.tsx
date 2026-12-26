@@ -9,6 +9,7 @@ import { useNeedLevels } from '../../../hooks/use-need-levels';
 import { useSettingsStore } from '../../../store/settings-store';
 import type { BehaviorEntry } from '../../../types/behavior';
 import { Colors } from '../../../utils/colors';
+import { comparePausedLast } from '../../../utils/need-pause-utils';
 import { getDoInsteadBehaviors } from '../../../utils/urge-utils';
 
 interface UrgesByNeedProps {
@@ -26,7 +27,7 @@ export function UrgesByNeed({ items, behaviors, renderUrge, onDo }: UrgesByNeedP
   // Needs in their current level order (lowest first), only those that have urges linked to them.
   const groups = needs
     .filter(need => items.some(item => item.urge.copesFor === need.id))
-    .sort((a, b) => (a.level ?? 100) - (b.level ?? 100))
+    .sort(comparePausedLast)
     .map(need => ({ need, urges: items.filter(item => item.urge.copesFor === need.id) }));
   const linkedNeedIds = groups.map(group => group.need.id);
   const other = items.filter(item => !item.urge.copesFor || !linkedNeedIds.includes(item.urge.copesFor));

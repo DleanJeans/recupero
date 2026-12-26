@@ -39,7 +39,11 @@ export function AdenosineNowCard({ adenosine }: AdenosineNowCardProps) {
   const over = hours - maxHours;
   const rows: Array<{ label: string; value: string; color?: string }> = [
     { label: 'Left over from last sleep', value: formatAdenosineHours(leftover ?? 0) },
-    { label: `Awake since ${formatTime(wokeAt)}`, value: `+${formatAdenosineHours((now - wokeAt) / MS_PER_HOUR)}` },
+    {
+      label: `Awake since ${formatTime(wokeAt)}`,
+      // On the curve the longer you're up the less each hour adds, so these hours aren't a term in a sum.
+      value: `${model === 'linear' ? '+' : ''}${formatAdenosineHours((now - wokeAt) / MS_PER_HOUR)}`,
+    },
     hitMaxAt != null
       ? { label: 'Hit max (red)', value: formatRedSince(hitMaxAt, now, ts => formatTime(ts), formatDuration) }
       : { label: 'Red at', value: redAt != null ? formatTime(redAt) : '–' },

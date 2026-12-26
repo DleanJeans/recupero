@@ -39,6 +39,8 @@ export function useXPDecayForm(behavior: BehaviorEntry | undefined, isEdit: bool
   const [thenEvery, setThenEvery] = useState(() => behavior?.xpDecay?.thenEvery ?? 0);
   const [thenUnit, setThenUnit] = useState<'days' | 'weeks'>(() => behavior?.xpDecay?.thenUnit ?? 'days');
   const hoursTarget = useRef<number | undefined>(undefined);
+  /** The hours target as typed before "Count logged hours" was unticked, restored when it's ticked again. */
+  const untickedHours = useRef<number | undefined>(undefined);
   const skipInitialHydration = useRef(behavior != null);
 
   // Hydrate from the behavior whenever it changes (e.g. on edit mount).
@@ -125,7 +127,14 @@ export function useXPDecayForm(behavior: BehaviorEntry | undefined, isEdit: bool
     handleToggle,
     handleChangeEvery,
     handleChangePeriodLength: (value: number) => setPeriodLength(Math.max(0, value)),
-    handleToggleByDuration: () => setByDuration(prev => !prev),
+    handleToggleByDuration: () => {
+      if (byDuration) {
+        // Counts are whole numbers: show what would be saved.
+        untickedHours.current = every;
+        setEvery(every > 0 ? Math.max(1, Math.round(every)) : 1);
+      } else if (untickedHours.current != null) setEvery(untickedHours.current);
+      setByDuration(!byDuration);
+    },
     handleTrackDurationChange,
     handleUnitChange,
     thenEvery,

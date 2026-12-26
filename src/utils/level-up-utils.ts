@@ -35,13 +35,15 @@ interface DetectOptions {
   previous?: BehaviorEntry[];
   /** App open: a level lost to decay is lowered, so regaining it later celebrates again. */
   rebase?: boolean;
+  /** The wake-up bonus moved since the last check: a level reached with no new log isn't celebrated. */
+  bonusMoved?: boolean;
 }
 
 /** Compare each behavior's level with the last seen one. New behaviors are only recorded. */
 export function detectLevelUps(
   behaviors: BehaviorEntry[],
   seen: Record<string, LevelSeen>,
-  { now, dayCutoffHour, hidePrivate = false, previous, rebase = false }: DetectOptions,
+  { now, dayCutoffHour, hidePrivate = false, previous, rebase = false, bonusMoved = false }: DetectOptions,
 ): { events: LevelUpEvent[]; seen: Record<string, LevelSeen>; changed: boolean } {
   const previousById = new Map(previous?.map(b => [b.id, b]));
   const next: Record<string, LevelSeen> = {};
@@ -59,6 +61,12 @@ export function detectLevelUps(
     }
     if (level > last.level) {
       const before = previousById.get(behavior.id);
+      // Sleep added late lifts the XP of logs made after it: nothing new was done.
+      if (bonusMoved && before && before.logs === behavior.logs) {
+        next[behavior.id] = { level, xp };
+        changed = true;
+        continue;
+      }
       const beforeXp = before && before !== behavior ? getEffectiveXp(before, now, dayCutoffHour) : last.xp;
       events.push({
         behaviorId: behavior.id,

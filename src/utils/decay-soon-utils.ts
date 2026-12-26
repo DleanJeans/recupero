@@ -37,7 +37,7 @@ export function getDecaySoonItems(
   for (const behavior of behaviors) {
     if (!behavior.xpEnabled || !behavior.xpDecay || behavior.archivedAt != null) continue;
     if (behavior.type === 'undesirable' || (hidePrivate && behavior.private)) continue;
-    const next = getTimeUntilNextDecay(behavior, now);
+    const next = getTimeUntilNextDecay(behavior, now, dayCutoffHour);
     if (!next) continue;
     const urgency = getDecayUrgency(next.daysLeft, next.everyDays, next.unit);
     if (urgency === 'calm') continue;

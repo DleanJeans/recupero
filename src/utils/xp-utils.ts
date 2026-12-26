@@ -15,8 +15,9 @@ export const XP_PER_LOG = LEGACY_LOG_XP;
  *  2 (REC-70): each missed period loses every log of the oldest day with logs, not one log.
  *  3 (REC-70): those days start when you wake from the Sleep log, else at the day cut-off.
  *  4: misses only take days logged before them; the day of a log is never a missed one; logged hours count toward
- *  the day they end. */
-export const XP_DECAY_RULE = 4;
+ *  the day they end.
+ *  5: weekly periods start on Sunday; a day starts at the wake-up near the cut-off, not one later in the day. */
+export const XP_DECAY_RULE = 5;
 const MS_PER_HOUR = 60 * 60 * 1000;
 const MS_PER_MINUTE = 60 * 1000;
 const behaviorXpCache = new WeakMap<LogEntry[], { version: number; xp: number }>();
@@ -82,10 +83,14 @@ function walkDecay(
   decay: Decay,
   dayCutoffHour: number,
   onLog?: (index: number, lost: number) => void,
+  /** Reports the logs `from`..`to` taken by the ticks between log `index` and the next one. */
+  onGap?: (index: number, from: number, to: number) => void,
 ): number {
   const byPeriod = decay.unit !== 'hours';
   const everyDays = getDecayPeriodDays(decay);
-  const currentPeriod = byPeriod ? decayPeriodIndex(now, everyDays, dayCutoffHour) : 0;
+  const offset = getPeriodOffset(decay, dayCutoffHour);
+  const periodOf = (ts: number) => decayPeriodIndex(ts, everyDays, dayCutoffHour, offset);
+  const currentPeriod = byPeriod ? periodOf(now) : 0;
   const dayOf = (index: number) => decayDayIndex(getLogStartTimestamp(sorted[index]), dayCutoffHour);
   let lost = 0;
   let periodValue = 0;
@@ -93,8 +98,8 @@ function walkDecay(
   /** Ticks between a log and the next one (or now). */
   const getTicks = (log: LogEntry, laterMs: number, isNow: boolean): number => {
     if (!byPeriod) return decayForGap(getLogEndTimestamp(log), laterMs, decay, dayCutoffHour, isNow);
-    const period = decayPeriodIndex(getLogStartTimestamp(log), everyDays, dayCutoffHour);
-    const laterPeriod = Math.min(currentPeriod, decayPeriodIndex(laterMs, everyDays, dayCutoffHour));
+    const period = periodOf(getLogStartTimestamp(log));
+    const laterPeriod = Math.min(currentPeriod, periodOf(laterMs));
     if (laterPeriod <= period) return 0;
     const failed = periodMeetsTarget(periodValue, decay) ? 0 : 1;
     periodValue = 0;
@@ -111,6 +116,7 @@ function walkDecay(
     const end = i + 1;
     const isLast = end === sorted.length;
     let ticks = getTicks(sorted[i], isLast ? now : getLogStartTimestamp(sorted[end]), isLast);
+    const lostBefore = lost;
     for (; ticks > 0 && lost < end; ticks--) {
       const day = dayOf(lost);
       let dayEnd = lost + 1;
@@ -118,8 +124,28 @@ function walkDecay(
       if (!isLast && dayEnd === end && dayOf(end) === day) break;
       lost = dayEnd;
     }
+    if (lost > lostBefore) onGap?.(i, lostBefore, lost);
   }
   return lost;
+}
+
+/** XP really lost in each gap between two logs, keyed by the earlier log's id. Empty when decay counts logged hours,
+ *  which judges whole periods rather than gaps. */
+export function getDecayXpByGap(
+  behavior: BehaviorEntry,
+  now: number = Date.now(),
+  dayCutoffHour = 0,
+): Map<string, number> {
+  const out = new Map<string, number>();
+  const { xpDecay, logs } = behavior;
+  if (!behavior.xpEnabled || !isValidDecay(xpDecay) || isDurationDecay(xpDecay) || logs.length === 0) return out;
+  const sorted = getChronologicalLogs(logs);
+  walkDecay(sorted, now, xpDecay, dayCutoffHour, undefined, (i, from, to) => {
+    let xp = 0;
+    for (let j = from; j < to; j++) xp += getLogXp(sorted[j], behavior);
+    out.set(sorted[i].id, xp);
+  });
+  return out;
 }
 
 /** Number of "log equivalents" lost to XP decay across the behavior's lifetime,
@@ -143,16 +169,28 @@ export function getDecayLogCount(behavior: BehaviorEntry, now: number = Date.now
   return walkDecay(sorted, now, xpDecay, dayCutoffHour);
 }
 
-/** Wake-up time (end of the first main sleep) of each operational day, from the wake index's Sleep logs. */
+/** A wake-up this long before the cut-off already starts the next day. */
+const EARLY_WAKE_HOURS = 2;
+/** A sleep ending later than this clock hour (or 11 hours after a late cut-off) doesn't start the day. */
+const LATEST_WAKE_HOUR = 14;
+const LATEST_WAKE_AFTER_CUTOFF_HOURS = 11;
+
+/** Wake-up time that starts each operational day: the first main sleep ending around the cut-off. */
 let wakeByDay: { version: number; dayCutoffHour: number; map: Map<number, number> } | undefined;
 
 function getWakeByDay(dayCutoffHour: number): Map<number, number> {
   const version = getWakeIndexVersion();
   if (wakeByDay && wakeByDay.version === version && wakeByDay.dayCutoffHour === dayCutoffHour) return wakeByDay.map;
   const map = new Map<number, number>();
+  const latest = Math.max(LATEST_WAKE_HOUR - dayCutoffHour, LATEST_WAKE_AFTER_CUTOFF_HOURS);
   for (const anchor of getWakeIndex()?.anchors ?? []) {
     if (anchor.kind !== 'sleep') continue;
-    const day = operationalDayIndex(anchor.end, dayCutoffHour);
+    const end = new Date(anchor.end);
+    // Clock hours from the cut-off, from EARLY_WAKE_HOURS before it up to 22 hours after.
+    const sinceCutoff =
+      ((end.getHours() + end.getMinutes() / 60 - dayCutoffHour + EARLY_WAKE_HOURS + 24) % 24) - EARLY_WAKE_HOURS;
+    if (sinceCutoff > latest) continue;
+    const day = operationalDayIndex(anchor.end + EARLY_WAKE_HOURS * MS_PER_HOUR, dayCutoffHour);
     if (!map.has(day)) map.set(day, anchor.end);
   }
   wakeByDay = { version, dayCutoffHour, map };
@@ -160,10 +198,13 @@ function getWakeByDay(dayCutoffHour: number): Map<number, number> {
 }
 
 /** The day a log belongs to when decay takes whole days (REC-70): a day starts when you wake from that day's
- *  Sleep log, so a late night still counts as the day before. Days with no Sleep log start at the cut-off. */
+ *  Sleep log, so a late night still counts as the day before. Days with no such Sleep log start at the cut-off. */
 export function decayDayIndex(timestamp: number, dayCutoffHour: number): number {
   const day = operationalDayIndex(timestamp, dayCutoffHour);
-  const wake = getWakeByDay(dayCutoffHour).get(day);
+  const wakes = getWakeByDay(dayCutoffHour);
+  const next = wakes.get(day + 1);
+  if (next !== undefined && timestamp >= next) return day + 1;
+  const wake = wakes.get(day);
   return wake !== undefined && timestamp < wake ? day - 1 : day;
 }
 
@@ -175,6 +216,7 @@ function getDurationPeriods(
   behaviorId: string,
   everyDays: number,
   dayCutoffHour: number,
+  offset: number,
 ): number[] {
   const isSleep = getWakeIndex()?.sleepBehaviorIds.has(behaviorId) === true;
   const periods: number[] = [];
@@ -182,7 +224,8 @@ function getDurationPeriods(
     const end = getLogEndTimestamp(log);
     const isNight = isSleep && getLogDurationMs(log) >= NAP_MAX_HOURS * MS_PER_HOUR;
     // Noon is past any cut-off, so it gives the calendar day.
-    const period = decayPeriodIndex(isNight ? new Date(end).setHours(12, 0, 0, 0) : end, everyDays, dayCutoffHour);
+    const at = isNight ? new Date(end).setHours(12, 0, 0, 0) : end;
+    const period = decayPeriodIndex(at, everyDays, dayCutoffHour, offset);
     // Never before the previous log's: a nap between that night and the cut-off goes with the night.
     periods.push(Math.max(period, periods[periods.length - 1] ?? period));
   }
@@ -199,8 +242,9 @@ function getFailedPeriodLogs(
   dayCutoffHour: number,
 ): LogEntry[] {
   const everyDays = getDecayPeriodDays(decay);
-  const currentPeriod = decayPeriodIndex(now, everyDays, dayCutoffHour);
-  const periods = getDurationPeriods(sorted, behaviorId, everyDays, dayCutoffHour);
+  const offset = getPeriodOffset(decay, dayCutoffHour);
+  const currentPeriod = decayPeriodIndex(now, everyDays, dayCutoffHour, offset);
+  const periods = getDurationPeriods(sorted, behaviorId, everyDays, dayCutoffHour, offset);
   const totals = new Map<number, number>();
   sorted.forEach((log, i) => {
     totals.set(periods[i], (totals.get(periods[i]) ?? 0) + logPeriodValue(log, decay));
@@ -280,7 +324,11 @@ export function getLogXp(log: BehaviorEntry['logs'][number], behavior?: XpBehavi
   return multiplier == null ? base : Number((base * multiplier).toFixed(1));
 }
 
-export function getTimerXp(durationMs: number, behavior?: Pick<BehaviorEntry, 'flatLogXp'>): number {
+/** XP a running session would log. With `startedAt` it includes the wake-up bonus, like the saved log. */
+export function getTimerXp(durationMs: number, behavior?: XpBehavior, startedAt?: number): number {
+  if (startedAt != null && durationMs > 0) {
+    return getLogXp({ id: '', timestamp: startedAt, endTimestamp: startedAt + durationMs }, behavior);
+  }
   const flat = getFlatLogXp(behavior);
   if (flat != null) return durationMs > 0 ? flat : 0;
   return Number((Math.max(0, durationMs) / MS_PER_MINUTE).toFixed(1));
@@ -338,7 +386,8 @@ export function getHighestEffectiveXp(behavior: BehaviorEntry, now: number = Dat
     const everyDays = getDecayPeriodDays(decay);
     let highestXp = getEffectiveXp(behavior, now, dayCutoffHour);
     let keptXp = 0;
-    const periods = getDurationPeriods(sorted, behavior.id, everyDays, dayCutoffHour);
+    const offset = getPeriodOffset(decay, dayCutoffHour);
+    const periods = getDurationPeriods(sorted, behavior.id, everyDays, dayCutoffHour, offset);
     let period = periods[0];
     let periodXp = 0;
     let periodValue = 0;
@@ -382,8 +431,25 @@ export function operationalDayIndex(timestamp: number, dayCutoffHour: number): n
   return day;
 }
 
-function decayPeriodIndex(timestamp: number, everyDays: number, dayCutoffHour: number): number {
-  return Math.floor(operationalDayIndex(timestamp, dayCutoffHour) / everyDays);
+function decayPeriodIndex(timestamp: number, everyDays: number, dayCutoffHour: number, offset = 0): number {
+  return Math.floor((operationalDayIndex(timestamp, dayCutoffHour) - offset) / everyDays);
+}
+
+/** Days to shift period boundaries by, so weekly periods start on Sunday like the app's weeks. */
+function getPeriodOffset(decay: Decay, dayCutoffHour: number): number {
+  if (decay.unit !== 'weeks') return 0;
+  // A known Sunday.
+  return operationalDayIndex(new Date(2023, 0, 1, 12).getTime(), dayCutoffHour) % 7;
+}
+
+/** When operational day `day` begins (the cut-off), for a day after `now`'s. */
+function getDayStartAfter(now: number, day: number, dayCutoffHour: number): number {
+  const date = new Date(now);
+  date.setHours(dayCutoffHour, 0, 0, 0);
+  if (date.getTime() <= now) date.setDate(date.getDate() + 1);
+  const skip = day - operationalDayIndex(date.getTime(), dayCutoffHour);
+  if (skip > 0) date.setDate(date.getDate() + skip);
+  return date.getTime();
 }
 
 /** Time remaining in the current decay cycle (until the next decay event).
@@ -397,6 +463,7 @@ function decayPeriodIndex(timestamp: number, everyDays: number, dayCutoffHour: n
 export function getTimeUntilNextDecay(
   behavior: BehaviorEntry,
   now: number = Date.now(),
+  dayCutoffHour = 0,
 ): {
   daysLeft: number;
   everyDays: number;
@@ -415,16 +482,75 @@ export function getTimeUntilNextDecay(
     return { daysLeft: everyDays, everyDays, every: decay.every, unit: decay.unit };
   }
 
-  const daysSinceLastLog = Math.max(0, (now - lastTimestamp) / MS_PER_DAY);
-  if (hasThenDecay(decay)) {
-    const period = getDecayPeriodDays(decay);
-    const then = decayEveryInDays(decay.thenEvery as number, decay.thenUnit ?? 'days');
-    const cycle = daysSinceLastLog < period ? period : then;
-    const left = daysSinceLastLog < period ? period - daysSinceLastLog : then - ((daysSinceLastLog - period) % then);
-    return { daysLeft: left, everyDays: cycle, every: decay.every, unit: decay.unit };
+  // These lose XP at a day cut-off, so count down to that rather than from the last log.
+  if (isDurationDecay(decay) || hasThenDecay(decay)) {
+    const lossAt = isDurationDecay(decay)
+      ? getHoursLossTime(behavior, decay, now, dayCutoffHour)
+      : getThenLossTime(behavior, decay, now, dayCutoffHour);
+    if (lossAt === undefined) return null;
+    const cycle = lossAt.cycleDays;
+    return { daysLeft: (lossAt.at - now) / MS_PER_DAY, everyDays: cycle, every: decay.every, unit: decay.unit };
   }
+
+  const daysSinceLastLog = Math.max(0, (now - lastTimestamp) / MS_PER_DAY);
   const daysLeft = everyDays - (daysSinceLastLog % everyDays);
   return { daysLeft, everyDays, every: decay.every, unit: decay.unit };
+}
+
+/** Logged hours: XP is lost when a period that is still short of the target ends. Undefined while nothing is at risk. */
+function getHoursLossTime(
+  behavior: BehaviorEntry,
+  decay: Decay,
+  now: number,
+  dayCutoffHour: number,
+): { at: number; cycleDays: number } | undefined {
+  const everyDays = getDecayPeriodDays(decay);
+  const offset = getPeriodOffset(decay, dayCutoffHour);
+  const current = decayPeriodIndex(now, everyDays, dayCutoffHour, offset);
+  const sorted = getChronologicalLogs(behavior.logs);
+  const periods = getDurationPeriods(sorted, behavior.id, everyDays, dayCutoffHour, offset);
+  const totals = new Map<number, number>();
+  sorted.forEach((log, i) => {
+    if (periods[i] >= current) totals.set(periods[i], (totals.get(periods[i]) ?? 0) + logPeriodValue(log, decay));
+  });
+  const short = [...totals].filter(([, value]) => !periodMeetsTarget(value, decay)).map(([period]) => period);
+  if (short.length === 0) return undefined;
+  const endDay = (Math.min(...short) + 1) * everyDays + offset;
+  return { at: getDayStartAfter(now, endDay, dayCutoffHour), cycleDays: everyDays };
+}
+
+/** "Then decay every": the cut-off of the next day on which the walk takes another day of logs. */
+function getThenLossTime(
+  behavior: BehaviorEntry,
+  decay: Decay,
+  now: number,
+  dayCutoffHour: number,
+): { at: number; cycleDays: number } | undefined {
+  const sorted = getChronologicalLogs(behavior.logs);
+  const last = sorted[sorted.length - 1];
+  if (!last) return undefined;
+  const everyDays = getDecayPeriodDays(decay);
+  const offset = getPeriodOffset(decay, dayCutoffHour);
+  const lastPeriod = decayPeriodIndex(getLogStartTimestamp(last), everyDays, dayCutoffHour, offset);
+  const periodEnd = (lastPeriod + 1) * everyDays + offset;
+  const today = operationalDayIndex(now, dayCutoffHour);
+  const lastDay = operationalDayIndex(getLogEndTimestamp(last), dayCutoffHour);
+  // The period of the last log is judged when it ends, on what it holds.
+  const value = sorted.reduce(
+    (total, log) =>
+      decayPeriodIndex(getLogStartTimestamp(log), everyDays, dayCutoffHour, offset) === lastPeriod
+        ? total + logPeriodValue(log, decay)
+        : total,
+    0,
+  );
+  if (today < periodEnd && !periodMeetsTarget(value, decay)) {
+    return { at: getDayStartAfter(now, periodEnd, dayCutoffHour), cycleDays: everyDays };
+  }
+  const thenDays = decayEveryInDays(decay.thenEvery as number, decay.thenUnit ?? 'days');
+  const ticks = thenGapTicks(today - lastDay, decay);
+  const missed = ticks === 0 ? everyDays : everyDays + ticks * thenDays;
+  const day = Math.max(periodEnd, lastDay + missed + 1);
+  return { at: getDayStartAfter(now, day, dayCutoffHour), cycleDays: ticks === 0 ? everyDays : thenDays };
 }
 
 /** Share of the decay window left at or above which a desirable behavior's decay is calm (green). */

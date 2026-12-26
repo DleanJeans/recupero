@@ -1019,7 +1019,8 @@ describe('then decay every (REC-95)', () => {
 
   it('counts down to the first loss, then to the next interval', () => {
     const b = { ...behavior([0]), lastTimestamp: day(0) };
-    expect(getTimeUntilNextDecay(b, day(1))?.daysLeft).toBe(2);
-    expect(getTimeUntilNextDecay(b, day(4))).toMatchObject({ daysLeft: 1, everyDays: 1 });
+    // Counted to the day cut-off the loss happens at: the end of day 3, then of each day after it.
+    expect(getTimeUntilNextDecay(b, day(1))?.daysLeft).toBe(2.5);
+    expect(getTimeUntilNextDecay(b, day(4))).toMatchObject({ daysLeft: 0.5, everyDays: 1 });
   });
 });

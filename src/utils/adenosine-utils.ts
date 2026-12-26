@@ -79,6 +79,8 @@ export interface AdenosineSleepResult extends AdenosineSleep {
 export interface AdenosinePoint {
   ts: number;
   hours: number;
+  /** The count restarted here after an unlogged stretch: the chart leaves a gap before it. */
+  restart?: boolean;
 }
 
 export interface AdenosineState {
@@ -215,7 +217,13 @@ export function simulateAdenosine(
     const end = Math.min(sleep.end, now);
     if (end <= start) continue;
     const share = (end - start) / (sleep.end - sleep.start);
-    sleeps.push({ ...sleep, start, end, asleepHours: sleep.asleepHours * share });
+    const asleepHours = sleep.asleepHours * share;
+    const previous = sleeps[sleeps.length - 1];
+    if (previous && sleep.start < previous.end) {
+      // The leftover of an overlapping log belongs to the same sleep, not a row of its own.
+      previous.asleepHours += asleepHours;
+      previous.end = end;
+    } else sleeps.push({ ...sleep, start, end, asleepHours });
     lastEnd = end;
   }
   if (sleeps.length === 0) return { points: [], sleeps: [] };
@@ -243,7 +251,9 @@ export function simulateAdenosine(
     redSince = start + toMax <= end ? start + toMax : undefined;
   };
   for (const sleep of sleeps) {
+    let restarted = false;
     if (sleep.start - cursor > MAX_AWAKE_GAP_HOURS * MS_PER_HOUR) {
+      restarted = true;
       lastGap = { from: cursor, to: sleep.start };
       countingFrom = sleep.start;
       value = settings.maxHours;
@@ -254,7 +264,7 @@ export function simulateAdenosine(
     trackAwake(awakeFrom, cursor, sleep.start);
     addCurvePoints(cursor, sleep.start, ts => riseAwake(awakeFrom, (ts - cursor) / MS_PER_HOUR, settings));
     value = riseAwake(value, (sleep.start - cursor) / MS_PER_HOUR, settings);
-    points.push({ ts: sleep.start, hours: value });
+    points.push({ ts: sleep.start, hours: value, ...(restarted ? { restart: true } : {}) });
     const before = value;
     const span = sleep.end - sleep.start;
     // Time asleep is spread evenly over the log (time in bed).

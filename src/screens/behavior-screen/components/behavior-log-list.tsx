@@ -9,7 +9,7 @@ import { groupLogsByRecency } from '../../../utils/behavior-utils';
 import { Colors } from '../../../utils/colors';
 import { getLogGapBounds } from '../../../utils/log-utils';
 import { getBehaviorRefill } from '../../../utils/need-utils';
-import { getDecayedLogs } from '../../../utils/xp-utils';
+import { getDecayedLogs, getDecayXpByGap } from '../../../utils/xp-utils';
 import { BehaviorLogItem } from './behavior-log-item';
 import { BehaviorTimerRows } from './behavior-timer-rows';
 import { EnergyRuleCard } from './energy-rule-card';
@@ -52,6 +52,7 @@ export function BehaviorLogList({ behavior, onEditLog, onTagLog, header, compact
     () => new Set(getDecayedLogs(behavior, now, dayCutoffHour).map(log => log.id)),
     [behavior, dayCutoffHour, now],
   );
+  const lostByGap = useMemo(() => getDecayXpByGap(behavior, now, dayCutoffHour), [behavior, dayCutoffHour, now]);
   const metadataFields = category?.metadataFields;
 
   useEffect(() => {
@@ -78,8 +79,7 @@ export function BehaviorLogList({ behavior, onEditLog, onTagLog, header, compact
               <LogGap
                 earlierMs={earlierMs}
                 laterMs={laterMs}
-                xpDecay={behavior.xpDecay}
-                dayCutoffHour={dayCutoffHour}
+                lostXp={lostByGap.get(item.id)}
               />
             );
           })()}
@@ -103,6 +103,7 @@ export function BehaviorLogList({ behavior, onEditLog, onTagLog, header, compact
       decayedLogIds,
       elapsedTick,
       energyRefill,
+      lostByGap,
       metadataFields,
       onEditLog,
       onTagLog,
@@ -125,8 +126,7 @@ export function BehaviorLogList({ behavior, onEditLog, onTagLog, header, compact
                 <LogGap
                   earlierMs={earlierMs}
                   laterMs={laterMs}
-                  xpDecay={behavior.xpDecay}
-                  dayCutoffHour={dayCutoffHour}
+                  lostXp={lostByGap.get(section.data[0].id)}
                   style={styles.logGapAbsolute}
                 />
               );

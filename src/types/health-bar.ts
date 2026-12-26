@@ -92,6 +92,8 @@ export interface HealthLogEntry {
   needId?: NeedId;
   name?: string;
   minutes?: number;
+  /** No known time of day (today's Cardio), so none is shown. */
+  untimed?: boolean;
   /** HP moved at that moment. */
   amount?: number;
   /** HP per hour it started. */

@@ -131,7 +131,7 @@ export function getDaysUntilDecay(
   dayCutoffHour = 0,
 ): number {
   if (behavior.logs.length === 0) return NEVER_DECAYS;
-  const next = getTimeUntilNextDecay(withDecayOverride(behavior, override), now);
+  const next = getTimeUntilNextDecay(withDecayOverride(behavior, override), now, dayCutoffHour);
   if (!next) return NEVER_DECAYS;
   if (getOverrideXp(behavior, override, now, dayCutoffHour).xp <= 0) return NEVER_DECAYS;
   return next.daysLeft;

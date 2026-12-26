@@ -11,6 +11,7 @@ import { useTidinessStore } from '../store/tidiness-store';
 import { useTimerStore } from '../store/timer-store';
 import { useWakeBonusStore } from '../store/wake-bonus-store';
 import type { HealthState, HealthSunStretch } from '../types/health-bar';
+import { withSyncedCardio } from '../utils/cardio-days-utils';
 import { getDayStartTimestamp, toDateString } from '../utils/date-utils';
 import { buildHealthInput, getHealthSunlight } from '../utils/health-input';
 import { type HealthCheckpoint, HealthReplay } from '../utils/health-replay';
@@ -63,7 +64,7 @@ function readInput(now: number) {
     marks,
     urges: useCravingsStore.getState().urges,
     timers: getRunningTimers(lockedBehaviorId, startTimestamp, stopTimestamp, parked, now),
-    azmByDay: useHealthStore.getState().azmByDay,
+    azmByDay: withSyncedCardio(useHealthStore.getState().azmByDay, useHealthBarsStore.getState().cardioDays),
     sunlight: readSunlight(now, dayCutoffHour),
     targetSleepHours: useWakeBonusStore.getState().targetSleepHours,
     hidePrivate,
@@ -116,7 +117,7 @@ function start() {
     watch(useSettingsStore, 'dayCutoffHour', 'hidePrivate'),
     watch(useCravingsStore, 'urges'),
     watch(useHealthStore, 'azmByDay'),
-    watch(useHealthBarsStore, 'needTargets', 'rates'),
+    watch(useHealthBarsStore, 'needTargets', 'rates', 'cardioDays'),
     watch(useWakeBonusStore, 'targetSleepHours'),
     watch(useSunlightStore, 'enabled', 'events', 'manualSessions', 'deletedRanges', 'pause', 'pauses'),
   ];

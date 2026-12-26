@@ -75,7 +75,8 @@ export const SYNCED_STORES: Record<string, readonly string[]> = {
   'recupero-journal': ['pages'],
   'recupero-settings': [],
   'recupero-adenosine': [],
-  'recupero-health-bars': [],
+  // Cardio minutes go up per day, from the phone's Fitbit sync (the sign-in itself stays on the phone)
+  'recupero-health-bars': ['cardioDays'],
   'recupero-checkin': [],
   'recupero-sunlight': [],
   'recupero-measurements': ['entries', 'customDefs'],

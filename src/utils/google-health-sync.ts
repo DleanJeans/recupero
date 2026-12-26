@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
 import { useBehaviorStore } from '../store/behavior-store';
 import { useCuesStore } from '../store/cues-store';
+import { useHealthBarsStore } from '../store/health-bars-store';
 import { useHealthStore } from '../store/health-store';
 import type { HealthSleep } from '../types/health';
 import { toDateString } from './date-utils';
@@ -157,6 +158,8 @@ async function runSync(): Promise<void> {
     importedSleepIds,
     error: errors.length > 0 ? errors.join('\n') : undefined,
   });
+  // The web can't sign in to Google Health: its health bars read the days from here.
+  useHealthBarsStore.getState().setCardioDays(useHealthStore.getState().azmByDay);
 }
 
 /**

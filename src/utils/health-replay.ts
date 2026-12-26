@@ -45,6 +45,8 @@ export interface EventNeedTrack extends NeedTrackBase {
   /** Learned rates, oldest first, and the rate before the first one. */
   rates: readonly NeedRatePoint[];
   defaultEmptyHours: number;
+  /** The rate in use now: the need bar applies it to all the time since the last refill, so health does too. */
+  currentEmptyHours?: number;
 }
 
 /** Tidiness once it has spots: a weighted average of their levels. */
@@ -193,7 +195,9 @@ class EventNeedWalker extends NeedWalker {
 
   /** Lets the level fall from where the walk is to `to`, at the rate learned by then. */
   private fall(to: number, out: LowTime): void {
-    const { rates, defaultEmptyHours, paused } = this.events;
+    const { rates, defaultEmptyHours, currentEmptyHours, events } = this.events;
+    const { paused } = this.events;
+    const lastTs = events[events.length - 1]?.ts;
     while (this.t < to) {
       if (this.level == null) {
         this.t = to;
@@ -213,8 +217,9 @@ class EventNeedWalker extends NeedWalker {
       const ms = next - this.t;
       if (isPaused) this.setLow(false, this.t);
       else {
-        const perMs =
-          100 / ((this.rateIndex >= 0 ? rates[this.rateIndex].emptyHours : defaultEmptyHours) * MS_PER_HOUR);
+        const learned = this.rateIndex >= 0 ? rates[this.rateIndex].emptyHours : defaultEmptyHours;
+        const emptyHours = this.lastEventTs === lastTs ? (currentEmptyHours ?? learned) : learned;
+        const perMs = 100 / (emptyHours * MS_PER_HOUR);
         this.addFall(this.level, perMs, this.t, ms, out);
         this.level = clampLevel(this.level - perMs * ms);
       }
@@ -315,6 +320,8 @@ interface Change {
 interface Effort {
   ts: number;
   kind: 'workout' | 'cardio';
+  /** Happened at no known time today: not part of the last hour's loss. */
+  untimed?: boolean;
   key: string;
   name: string;
   minutes: number;
@@ -348,7 +355,9 @@ function getEfforts({ workouts, azmByDay }: Pick<HealthInput, 'workouts' | 'azmB
     const [year, month, date] = day.split('-').map(Number);
     const ts = Math.min(now, new Date(year, month - 1, date, CARDIO_HOUR).getTime());
     if (Number.isNaN(ts)) continue;
-    efforts.push({ ts, kind: 'cardio', key: `cardio:${day}`, name: 'Cardio', minutes });
+    // Today's minutes so far have no time until 6 PM.
+    const untimed = day === today && ts === now;
+    efforts.push({ ts, kind: 'cardio', key: `cardio:${day}`, name: 'Cardio', minutes, untimed });
   }
   return efforts.sort((a, b) => a.ts - b.ts);
 }
@@ -435,6 +444,8 @@ function getInputKey(input: HealthInput, tracks: readonly HealthNeedTrack[], eff
       continue;
     }
     hash = mix(hash, track.defaultEmptyHours);
+    const last = track.events[track.events.length - 1];
+    if (last && last.ts <= ts) hash = mix(hash, track.currentEmptyHours ?? 0);
     for (const rate of track.rates) if (rate.ts <= ts) hash = mix(mix(hash, rate.ts), rate.emptyHours);
     for (const event of track.events) {
       if (event.ts <= ts) hash = mix(mix(hash, event.ts), event.kind === 'add' ? event.amount : event.level + 1000);
@@ -450,6 +461,8 @@ function getInputKey(input: HealthInput, tracks: readonly HealthNeedTrack[], eff
 
 /** Walks health forward from the first entry (or a checkpoint) to `now`, a stretch at a time. */
 export class HealthReplay {
+  /** Today's Cardio with no time, left out of the last hour's loss. */
+  private untimedCost = 0;
   /** For the next replay. Undefined until the walk has passed it. */
   checkpoint: HealthCheckpoint | undefined;
   private readonly walkers: NeedWalker[];
@@ -620,7 +633,7 @@ export class HealthReplay {
     return lowMs;
   }
 
-  private addEffort({ ts, kind, key, name, minutes }: Effort): void {
+  private addEffort({ ts, kind, key, name, minutes, untimed }: Effort): void {
     const { rates, todayStart } = this.input;
     const { pending } = this.state;
     const cost = Math.min(rates.workoutMax, minutes * rates.workoutPerMinute);
@@ -631,7 +644,8 @@ export class HealthReplay {
       minutes: (pending?.minutes ?? 0) + minutes,
       count: (pending?.count ?? 0) + 1,
     };
-    if (ts >= todayStart) this.log.push({ key, ts, kind, bars: ['body'], name, minutes, amount: -cost });
+    if (untimed) this.untimedCost += cost;
+    if (ts >= todayStart) this.log.push({ key, ts, kind, bars: ['body'], name, minutes, amount: -cost, untimed });
   }
 
   private isNewDay(sleepEnd: number): boolean {
@@ -746,7 +760,7 @@ export class HealthReplay {
     const damage = low.reduce((sum, item) => sum + item.perHour, 0) + debt * rates.debtPerHour;
     return {
       hp: hp[bar],
-      lostLastHour: Math.max(0, this.anHourAgo[bar] - hp[bar]),
+      lostLastHour: Math.max(0, this.anHourAgo[bar] - hp[bar] - (bar === 'body' ? this.untimedCost : 0)),
       todayChange: hp[bar] - this.atTodayStart[bar],
       ratePerHour: damage > 0 ? -damage : rates.calmPerHour,
       low,

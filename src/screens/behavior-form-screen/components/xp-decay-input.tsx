@@ -116,6 +116,7 @@ export function XPDecayInput({
               onChange={onUnitChange}
             />
           </View>
+          {every === 0 && <Text style={styles.error}>Enter a number above 0</Text>}
           {unit !== 'hours' && !byDuration && (
             <>
               <Text style={styles.inputsLabel}>Then decay every:</Text>
@@ -159,6 +160,10 @@ export function XPDecayInput({
 const styles = StyleSheet.create({
   inputsSection: {
     gap: 8,
+  },
+  error: {
+    color: Colors.typeText.undesirable,
+    fontSize: 12,
   },
   inputsLabel: {
     color: Colors.text.muted,

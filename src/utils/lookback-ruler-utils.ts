@@ -48,9 +48,9 @@ export function getRulerTicks(): RulerTick[] {
   return ticks;
 }
 
-/** "12 days", "3.5 months", "1 year". */
+/** "12 days", "3 months", "1 year". Months only for exact chip values, so no two ruler steps read the same. */
 export function formatLookback(days: number): string {
   if (days >= 365) return '1 year';
-  if (days < 60) return `${days} days`;
-  return `${Math.round((days / 30) * 10) / 10} months`;
+  if (days === 90 || days === 180) return `${days / 30} months`;
+  return `${days} days`;
 }

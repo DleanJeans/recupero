@@ -95,6 +95,11 @@ export interface HomePoint extends GeoPoint {
   radiusM: number;
 }
 
+/** A location reading too rough to trust for where you are. */
+export function isVagueFix(accuracyM: number | null | undefined): accuracyM is number {
+  return accuracyM != null && accuracyM > MAX_FIX_ACCURACY_M;
+}
+
 /** Whether a position ends the pause: outside the pin, or inside Home. */
 export function isNeedPauseOver(
   pause: NeedPause,
@@ -102,7 +107,7 @@ export function isNeedPauseOver(
   accuracyM: number | null | undefined,
   home: HomePoint | undefined,
 ): boolean {
-  const vague = accuracyM != null && accuracyM > MAX_FIX_ACCURACY_M;
+  const vague = isVagueFix(accuracyM);
   if (pause.pin) {
     const distance = distanceMeters(pause.pin, point);
     return distance > NEED_PAUSE_PIN_RADIUS_M + (vague ? accuracyM : 0);
@@ -162,4 +167,12 @@ export function getNeedsResumedByRegion(
     if (identifier === HOME_REGION) return direction === 'enter' && pause.home === true;
     return direction === 'exit' && pause.pin != null && identifier === `${REGION_PREFIX}pin:${needId}`;
   });
+}
+
+/** Lowest level first, with paused needs at the end like the needs panel. */
+export function comparePausedLast(
+  a: { level?: number; pause?: unknown },
+  b: { level?: number; pause?: unknown },
+): number {
+  return Number(a.pause != null) - Number(b.pause != null) || (a.level ?? 100) - (b.level ?? 100);
 }

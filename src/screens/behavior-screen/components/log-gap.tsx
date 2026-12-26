@@ -1,27 +1,21 @@
-import React, { useMemo } from 'react';
+import React from 'react';
 import { StyleSheet, View, type ViewStyle } from 'react-native';
 import { Text } from '../../../components/text';
-import type { BehaviorEntry } from '../../../types/behavior';
 import { Colors } from '../../../utils/colors';
 import { formatDuration } from '../../../utils/time-utils';
-import { getDecayForGap, XP_PER_LOG } from '../../../utils/xp-utils';
 
 interface Props {
   earlierMs: number;
   laterMs: number;
-  /** When set, adds a red `−N XP` after the duration showing decay accrued in this gap. */
-  xpDecay?: BehaviorEntry['xpDecay'];
-  dayCutoffHour?: number;
+  /** XP decay really took in this gap, shown as a red `−N XP` after the duration. */
+  lostXp?: number;
   style?: ViewStyle;
 }
 
-export function LogGap({ earlierMs, laterMs, xpDecay, dayCutoffHour = 0, style }: Props) {
+export function LogGap({ earlierMs, laterMs, lostXp, style }: Props) {
   const durationMs = Math.max(0, laterMs - earlierMs);
-  const decayLabel = useMemo(() => {
-    if (!xpDecay) return undefined;
-    const lost = getDecayForGap(earlierMs, laterMs, xpDecay, dayCutoffHour);
-    return lost > 0 ? `−${lost * XP_PER_LOG} XP` : undefined;
-  }, [dayCutoffHour, earlierMs, laterMs, xpDecay]);
+  const lost = Math.round(lostXp ?? 0);
+  const decayLabel = lost > 0 ? `−${lost} XP` : undefined;
 
   // Back-to-back logs (no real gap): show the cards directly next to each other.
   if (durationMs < 60_000 && !decayLabel) return null;

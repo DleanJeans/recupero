@@ -94,6 +94,8 @@ export interface WakeAnchor {
   clock: number;
   /** Nap: hours the clock was wound back. Sleep: hours short of the target. */
   adjustHours: number;
+  /** Times awake in the middle of this sleep. */
+  gaps?: SleepGap[];
 }
 
 export interface WakeIndex {
@@ -103,9 +105,19 @@ export interface WakeIndex {
   settings: WakeBonusSettings;
 }
 
+/** Time awake between two sleeps counted as one night. */
+export interface SleepGap {
+  start: number;
+  end: number;
+  /** Hours asleep before getting up. */
+  asleepBefore: number;
+}
+
+export type MergedSleep = AdenosineSleep & { gaps?: SleepGap[] };
+
 /** Merges overlapping or close sleeps into one, oldest first. */
-export function mergeSleeps(sleeps: readonly AdenosineSleep[]): AdenosineSleep[] {
-  const out: AdenosineSleep[] = [];
+export function mergeSleeps(sleeps: readonly AdenosineSleep[]): MergedSleep[] {
+  const out: MergedSleep[] = [];
   for (const sleep of [...sleeps].sort((a, b) => a.start - b.start)) {
     const last = out[out.length - 1];
     if (last && sleep.start - last.end <= MERGE_GAP_MS) {
@@ -113,7 +125,12 @@ export function mergeSleeps(sleeps: readonly AdenosineSleep[]): AdenosineSleep[]
       const overlap = Math.max(0, Math.min(last.end, sleep.end) - sleep.start) / MS_PER_HOUR;
       const sleepHours = (sleep.end - sleep.start) / MS_PER_HOUR;
       const extra = sleepHours > 0 ? sleep.asleepHours * Math.max(0, 1 - overlap / sleepHours) : 0;
-      out[out.length - 1] = { ...last, end: Math.max(last.end, sleep.end), asleepHours: last.asleepHours + extra };
+      const gaps =
+        sleep.start > last.end
+          ? [...(last.gaps ?? []), { start: last.end, end: sleep.start, asleepBefore: last.asleepHours }]
+          : last.gaps;
+      const end = Math.max(last.end, sleep.end);
+      out[out.length - 1] = { ...last, end, asleepHours: last.asleepHours + extra, gaps };
     } else out.push({ ...sleep });
   }
   return out;
@@ -133,6 +150,7 @@ export function buildWakeAnchors(sleeps: readonly AdenosineSleep[], settings: Wa
         asleepHours: sleep.asleepHours,
         clock: short,
         adjustHours: short,
+        gaps: sleep.gaps,
       });
       continue;
     }
@@ -192,12 +210,31 @@ export interface WakeState {
 /** Awake clock and multiplier at `ts`. Undefined while asleep or with no sleep logged in the 48h before. */
 export function getWakeStateAt(index: WakeIndex, ts: number): WakeState | undefined {
   const i = lastAnchorBefore(index.anchors, ts);
-  if (i < 0) return undefined;
   const next = index.anchors[i + 1];
-  if (next && next.start <= ts) return undefined;
+  if (next && next.start <= ts) return getGapState(index, next, ts);
+  if (i < 0) return undefined;
   const anchor = index.anchors[i];
   if (ts - anchor.end > MAX_AWAKE_GAP_HOURS * MS_PER_HOUR) return undefined;
   const clock = anchor.clock + (ts - anchor.end) / MS_PER_HOUR;
+  return { anchor, clock, multiplier: getWakeMultiplierAt(clock, index.settings.plateauHours) };
+}
+
+/** Up in the middle of a night, before going back to sleep: the bonus of having woken then. */
+function getGapState(index: WakeIndex, night: WakeAnchor, ts: number): WakeState | undefined {
+  const gap = night.gaps?.find(
+    item => ts >= item.start && ts < item.end && item.start - night.start >= NAP_MAX_HOURS * MS_PER_HOUR,
+  );
+  if (!gap) return undefined;
+  const short = Math.max(0, index.settings.targetSleepHours - gap.asleepBefore);
+  const anchor: WakeAnchor = {
+    kind: 'sleep',
+    start: night.start,
+    end: gap.start,
+    asleepHours: gap.asleepBefore,
+    clock: short,
+    adjustHours: short,
+  };
+  const clock = short + (ts - gap.start) / MS_PER_HOUR;
   return { anchor, clock, multiplier: getWakeMultiplierAt(clock, index.settings.plateauHours) };
 }
 
@@ -249,7 +286,12 @@ let currentKey = '';
 function wakeIndexKey(index: WakeIndex | undefined): string {
   if (!index) return '';
   const { enabled, plateauHours, targetSleepHours } = index.settings;
-  const anchors = index.anchors.map(a => `${a.kind}${a.start}-${a.end}:${a.clock.toFixed(4)}`).join(',');
+  const anchors = index.anchors
+    .map(
+      a =>
+        `${a.kind}${a.start}-${a.end}:${a.clock.toFixed(4)}${a.gaps?.map(g => `/${g.start}-${g.end}`).join('') ?? ''}`,
+    )
+    .join(',');
   return `${enabled}|${plateauHours}|${targetSleepHours}|${[...index.sleepBehaviorIds].sort().join(',')}|${anchors}`;
 }
 
