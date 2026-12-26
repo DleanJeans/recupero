@@ -62,6 +62,11 @@ export const PATCH_NOTES: PatchNotesDay[] = [
         linkPhrase: 'browser extension',
         web: true,
       },
+      {
+        text: 'Screen reading test in Settings asks before erasing results and says when no name was read.',
+        screen: 'Settings',
+        linkPhrase: 'Settings',
+      },
       'Opening a picker from a need or Tidiness no longer flashes white.',
       'A quick double tap on back no longer closes two screens.',
       {

@@ -1,13 +1,18 @@
 import * as Clipboard from 'expo-clipboard';
 import React, { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Alert, Platform, StyleSheet, View } from 'react-native';
 import { AppUsage } from '../../../../modules/app-usage';
 import { Button } from '../../../components/button';
 import { Text } from '../../../components/text';
 import { useAppUsagePermission } from '../../../hooks/use-app-usage-permission';
 import { useTick } from '../../../hooks/use-tick';
 import { Colors } from '../../../utils/colors';
-import { formatReadingTestReport, parseReadingTest, summarizeReadingTest } from '../../../utils/reading-test-utils';
+import {
+  formatReadingTestReport,
+  MAX_READING_TEST_SCREENS,
+  parseReadingTest,
+  summarizeReadingTest,
+} from '../../../utils/reading-test-utils';
 import { formatClockDuration } from '../../../utils/time-utils';
 
 const readResult = () => parseReadingTest(AppUsage?.getReadingTest?.() ?? '');
@@ -16,7 +21,8 @@ const readResult = () => parseReadingTest(AppUsage?.getReadingTest?.() ?? '');
 export function ReadingTestSection() {
   const { siteTracking } = useAppUsagePermission();
   const [result, setResult] = useState(readResult);
-  const [copied, setCopied] = useState(false);
+  // The report last copied: the button says Copied only while that is still the current one.
+  const [copiedReport, setCopiedReport] = useState('');
   const now = useTick(result.until > Date.now());
   const running = result.until > now;
 
@@ -25,12 +31,31 @@ export function ReadingTestSection() {
     if (now) setResult(readResult());
   }, [now]);
 
-  if (!AppUsage?.startReadingTest) return null;
+  if (!AppUsage?.startReadingTest) {
+    // The test needs native code that older APKs don't have; web and iPhone don't show it at all.
+    if (!AppUsage || Platform.OS !== 'android') return null;
+    return (
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>SCREEN READING TEST</Text>
+        <View style={styles.card}>
+          <Text style={styles.note}>Install the newest APK to use this. An app update alone doesn't add it.</Text>
+        </View>
+      </View>
+    );
+  }
 
-  const start = () => {
+  const report = formatReadingTestReport(result.screens);
+  const begin = () => {
     AppUsage?.startReadingTest?.();
-    setCopied(false);
+    setCopiedReport('');
     setResult(readResult());
+  };
+  const start = () => {
+    if (result.screens.length === 0) return begin();
+    Alert.alert('Start a new test?', 'The results from the last test are erased.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Start', style: 'destructive', onPress: begin },
+    ]);
   };
   const stop = () => {
     AppUsage?.stopReadingTest?.();
@@ -38,12 +63,12 @@ export function ReadingTestSection() {
   };
   const clear = () => {
     AppUsage?.clearReadingTest?.();
-    setCopied(false);
+    setCopiedReport('');
     setResult(readResult());
   };
   const copy = async () => {
-    await Clipboard.setStringAsync(formatReadingTestReport(result.screens));
-    setCopied(true);
+    await Clipboard.setStringAsync(report);
+    setCopiedReport(report);
   };
 
   return (
@@ -65,6 +90,9 @@ export function ReadingTestSection() {
         ) : (
           <>
             <Text style={styles.note}>Turn on "Recupero app & website watcher" in Accessibility first.</Text>
+            <Text style={styles.note}>
+              If Android says "Restricted setting", open Recupero's App info, tap ⋮, then Allow restricted settings.
+            </Text>
             <Button
               size="sm"
               onPress={() => AppUsage?.openAccessibilitySettings()}
@@ -96,8 +124,14 @@ export function ReadingTestSection() {
                 </Text>
               ))}
               {app.screens === 0 && <Text style={styles.note}>Nothing yet. Open it and look at a chat.</Text>}
+              {app.screens > 0 && app.names.length === 0 && app.others.length === 0 && (
+                <Text style={styles.note}>Opened, but no name could be read.</Text>
+              )}
             </View>
           ))}
+        {result.screens.length >= MAX_READING_TEST_SCREENS && (
+          <Text style={styles.note}>The test is full, so new screens aren't noted. Copy the report first.</Text>
+        )}
         {result.screens.length > 0 && (
           <>
             <View style={styles.buttons}>
@@ -105,7 +139,7 @@ export function ReadingTestSection() {
                 size="sm"
                 onPress={copy}
               >
-                {copied ? 'Copied' : 'Copy report'}
+                {copiedReport === report ? 'Copied' : 'Copy report'}
               </Button>
               <Button
                 size="sm"

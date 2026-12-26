@@ -1,5 +1,8 @@
 import type { ReadingTestLabel, ReadingTestResult, ReadingTestScreen } from '../types/reading-test';
 
+/** How many different screens one test keeps (MAX_SCREENS in ReadingTest.kt). */
+export const MAX_READING_TEST_SCREENS = 40;
+
 /** The apps the reading test looks at, in the order they are listed. */
 export const READING_TEST_APPS = [
   { packageName: 'com.whatsapp', label: 'WhatsApp', chat: true },
