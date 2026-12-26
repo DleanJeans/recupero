@@ -1,6 +1,5 @@
 import type { Ionicons } from '@expo/vector-icons';
 import type { ComponentProps } from 'react';
-import type { CuesTab } from '../store/screen-ui-store';
 import type { RootStackParamList } from '../types/navigation';
 import type { SidebarSection } from '../types/sidebar';
 
@@ -14,6 +13,8 @@ type PlainRoute = {
 interface SidebarScreenBase {
   /** Saved in the user's layout, so never rename it. */
   id: string;
+  /** An older id this screen takes over: a layout that shows it keeps the same spot. */
+  replaces?: string;
   label: string;
   /** Under the icon on the phone rail: about 9 characters at most. Defaults to `label`. */
   railLabel?: string;
@@ -29,14 +30,9 @@ interface SidebarScreenBase {
 
 export type SidebarScreen = SidebarScreenBase &
   (
-    | {
-        route: PlainRoute;
-        /** Cues and Reminders are two tabs of the Cues screen: which one this opens. */
-        cuesTab?: CuesTab;
-        action?: undefined;
-      }
+    | { route: PlainRoute; action?: undefined }
     /** Opens something that is not a screen of its own. */
-    | { route?: undefined; cuesTab?: undefined; action: 'away' }
+    | { route?: undefined; action: 'away' }
   );
 
 export type SidebarRoute = PlainRoute;
@@ -55,20 +51,20 @@ export const DEFAULT_SIDEBAR_SECTIONS: ReadonlyArray<Omit<SidebarSection, 'items
  */
 export const SIDEBAR_SCREENS: readonly SidebarScreen[] = [
   // Cue → Craving → Routine, the habit loop
-  { id: 'cues', label: 'Cues', icon: 'eye', route: 'Cues', cuesTab: 'cues', section: 'habit' },
-  { id: 'cravings', label: 'Cravings', icon: 'flame', route: 'Cravings', section: 'habit' },
-  { id: 'routines', label: 'Routines', icon: 'repeat', route: 'Home', section: 'habit' },
-  { id: 'checkin', label: 'Check-in', icon: 'ribbon', route: 'CheckIn', section: 'habit', startsHidden: true },
+  { id: 'cues', label: 'Cues', icon: 'eye', route: 'Cues', section: 'habit' },
   {
-    id: 'reminders',
+    id: 'reminders-screen',
+    // Was a tab of Cues, hidden to start with: the new id puts it on sidebars that never showed it
+    replaces: 'reminders',
     label: 'Reminders',
     railLabel: 'Remind',
     icon: 'notifications',
-    route: 'Cues',
-    cuesTab: 'reminders',
+    route: 'Reminders',
     section: 'habit',
-    startsHidden: true,
   },
+  { id: 'cravings', label: 'Cravings', icon: 'flame', route: 'Cravings', section: 'habit' },
+  { id: 'routines', label: 'Routines', icon: 'repeat', route: 'Home', section: 'habit' },
+  { id: 'checkin', label: 'Check-in', icon: 'ribbon', route: 'CheckIn', section: 'habit', startsHidden: true },
   { id: 'places', label: 'Places', icon: 'location', route: 'SavedPlaces', section: 'habit', startsHidden: true },
   {
     id: 'activity',
@@ -150,7 +146,6 @@ export function isSidebarRoute(routeName: string | undefined): routeName is Side
 }
 
 /** The sidebar entry to highlight for the screen that is open. */
-export function getActiveSidebarId(routeName: string, cuesTab: CuesTab): string | undefined {
-  const matches = SIDEBAR_SCREENS.filter(screen => screen.route === routeName);
-  return (matches.find(screen => screen.cuesTab === cuesTab) ?? matches[0])?.id;
+export function getActiveSidebarId(routeName: string): string | undefined {
+  return SIDEBAR_SCREENS.find(screen => screen.route === routeName)?.id;
 }

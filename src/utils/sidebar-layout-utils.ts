@@ -5,6 +5,7 @@ export interface SidebarScreenInfo {
   id: string;
   section: string;
   startsHidden?: boolean;
+  replaces?: string;
 }
 
 export type SidebarSectionInfo = Omit<SidebarSection, 'items'>;
@@ -52,6 +53,7 @@ export function resolveSidebarLayout(
   if (!Array.isArray(saved?.sections) || saved.sections.length === 0) return defaultSidebarLayout(screens, sections);
   const known = new Set(screens.map(screen => screen.id));
   const seen = new Set<string>();
+  const successors = new Map(screens.flatMap(screen => (screen.replaces ? [[screen.replaces, screen.id]] : [])));
   const keep = (items: readonly string[] | undefined) =>
     (items ?? []).filter(id => {
       if (!known.has(id) || seen.has(id)) return false;
@@ -59,7 +61,10 @@ export function resolveSidebarLayout(
       return true;
     });
   let layout: SidebarLayout = {
-    sections: saved.sections.map(section => ({ ...section, items: keep(section.items) })),
+    sections: saved.sections.map(section => ({
+      ...section,
+      items: keep(section.items?.map(id => successors.get(id) ?? id)),
+    })),
     hidden: [],
   };
   layout.hidden = keep(saved.hidden);

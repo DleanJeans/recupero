@@ -72,6 +72,7 @@ import { ProjectFormScreen } from './src/screens/project-form-screen';
 import { ProjectNodeFormScreen } from './src/screens/project-node-form-screen';
 import { ProjectTreeScreen } from './src/screens/project-tree-screen';
 import { ProjectsScreen } from './src/screens/projects-screen';
+import { RemindersScreen } from './src/screens/reminders-screen';
 import { RideItOutScreen } from './src/screens/ride-it-out-screen';
 import { SavedPlacesScreen } from './src/screens/saved-places-screen';
 import { SettingsScreen } from './src/screens/settings-screen';
@@ -180,6 +181,7 @@ const linking: LinkingOptions<RootStackParamList> = {
       Shop: 'shop',
       MoneyLog: 'money-log',
       Cues: 'cues',
+      Reminders: 'reminders',
       CueForm: 'cues/form',
       CueActivity: 'cues/activity',
       CueLogs: 'cues/logs',
@@ -218,7 +220,6 @@ export default function App() {
   const alwaysShow = useSidebarStore(state => state.alwaysShow);
   const sidebarOpen = useSidebarStore(state => state.open);
   const editingSidebar = useSidebarUiStore(state => state.editingSidebar);
-  const cuesTab = useScreenUiStore(state => state.cuesTab);
 
   useEffect(() => {
     const checkStoresReady = () => setStoresReady(PERSISTED_STORES.every(store => store.persist.hasHydrated()));
@@ -281,7 +282,6 @@ export default function App() {
         return;
       }
       const routeName = screen.route;
-      if (screen.cuesTab) useScreenUiStore.getState().setCuesTab(screen.cuesTab);
       if (navigationRef.isReady() && navigationRef.getCurrentRoute()?.name === routeName) return;
       setActiveRouteName(routeName);
       setLastSidebarRoute(routeName);
@@ -318,7 +318,7 @@ export default function App() {
   const navPx = sideNavWidth(navLayout, sideNavShown, sidebarWidth, showNames);
   // Customizing needs room for the names, so the icon-only rail widens for it
   const sideNavPx = editingSidebar && sideNavShown && !onPhone ? Math.max(navPx, SIDEBAR_DEFAULT_WIDTH) : navPx;
-  const activeSidebarId = getActiveSidebarId(onSidebarRoute ? activeRouteName : lastSidebarRoute, cuesTab);
+  const activeSidebarId = getActiveSidebarId(onSidebarRoute ? activeRouteName : lastSidebarRoute);
   const floatingPillsShown = activeRouteName != null && FLOATING_PILL_ROUTES.has(activeRouteName);
 
   return (
@@ -488,6 +488,10 @@ export default function App() {
                       <Stack.Screen
                         name="Cues"
                         component={CuesScreen}
+                      />
+                      <Stack.Screen
+                        name="Reminders"
+                        component={RemindersScreen}
                       />
                       <Stack.Screen
                         name="CueForm"

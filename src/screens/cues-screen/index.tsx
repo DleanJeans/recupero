@@ -3,27 +3,22 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { type AddCueOptionKind, AddCueOptionModal } from '../../components/cues/add-cue-option-modal';
 import { CheckInCard } from '../../components/cues/check-in/check-in-card';
 import { CueSectionLabel } from '../../components/cues/cue-section-label';
-import { CueSegmentedControl } from '../../components/cues/cue-segmented-control';
 import { JournalCard } from '../../components/journal/journal-card';
 import { SafeAreaView } from '../../components/safe-area-view';
 import { TabHeader } from '../../components/tab-header';
 import { Text } from '../../components/text';
 import { wideContentStyle } from '../../components/wide-container';
 import { useCustomCueOptions } from '../../hooks/use-custom-cue-options';
-import { useFabCollapse } from '../../hooks/use-fab-collapse';
-import { useIsLandscape, useIsWide, useMeasuredWidth } from '../../hooks/use-wide-layout';
+import { useIsLandscape, useIsWide } from '../../hooks/use-wide-layout';
 import { useBehaviorStore } from '../../store/behavior-store';
 import { useCuesStore } from '../../store/cues-store';
-import { type CuesTab, useScreenUiStore } from '../../store/screen-ui-store';
-import type { CueSourceKind, CueTriggerType } from '../../types/cue';
+import type { CueSourceKind } from '../../types/cue';
 import type { RootStackParamList } from '../../types/navigation';
 import { Colors } from '../../utils/colors';
 import {
-  CUE_TRIGGER_TYPES,
   type CueSource,
   getBodySensationOption,
   getCueSources,
@@ -33,38 +28,14 @@ import {
   getRecentBodySensation,
 } from '../../utils/cue-utils';
 import { iconText } from '../../utils/icon-utils';
-import { AddBehaviorFab } from '../home-screen/components/add-behavior-fab';
 import { ActivityPreview } from './components/activity-preview';
-import { CueCard } from './components/cue-card';
 import { CueSourceRow } from './components/cue-source-row';
-import { ReminderStatusNotice } from './components/reminder-status-notice';
-
-const TABS: ReadonlyArray<{ value: CuesTab; label: string }> = [
-  { value: 'cues', label: 'Cues' },
-  { value: 'reminders', label: 'Reminders' },
-];
-
-const TRIGGER_LABELS: Record<CueTriggerType, string> = {
-  location: 'Location',
-  time: 'Time',
-  habit: 'Habit',
-  mood: 'Mood',
-  body: 'Body',
-  app: 'App',
-};
 
 const EMPTY_STATS = { xp: 0, logCount: 0 };
 
 export function CuesScreen() {
-  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const insets = useSafeAreaInsets();
-  const tab = useScreenUiStore(state => state.cuesTab);
-  const setTab = useScreenUiStore(state => state.setCuesTab);
-  const { collapsed: fabCollapsed, onScroll } = useFabCollapse();
   const wide = useIsWide();
   const landscape = useIsLandscape();
-  const [width, onLayout] = useMeasuredWidth();
-  const twoPane = landscape;
 
   return (
     <SafeAreaView
@@ -72,44 +43,18 @@ export function CuesScreen() {
       edges={['top', 'left', 'right', 'bottom']}
     >
       <TabHeader title="Cues" />
-      <View style={[styles.tabs, wideContentStyle(wide, undefined, landscape)]}>
-        <CueSegmentedControl
-          value={tab}
-          options={TABS}
-          onChange={setTab}
-        />
-      </View>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
-        onLayout={onLayout}
-        contentContainerStyle={[
-          styles.content,
-          tab === 'reminders' && styles.contentWithFab,
-          wideContentStyle(wide, undefined, landscape),
-        ]}
-        onScroll={onScroll}
-        scrollEventThrottle={16}
+        contentContainerStyle={[styles.content, wideContentStyle(wide, undefined, landscape)]}
       >
-        {tab === 'cues' ? <CueSourcesTab twoPane={twoPane} /> : <RemindersTab />}
+        <CueSources twoPane={landscape} />
       </ScrollView>
-      {tab === 'reminders' && (
-        <View
-          style={[styles.fab, { bottom: 12 + insets.bottom }]}
-          pointerEvents="box-none"
-        >
-          <AddBehaviorFab
-            label="New reminder"
-            collapsed={fabCollapsed}
-            onPress={() => navigation.navigate('CueForm')}
-          />
-        </View>
-      )}
     </SafeAreaView>
   );
 }
 
 /** `twoPane`: wide windows pin Right now on the left and lay places, moods and body out as a grid on the right. */
-function CueSourcesTab({ twoPane }: { twoPane: boolean }) {
+function CueSources({ twoPane }: { twoPane: boolean }) {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const places = useCuesStore(state => state.places);
   const moodLogs = useCuesStore(state => state.moodLogs);
@@ -213,6 +158,8 @@ function CueSourcesTab({ twoPane }: { twoPane: boolean }) {
           onPress={() => setAdding('body')}
         />
       </View>
+
+      <ActivityPreview />
     </>
   );
 
@@ -288,57 +235,10 @@ function SectionHeader({ label, detail, action, onAction }: SectionHeaderProps) 
   );
 }
 
-function RemindersTab() {
-  const cues = useCuesStore(state => state.cues);
-  const groupedCues = useMemo(
-    () => CUE_TRIGGER_TYPES.map(type => ({ type, cues: cues.filter(cue => cue.trigger.type === type) })),
-    [cues],
-  );
-
-  return (
-    <>
-      <ReminderStatusNotice />
-
-      {cues.length === 0 ? (
-        <View style={styles.emptyCard}>
-          <Text style={styles.emptyTitle}>No reminders yet</Text>
-          <Text style={styles.emptyBody}>
-            Save reminders that suggest behaviours for a place, time, habit, mood or body sensation. Place, time and
-            habit reminders notify you when they fire.
-          </Text>
-        </View>
-      ) : (
-        groupedCues.map(group =>
-          group.cues.length > 0 ? (
-            <View
-              key={group.type}
-              style={styles.group}
-            >
-              <CueSectionLabel>{TRIGGER_LABELS[group.type]}</CueSectionLabel>
-              {group.cues.map(cue => (
-                <CueCard
-                  key={cue.id}
-                  cue={cue}
-                />
-              ))}
-            </View>
-          ) : null,
-        )
-      )}
-
-      <ActivityPreview />
-    </>
-  );
-}
-
 const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: Colors.bg.primary,
-  },
-  tabs: {
-    paddingHorizontal: 16,
-    paddingBottom: 12,
   },
   content: {
     gap: 16,
@@ -350,14 +250,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 17,
     paddingHorizontal: 4,
-  },
-  notice: {
-    color: Colors.text.muted,
-    backgroundColor: Colors.bg.card,
-    borderRadius: 10,
-    padding: 12,
-    fontSize: 12,
-    lineHeight: 17,
   },
   group: {
     gap: 8,
@@ -405,31 +297,6 @@ const styles = StyleSheet.create({
   emptyRowText: {
     color: Colors.text.muted,
     fontSize: 13,
-  },
-  emptyCard: {
-    gap: 5,
-    backgroundColor: Colors.bg.card,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: Colors.border.default,
-    padding: 18,
-  },
-  emptyTitle: {
-    color: Colors.text.primary,
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  emptyBody: {
-    color: Colors.text.muted,
-    fontSize: 13,
-    lineHeight: 19,
-  },
-  contentWithFab: {
-    paddingBottom: 96,
-  },
-  fab: {
-    position: 'absolute',
-    right: 16,
   },
   pressed: {
     opacity: 0.7,

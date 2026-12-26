@@ -275,7 +275,7 @@ export function useReminderEngine(
           initialCues: data.cueRef ? [data.cueRef] : undefined,
         });
       } else {
-        navigationRef.navigate('Cues');
+        navigationRef.navigate('Reminders');
       }
       Notifications.dismissNotificationAsync(notification.request.identifier).catch(() => undefined);
     };

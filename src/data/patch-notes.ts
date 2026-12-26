@@ -38,6 +38,17 @@ export interface PatchNotesDay {
  */
 export const PATCH_NOTES: PatchNotesDay[] = [
   {
+    date: '2026-12-26',
+    items: [
+      {
+        text: 'Reminders now has its own screen, listed under Cues in the sidebar.',
+        screen: 'Reminders',
+        linkPhrase: 'Reminders',
+      },
+      { text: 'Recent activity moved to the bottom of Cues.', screen: 'Cues', linkPhrase: 'Cues' },
+    ],
+  },
+  {
     date: '2026-12-25',
     items: [
       {

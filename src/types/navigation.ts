@@ -81,6 +81,7 @@ export type RootStackParamList = {
   /** Tidiness by room and spot, with a floor plan. */
   Tidiness: undefined;
   Cues: undefined;
+  Reminders: undefined;
   CueForm: { cueId?: string } | undefined;
   CueActivity: undefined;
   /** Behaviour logs tagged with one cue (saved place, mood or body sensation), grouped by day. */

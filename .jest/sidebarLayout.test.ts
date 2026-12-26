@@ -56,10 +56,28 @@ describe('sidebar screens (REC-106)', () => {
     expect(isSidebarRoute('BehaviorLog')).toBe(false);
     expect(isSidebarRoute(undefined)).toBe(false);
   });
-  it('tells Cues and Reminders apart by the open tab', () => {
-    expect(getActiveSidebarId('Cues', 'cues')).toBe('cues');
-    expect(getActiveSidebarId('Cues', 'reminders')).toBe('reminders');
-    expect(getActiveSidebarId('Home', 'reminders')).toBe('routines');
+  it('gives Cues and Reminders their own screens (REC-113)', () => {
+    expect(getActiveSidebarId('Cues')).toBe('cues');
+    expect(getActiveSidebarId('Reminders')).toBe('reminders-screen');
+  });
+  it('puts Reminders under Cues on a saved sidebar that had it hidden (REC-113)', () => {
+    const saved: SidebarLayout = {
+      sections: [{ id: 'habit', name: 'Habit loop', items: ['cues', 'cravings'] }],
+      hidden: ['reminders'],
+    };
+    const layout = resolveSidebarLayout(saved, SIDEBAR_SCREENS, DEFAULT_SIDEBAR_SECTIONS);
+    expect(layout.sections[0].items.slice(0, 2)).toEqual(['cues', 'reminders-screen']);
+    expect(layout.hidden).not.toContain('reminders-screen');
+  });
+  it('keeps Reminders where the user had put it (REC-113)', () => {
+    const saved: SidebarLayout = {
+      sections: [{ id: 'habit', name: 'Habit loop', items: ['cues', 'cravings', 'reminders'] }],
+      hidden: [],
+    };
+    const layout = resolveSidebarLayout(saved, SIDEBAR_SCREENS, DEFAULT_SIDEBAR_SECTIONS);
+    const items = layout.sections[0].items;
+    expect(items.indexOf('reminders-screen')).toBeGreaterThan(items.indexOf('cravings'));
+    expect(items).not.toContain('reminders');
   });
   it('syncs the layout between phone and web', () => {
     expect(SYNCED_KEYS).toContain('recupero-sidebar');
