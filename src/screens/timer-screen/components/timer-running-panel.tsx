@@ -20,6 +20,7 @@ import { THREE_COLUMN_MIN } from '../../../utils/wide-layout-utils';
 import { getEffectiveXp, getTimerXp } from '../../../utils/xp-utils';
 import { TimerLevelCard } from './timer-level-card';
 import { TimerLevelRing } from './timer-level-ring';
+import { TimerOverlayHidden } from './timer-overlay-hidden';
 import { TimerSessionList } from './timer-session-list';
 import { TimerSubChips } from './timer-sub-chips';
 import { TimerWideLayout } from './timer-wide-layout';
@@ -150,6 +151,7 @@ export function TimerRunningPanel({
         onLayout={onLayout}
       >
         {header}
+        <TimerOverlayHidden />
         <TimerWideLayout
           layout={layout}
           behavior={behavior}
@@ -201,6 +203,7 @@ export function TimerRunningPanel({
       onLayout={onLayout}
     >
       {header}
+      <TimerOverlayHidden />
       <TimerBehaviorChip
         behavior={behavior}
         category={category}

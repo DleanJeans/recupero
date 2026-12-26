@@ -123,7 +123,7 @@ class TimerOverlayService : Service() {
   private var params: WindowManager.LayoutParams? = null
   private var wantVisible = false
   private var attached = false
-  /** Dismissed, or shown/hidden from the notification button. Saved, so a new service or Recupero opening keeps it. */
+  /** Dismissed, or shown/hidden by the user. Saved, so a new service or Recupero opening keeps it. */
   private var choice = OverlayChoice()
   private var lastNotificationText = ""
   private var posX = 0
@@ -158,13 +158,21 @@ class TimerOverlayService : Service() {
     docked = saved.getInt("docked", 0)
     posX = saved.getInt("posX", 0)
     posY = saved.getInt("posY", dp(48))
-    choice = OverlayChoice.fromSaved(saved.getBoolean("dismissed", false), saved.getInt("userShown", -1))
+    choice = OverlayChoice.load(this)
   }
 
   private fun saveChoice() {
-    getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-      .putBoolean("dismissed", choice.dismissed).putInt("userShown", choice.userShownCode())
-      .apply()
+    choice.save(this)
+  }
+
+  /** Shown or hidden from Recupero itself (Settings, Timer screen). It draws once Recupero is in the background. */
+  fun setShownByUser(show: Boolean) {
+    choice.setShown(show, defaultShown())
+    saveChoice()
+    handler.post {
+      render()
+      refreshNotification()
+    }
   }
 
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -190,7 +198,7 @@ class TimerOverlayService : Service() {
     }
     if (intent?.action == ACTION_APP_ENTER) {
       appTimer = parseAppTimer(intent) ?: appTimer
-      // A dismissed overlay stays dismissed when switching apps; only "Show overlay" in its notification brings it back.
+      // A dismissed overlay stays dismissed when switching apps; only the user showing it again brings it back.
       wantVisible = true
       if (!enterForeground()) return START_NOT_STICKY
       handler.removeCallbacks(tick)
@@ -204,7 +212,7 @@ class TimerOverlayService : Service() {
     }
     jsTimers = parse(json)
     if (intent.hasExtra(EXTRA_VISIBLE)) {
-      // Only whether Recupero is in the background; a dismiss stays until "Show overlay" is tapped.
+      // Only whether Recupero is in the background; a dismiss stays until the user shows it again.
       wantVisible = intent.getBooleanExtra(EXTRA_VISIBLE, false)
     }
     if (timers.isEmpty()) {
@@ -1170,7 +1178,7 @@ class TimerOverlayService : Service() {
           view.scaleX = 1f
           view.scaleY = 1f
           if (dropped) {
-            // Dropped on Dismiss: hidden, also after restarts, until "Show overlay" is tapped. It comes back where it was.
+            // Dropped on Dismiss: hidden, also after restarts, until the user shows it again. It comes back where it was.
             docked = wasDocked
             centered = wasCentered
             posX = wasX
@@ -1483,7 +1491,7 @@ class TimerOverlayService : Service() {
     private const val CHANNEL_ID = "recupero-timer-overlay"
     private const val NOTIFICATION_ID = 7421
     private const val TAG = "TimerOverlay"
-    private const val PREFS = "timer-overlay"
+    internal const val PREFS = "timer-overlay"
     @Volatile var instance: TimerOverlayService? = null
   }
 }

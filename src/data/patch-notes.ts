@@ -41,6 +41,16 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2026-12-26',
     items: [
       {
+        text: 'Dismissed the floating timer? Bring it back with the new switch in Settings (needs the new APK).',
+        screen: 'Settings',
+        linkPhrase: 'Settings',
+      },
+      {
+        text: 'The Timer screen shows a Show button while the floating timer is hidden (needs the new APK).',
+        screen: 'Timer',
+        linkPhrase: 'Timer screen',
+      },
+      {
         text: 'Journal has new buttons to indent and deindent the line you are on.',
         screen: 'Journal',
         linkPhrase: 'Journal',

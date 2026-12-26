@@ -36,3 +36,22 @@ export function openTimerOverlaySettings(): void {
     console.warn('Could not open overlay settings', error);
   }
 }
+
+/** Whether the user dismissed or hid the floating timer. Null on builds that can't say (before the Settings switch). */
+export function isTimerOverlayHidden(): boolean | null {
+  try {
+    return AppUsage?.isTimerOverlayHidden?.() ?? null;
+  } catch (error) {
+    console.warn('Could not read the floating timer choice', error);
+    return null;
+  }
+}
+
+/** Brings the floating timer back, or hides it in every app. */
+export function setTimerOverlayShown(shown: boolean): void {
+  try {
+    AppUsage?.setTimerOverlayShown?.(shown);
+  } catch (error) {
+    console.warn('Could not change the floating timer', error);
+  }
+}

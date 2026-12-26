@@ -26,6 +26,10 @@ interface AppUsageNativeModule {
   startTimerOverlay?(timersJson: string, visible: boolean): void;
   setTimerOverlayVisible?(visible: boolean): void;
   stopTimerOverlay?(): void;
+  /** Whether the user dismissed or hid the floating timer. Missing in builds made before REC-78's switch. */
+  isTimerOverlayHidden?(): boolean;
+  /** Shows the floating timer again, or hides it in every app. */
+  setTimerOverlayShown?(shown: boolean): void;
   getLaunchableApps(): Promise<LaunchableApp[]>;
   /** Opens an app by package name; false if it can't be opened. Missing in builds made before the Shopping timer app setting. */
   launchApp?(packageName: string): boolean;

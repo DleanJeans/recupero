@@ -21,6 +21,7 @@ import { buildTimerLogMetadata } from '../../utils/metadata-link-utils';
 import { resolveTimerSubId, shouldLogTimerSegment } from '../../utils/timer-utils';
 import { getGridColumns, WIDE_CONTENT_MAX } from '../../utils/wide-layout-utils';
 import { TimerOtherTimers } from './components/timer-other-timers';
+import { TimerOverlayHidden } from './components/timer-overlay-hidden';
 import { TimerPicker } from './components/timer-picker';
 import { TimerRunningPanel } from './components/timer-running-panel';
 
@@ -288,6 +289,7 @@ export function TimerScreen() {
               <MoneyBalance />
               <SidebarMenuButton spot="end" />
             </View>
+            <TimerOverlayHidden />
 
             <TimerPicker
               behaviors={availableBehaviors}

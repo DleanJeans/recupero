@@ -16,6 +16,7 @@ import { CookBatchSection } from './components/cook-batch-section';
 import { DataTransferSection } from './components/data-transfer-section';
 import { DayCutoffPicker } from './components/day-cutoff-picker';
 import { DeadlockSection } from './components/deadlock-section';
+import { FloatingTimerSection } from './components/floating-timer-section';
 import { JournalSection } from './components/journal-section';
 import { LevelUpPreviewSection } from './components/level-up-preview-section';
 import { MoneyRewardsSection } from './components/money-rewards-section';
@@ -54,6 +55,7 @@ export function SettingsScreen() {
     <>
       <CookBatchSection />
       <ShoppingTimerAppSection />
+      <FloatingTimerSection />
       <ShoppingDefaultsSection />
       <DeadlockSection />
       <JournalSection />

@@ -199,6 +199,20 @@ class AppUsageModule : Module() {
       TimerOverlayService.instance?.setVisible(visible)
     }
 
+    // Whether the user dismissed or hid the floating timer. It then stays hidden in every app until shown again.
+    Function("isTimerOverlayHidden") {
+      OverlayChoice.load(context).hiddenByUser
+    }
+
+    Function("setTimerOverlayShown") { shown: Boolean ->
+      val running = TimerOverlayService.instance
+      if (running != null) running.setShownByUser(shown)
+      else OverlayChoice.load(context).run {
+        setShown(shown, true)
+        save(context)
+      }
+    }
+
     Function("stopTimerOverlay") {
       // An automatic overlay for the app in front keeps the service alive; it clears only the JS timers.
       val running = TimerOverlayService.instance
