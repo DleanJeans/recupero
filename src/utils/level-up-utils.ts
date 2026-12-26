@@ -113,15 +113,64 @@ export function sameSyncedLevels(a: Record<string, number> | undefined, b: Recor
   return aKeys.length === Object.keys(b).length && aKeys.every(id => a?.[id] === b[id]);
 }
 
-/** Two devices' synced levels after a clash: every behavior from both, at the higher level. */
-export function mergeSyncedLevels(
-  local: Record<string, unknown> | undefined,
-  remote: Record<string, unknown> | undefined,
+/** What syncs: each behavior's level, and when it last went up or down. Older app versions send no times. */
+export interface SyncedLevels {
+  levels?: Record<string, unknown>;
+  levelTimes?: Record<string, unknown>;
+}
+
+/** `times` with `now` for every behavior whose level moved from `before` to `after`. */
+export function stampLevelTimes(
+  before: Record<string, number>,
+  after: Record<string, number>,
+  times: Record<string, number>,
+  now: number,
 ): Record<string, number> {
   const out: Record<string, number> = {};
-  for (const map of [local, remote])
-    for (const [id, level] of Object.entries(map ?? {}))
-      if (typeof level === 'number') out[id] = Math.max(out[id] ?? level, level);
+  for (const [id, level] of Object.entries(after)) {
+    const time = id in before && before[id] !== level ? now : times[id];
+    if (time !== undefined) out[id] = time;
+  }
+  return out;
+}
+
+/**
+ * Two devices' synced levels after a clash: every behavior from both. The level that changed last wins, so a rank
+ * lost to decay isn't put back by the other device; with no newer one, the higher level.
+ */
+export function mergeSyncedLevels(
+  local: SyncedLevels,
+  remote: SyncedLevels,
+): { levels: Record<string, number>; levelTimes: Record<string, number> } {
+  const levels: Record<string, number> = {};
+  const levelTimes: Record<string, number> = {};
+  for (const side of [local, remote])
+    for (const [id, level] of Object.entries(side.levels ?? {})) {
+      if (typeof level !== 'number') continue;
+      const stamp = side.levelTimes?.[id];
+      const time = typeof stamp === 'number' ? stamp : 0;
+      const held = levelTimes[id] ?? 0;
+      if (id in levels && (time < held || (time === held && level <= levels[id]))) continue;
+      levels[id] = level;
+      if (time > 0) levelTimes[id] = time;
+    }
+  return { levels, levelTimes };
+}
+
+/** The saved levels with the ones another device lowered after this one last changed them taken down too. */
+export function withLoweredLevels(
+  seen: Record<string, LevelSeen>,
+  before: SyncedLevels,
+  after: SyncedLevels,
+): Record<string, LevelSeen> {
+  let out = seen;
+  for (const [id, level] of Object.entries(after.levels ?? {})) {
+    const last = seen[id];
+    if (typeof level !== 'number' || !last || level >= last.level) continue;
+    if (Number(after.levelTimes?.[id] ?? 0) <= Number(before.levelTimes?.[id] ?? 0)) continue;
+    if (out === seen) out = { ...seen };
+    out[id] = { level, xp: Math.min(last.xp, cumulativeXpForLevel(level)) };
+  }
   return out;
 }
 

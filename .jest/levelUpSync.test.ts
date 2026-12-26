@@ -67,7 +67,11 @@ describe('rank up seen across devices', () => {
     expect(sameSyncedLevels({ a: 1 }, { a: 1 })).toBe(true);
     expect(sameSyncedLevels({ a: 1 }, { a: 2 })).toBe(false);
     expect(sameSyncedLevels(undefined, {})).toBe(true);
-    expect(mergeSyncedLevels({ a: 1, b: 4 }, { a: 3, c: 2 })).toEqual({ a: 3, b: 4, c: 2 });
+    expect(mergeSyncedLevels({ levels: { a: 1, b: 4 } }, { levels: { a: 3, c: 2 } }).levels).toEqual({
+      a: 3,
+      b: 4,
+      c: 2,
+    });
   });
 });
 

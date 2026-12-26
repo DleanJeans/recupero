@@ -42,6 +42,7 @@ import { useSyncedImagesStore } from '../store/synced-images-store';
 import { useTidinessStore } from '../store/tidiness-store';
 import { useTimerStore } from '../store/timer-store';
 import { useUpNextStore } from '../store/up-next-store';
+import { useWakeBonusStore } from '../store/wake-bonus-store';
 import { canSignIn, onCloudUser, signInWithGoogle, signInWithIdToken, signOutCloud } from './cloud-auth';
 import {
   applyToStore,
@@ -99,6 +100,8 @@ interface PersistedStore {
 
 /** The synced stores by storage key (cloud-sync-records.ts SYNCED_STORES lists what each splits) */
 const STORES: Record<string, PersistedStore> = {
+  // Before the levels and behaviors, whose XP it changes
+  'recupero-wake-bonus': useWakeBonusStore,
   // Before the behaviors, so the levels another device saw are in before its new logs are compared with them
   'recupero-level-up': useLevelUpStore,
   'recupero-behaviors': useBehaviorStore,

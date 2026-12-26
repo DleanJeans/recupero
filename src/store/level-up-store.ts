@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import { type LevelSeen, type LevelUpEvent, mergeLevelUpEvents } from '../utils/level-up-utils';
+import { type LevelSeen, type LevelUpEvent, mergeLevelUpEvents, stampLevelTimes } from '../utils/level-up-utils';
 
 interface LevelUpStore {
   /** Last seen level and XP per behavior, kept across restarts so level-ups made while closed are caught. */
@@ -12,6 +12,8 @@ interface LevelUpStore {
    * rank up shown on one device isn't shown again on another.
    */
   levels: Record<string, number>;
+  /** When each synced level last went up or down, so the newer of two devices' levels wins. Syncs too. */
+  levelTimes: Record<string, number>;
   setLevels: (levels: Record<string, number>) => void;
   /** Wake-up bonus settings `seen` was saved under. A change re-bases levels instead of celebrating them. */
   wakeRuleKey?: string;
@@ -35,7 +37,9 @@ export const useLevelUpStore = create<LevelUpStore>()(
       seen: {},
       setSeen: seen => set({ seen }),
       levels: {},
-      setLevels: levels => set({ levels }),
+      levelTimes: {},
+      setLevels: levels =>
+        set(state => ({ levels, levelTimes: stampLevelTimes(state.levels, levels, state.levelTimes, Date.now()) })),
       setWakeRuleKey: wakeRuleKey => set({ wakeRuleKey }),
       queue: [],
       showing: false,
@@ -55,6 +59,7 @@ export const useLevelUpStore = create<LevelUpStore>()(
       partialize: state => ({
         seen: state.seen,
         levels: state.levels,
+        levelTimes: state.levelTimes,
         queue: state.queue,
         wakeRuleKey: state.wakeRuleKey,
       }),

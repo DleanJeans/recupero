@@ -44,6 +44,11 @@ export interface RemoteRecord extends SyncRecord {
  * drafts, patch note ticks, Google Health and Deadlock sign-ins (their logs sync as behavior logs).
  */
 export const SYNCED_STORES: Record<string, readonly string[]> = {
+  // The first two go up first, so another device has them before the logs they are about.
+  // Wake-up XP bonus settings: they change every log's XP, so both devices need the same ones to agree on ranks
+  'recupero-wake-bonus': [],
+  // Each behavior's level as last seen, so a rank up shown on one device isn't shown again on another
+  'recupero-level-up': [],
   'recupero-behaviors': ['behaviors', 'tasks', 'categories'],
   'recupero-cues': [
     'cues',
@@ -80,8 +85,6 @@ export const SYNCED_STORES: Record<string, readonly string[]> = {
   'recupero-synced-images': ['images'],
   // The phone's launcher app list for the web's icon picker (synced-apps-utils.ts), one record per app
   'recupero-synced-apps': ['apps'],
-  // Each behavior's level as last seen, so a rank up shown on one device isn't shown again on another
-  'recupero-level-up': [],
   // Sidebar order, sections and options, so the phone and the web match
   'recupero-sidebar': [],
 };
@@ -323,13 +326,11 @@ export function mergeRecord(local: SyncRecord, remote: SyncRecord, preferRemote 
       }
       merged.order = order;
       // Rank ups seen: the higher level of the two, so neither device shows one the other already showed
+      // (or the newer of the two, so a rank lost to decay stays lost until it is earned back)
       if (local.id === 'recupero-level-up')
         merged.state = {
           ...(merged.state as Record<string, unknown>),
-          levels: mergeSyncedLevels(
-            (mine as RestData).state?.levels as Record<string, unknown>,
-            (theirs as RestData).state?.levels as Record<string, unknown>,
-          ),
+          ...mergeSyncedLevels((mine as RestData).state ?? {}, (theirs as RestData).state ?? {}),
         };
     }
     return { ...local, data: JSON.stringify(merged), hash: undefined };

@@ -5,12 +5,14 @@ import { useLevelUpStore } from '../store/level-up-store';
 import { useSettingsStore } from '../store/settings-store';
 import { getWakeBonusRuleKey, startWakeIndexSync, useWakeBonusStore } from '../store/wake-bonus-store';
 import type { BehaviorEntry } from '../types/behavior';
+import { isApplyingCloudRecords } from '../utils/cloud-sync';
 import {
   canCelebrateLevelUp,
   detectLevelUps,
   getLevelUpPreviewRange,
   sameSyncedLevels,
   syncedLevelsOf,
+  withLoweredLevels,
   withSyncedLevels,
 } from '../utils/level-up-utils';
 import { presentRankUps } from '../utils/timer-live-notification';
@@ -58,7 +60,13 @@ export function useLevelUpWatch(enabled: boolean) {
     const unsubscribeWake = useWakeBonusStore.subscribe(() => check(undefined, true));
     // Levels from another device: fold them in so they're saved here too
     const unsubscribeLevels = useLevelUpStore.subscribe((state, prev) => {
-      if (state.levels !== prev.levels) check();
+      if (state.levels === prev.levels) return;
+      // A rank the other device lost to decay is lost here too, or this device would put it back
+      if (isApplyingCloudRecords()) {
+        const lowered = withLoweredLevels(state.seen, prev, state);
+        if (lowered !== state.seen) state.setSeen(lowered);
+      }
+      check();
     });
     const subscription = AppState.addEventListener('change', state => {
       if (state === 'active') check(undefined, true);
