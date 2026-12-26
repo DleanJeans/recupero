@@ -27,6 +27,7 @@ import { ReminderToastSection } from './components/reminder-toast-section';
 import { ShoppingDefaultsSection } from './components/shopping-defaults-section';
 import { ShoppingTimerAppSection } from './components/shopping-timer-app-section';
 import { TimeFormatPicker } from './components/time-format-picker';
+import { UpdatesSection } from './components/updates-section';
 import { WakeBonusSection } from './components/wake-bonus-section';
 
 export function SettingsScreen() {
@@ -59,6 +60,7 @@ export function SettingsScreen() {
       <PrivateBehaviorSection />
       <ReadingTestSection />
       <DataTransferSection />
+      <UpdatesSection />
       <AppVersionSection />
       <PatchNotesButton />
     </>

@@ -1,15 +1,18 @@
 import * as Updates from 'expo-updates';
 import { useState } from 'react';
 import { Platform } from 'react-native';
+import { useSettingsStore } from '../store/settings-store';
+import { stepAfterDownload } from '../utils/update-flow-utils';
 import { reloadIntoUpdate } from '../utils/update-utils';
 import { fetchDeployedWebBuildId, isNewWebBuild, RUNNING_WEB_BUILD_ID } from '../utils/web-update-utils';
 
-export type UpdateStatus = 'idle' | 'checking' | 'downloading' | 'restarting' | 'upToDate' | 'error';
+export type UpdateStatus = 'idle' | 'checking' | 'downloading' | 'ready' | 'restarting' | 'upToDate' | 'error';
 
 const BUSY: UpdateStatus[] = ['checking', 'downloading', 'restarting'];
 
 /**
- * Checks the update server, downloads a new OTA update if there is one, then restarts straight into it.
+ * Checks the update server and downloads a new OTA update if there is one. With "Apply on next launch" on it stops
+ * there (a second tap restarts now); otherwise it restarts straight into it.
  * Shared by the Settings button and the sidebar's All screens panel.
  */
 export function useCheckUpdate() {
@@ -22,22 +25,30 @@ export function useCheckUpdate() {
   const isWeb = Platform.OS === 'web';
   const unavailable = isWeb ? !RUNNING_WEB_BUILD_ID : !Updates.isEnabled || __DEV__;
   const busy = BUSY.includes(status);
+  const applyOnNextLaunch = useSettingsStore(state => state.applyUpdatesOnNextLaunch);
+  // Web has no pending-update flag, so 'ready' remembers that a newer build was found.
+  const isReady = isUpdatePending || status === 'ready';
 
   const run = async () => {
     setErrorMessage(null);
     try {
       if (isWeb) {
-        setStatus('checking');
-        const deployed = await fetchDeployedWebBuildId();
-        if (!isNewWebBuild(RUNNING_WEB_BUILD_ID, deployed)) {
-          setStatus('upToDate');
-          return;
+        if (!isReady) {
+          setStatus('checking');
+          const deployed = await fetchDeployedWebBuildId();
+          if (!isNewWebBuild(RUNNING_WEB_BUILD_ID, deployed)) {
+            setStatus('upToDate');
+            return;
+          }
+          const step = stepAfterDownload(applyOnNextLaunch);
+          setStatus(step);
+          if (step === 'ready') return;
         }
         setStatus('restarting');
         window.location.reload();
         return;
       }
-      if (!isUpdatePending) {
+      if (!isReady) {
         setStatus('checking');
         const result = await Updates.checkForUpdateAsync();
         if (!result.isAvailable) {
@@ -51,6 +62,10 @@ export function useCheckUpdate() {
           setStatus('upToDate');
           return;
         }
+        if (stepAfterDownload(applyOnNextLaunch) === 'ready') {
+          setStatus('ready');
+          return;
+        }
       }
       setStatus('restarting');
       await reloadIntoUpdate();
@@ -60,5 +75,5 @@ export function useCheckUpdate() {
     }
   };
 
-  return { status, errorMessage, isUpdatePending, unavailable, busy, run };
+  return { status, errorMessage, isReady, unavailable, busy, run };
 }

@@ -41,6 +41,11 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2026-12-26',
     items: [
       {
+        text: 'Updates now apply the next time you open the app, and the Update ready pill is off unless you turn it on in Settings.',
+        screen: 'Settings',
+        linkPhrase: 'Settings',
+      },
+      {
         text: 'Places now opens on a map with your time at each place, and you can add or move one right on it.',
         screen: 'SavedPlaces',
         linkPhrase: 'Places',

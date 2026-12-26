@@ -9,19 +9,20 @@ const LABELS: Record<UpdateStatus, string> = {
   idle: 'Check for update',
   checking: 'Checking…',
   downloading: 'Downloading update…',
+  ready: 'Update ready · restart now',
   restarting: 'Restarting…',
   upToDate: 'Up to date · check again',
   error: 'Check for update',
 };
 
 /**
- * Checks the update server, downloads a new OTA update if there is one, then restarts straight into it,
- * so applying an update is a single tap instead of waiting for the "Update ready" pill and restarting.
+ * Checks the update server and downloads a new OTA update if there is one. It applies on the next launch, or
+ * right away with "Apply on next launch" off.
  */
 export function CheckUpdateButton() {
-  const { status, errorMessage, isUpdatePending, unavailable, busy, run } = useCheckUpdate();
+  const { status, errorMessage, isReady, unavailable, busy, run } = useCheckUpdate();
 
-  const label = isUpdatePending && !busy ? 'Update ready · restart now' : LABELS[status];
+  const label = isReady && !busy ? 'Update ready · restart now' : LABELS[status];
 
   return (
     <View style={styles.wrap}>
@@ -48,6 +49,8 @@ export function CheckUpdateButton() {
       </Pressable>
       {unavailable ? (
         <Text style={styles.note}>Updates are off in development builds served by Metro</Text>
+      ) : status === 'ready' ? (
+        <Text style={styles.note}>It will also apply the next time you open the app</Text>
       ) : status === 'error' ? (
         <Text
           style={styles.error}

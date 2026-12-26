@@ -3,21 +3,26 @@ import React from 'react';
 import { Platform, Pressable, type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
 import { useNavLayout } from '../hooks/use-nav-layout';
 import { useUpdateReady } from '../hooks/use-update-ready';
+import { useSettingsStore } from '../store/settings-store';
 import { useSidebarStore } from '../store/sidebar-store';
 import { Colors } from '../utils/colors';
 import { timerPillInSidebar } from '../utils/nav-layout-utils';
+import { shouldShowUpdatePill } from '../utils/update-flow-utils';
 import { Text } from './text';
 
 /**
  * Floats over the bottom of the page once an OTA update has downloaded, so it can be applied with one tap
- * instead of closing and reopening the app twice. Also checks for updates when the app returns to the foreground.
+ * (off by default on the phone, see Settings > Updates). Also checks for updates when the app returns to the
+ * foreground.
  */
 export function UpdateReadyPill({ style, sidebar }: { style?: StyleProp<ViewStyle>; sidebar?: 'rail' | 'full' }) {
   const sidebarOpen = useSidebarStore(state => state.open);
   const inSidebar = timerPillInSidebar(useNavLayout(), Platform.OS === 'web', sidebarOpen);
+  const showUpdatePill = useSettingsStore(state => state.showUpdatePill);
+  // Runs even while the pill is hidden: it also downloads new updates when the app comes back to the foreground.
   const { isReady, isReloading, reload } = useUpdateReady();
 
-  if (!isReady) return null;
+  if (!shouldShowUpdatePill(isReady, showUpdatePill, Platform.OS === 'web')) return null;
   // On wide web windows the pill lives in the sidebar (see SideNav), not floating over the page.
   if (inSidebar && !sidebar) return null;
 

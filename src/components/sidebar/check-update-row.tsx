@@ -9,6 +9,7 @@ const UPDATE_LABELS: Record<UpdateStatus, string> = {
   idle: 'Check for updates',
   checking: 'Checking…',
   downloading: 'Downloading…',
+  ready: 'Update ready · restart',
   restarting: 'Restarting…',
   upToDate: 'Up to date',
   error: 'Update failed · retry',
@@ -16,8 +17,8 @@ const UPDATE_LABELS: Record<UpdateStatus, string> = {
 
 /** At the end of All screens: looks for an app update and shows how it goes in place. */
 export function CheckUpdateRow() {
-  const { status, isUpdatePending, unavailable, busy, run } = useCheckUpdate();
-  const label = isUpdatePending && !busy ? 'Update ready · restart' : UPDATE_LABELS[status];
+  const { status, isReady, unavailable, busy, run } = useCheckUpdate();
+  const label = isReady && !busy ? 'Update ready · restart' : UPDATE_LABELS[status];
   return (
     <Pressable
       style={({ pressed }) => [styles.row, pressed && styles.pressed, unavailable && styles.disabled]}
@@ -44,7 +45,7 @@ export function CheckUpdateRow() {
       >
         {label}
       </Text>
-      {isUpdatePending && !busy && <View style={styles.dot} />}
+      {isReady && !busy && <View style={styles.dot} />}
     </Pressable>
   );
 }
