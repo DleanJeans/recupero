@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet } from 'react-native';
 import { Text } from '../../../components/text';
 import { formatAwayShortDuration } from '../../../utils/away-report-utils';
 import type { ExtensionSite } from '../../../utils/browser-extension-utils';
@@ -13,8 +13,12 @@ interface SitePickerListProps {
 /** Sites the browser extension saw this week, tap one to fill the Auto-track website box. */
 export function SitePickerList({ sites, onPick }: SitePickerListProps) {
   return (
-    <View style={styles.list}>
-      {sites.slice(0, 8).map(site => (
+    <ScrollView
+      style={styles.list}
+      nestedScrollEnabled
+      keyboardShouldPersistTaps="handled"
+    >
+      {sites.map(site => (
         <Pressable
           key={site.domain}
           style={styles.row}
@@ -35,7 +39,7 @@ export function SitePickerList({ sites, onPick }: SitePickerListProps) {
           </Text>
         </Pressable>
       ))}
-    </View>
+    </ScrollView>
   );
 }
 
@@ -43,7 +47,9 @@ const styles = StyleSheet.create({
   list: {
     backgroundColor: Colors.bg.elevated,
     borderRadius: 8,
-    overflow: 'hidden',
+    // About 8 rows and a half, so there is visibly more to scroll to
+    maxHeight: 360,
+    flexGrow: 0,
   },
   row: {
     flexDirection: 'row',

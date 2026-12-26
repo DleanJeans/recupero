@@ -34,6 +34,7 @@ export function BrowserExtensionSection() {
         <Text style={styles.note}>
           Chrome, Edge or Brave: unzip, open chrome://extensions, turn on Developer mode, then Load unpacked and pick
           the folder. Firefox: open about:debugging, This Firefox, Load Temporary Add-on, and pick manifest.json.
+          Updating? Replace the folder, reload the extension, then refresh this page.
         </Text>
         <BrowserExtensionStatus showGetLink={false} />
       </View>

@@ -4,6 +4,7 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useBrowserExtensionStore } from '../store/browser-extension-store';
 import type { RootStackParamList } from '../types/navigation';
+import { isExtensionOutdated } from '../utils/browser-extension-utils';
 import { Colors } from '../utils/colors';
 import { Button } from './button';
 import { Text } from './text';
@@ -18,6 +19,7 @@ export function BrowserExtensionStatus({ showGetLink = true }: BrowserExtensionS
   const version = useBrowserExtensionStore(state => state.version);
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const connected = version != null;
+  const outdated = isExtensionOutdated(version);
 
   return (
     <View style={styles.box}>
@@ -29,12 +31,15 @@ export function BrowserExtensionStatus({ showGetLink = true }: BrowserExtensionS
           Browser extension on this computer
         </Text>
         <Text
-          style={[styles.state, connected ? styles.connected : styles.missing]}
+          style={[styles.state, outdated ? styles.outdated : connected ? styles.connected : styles.missing]}
           numberOfLines={1}
         >
-          {connected ? 'Connected' : 'Not connected'}
+          {outdated ? 'Update needed' : connected ? 'Connected' : 'Not connected'}
         </Text>
       </View>
+      {outdated && !showGetLink && (
+        <Text style={styles.label}>Download it again above, reload it in the browser, then refresh this page.</Text>
+      )}
       {!connected && showGetLink && (
         <Button
           size="sm"
@@ -60,4 +65,5 @@ const styles = StyleSheet.create({
   state: { fontSize: 13, flexShrink: 0, minWidth: 90, textAlign: 'right' },
   connected: { color: Colors.type.desirable },
   missing: { color: Colors.text.muted },
+  outdated: { color: Colors.cooldown.yellow },
 });

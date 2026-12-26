@@ -68,10 +68,24 @@ export function parseExtensionSites(value: unknown): ExtensionSite[] {
   return [...byDomain].map(([domain, ms]) => ({ domain, ms })).sort((a, b) => b.ms - a.ms);
 }
 
-/** Picker options: sites matching what is typed, minus an exact match already typed. */
-export function filterExtensionSites(sites: ExtensionSite[], typed: string): ExtensionSite[] {
-  const q = typed.trim().toLowerCase();
-  return sites.filter(s => s.domain !== q && s.domain.includes(q));
+/** Where the web app lives: time in it isn't something to track. */
+const APP_DOMAIN = 'recupero.expo.app';
+
+/**
+ * Picker options: sites matching what is typed, minus an exact match already typed and Recupero itself (`ownHost`).
+ * A full address matches too ("https://www.youtube.com/watch" finds youtube.com).
+ */
+export function filterExtensionSites(sites: ExtensionSite[], typed: string, ownHost = ''): ExtensionSite[] {
+  const q = typed
+    .trim()
+    .toLowerCase()
+    .replace(/^[a-z]+:\/\//, '')
+    .split(/[/?#]/)[0]
+    .replace(/^www\./, '');
+  const exact = typed.trim().toLowerCase();
+  return sites.filter(
+    s => s.domain !== exact && s.domain !== APP_DOMAIN && s.domain !== ownHost && s.domain.includes(q),
+  );
 }
 
 /** Oldest extension version that sends the sites it saw (extension/version.json) */

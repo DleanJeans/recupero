@@ -27,12 +27,14 @@ export function AutoTrackSiteField({ enabled, domain, onToggle, onDomainChange }
   const savedSites = useBrowserExtensionStore(state => state.sites);
   const sites = savedSites ?? [];
   const [pickerOpen, setPickerOpen] = useState(false);
+  // The box filters the list only while it is being typed in: the arrow shows every site
+  const [filtering, setFiltering] = useState(false);
 
   const web = Platform.OS === 'web';
   if (!AppUsage && !web) return null;
 
   const normalized = normalizeSiteDomain(domain);
-  const options = web ? filterExtensionSites(sites, domain) : [];
+  const options = web ? filterExtensionSites(sites, filtering ? domain : '', window.location?.hostname) : [];
   const invalid = domain.trim() !== '' && !normalized;
 
   return (
@@ -50,7 +52,11 @@ export function AutoTrackSiteField({ enabled, domain, onToggle, onDomainChange }
               placeholder="e.g. youtube.com"
               placeholderTextColor={Colors.text.faint}
               value={domain}
-              onChangeText={onDomainChange}
+              onChangeText={text => {
+                onDomainChange(text);
+                setFiltering(true);
+                setPickerOpen(true);
+              }}
               onFocus={() => setPickerOpen(true)}
               autoCapitalize="none"
               autoCorrect={false}
@@ -59,7 +65,10 @@ export function AutoTrackSiteField({ enabled, domain, onToggle, onDomainChange }
             {web && sites.length > 0 && (
               <Button
                 variant="icon"
-                onPress={() => setPickerOpen(open => !open)}
+                onPress={() => {
+                  setFiltering(false);
+                  setPickerOpen(open => !open);
+                }}
                 accessibilityLabel="Sites seen by the extension"
               >
                 <Ionicons
@@ -75,6 +84,7 @@ export function AutoTrackSiteField({ enabled, domain, onToggle, onDomainChange }
               sites={options}
               onPick={picked => {
                 onDomainChange(picked);
+                setFiltering(false);
                 setPickerOpen(false);
               }}
             />
