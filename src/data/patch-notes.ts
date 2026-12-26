@@ -45,6 +45,11 @@ export const PATCH_NOTES: PatchNotesDay[] = [
         screen: 'Journal',
         linkPhrase: 'Journal',
       },
+      {
+        text: "Health now goes by last night's sleep only, so short nights no longer add up.",
+        screen: 'Health',
+        linkPhrase: 'Health',
+      },
     ],
   },
   {
