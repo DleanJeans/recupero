@@ -2,7 +2,7 @@ import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { format } from 'date-fns';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, BackHandler, type LayoutChangeEvent, StyleSheet, View } from 'react-native';
+import { Alert, BackHandler, type LayoutChangeEvent, Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SafeAreaView } from '../../components/safe-area-view';
 import { useKeyboardVisible } from '../../hooks/use-keyboard-visible';
@@ -44,8 +44,8 @@ import { usePlaceSummaries } from './use-place-summaries';
 /** From this width the list sits beside the map. */
 const SIDE_BY_SIDE_WIDTH = 700;
 const SIDE_PANEL_WIDTH = 350;
-/** The sheet's rounded corners show map behind them. */
-const SHEET_OVERLAP = 22;
+/** The sheet's rounded corners show map behind them. Not on web, where the map's credits sit on that edge. */
+const SHEET_OVERLAP = Platform.OS === 'web' ? 0 : 22;
 /** Below this the map is close enough that "Add place" means the middle of it. */
 const CLOSE_METERS_PER_PX = 3;
 

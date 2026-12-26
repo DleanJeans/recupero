@@ -42,6 +42,20 @@ function circleData(circles: PlacesMapCircle[]) {
   };
 }
 
+/** Repaints the dark style in the phone map's blue-greys, so roads and water stand out. */
+function tint(map: MapLibreMap) {
+  for (const layer of map.getStyle().layers) {
+    const source = 'source-layer' in layer ? layer['source-layer'] : undefined;
+    if (layer.type === 'background') map.setPaintProperty(layer.id, 'background-color', '#17202a');
+    else if (layer.type === 'fill' && source === 'water') map.setPaintProperty(layer.id, 'fill-color', '#0e1620');
+    else if (layer.type === 'fill' && source === 'park') map.setPaintProperty(layer.id, 'fill-color', '#18302a');
+    else if (layer.type === 'fill' && source === 'building') map.setPaintProperty(layer.id, 'fill-color', '#1d2935');
+    else if (layer.type === 'line' && source === 'transportation')
+      map.setPaintProperty(layer.id, 'line-color', '#2a3a49');
+    else if (layer.type === 'symbol') map.setPaintProperty(layer.id, 'text-color', '#8a96a3');
+  }
+}
+
 /** A DOM marker that React draws into. */
 function useMarker(map: MapLibreMap | null, point: GeoPoint, anchor: 'top' | 'center') {
   const [element] = useState(() => document.createElement('div'));
@@ -145,7 +159,7 @@ export const PlacesMap = forwardRef<PlacesMapHandle, PlacesMapProps>(function Pl
         style: STYLE_URL,
         center: [0, 20],
         zoom: 1,
-        attributionControl: { compact: true },
+        attributionControl: false,
         dragRotate: false,
         pitchWithRotate: false,
       });
@@ -155,6 +169,11 @@ export const PlacesMap = forwardRef<PlacesMapHandle, PlacesMapProps>(function Pl
       return;
     }
     instance.touchZoomRotate.disableRotation();
+    // The map's credits. On a narrow map they go on top, clear of the Add place button.
+    instance.addControl(
+      new maplibregl.AttributionControl({ compact: true }),
+      container.current.clientWidth < 600 ? 'top-right' : 'bottom-right',
+    );
 
     const emit = (isGesture: boolean) => {
       const bounds = instance.getBounds();
@@ -175,6 +194,7 @@ export const PlacesMap = forwardRef<PlacesMapHandle, PlacesMapProps>(function Pl
 
     let ready = false;
     instance.on('load', () => {
+      tint(instance);
       instance.addSource(CIRCLES, { type: 'geojson', data: circleData([]) });
       instance.addLayer({
         id: 'place-fill',
