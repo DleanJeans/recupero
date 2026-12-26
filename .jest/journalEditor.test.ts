@@ -142,6 +142,31 @@ describe('journal editor', () => {
     expect(text()).toBe('Milk @');
   });
 
+  it('indents and deindents the lines with the toolbar, keeping their marks', () => {
+    open('- one\n- two');
+    editor.run({ type: 'tool', tool: 'indent' });
+    expect(text()).toBe('- one\n  - two');
+    expect(all('.jr-indented')).toHaveLength(1);
+    expect(all('.jr-bullet')).toHaveLength(2);
+    editor.run({ type: 'tool', tool: 'box' });
+    expect(text()).toBe('- one\n  - [ ] two');
+    editor.run({ type: 'tool', tool: 'list' });
+    expect(text()).toBe('- one\n  - two');
+    editor.run({ type: 'tool', tool: 'outdent' });
+    editor.run({ type: 'tool', tool: 'outdent' });
+    expect(text()).toBe('- one\n- two');
+  });
+
+  it('leaves headings unindented', () => {
+    open('## Day');
+    editor.run({ type: 'tool', tool: 'indent' });
+    expect(all('.jr-indented')).toHaveLength(0);
+    editor.run({ type: 'tool', tool: 'list' });
+    editor.run({ type: 'tool', tool: 'indent' });
+    editor.run({ type: 'tool', tool: 'heading' });
+    expect(text()).toBe('## Day');
+  });
+
   it('takes text from sync without sending it back, and marks later typing with it', () => {
     open('one');
     editor.run({ type: 'text', text: 'one\ntwo', rev: 2 });

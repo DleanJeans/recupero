@@ -31,6 +31,13 @@ export const journalTheme = EditorView.theme(
     // The box or bullet hangs to the left of the wrapped lines
     '.cm-line.jr-item': { paddingLeft: '30px', textIndent: '-30px' },
     '.jr-item > *': { textIndent: '0' },
+    // Indented lines: --jr-indent is set on the line by the editor
+    '.cm-line.jr-indented': { paddingLeft: 'var(--jr-indent)', textIndent: 'calc(0px - var(--jr-indent))' },
+    '.cm-line.jr-item.jr-indented': {
+      paddingLeft: 'calc(30px + var(--jr-indent))',
+      textIndent: 'calc(-30px - var(--jr-indent))',
+    },
+    '.jr-indent': { display: 'inline-block', width: 'var(--jr-indent)', textIndent: '0' },
     '.jr-mark': { color: Colors.text.faint, fontWeight: '400' },
     '.jr-bold': { fontWeight: '700', color: Colors.text.primary },
     '.jr-italic': { fontStyle: 'italic' },

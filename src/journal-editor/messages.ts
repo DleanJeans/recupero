@@ -1,7 +1,17 @@
 import type { JournalRefs } from '../types/journal';
 import type { JournalLink } from '../utils/journal-text-utils';
 
-export type JournalTool = 'box' | 'at' | 'heading' | 'bold' | 'italic' | 'list' | 'quote' | 'undo';
+export type JournalTool =
+  | 'box'
+  | 'at'
+  | 'heading'
+  | 'bold'
+  | 'italic'
+  | 'list'
+  | 'outdent'
+  | 'indent'
+  | 'quote'
+  | 'undo';
 
 export type LinkPart = Pick<JournalLink, 'type' | 'id' | 'logId' | 'label' | 'tag'>;
 

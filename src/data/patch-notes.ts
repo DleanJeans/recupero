@@ -41,6 +41,11 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2026-12-26',
     items: [
       {
+        text: 'Journal has new buttons to indent and deindent the line you are on.',
+        screen: 'Journal',
+        linkPhrase: 'Journal',
+      },
+      {
         text: 'Body measurements marked Early now update when you add, edit or delete a workout.',
         screen: 'Measurements',
         linkPhrase: 'Body measurements',

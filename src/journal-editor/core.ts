@@ -48,6 +48,12 @@ const ANSWER_WAIT_MS = 1500;
 const PLACEHOLDER = 'Write whatever is on your mind.';
 const LINE_START = /^(?:\s*(?:[-*] )?\[[ xX]?\] |#{1,3} |> |\s*[-*] )/;
 const LIST_START = /^(\s*)([-*]|\d+\.|>) /;
+/** One step of the Indent button. */
+const INDENT = '  ';
+/** How far one leading space moves a line to the right, in px. */
+const INDENT_SPACE_PX = 12;
+/** Headings and quotes only work from the very start of a line, so they aren't indented. */
+const NO_INDENT = /^(#{1,3}|>) /;
 const AT_QUERY = /(?:^|[\s(])@([^@\n[\]()]{0,40})$/;
 const MAX_QUERY_WORDS = 4;
 
@@ -184,6 +190,14 @@ export function createJournalEditor(parent: HTMLElement, send: (event: JournalEd
           taken.push([start, end]);
         };
         const lineClass = (className: string) => drawn.push(Decoration.line({ class: className }).range(from));
+        const lead = text.match(/^[ \t]+/)?.[0];
+        if (lead) {
+          // Wider than plain spaces, and wrapped lines follow
+          const width = lead.replaceAll('\t', '    ').length * INDENT_SPACE_PX;
+          const style = `--jr-indent: ${width}px`;
+          drawn.push(Decoration.line({ class: 'jr-indented', attributes: { style } }).range(from));
+          drawn.push(Decoration.mark({ class: 'jr-indent' }).range(from, from + lead.length));
+        }
         const links = findJournalLinks(text);
         const box = text.match(BOX_PATTERN);
         const bullet = box ? null : text.match(/^(\s*)[-*] /);
@@ -290,12 +304,45 @@ export function createJournalEditor(parent: HTMLElement, send: (event: JournalEd
   function setLineStart(start: string, has: RegExp) {
     const { head } = view.state.selection.main;
     const line = view.state.doc.lineAt(head);
-    const old = line.text.match(LINE_START)?.[0] ?? '';
-    const next = has.test(line.text) ? '' : start;
+    const lead = line.text.match(/^\s*/)?.[0] ?? '';
+    const rest = line.text.slice(lead.length);
+    const old = rest.match(LINE_START)?.[0] ?? '';
+    const next = has.test(rest) ? '' : start;
+    // Boxes and bullets stay indented; a heading or quote goes back to the start of the line
+    const from = line.from + (NO_INDENT.test(next) ? 0 : lead.length);
+    const to = line.from + lead.length + old.length;
     view.dispatch({
-      changes: { from: line.from, to: line.from + old.length, insert: next },
-      selection: { anchor: Math.max(line.from + next.length, head + next.length - old.length) },
+      changes: { from, to, insert: next },
+      selection: { anchor: Math.max(from + next.length, head + next.length - (to - from)) },
       userEvent: 'input',
+    });
+  }
+
+  /** Moves the caret's line, or every selected line, one step right or left. */
+  function shiftLines(tool: 'indent' | 'outdent') {
+    const { doc, selection } = view.state;
+    const { from, to } = selection.main;
+    const first = doc.lineAt(from).number;
+    const end = doc.lineAt(to);
+    // A selection that stops at the start of a line doesn't take that line with it
+    const last = to > from && to === end.from ? end.number - 1 : end.number;
+    const changes: { from: number; to?: number; insert?: string }[] = [];
+    for (let n = first; n <= last; n++) {
+      const line = doc.line(n);
+      if (NO_INDENT.test(line.text) || (first !== last && !line.text)) continue;
+      if (tool === 'indent') changes.push({ from: line.from, insert: INDENT });
+      else {
+        const step = line.text.match(/^(\t| {1,2})/)?.[0];
+        if (step) changes.push({ from: line.from, to: line.from + step.length });
+      }
+    }
+    if (!changes.length) return;
+    const set = view.state.changes(changes);
+    view.dispatch({
+      changes: set,
+      selection: selection.map(set, 1),
+      scrollIntoView: true,
+      userEvent: tool === 'indent' ? 'input.indent' : 'delete.dedent',
     });
   }
 
@@ -303,6 +350,7 @@ export function createJournalEditor(parent: HTMLElement, send: (event: JournalEd
     if (tool === 'box') setLineStart('- [ ] ', BOX_PATTERN);
     else if (tool === 'heading') setLineStart('## ', /^#{1,3} /);
     else if (tool === 'list') setLineStart('- ', /^\s*[-*] (?!\[[ xX]?\] )/);
+    else if (tool === 'indent' || tool === 'outdent') shiftLines(tool);
     else if (tool === 'quote') setLineStart('> ', /^> /);
     else if (tool === 'bold') wrap(view, '**');
     else if (tool === 'italic') wrap(view, '*');

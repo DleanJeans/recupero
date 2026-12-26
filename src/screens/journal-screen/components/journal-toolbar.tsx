@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import React from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 import { Text } from '../../../components/text';
@@ -18,6 +18,8 @@ interface Tool {
   label: string;
   icon?: React.ComponentProps<typeof Ionicons>['name'];
   letter?: string;
+  /** For icons Ionicons doesn't have. */
+  materialIcon?: React.ComponentProps<typeof MaterialCommunityIcons>['name'];
   color?: string;
 }
 
@@ -28,6 +30,8 @@ const TOOLS: Tool[] = [
   { tool: 'bold', label: 'Bold', letter: 'B' },
   { tool: 'italic', label: 'Italic', letter: 'I' },
   { tool: 'list', label: 'List', icon: 'list' },
+  { tool: 'outdent', label: 'Deindent', materialIcon: 'format-indent-decrease' },
+  { tool: 'indent', label: 'Indent', materialIcon: 'format-indent-increase' },
   { tool: 'quote', label: 'Quote', letter: '❝' },
   { tool: 'undo', label: 'Undo', icon: 'arrow-undo' },
 ];
@@ -36,7 +40,7 @@ const TOOLS: Tool[] = [
 export function JournalToolbar({ canHideKeyboard, onTool, onHideKeyboard }: JournalToolbarProps) {
   return (
     <KeepFocusView style={styles.bar}>
-      {TOOLS.map(({ tool, label, icon, letter, color = Colors.text.secondary }) => (
+      {TOOLS.map(({ tool, label, icon, materialIcon, letter, color = Colors.text.secondary }) => (
         <Pressable
           key={tool}
           style={({ pressed }) => [styles.button, pressed && styles.pressed]}
@@ -47,6 +51,12 @@ export function JournalToolbar({ canHideKeyboard, onTool, onHideKeyboard }: Jour
           {icon ? (
             <Ionicons
               name={icon}
+              size={22}
+              color={color}
+            />
+          ) : materialIcon ? (
+            <MaterialCommunityIcons
+              name={materialIcon}
               size={22}
               color={color}
             />
