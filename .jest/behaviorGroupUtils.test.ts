@@ -9,6 +9,7 @@ import {
   normalizeGroupName,
   switchMemberMetadataValues,
 } from '../src/utils/behavior-group-utils';
+import { getOverrideXp } from '../src/utils/behavior-sort-utils';
 import { XP_PER_LOG } from '../src/utils/xp-utils';
 
 const behavior = (id: string, overrides: Partial<BehaviorEntry> = {}): BehaviorEntry => ({
@@ -156,5 +157,28 @@ describe('group emoji', () => {
     const b = behavior('b', { name: 'Omachi Tôm', group: 'Omachi', icon: '🦐' });
     expect(collapseBehaviorGroups([a, b], { omachi: '🍲' })[0].icon).toBe('🍲');
     expect(collapseBehaviorGroups([a, b])[0].icon).toBe('🍜');
+  });
+});
+
+describe('group total XP', () => {
+  const member = (id: string, extra: Partial<BehaviorEntry>): BehaviorEntry =>
+    ({
+      id,
+      name: id,
+      icon: '🍜',
+      type: 'neutral',
+      group: 'Food',
+      xpEnabled: true,
+      lastTimestamp: 1,
+      logs: [{ id: `${id}-log`, timestamp: 1 }],
+      ...extra,
+    }) as BehaviorEntry;
+
+  it("sums each member's own XP on the group card and in the totals", () => {
+    const a = member('a', { flatLogXp: 10 });
+    const b = member('b', { flatLogXp: 25, lastTimestamp: 2 });
+    const [card] = collapseBehaviorGroups([a, b]);
+    expect(getGroupTotals([a, b], 2).xp).toBe(35);
+    expect(getOverrideXp(card, 'default', 2).xp).toBe(35);
   });
 });

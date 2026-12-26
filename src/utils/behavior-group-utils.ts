@@ -6,7 +6,7 @@ import {
   getInitialLogMetadataValues,
   getMetadataFieldCalculation,
 } from './metadata-calculation-utils';
-import { getBehaviorXp } from './xp-utils';
+import { getEffectiveXp } from './xp-utils';
 
 /** Trims and collapses spaces. Empty names mean "no group". */
 export function normalizeGroupName(name: string | undefined): string | undefined {
@@ -67,12 +67,12 @@ export interface GroupTotals {
   xpEnabled: boolean;
 }
 
-/** Totals across group members. Each member keeps its own XP; the group shows the sum. */
-export function getGroupTotals(members: BehaviorEntry[]): GroupTotals {
+/** Totals across group members. Each member keeps its own XP, decay and flat XP; the group shows the sum. */
+export function getGroupTotals(members: BehaviorEntry[], now: number = Date.now(), dayCutoffHour = 0): GroupTotals {
   return members.reduce<GroupTotals>(
     (totals, member) => ({
       logCount: totals.logCount + member.logs.length,
-      xp: totals.xp + getBehaviorXp(member),
+      xp: totals.xp + getEffectiveXp(member, now, dayCutoffHour),
       xpEnabled: totals.xpEnabled || member.xpEnabled === true,
     }),
     { logCount: 0, xp: 0, xpEnabled: false },
@@ -117,8 +117,8 @@ export function matchesBehaviorOrGroupName(behavior: BehaviorEntry, lowerCaseQue
 
 /** Replaces each group's members with one entry named after the group, for lists that show only the group.
  *  The entry takes the id, icon and settings of the most recently logged member, so opening it lands on that
- *  member (whose screen has chips for the others), and holds every member's logs so XP and "last logged" are
- *  the group's totals. The group's emoji, when set, replaces the icon. Ungrouped behaviours and single-member groups pass through unchanged, in order. */
+ *  member (whose screen has chips for the others), and holds every member's logs for "last logged" and stars.
+ *  XP is summed per member (`groupMembers`). The group's emoji, when set, replaces the icon. Ungrouped behaviours and single-member groups pass through unchanged, in order. */
 export function collapseBehaviorGroups(
   behaviors: BehaviorEntry[],
   groupEmojis: Record<string, string> = {},
@@ -154,6 +154,7 @@ export function collapseBehaviorGroups(
       lastTimestamp: lastTimestamps.length > 0 ? Math.max(...lastTimestamps) : null,
       logs: members.flatMap(member => member.logs).sort((a, b) => a.timestamp - b.timestamp),
       xpEnabled: members.some(member => member.xpEnabled) ? true : undefined,
+      groupMembers: members,
     });
   }
   return result;

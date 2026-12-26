@@ -369,6 +369,8 @@ export interface BehaviorEntry {
   restTimer?: BehaviorRestTimer;
   /** Muscles each log trains: own list, `false` = none, undefined = its category's `muscles`. */
   muscles?: Muscle[] | false;
+  /** Set only on the Routines card that stands for a whole group, so its XP is the members' sum. Never saved. */
+  groupMembers?: BehaviorEntry[];
 }
 
 export type XpDecayUnit = 'hours' | 'days' | 'weeks' | 'months';

@@ -4,13 +4,12 @@ import { StyleSheet, View } from 'react-native';
 import { useScreenUiStore } from '../store/screen-ui-store';
 import { useSettingsStore } from '../store/settings-store';
 import type { BehaviorEntry } from '../types/behavior';
-import { getOverrideXp, isDecayOverridden } from '../utils/behavior-sort-utils';
+import { getDecayBarBehavior, getOverrideXp, isDecayOverridden } from '../utils/behavior-sort-utils';
 import { getBehaviorTypeColor } from '../utils/behavior-type-utils';
 import { Colors } from '../utils/colors';
 import { isCooldownActive } from '../utils/cooldown-utils';
 import { toDateString } from '../utils/date-utils';
 import { getStarLogCountSummary } from '../utils/star-utils';
-import { getEffectiveXp } from '../utils/xp-utils';
 import { AutoFitHeaderTitle } from './auto-fit-header-title';
 import { BehaviorElapsed } from './behavior-elapsed';
 import { BehaviorGroupPill } from './behavior-group-pill';
@@ -97,11 +96,12 @@ export const BehaviorSummary = React.memo(function BehaviorSummary({
   const decayOverride = useScreenUiStore(s => s.homeDecayOverride);
   const overridden = isHomeCard && isDecayOverridden(decayOverride);
   const { xp: effectiveXp, lostXp } = useMemo(
-    () =>
-      overridden
-        ? getOverrideXp(behavior, decayOverride, resolvedNow, dayCutoffHour)
-        : { xp: getEffectiveXp(behavior, resolvedNow, dayCutoffHour), lostXp: 0 },
+    () => getOverrideXp(behavior, overridden ? decayOverride : 'default', resolvedNow, dayCutoffHour),
     [behavior, dayCutoffHour, decayOverride, overridden, resolvedNow, tick],
+  );
+  const decayBehavior = useMemo(
+    () => getDecayBarBehavior(behavior, resolvedNow, dayCutoffHour),
+    [behavior, dayCutoffHour, resolvedNow, tick],
   );
   const lostXpLabel = Math.round(lostXp);
   const behaviorColor = useMemo(() => getBehaviorTypeColor(behavior.type), [behavior.type]);
@@ -210,7 +210,7 @@ export const BehaviorSummary = React.memo(function BehaviorSummary({
             </View>
           )
         ) : isHomeCard ? (
-          (isCooldownActive(behavior) || (behavior.xpEnabled && behavior.xpDecay && effectiveXp > 0)) && (
+          (isCooldownActive(behavior) || (behavior.xpEnabled && decayBehavior.xpDecay && effectiveXp > 0)) && (
             <View style={styles.cardStatusRow}>
               {isCooldownActive(behavior) && (
                 <CooldownBar
@@ -220,9 +220,9 @@ export const BehaviorSummary = React.memo(function BehaviorSummary({
                   variant="pill"
                 />
               )}
-              {behavior.xpEnabled && behavior.xpDecay && effectiveXp > 0 && (
+              {behavior.xpEnabled && decayBehavior.xpDecay && effectiveXp > 0 && (
                 <DecayBar
-                  behavior={behavior}
+                  behavior={decayBehavior}
                   motionEnabled={motionEnabled}
                   now={resolvedNow}
                   variant="pill"

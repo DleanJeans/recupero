@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useBehaviorStore } from '../store/behavior-store';
+import { useSettingsStore } from '../store/settings-store';
 import type { BehaviorEntry } from '../types/behavior';
 import {
   getGroupKey,
@@ -10,9 +11,10 @@ import {
   normalizeGroupName,
 } from '../utils/behavior-group-utils';
 import { Colors } from '../utils/colors';
-import { iconText } from '../utils/icon-utils';
+import { AppIcon } from './app-icon';
 import { BehaviorIcon } from './behavior-icon';
 import { Text } from './text';
+import { XPBar } from './xp-bar';
 
 interface Props {
   behavior: BehaviorEntry;
@@ -25,7 +27,8 @@ export function BehaviorGroupChips({ behavior, onSelect }: Props) {
   const behaviors = useBehaviorStore(state => state.behaviors);
   const groupEmoji = useBehaviorStore(state => state.groupEmojis?.[getGroupKey(behavior.group) ?? '']);
   const members = useMemo(() => getGroupMembers(behaviors, behavior), [behaviors, behavior]);
-  const totals = useMemo(() => getGroupTotals(members), [members]);
+  const dayCutoffHour = useSettingsStore(s => s.dayCutoffHour);
+  const totals = useMemo(() => getGroupTotals(members, Date.now(), dayCutoffHour), [members, dayCutoffHour]);
 
   if (members.length < 2) return null;
   const groupName = normalizeGroupName(behavior.group) ?? '';
@@ -38,11 +41,16 @@ export function BehaviorGroupChips({ behavior, onSelect }: Props) {
   return (
     <View style={styles.container}>
       <View style={styles.header}>
+        {groupEmoji ? (
+          <AppIcon
+            value={groupEmoji}
+            size={13}
+          />
+        ) : null}
         <Text
           style={styles.groupName}
           numberOfLines={1}
         >
-          {iconText(groupEmoji) ? `${iconText(groupEmoji)} ` : ''}
           {groupName}
         </Text>
         <Text
@@ -52,6 +60,14 @@ export function BehaviorGroupChips({ behavior, onSelect }: Props) {
           {summary}
         </Text>
       </View>
+      {totals.xpEnabled && (
+        <View style={styles.xp}>
+          <XPBar
+            xp={totals.xp}
+            motionEnabled={false}
+          />
+        </View>
+      )}
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -99,8 +115,12 @@ const styles = StyleSheet.create({
   },
   header: {
     flexDirection: 'row',
-    alignItems: 'baseline',
+    alignItems: 'center',
     gap: 8,
+    paddingHorizontal: 16,
+  },
+  xp: {
+    marginTop: -4,
     paddingHorizontal: 16,
   },
   groupName: {
@@ -114,7 +134,7 @@ const styles = StyleSheet.create({
   summary: {
     color: Colors.text.faint,
     fontSize: 12,
-    flexShrink: 1,
+    flexShrink: 0,
   },
   chips: {
     gap: 6,

@@ -40,6 +40,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-26',
     items: [
+      'A behavior group now shows its total XP and level, added up from each behavior in it.',
       {
         text: 'Updates now apply the next time you open the app, and the Update ready pill is off unless you turn it on in Settings.',
         screen: 'Settings',

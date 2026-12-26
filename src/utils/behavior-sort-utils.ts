@@ -53,6 +53,15 @@ export function getOverrideXp(
   now: number,
   dayCutoffHour = 0,
 ): { xp: number; lostXp: number } {
+  if (behavior.groupMembers) {
+    return behavior.groupMembers.reduce(
+      (total, member) => {
+        const value = getOverrideXp(member, override, now, dayCutoffHour);
+        return { xp: total.xp + value.xp, lostXp: total.lostXp + value.lostXp };
+      },
+      { xp: 0, lostXp: 0 },
+    );
+  }
   const target = withDecayOverride(behavior, override);
   if (override === 'default') {
     const xp = getEffectiveXp(target, now, dayCutoffHour);
@@ -126,6 +135,22 @@ export function getDaysUntilDecay(
   if (!next) return NEVER_DECAYS;
   if (getOverrideXp(behavior, override, now, dayCutoffHour).xp <= 0) return NEVER_DECAYS;
   return next.daysLeft;
+}
+
+/** Whose decay countdown a card shows: a group card uses the member that loses XP soonest. */
+export function getDecayBarBehavior(behavior: BehaviorEntry, now: number, dayCutoffHour = 0): BehaviorEntry {
+  if (!behavior.groupMembers) return behavior;
+  let soonest = behavior;
+  let soonestDays = NEVER_DECAYS;
+  for (const member of behavior.groupMembers) {
+    if (!member.xpEnabled || !member.xpDecay) continue;
+    const days = getDaysUntilDecay(member, 'default', now, dayCutoffHour);
+    if (days < soonestDays) {
+      soonest = member;
+      soonestDays = days;
+    }
+  }
+  return soonest;
 }
 
 /** Header over the sorted list, e.g. "Most XP · Weekly decay". */
