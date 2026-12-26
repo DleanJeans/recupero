@@ -18,6 +18,69 @@ export interface JournalLink {
   tag: boolean;
 }
 
+/** When and where a line was written. Kept at the end of the line, in a comment other Markdown apps don't show. */
+export interface JournalStamp {
+  /** When the line was started, in seconds since 1970. */
+  at: number;
+  place?: string;
+}
+
+const STAMP = /<!--at:(\d+)(?: ([^<>\n]*))?-->/g;
+const MAX_PLACE_LENGTH = 40;
+/** Lines written this many hours past midnight still belong to the day before. */
+const NIGHT_HOURS = 6;
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** A place name without the characters that would break its comment or look like Markdown. */
+export const cleanPlaceName = (name: string): string =>
+  name
+    .replace(/[<>[\]\n*_~`]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, MAX_PLACE_LENGTH)
+    .trim();
+
+export function formatJournalStamp({ at, place }: JournalStamp): string {
+  const name = place ? cleanPlaceName(place) : '';
+  return `<!--at:${at}${name ? ` ${name}` : ''}-->`;
+}
+
+export function findJournalStamps(line: string): (JournalStamp & { index: number; length: number })[] {
+  return [...line.matchAll(STAMP)].map(match => ({
+    index: match.index,
+    length: match[0].length,
+    at: Number(match[1]),
+    place: match[2] || undefined,
+  }));
+}
+
+export const stripJournalStamps = (text: string): string => text.replace(STAMP, '');
+
+const clock = (date: Date) => ({
+  time: `${date.getHours() % 12 || 12}:${String(date.getMinutes()).padStart(2, '0')}`,
+  half: date.getHours() < 12 ? 'AM' : 'PM',
+});
+
+/** "9:47 AM", with the date in front when the line was written outside its page's day ("YYYY-MM-DD"). */
+export function formatStampTime(at: number, pageDate = ''): string {
+  const date = new Date(at * 1000);
+  const { time, half } = clock(date);
+  const [year, month, day] = pageDate.split('-').map(Number);
+  const inDay =
+    !day || (date >= new Date(year, month - 1, day) && date < new Date(year, month - 1, day + 1, NIGHT_HOURS));
+  return `${inDay ? '' : `${MONTHS[date.getMonth()]} ${date.getDate()}, `}${time} ${half}`;
+}
+
+/** "8:12 – 8:15 AM", "11:50 AM – 12:05 PM", or one time when both are the same minute. */
+export function formatStampRange(from: number, to: number, pageDate = ''): string {
+  const start = formatStampTime(from, pageDate);
+  const end = formatStampTime(to, pageDate);
+  if (start === end) return start;
+  const sameDay = new Date(from * 1000).toDateString() === new Date(to * 1000).toDateString();
+  const sameHalf = start.slice(-2) === end.slice(-2);
+  return `${sameDay && sameHalf ? start.slice(0, -3) : start} – ${sameDay ? end.replace(/^.*, /, '') : end}`;
+}
+
 /** Label of the link "Make it a task" puts at the end of a checkbox line. */
 export const TASK_TAG = 'task';
 
@@ -59,11 +122,16 @@ const writeName = (line: string, nameOf?: JournalNameOf) =>
 
 /** A line without its Markdown marks: links become their names and task tags go. */
 export function plainJournalLine(line: string, nameOf?: JournalNameOf): string {
-  return writeName(line.replace(BOX_PATTERN, ''), nameOf)
+  return writeName(stripJournalStamps(line).replace(BOX_PATTERN, ''), nameOf)
     .replace(/^\s*(#{1,3}|>|[-*]|\d+\.) /, '')
     .replace(/\*\*|~~|[*`]|(?<!\w)_|_(?!\w)/g, '')
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+/** Whether a line has something written on it, and not only its marks. */
+export function hasJournalWords(line: string): boolean {
+  return !/^[-*>#[\]\s]*$/.test(plainJournalLine(line));
 }
 
 const WORD = /[\p{L}\p{N}][\p{L}\p{N}\p{M}'’-]*/gu;
@@ -88,17 +156,26 @@ function isSubsequence(lines: string[], of: string[]): boolean {
  */
 export function mergeJournalText(first: string, second: string): string {
   if (first === second) return first;
+  // Lines are compared without their times, so a stamped line and the same words typed on don't count as two
+  const bareFirst = stripJournalStamps(first);
+  const bareSecond = stripJournalStamps(second);
+  if (bareFirst === bareSecond) {
+    return findJournalStamps(second).length > findJournalStamps(first).length ? second : first;
+  }
   // Typing on: one is the other with more at the end
-  if (first.startsWith(second)) return first;
-  if (second.startsWith(first)) return second;
+  if (bareFirst.startsWith(bareSecond)) return first;
+  if (bareSecond.startsWith(bareFirst)) return second;
   const a = first.split('\n');
   const b = second.split('\n');
-  if (isSubsequence(a, b)) return second;
-  if (isSubsequence(b, a)) return first;
+  const bareA = bareFirst.split('\n');
+  const bareB = bareSecond.split('\n');
+  if (isSubsequence(bareA, bareB)) return second;
+  if (isSubsequence(bareB, bareA)) return first;
   let start = 0;
-  while (start < a.length && start < b.length && a[start] === b[start]) start++;
+  while (start < a.length && start < b.length && bareA[start] === bareB[start]) start++;
   let end = 0;
-  while (end < a.length - start && end < b.length - start && a[a.length - 1 - end] === b[b.length - 1 - end]) end++;
+  while (end < a.length - start && end < b.length - start && bareA[a.length - 1 - end] === bareB[b.length - 1 - end])
+    end++;
   return [...a.slice(0, a.length - end), ...b.slice(start, b.length - end), ...a.slice(a.length - end)].join('\n');
 }
 
@@ -106,6 +183,11 @@ export function mergeJournalText(first: string, second: string): string {
 export function toPortableMarkdown(text: string, nameOf?: JournalNameOf): string {
   return text
     .split('\n')
-    .map(line => writeName(line, nameOf).trimEnd())
+    .map(line => {
+      const stamp = findJournalStamps(line)[0];
+      const written = writeName(stripJournalStamps(line), nameOf).trimEnd();
+      if (!stamp) return written;
+      return `${written} (${formatStampTime(stamp.at)}${stamp.place ? `, ${stamp.place}` : ''})`;
+    })
     .join('\n');
 }

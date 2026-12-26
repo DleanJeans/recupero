@@ -41,6 +41,11 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2026-12-26',
     items: [
       {
+        text: 'Journal: each line ends with its time, and a heading shows where you wrote and from when to when.',
+        screen: 'Journal',
+        linkPhrase: 'Journal',
+      },
+      {
         text: 'Journal has new buttons to indent and deindent the line you are on.',
         screen: 'Journal',
         linkPhrase: 'Journal',

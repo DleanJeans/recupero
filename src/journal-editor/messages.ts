@@ -22,6 +22,12 @@ export interface OpenBoxLine {
   text: string;
 }
 
+/** Where the writer is now, and each saved place's emoji by name. */
+export interface JournalPlaces {
+  here: string | null;
+  icons: Record<string, string>;
+}
+
 /** An "@" being typed: the words after it, and where it is. */
 export interface AtQuery {
   from: number;
@@ -39,6 +45,8 @@ export type JournalEditorEvent =
   | { type: 'toggle'; pos: number; link: LinkPart; on: boolean }
   /** A linked name was tapped. */
   | { type: 'open'; pos: number; link: LinkPart }
+  /** A line's time, or a place heading, was tapped. `positions` are the starts of the lines it stands for. */
+  | { type: 'stamp'; positions: number[]; label: string; heading: boolean }
   /** A key for the open "@" list. */
   | { type: 'listKey'; key: 'up' | 'down' | 'enter' | 'escape' };
 
@@ -50,6 +58,9 @@ export type JournalEditorCommand =
   | { type: 'text'; text: string; rev: number }
   | { type: 'refs'; refs: JournalRefs }
   | { type: 'list'; open: boolean }
+  | ({ type: 'places' } & JournalPlaces)
+  /** Gives these lines another place (null for none), or takes their time off. */
+  | { type: 'setStamps'; positions: number[]; place: string | null; remove?: boolean }
   | { type: 'tool'; tool: JournalTool }
   /** Puts a link in place of the "@..." being typed. */
   | { type: 'insert'; from: number; link: string }

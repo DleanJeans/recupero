@@ -16,6 +16,7 @@ import { WideContainer } from '../../components/wide-container';
 import { useJournal } from '../../hooks/use-journal';
 import type { JournalScreenEvent } from '../../hooks/use-journal-editor-bridge';
 import { useJournalLog } from '../../hooks/use-journal-log';
+import { useJournalPlaces } from '../../hooks/use-journal-places';
 import { useJournalRefs } from '../../hooks/use-journal-refs';
 import { useJournalResume } from '../../hooks/use-journal-resume';
 import { useKeyboardVisible } from '../../hooks/use-keyboard-visible';
@@ -45,6 +46,7 @@ import { JournalLineBar } from './components/journal-line-bar';
 import { JournalLinkList } from './components/journal-link-list';
 import { JournalLinkSheet, type JournalSheetAction } from './components/journal-link-sheet';
 import { JournalProgress } from './components/journal-progress';
+import { JournalStampSheet, type TappedStamp } from './components/journal-stamp-sheet';
 import { JournalToolbar } from './components/journal-toolbar';
 import { JournalWeekStrip } from './components/journal-week-strip';
 
@@ -84,6 +86,8 @@ export function JournalScreen() {
   const [openLink, setOpenLink] = useState<{ pos: number; link: LinkPart }>();
   const [personId, setPersonId] = useState<string>();
   const [notice, setNotice] = useState<string>();
+  const [openStamp, setOpenStamp] = useState<TappedStamp>();
+  const places = useJournalPlaces(focused);
 
   // Opened again with another day, e.g. from a person's mentions
   useEffect(() => setPickedDate(params?.date), [params]);
@@ -210,6 +214,10 @@ export function JournalScreen() {
         editor.current?.run({ type: 'blur' });
         setOpenLink({ pos: event.pos, link: event.link });
         break;
+      case 'stamp':
+        editor.current?.run({ type: 'blur' });
+        setOpenStamp({ positions: event.positions, label: event.label, heading: event.heading });
+        break;
     }
   };
   // The editor keeps one listener, so it always reaches this render's handler
@@ -332,6 +340,7 @@ export function JournalScreen() {
             ref={editor}
             date={date}
             refs={refs}
+            places={places}
             onEvent={handleEvent}
           />
           {notice ? (
@@ -376,6 +385,15 @@ export function JournalScreen() {
         <JournalLinkSheet
           {...sheet}
           onClose={() => setOpenLink(undefined)}
+        />
+      ) : null}
+      {openStamp ? (
+        <JournalStampSheet
+          stamp={openStamp}
+          places={places}
+          onChoose={() => setOpenStamp({ ...openStamp, choosing: true })}
+          onSet={(positions, place, remove) => editor.current?.run({ type: 'setStamps', positions, place, remove })}
+          onClose={() => setOpenStamp(undefined)}
         />
       ) : null}
       {person ? (

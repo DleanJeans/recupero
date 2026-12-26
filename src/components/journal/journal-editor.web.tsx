@@ -6,7 +6,7 @@ import type { JournalEditorCommand } from '../../journal-editor/messages';
 import type { JournalEditorProps } from './journal-editor.types';
 
 /** The journal's editor on the web: the same editor as the phone's, straight on the page. */
-export function JournalEditor({ date, refs, onEvent, ref }: JournalEditorProps) {
+export function JournalEditor({ date, refs, places, onEvent, ref }: JournalEditorProps) {
   const box = useRef<View>(null);
   const editor = useRef<Editor | null>(null);
   /** Commands from while the editor is being made: it says it's ready before it is returned. */
@@ -15,7 +15,7 @@ export function JournalEditor({ date, refs, onEvent, ref }: JournalEditorProps) 
     if (editor.current) editor.current.run(command);
     else waiting.current.push(command);
   }, []);
-  const receive = useJournalEditorBridge(date, refs, post, onEvent);
+  const receive = useJournalEditorBridge(date, refs, places, post, onEvent);
   const latestReceive = useRef(receive);
   latestReceive.current = receive;
   useImperativeHandle(ref, () => ({ run: post }), [post]);

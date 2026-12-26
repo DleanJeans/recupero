@@ -11,7 +11,7 @@ const SOURCE = { html: JOURNAL_EDITOR_PAGE };
 const ORIGINS = ['*'];
 
 /** The journal's editor on the phone: the page built from src/journal-editor, inside a WebView. Needs no internet. */
-export function JournalEditor({ date, refs, onEvent, ref }: JournalEditorProps) {
+export function JournalEditor({ date, refs, places, onEvent, ref }: JournalEditorProps) {
   const webView = useRef<WebView>(null);
   /** Bumped to make a new page when Android closed the old one to free memory. */
   const [round, setRound] = useState(0);
@@ -20,7 +20,7 @@ export function JournalEditor({ date, refs, onEvent, ref }: JournalEditorProps) 
     if (command.type === 'focus' || command.type === 'tool') webView.current?.requestFocus();
     webView.current?.postMessage(JSON.stringify(command));
   }, []);
-  const receive = useJournalEditorBridge(date, refs, post, onEvent);
+  const receive = useJournalEditorBridge(date, refs, places, post, onEvent);
   useImperativeHandle(ref, () => ({ run: post }), [post]);
 
   const onMessage = (event: WebViewMessageEvent) => {

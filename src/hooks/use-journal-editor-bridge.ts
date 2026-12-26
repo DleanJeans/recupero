@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react';
-import type { JournalEditorCommand, JournalEditorEvent } from '../journal-editor/messages';
+import type { JournalEditorCommand, JournalEditorEvent, JournalPlaces } from '../journal-editor/messages';
 import { useJournalStore } from '../store/journal-store';
 import type { JournalRefs } from '../types/journal';
 import { mergeJournalText } from '../utils/journal-text-utils';
@@ -17,20 +17,22 @@ const readText = (date: string) => getJournalPage(useJournalStore.getState().pag
 export function useJournalEditorBridge(
   date: string,
   refs: JournalRefs,
+  places: JournalPlaces,
   post: (command: JournalEditorCommand) => void,
   onEvent: (event: JournalScreenEvent) => void,
 ) {
   const ready = useRef(false);
   /** The open page and the stored text the editor was last given or sent. */
   const known = useRef({ date: '', text: '', rev: 0 });
-  const latest = useRef({ date, refs, post, onEvent });
-  latest.current = { date, refs, post, onEvent };
+  const latest = useRef({ date, refs, places, post, onEvent });
+  latest.current = { date, refs, places, post, onEvent };
 
   const open = useCallback(() => {
     const now = latest.current;
     const text = readText(now.date);
     known.current = { date: now.date, text, rev: known.current.rev + 1 };
     now.post({ type: 'init', key: now.date, text, refs: now.refs, rev: known.current.rev });
+    now.post({ type: 'places', ...now.places });
   }, []);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new date opens its page
@@ -41,6 +43,10 @@ export function useJournalEditorBridge(
   useEffect(() => {
     if (ready.current && known.current.date === latest.current.date) latest.current.post({ type: 'refs', refs });
   }, [refs]);
+
+  useEffect(() => {
+    if (ready.current) latest.current.post({ type: 'places', ...places });
+  }, [places]);
 
   const giveText = useCallback((text: string) => {
     known.current = { ...known.current, text, rev: known.current.rev + 1 };
