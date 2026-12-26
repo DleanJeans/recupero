@@ -110,7 +110,7 @@ export function CueFormScreen() {
 
   const handleDelete = () => {
     if (!existingCue) return;
-    Alert.alert('Delete cue?', 'This rule will stop suggesting behaviours.', [
+    Alert.alert('Delete reminder?', 'This rule will stop suggesting behaviours.', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete',
@@ -185,7 +185,7 @@ export function CueFormScreen() {
             <CueSectionLabel>Details</CueSectionLabel>
             <View style={styles.editorCard}>
               <Text style={styles.fieldLabel}>
-                {behaviorIds.length === 0 ? 'Notification message' : 'Cue name · optional'}
+                {behaviorIds.length === 0 ? 'Notification message' : 'Reminder name · optional'}
               </Text>
               <TextInput
                 style={styles.input}
@@ -213,9 +213,9 @@ export function CueFormScreen() {
           </View>
         </ColumnFlow>
         <FormActions
-          saveLabel="Save cue"
+          saveLabel="Save reminder"
           onSave={handleSave}
-          deleteLabel="Delete cue"
+          deleteLabel="Delete reminder"
           onDelete={existingCue ? handleDelete : undefined}
         />
       </ScrollView>

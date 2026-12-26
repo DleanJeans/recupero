@@ -41,6 +41,12 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2026-12-27',
     items: [
       {
+        text: 'The reminder form now says "reminder" instead of "cue" on its buttons and name box.',
+        screen: 'CueForm',
+        linkPhrase: 'reminder form',
+      },
+      { text: 'Save and Delete on forms now line up with the form instead of sitting at the window edges.', web: true },
+      {
         text: 'Journal: each line ends with its time, and a heading shows where you wrote and from when to when.',
         screen: 'Journal',
         linkPhrase: 'Journal',

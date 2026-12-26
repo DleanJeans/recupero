@@ -88,7 +88,7 @@ export function CueCard({ cue }: CueCardProps) {
           value={cue.enabled}
           accent={accent}
           onValueChange={() => toggleCue(cue.id)}
-          accessibilityLabel={`Enable ${triggerLabel} cue`}
+          accessibilityLabel={`Enable ${triggerLabel} reminder`}
         />
       </View>
     </Pressable>

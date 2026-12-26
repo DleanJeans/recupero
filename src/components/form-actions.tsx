@@ -1,6 +1,7 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useIsWide } from '../hooks/use-wide-layout';
+import { WIDE_CONTENT_MAX } from '../utils/wide-layout-utils';
 import { Button } from './button';
 
 interface FormActionsProps {
@@ -13,7 +14,7 @@ interface FormActionsProps {
 
 /**
  * Save and Delete at the end of a form. Wide windows get compact buttons in one row (Delete left, Save right) instead
- * of bars across the page.
+ * of bars across the page, lined up with the form's columns.
  */
 export function FormActions({ saveLabel, onSave, deleteLabel, onDelete }: FormActionsProps) {
   const wide = useIsWide();
@@ -41,6 +42,15 @@ export function FormActions({ saveLabel, onSave, deleteLabel, onDelete }: FormAc
 
 const styles = StyleSheet.create({
   stacked: { gap: 18 },
-  wide: { flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center', gap: 12 },
+  // Same cap as ColumnFlow, so the buttons line up with the edges of the form above them.
+  wide: {
+    flexDirection: 'row-reverse',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 12,
+    width: '100%',
+    maxWidth: WIDE_CONTENT_MAX,
+    alignSelf: 'center',
+  },
   wideButton: { minWidth: 180, paddingHorizontal: 32 },
 });
