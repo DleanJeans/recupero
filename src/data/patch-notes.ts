@@ -50,6 +50,18 @@ export const PATCH_NOTES: PatchNotesDay[] = [
         screen: 'Measurements',
         linkPhrase: 'Body',
       },
+      {
+        text: 'Browser extension: short visits now add up, and Track opens its form even if Recupero was closed.',
+        screen: 'Settings',
+        linkPhrase: 'Browser extension',
+        web: true,
+      },
+      {
+        text: 'Reinstall the browser extension: its popup no longer sends untracked site names to Google.',
+        screen: 'Settings',
+        linkPhrase: 'browser extension',
+        web: true,
+      },
       'Opening a picker from a need or Tidiness no longer flashes white.',
       'A quick double tap on back no longer closes two screens.',
       {

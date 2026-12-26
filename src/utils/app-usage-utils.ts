@@ -102,7 +102,7 @@ export function mergeTrackedSessionsIntoLogs(
   logs: LogEntry[],
   sessions: { start: number; end: number }[],
   syncedUntil: number,
-  createId: () => string,
+  createId: (session: { start: number; end: number }) => string,
   options: { source?: LogSource; gapMs?: number; minMs?: number } = {},
 ): { logs: LogEntry[]; changed: boolean } {
   const source = options.source ?? 'app-usage';
@@ -135,7 +135,7 @@ export function mergeTrackedSessionsIntoLogs(
     if (session.end - session.start < minMs) continue;
     nextLogs = [
       ...nextLogs,
-      { id: createId(), timestamp: session.start, endTimestamp: session.end, metadata: {}, source },
+      { id: createId(session), timestamp: session.start, endTimestamp: session.end, metadata: {}, source },
     ];
     changed = true;
   }
@@ -221,6 +221,11 @@ export function siteMatchesDomain(host: string, domain: string): boolean {
   return host === domain || host.endsWith(`.${domain}`);
 }
 
+/** Joins same-site visits closer than the merge gap, so many short stretches count together. */
+export function mergeSiteSessions(visits: SiteSession[]): SiteSession[] {
+  return mergeSessionsByKey(visits, visit => visit.host, APP_SESSION_MERGE_GAP_MS);
+}
+
 /**
  * Splits Firefox foreground sessions into per-site visits using address bar marks. The site at the start of
  * a session is the last mark before it, since Firefox reopens on the tab you left. Time with no site
@@ -248,7 +253,7 @@ export function buildSiteSessions(appSessions: AppUsageSession[], marks: SiteMar
     if (host) visits.push({ host, start: segmentStart, end: session.end });
   }
 
-  return mergeSessionsByKey(visits, visit => visit.host, APP_SESSION_MERGE_GAP_MS);
+  return mergeSiteSessions(visits);
 }
 
 /** The `autoTrackSite` value to save from the behavior form, with the same sync rules as `getAutoTrackApp`. */

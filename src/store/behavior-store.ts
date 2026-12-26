@@ -28,6 +28,7 @@ import type { AddTaskInput, TaskBug, TaskEntry } from '../types/task';
 import { trackEvent } from '../utils/analytics';
 import {
   mergeCloseAutoLogs,
+  mergeSiteSessions,
   mergeTrackedSessionsIntoLogs,
   nextSyncedMark,
   siteMatchesDomain,
@@ -640,13 +641,15 @@ export const useBehaviorStore = create<BehaviorStore>()(
                 session => session.packageName === app.packageName,
               );
               const before = logs;
-              logs = mergeTrackedSessionsIntoLogs(logs, sessions, app.syncedUntil, uuidv4, { gapMs: mergeGapMs }).logs;
+              logs = mergeTrackedSessionsIntoLogs(logs, sessions, app.syncedUntil, () => uuidv4(), {
+                gapMs: mergeGapMs,
+              }).logs;
               appMark = nextSyncedMark(app.syncedUntil, syncedUntil, logs !== before);
             }
             if (site) {
               const sessions = siteSessions.filter(session => siteMatchesDomain(session.host, site.domain));
               const before = logs;
-              logs = mergeTrackedSessionsIntoLogs(logs, sessions, site.syncedUntil, uuidv4, {
+              logs = mergeTrackedSessionsIntoLogs(logs, sessions, site.syncedUntil, () => uuidv4(), {
                 source: 'site-visit',
                 gapMs: mergeGapMs,
               }).logs;
@@ -677,8 +680,18 @@ export const useBehaviorStore = create<BehaviorStore>()(
             const firstStart = site.computerSyncedUntil ?? fallbackStart;
             const mark = site.computerMarks?.[browserId];
             const from = mark ?? firstStart;
-            const sessions = siteSessions.filter(session => siteMatchesDomain(session.host, site.domain));
-            const { logs } = mergeTrackedSessionsIntoLogs(b.logs, sessions, from, uuidv4, {
+            // Joined first, so many stretches under a minute still add up to a log
+            const sessions = mergeSiteSessions(
+              siteSessions
+                .filter(session => siteMatchesDomain(session.host, site.domain))
+                .map(session => ({ ...session, host: site.domain })),
+            );
+            // The id comes from the visit, so two open tabs logging it end up with one log after sync
+            const createId = (session: { start: number }) => {
+              const id = `visit-${b.id}-${session.start}`;
+              return b.logs.some(log => log.id === id) ? uuidv4() : id;
+            };
+            const { logs } = mergeTrackedSessionsIntoLogs(b.logs, sessions, from, createId, {
               source: 'browser-visit',
               gapMs: mergeGapMs,
             });

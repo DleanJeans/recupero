@@ -61,6 +61,14 @@ header span {
   flex: none;
   background: #333;
 }
+.fav.letter {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ccc;
+  font-size: 12px;
+  font-weight: 700;
+}
 .nm {
   flex: 1;
   min-width: 0;

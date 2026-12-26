@@ -16,7 +16,13 @@
     return h < 48 ? `${h} h ago` : `${Math.round(h / 24)} days ago`;
   };
 
-  function favicon(host) {
+  // Google's icon service only for tracked sites: untracked names stay in the browser and get a letter.
+  function favicon(host, tracked) {
+    if (!tracked)
+      return Object.assign(document.createElement('span'), {
+        className: 'fav letter',
+        textContent: host.charAt(0).toUpperCase(),
+      });
     const img = document.createElement('img');
     img.className = 'fav';
     img.alt = '';
@@ -60,7 +66,7 @@
         className: 'tm',
         textContent: T.formatDuration(ms),
       });
-      row.append(favicon(host), name, action, time);
+      row.append(favicon(host, tracked), name, action, time);
       list.append(row);
     }
     $('empty').hidden = s.totals.length > 0;

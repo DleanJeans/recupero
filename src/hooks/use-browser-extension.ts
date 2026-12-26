@@ -32,6 +32,20 @@ export function useBrowserExtension(
     const post = (message: Record<string, unknown>) =>
       window.postMessage({ source: APP_SOURCE, ...message }, window.location.origin);
     let lastKey = '';
+    let trackRetry: ReturnType<typeof setTimeout> | undefined;
+    // The popup's request can arrive before the screens are up (Recupero just opened): wait for them.
+    const openTrack = (domain: string) => {
+      clearTimeout(trackRetry);
+      if (!navigationRef.isReady()) {
+        trackRetry = setTimeout(() => openTrack(domain), 200);
+        return;
+      }
+      navigationRef.navigate('BehaviorForm', {
+        defaultSiteDomain: domain,
+        defaultXpEnabled: true,
+        defaultDurationXpEnabled: true,
+      });
+    };
     const sayReady = () => {
       const tracked = getExtensionTrackedSites(useBehaviorStore.getState().behaviors);
       lastKey = tracked.map(t => t.domain).join(',');
@@ -58,12 +72,7 @@ export function useBrowserExtension(
       }
       if (type === 'track') {
         const domain = normalizeSiteDomain(String(event.data.domain ?? ''));
-        if (domain && navigationRef.isReady())
-          navigationRef.navigate('BehaviorForm', {
-            defaultSiteDomain: domain,
-            defaultXpEnabled: true,
-            defaultDurationXpEnabled: true,
-          });
+        if (domain) openTrack(domain);
       }
     };
 
@@ -83,6 +92,7 @@ export function useBrowserExtension(
       window.removeEventListener('message', onMessage);
       window.removeEventListener('focus', onFocus);
       clearInterval(timer);
+      clearTimeout(trackRetry);
       unsubscribe();
     };
   }, [storesReady, navigationRef]);

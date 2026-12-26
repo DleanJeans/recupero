@@ -7,12 +7,15 @@ Firefox watcher fills. Logs then reach the phone through cloud sync.
 - Counting pauses when the browser isn't focused, and after 2 minutes with no mouse or keys unless the tab plays sound.
 - Visits stay in the browser (`storage.local`, 8 days) until a Recupero web tab is open. `app-bridge.js` runs only
   on the app's site, tells `background.js` which sites the app tracks, and hands their visits to the page with
-  `postMessage`. The app takes them in `src/hooks/use-browser-extension.ts`. Visits to untracked sites never leave the browser.
+  `postMessage`. The app takes them in `src/hooks/use-browser-extension.ts`. Visits to untracked sites never leave the browser:
+  the popup shows Google's site icon only for tracked sites.
 - The popup shows today's time per site. **Track** opens Recupero on a new behavior for that site.
 
 ## Build
 
     pnpm build:extension
+
+Add `RECUPERO_EXTENSION_DEV=1` in front to let the build talk to a dev server on `localhost`.
 
 Writes `extension/dist/chrome`, `extension/dist/firefox` and a zip of each. The Web workflow copies the zips to
 `/extension/recupero-<browser>.zip` on the site. Bump `extension/version.json` when the extension changes.

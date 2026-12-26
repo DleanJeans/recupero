@@ -10,9 +10,13 @@ const root = path.resolve(__dirname, '..');
 const extensionDir = path.join(root, 'extension');
 const BROWSERS = ['chrome', 'firefox'];
 
-// The web app the extension hands visits to. Localhost is the dev server (expo start --web)
+// The web app the extension hands visits to. Only the real site: any local page could otherwise ask for the site
+// history. For work on the dev server (expo start --web), build with RECUPERO_EXTENSION_DEV=1 to add localhost.
 const APP_URL = 'https://recupero.expo.app/';
-const APP_MATCHES = ['https://recupero.expo.app/*', 'http://localhost/*'];
+const APP_MATCHES = [
+  'https://recupero.expo.app/*',
+  ...(process.env.RECUPERO_EXTENSION_DEV ? ['http://localhost/*'] : []),
+];
 
 function manifestFor(browser, version) {
   const manifest = {

@@ -258,4 +258,12 @@ describe('web app side', () => {
     expect(saved().logs[0].timestamp).toBe(70 * MIN);
     expect(saved().autoTrackSite?.computerSyncedUntil).toBe(60 * MIN);
   });
+
+  it('adds up many stretches under a minute (REC-75)', () => {
+    useBehaviorStore.setState({ behaviors: [youtube({})] });
+    const stretches = [0, 1, 2].map(i => ({ host: 'youtube.com', start: i * MIN, end: i * MIN + 50_000 }));
+    useBehaviorStore.getState().applyBrowserSiteSessions(stretches, 5 * MIN, 0, 'a');
+    expect(saved().logs).toHaveLength(1);
+    expect(saved().logs[0]).toMatchObject({ id: 'visit-yt-0', timestamp: 0, endTimestamp: 2 * MIN + 50_000 });
+  });
 });
