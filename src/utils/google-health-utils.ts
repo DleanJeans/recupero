@@ -168,8 +168,8 @@ function toSleepDetails(sleep: HealthSleep): NonNullable<LogEntry['sleep']> {
 
 /**
  * Turns synced sleeps into logs. A sleep already logged (same external id) is updated if Fitbit
- * changed it. A new sleep is skipped when it was imported before (the user deleted that log) or
- * when a manual log already covers most of it.
+ * changed it. A new sleep is skipped when it was imported before (the user deleted that log). When
+ * a manual log already covers most of it, that log gets the sleep's details instead of a new one.
  */
 export function mergeSleepIntoLogs(
   logs: LogEntry[],
@@ -187,15 +187,18 @@ export function mergeSleepIntoLogs(
     const index = nextLogs.findIndex(log => log.externalId === sleep.id);
     if (index >= 0) {
       const log = nextLogs[index];
+      // A log made by hand keeps its own times and only takes the night's details
+      const manual = log.source == null;
       const same =
-        log.timestamp === sleep.start &&
-        log.endTimestamp === sleep.end &&
+        (manual || (log.timestamp === sleep.start && log.endTimestamp === sleep.end)) &&
         JSON.stringify(log.sleep) === JSON.stringify(sleepDetails);
       if (!same) {
         nextLogs = nextLogs.map((candidate, i) =>
-          i === index
-            ? { ...candidate, timestamp: sleep.start, endTimestamp: sleep.end, sleep: sleepDetails }
-            : candidate,
+          i !== index
+            ? candidate
+            : manual
+              ? { ...candidate, sleep: sleepDetails }
+              : { ...candidate, timestamp: sleep.start, endTimestamp: sleep.end, sleep: sleepDetails },
         );
         changed = true;
       }
@@ -204,15 +207,24 @@ export function mergeSleepIntoLogs(
     if (imported.has(sleep.id)) continue;
 
     const span = { start: sleep.start, end: sleep.end };
-    const coveredByManual = nextLogs.some(log => {
-      if (log.source != null || log.endTimestamp == null) return false;
-      const other = { start: log.timestamp, end: log.endTimestamp };
-      const shorter = Math.min(span.end - span.start, other.end - other.start);
-      return shorter > 0 && overlapMs(span, other) >= shorter / 2;
-    });
+    // A log made by hand that covers most of this sleep is the same sleep: it gets the details, not a second log.
+    // A short one inside the night isn't, and the night is still imported.
+    const sameByHand = nextLogs.findIndex(
+      log =>
+        log.source == null &&
+        log.externalId == null &&
+        log.endTimestamp != null &&
+        overlapMs(span, { start: log.timestamp, end: log.endTimestamp }) >= (span.end - span.start) / 2,
+    );
     imported.add(sleep.id);
     added.push(sleep.id);
-    if (coveredByManual) continue;
+    if (sameByHand >= 0) {
+      nextLogs = nextLogs.map((log, i) =>
+        i === sameByHand ? { ...log, externalId: sleep.id, sleep: sleepDetails } : log,
+      );
+      changed = true;
+      continue;
+    }
 
     nextLogs = [
       ...nextLogs,

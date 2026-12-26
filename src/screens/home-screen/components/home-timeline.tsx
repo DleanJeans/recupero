@@ -37,11 +37,22 @@ export function HomeTimeline() {
     const id = setInterval(() => setNow(Date.now()), 30_000);
     return () => clearInterval(id);
   }, []);
+  // From the ticking clock, so a Timeline left open moves on when the day changes
+  const today = toDateString(new Date(now), dayCutoffHour);
   const entries = useMemo(
-    () => getTodayTimelineEntries(behaviors, toDateString(new Date(), dayCutoffHour), dayCutoffHour, hidePrivate),
-    [behaviors, dayCutoffHour, hidePrivate],
+    () => getTodayTimelineEntries(behaviors, today, dayCutoffHour, hidePrivate),
+    [behaviors, today, dayCutoffHour, hidePrivate],
   );
   const ordered = useMemo(() => orderTimeline(buildTimelineItems(entries), newestFirst), [entries, newestFirst]);
+  const scrollToNow = useCallback(() => {
+    if (newestFirst) scrollRef.current?.scrollTo({ y: 0, animated: false });
+    else scrollRef.current?.scrollToEnd({ animated: false });
+  }, [newestFirst]);
+  // A flip keeps the list's height, so the size change below doesn't fire for it
+  useEffect(() => {
+    const frame = requestAnimationFrame(scrollToNow);
+    return () => cancelAnimationFrame(frame);
+  }, [scrollToNow]);
   const handleEdit = useCallback(
     (behaviorId: string, logId: string) => {
       navigation.navigate('BehaviorLog', { behaviorId, initialMode: 'log', logId });
@@ -68,11 +79,7 @@ export function HomeTimeline() {
   return (
     <ScrollView
       ref={scrollRef}
-      onContentSizeChange={() =>
-        newestFirst
-          ? scrollRef.current?.scrollTo({ y: 0, animated: false })
-          : scrollRef.current?.scrollToEnd({ animated: false })
-      }
+      onContentSizeChange={scrollToNow}
       style={styles.scroll}
       contentContainerStyle={[
         { paddingTop: 8, paddingBottom: 24 + insets.bottom },

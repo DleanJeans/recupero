@@ -191,7 +191,7 @@ describe('mergeSleepIntoLogs', () => {
     expect(result.logs).toEqual([]);
   });
 
-  it('skips a sleep a manual log already covers', () => {
+  it('gives its details to a manual log that already covers it', () => {
     const manual: LogEntry = {
       id: 'manual',
       timestamp: sleep.start + 30 * 60_000,
@@ -199,8 +199,24 @@ describe('mergeSleepIntoLogs', () => {
       metadata: {},
     };
     const result = mergeSleepIntoLogs([manual], [sleep], [], createId);
-    expect(result.logs).toEqual([manual]);
+    expect(result.logs).toEqual([
+      expect.objectContaining({ ...manual, externalId: 'sleep-1', sleep: expect.anything() }),
+    ]);
     expect(result.importedIds).toEqual(['sleep-1']);
+    // A later sync leaves the times you logged alone
+    const again = mergeSleepIntoLogs(result.logs, [sleep], result.importedIds, createId);
+    expect(again.logs[0].timestamp).toBe(manual.timestamp);
+    expect(again.changed).toBe(false);
+  });
+
+  it('still imports a night that only a short manual log overlaps', () => {
+    const short: LogEntry = {
+      id: 'short',
+      timestamp: sleep.start,
+      endTimestamp: sleep.start + 20 * 60_000,
+      metadata: {},
+    };
+    expect(mergeSleepIntoLogs([short], [sleep], [], createId).logs).toHaveLength(2);
   });
 
   it('keeps the imported id list bounded', () => {

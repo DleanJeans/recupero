@@ -41,7 +41,7 @@ export const NAP_REWIND_SHARE = 0.5;
 /** ...but never more than this. */
 export const NAP_REWIND_MAX_HOURS = 1;
 /** Sleeps closer than this are one night (wearables sometimes split a night in two). */
-const MERGE_GAP_MS = 60 * 60 * 1000;
+export const MERGE_GAP_MS = 60 * 60 * 1000;
 /** Timed logs average the multiplier over samples this far apart. */
 const SAMPLE_MS = 5 * 60 * 1000;
 const MS_PER_HOUR = 60 * 60 * 1000;
