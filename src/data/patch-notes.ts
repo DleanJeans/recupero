@@ -38,6 +38,16 @@ export interface PatchNotesDay {
  */
 export const PATCH_NOTES: PatchNotesDay[] = [
   {
+    date: '2026-12-27',
+    items: [
+      {
+        text: 'Journal: each line ends with its time, and a heading shows where you wrote and from when to when.',
+        screen: 'Journal',
+        linkPhrase: 'Journal',
+      },
+    ],
+  },
+  {
     date: '2026-12-26',
     items: [
       {

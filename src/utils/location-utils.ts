@@ -1,5 +1,5 @@
 import * as Location from 'expo-location';
-import { formatGeocodedAddress, type GeoPoint } from './geofence-utils';
+import { formatAreaName, formatGeocodedAddress, type GeoPoint } from './geofence-utils';
 
 /** Asks for foreground location permission and returns the device's position, or null if unavailable. */
 export async function getCurrentPoint(): Promise<GeoPoint | null> {
@@ -27,4 +27,14 @@ export async function reverseGeocodePoint(point: GeoPoint): Promise<string | nul
   const results = await Location.reverseGeocodeAsync({ latitude: point.lat, longitude: point.lng });
   const first = results[0];
   return first ? formatGeocodedAddress(first) || null : null;
+}
+
+/** The street or area at a point, or null when it can't be looked up (offline, or on the web). */
+export async function reverseGeocodeArea(point: GeoPoint): Promise<string | null> {
+  try {
+    const [first] = await Location.reverseGeocodeAsync({ latitude: point.lat, longitude: point.lng });
+    return first ? formatAreaName(first) || null : null;
+  } catch {
+    return null;
+  }
 }

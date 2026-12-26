@@ -8,6 +8,8 @@ import {
   Prec,
   type Range,
   StateEffect,
+  StateField,
+  type Text,
   Transaction,
 } from '@codemirror/state';
 import {
@@ -24,11 +26,17 @@ import type { JournalRef, JournalRefs } from '../types/journal';
 import {
   BOX_PATTERN,
   findJournalLinks,
+  findJournalStamps,
   formatJournalLink,
+  formatJournalStamp,
+  formatStampRange,
+  formatStampTime,
   getBoxLink,
+  hasJournalWords,
   type JournalLink,
   journalRefKey,
   plainJournalLine,
+  stripJournalStamps,
 } from '../utils/journal-text-utils';
 import type { AtQuery, JournalEditorCommand, JournalEditorEvent, JournalTool, LinkPart, OpenBoxLine } from './messages';
 import { journalTheme } from './theme';
@@ -56,6 +64,9 @@ const INDENT_SPACE_PX = 12;
 const NO_INDENT = /^(#{1,3}|>) /;
 const AT_QUERY = /(?:^|[\s(])@([^@\n[\]()]{0,40})$/;
 const MAX_QUERY_WORDS = 4;
+/** A line stamped before the place was known still gets it, up to this long after. */
+const PLACE_LATE_SECONDS = 120;
+const DEFAULT_PLACE_ICON = '📍';
 
 const INLINE: ReadonlyArray<[pattern: RegExp, markLength: number, className: string]> = [
   [/\*\*([^*\n]+)\*\*/g, 2, 'jr-bold'],
@@ -66,6 +77,107 @@ const INLINE: ReadonlyArray<[pattern: RegExp, markLength: number, className: str
 ];
 
 const linkPart = ({ type, id, logId, label, tag }: JournalLink): LinkPart => ({ type, id, logId, label, tag });
+
+/** A line with words gets a time, unless it is a heading. */
+const takesStamp = (text: string) => !/^#{1,3} /.test(text) && hasJournalWords(text) && !findJournalStamps(text).length;
+
+/**
+ * Changes that leave at most one time on a line, at its end, and none on a line with no words left.
+ * `carry` says which line's time belongs to another line, by line number.
+ */
+function tidyStamps(doc: Text, carry: ReadonlyMap<number, number> = new Map()) {
+  const tokens = new Map<number, string>();
+  for (let n = 1; n <= doc.lines; n++) {
+    const stamp = findJournalStamps(doc.line(n).text)[0];
+    const target = carry.get(n) ?? n;
+    if (stamp && !tokens.has(target) && hasJournalWords(doc.line(target).text)) {
+      tokens.set(target, formatJournalStamp(stamp));
+    }
+  }
+  const changes: { from: number; to?: number; insert?: string }[] = [];
+  for (let n = 1; n <= doc.lines; n++) {
+    const line = doc.line(n);
+    const stamps = findJournalStamps(line.text);
+    const token = tokens.get(n);
+    if (stamps.length === 1 && token && line.text.slice(stamps[0].index) === token) continue;
+    for (const { index, length } of stamps) changes.push({ from: line.from + index, to: line.from + index + length });
+    if (token) changes.push({ from: line.to, insert: token });
+  }
+  return changes;
+}
+
+/** When a stamped line is split, its time stays with the first words. */
+function carriedStamps(tr: Transaction): Map<number, number> {
+  const carry = new Map<number, number>();
+  const old = tr.startState.doc;
+  for (let n = 1; n <= old.lines; n++) {
+    const line = old.line(n);
+    const stamp = findJournalStamps(line.text)[0];
+    if (!stamp || !tr.changes.touchesRange(line.from, line.to)) continue;
+    const first = tr.newDoc.lineAt(tr.changes.mapPos(line.from, -1));
+    const holder = tr.newDoc.lineAt(tr.changes.mapPos(line.from + stamp.index, 1));
+    if (holder.number <= first.number || findJournalStamps(first.text).length) continue;
+    if (hasJournalWords(first.text) && findJournalStamps(holder.text).some(item => item.at === stamp.at)) {
+      carry.set(holder.number, first.number);
+    }
+  }
+  return carry;
+}
+
+/** The caret stays in front of a line's time, so typing goes before it. */
+function keepCaretBefore(tr: Transaction) {
+  if (!tr.selection) return tr;
+  const clamp = (pos: number) => {
+    const line = tr.newDoc.lineAt(pos);
+    const stamp = findJournalStamps(line.text)[0];
+    return stamp ? Math.min(pos, line.from + stamp.index) : pos;
+  };
+  const { anchor, head, empty } = tr.newSelection.main;
+  const before = tr.startState.selection.main.head;
+  let nextHead = clamp(head);
+  // Stepping right from the end of the words goes to the next line
+  const stuck = empty && nextHead === before && head > before && !tr.isUserEvent('select.pointer');
+  if (stuck && tr.newDoc.lineAt(head).to < tr.newDoc.length) nextHead = tr.newDoc.lineAt(head).to + 1;
+  const nextAnchor = empty ? nextHead : clamp(anchor);
+  if (nextHead === head && nextAnchor === anchor) return tr;
+  return [tr, { selection: EditorSelection.single(nextAnchor, nextHead) }];
+}
+
+const keepStamps = EditorState.transactionFilter.of(tr => {
+  if (!tr.docChanged) return keepCaretBefore(tr);
+  if (tr.annotation(fromApp)) return tr;
+  const changes = tidyStamps(tr.newDoc, carriedStamps(tr));
+  return changes.length ? [tr, { changes, sequential: true }] : tr;
+});
+
+/** Lines that follow each other with the same place: one stay there. Lines without a time don't break it. */
+interface Visit {
+  place: string;
+  /** Starts of its lines. */
+  positions: number[];
+  first: number;
+  last: number;
+}
+
+function readVisits(doc: Text): Visit[] {
+  const visits: Visit[] = [];
+  let current: Visit | undefined;
+  for (let n = 1; n <= doc.lines; n++) {
+    const line = doc.line(n);
+    const stamp = findJournalStamps(line.text)[0];
+    if (!stamp) continue;
+    if (!stamp.place) current = undefined;
+    else if (current?.place === stamp.place) {
+      current.positions.push(line.from);
+      current.first = Math.min(current.first, stamp.at);
+      current.last = Math.max(current.last, stamp.at);
+    } else {
+      current = { place: stamp.place, positions: [line.from], first: stamp.at, last: stamp.at };
+      visits.push(current);
+    }
+  }
+  return visits;
+}
 
 export interface JournalEditor {
   run: (command: JournalEditorCommand) => void;
@@ -84,6 +196,13 @@ export function createJournalEditor(parent: HTMLElement, send: (event: JournalEd
   /** The box waiting for the app's answer: a second tap would log its behavior twice. */
   let waiting: { pos: number; at: number } | null = null;
   const undoHistory = new Compartment();
+  let here: string | null = null;
+  let placeIcons: Record<string, string> = {};
+  /** New lines waiting for their time: it is written once the keyboard has finished the word. */
+  let pending: { pos: number; at: number }[] = [];
+  /** Times written before the place was known. */
+  const unplaced = new Set<number>();
+  let stampTimer: ReturnType<typeof setTimeout> | null = null;
 
   const refOf = (link: Pick<JournalLink, 'type' | 'id'>): JournalRef | undefined =>
     refs[journalRefKey(link.type, link.id)];
@@ -167,6 +286,80 @@ export function createJournalEditor(parent: HTMLElement, send: (event: JournalEd
     }
   }
 
+  class TimeWidget extends WidgetType {
+    readonly text: string;
+    constructor(text: string) {
+      super();
+      this.text = text;
+    }
+    eq(other: TimeWidget) {
+      return other.text === this.text;
+    }
+    toDOM(target: EditorView) {
+      const time = document.createElement('span');
+      time.className = 'jr-time';
+      time.textContent = this.text;
+      time.setAttribute('role', 'button');
+      time.onmousedown = event => event.preventDefault();
+      time.onclick = () => {
+        const line = target.state.doc.lineAt(target.posAtDOM(time));
+        const place = findJournalStamps(line.text)[0]?.place;
+        const label = place ? `${this.text} · ${place}` : this.text;
+        send({ type: 'stamp', positions: [line.from], label, heading: false });
+      };
+      return time;
+    }
+    ignoreEvent() {
+      return true;
+    }
+  }
+
+  class PlaceWidget extends WidgetType {
+    readonly icon: string;
+    readonly label: string;
+    constructor(visit: Visit) {
+      super();
+      this.icon = placeIcons[visit.place] ?? DEFAULT_PLACE_ICON;
+      this.label = `${visit.place} · ${formatStampRange(visit.first, visit.last, key)}`;
+    }
+    eq(other: PlaceWidget) {
+      return other.icon === this.icon && other.label === this.label;
+    }
+    toDOM(target: EditorView) {
+      const row = document.createElement('div');
+      row.className = 'jr-place';
+      const button = document.createElement('span');
+      button.className = 'jr-place-button';
+      button.textContent = `${this.icon} ${this.label}`;
+      button.setAttribute('role', 'button');
+      button.onmousedown = event => event.preventDefault();
+      button.onclick = () => {
+        const from = target.state.doc.lineAt(target.posAtDOM(row)).from;
+        const visit = readVisits(target.state.doc).find(item => item.positions[0] === from);
+        if (visit) send({ type: 'stamp', positions: visit.positions, label: this.label, heading: true });
+      };
+      row.appendChild(button);
+      return row;
+    }
+    ignoreEvent() {
+      return true;
+    }
+  }
+
+  const drawPlaces = (state: EditorState): DecorationSet =>
+    Decoration.set(
+      readVisits(state.doc).map(visit =>
+        Decoration.widget({ widget: new PlaceWidget(visit), block: true, side: -1 }).range(visit.positions[0]),
+      ),
+    );
+
+  // Headings stand on their own lines, which CodeMirror only takes from a state field
+  const places = StateField.define<DecorationSet>({
+    create: drawPlaces,
+    update: (set, tr) => (tr.docChanged || tr.effects.some(effect => effect.is(redraw)) ? drawPlaces(tr.state) : set),
+    provide: field => EditorView.decorations.from(field),
+  });
+
   function decorate(target: EditorView): { drawn: DecorationSet; solid: DecorationSet } {
     const drawn: Range<Decoration>[] = [];
     const solid: Range<Decoration>[] = [];
@@ -199,6 +392,7 @@ export function createJournalEditor(parent: HTMLElement, send: (event: JournalEd
           drawn.push(Decoration.mark({ class: 'jr-indent' }).range(from, from + lead.length));
         }
         const links = findJournalLinks(text);
+        const stamp = findJournalStamps(text)[0];
         const box = text.match(BOX_PATTERN);
         const bullet = box ? null : text.match(/^(\s*)[-*] /);
         const heading = text.match(/^(#{1,3}) /);
@@ -208,7 +402,7 @@ export function createJournalEditor(parent: HTMLElement, send: (event: JournalEd
           lineClass('jr-item');
           replace(box[1].length, box[0].length, new BoxWidget(on));
           const tag = links.find(link => link.tag);
-          const end = text.slice(0, tag?.at).trimEnd().length;
+          const end = text.slice(0, tag?.at ?? stamp?.index).trimEnd().length;
           if (on && end > box[0].length) {
             drawn.push(Decoration.mark({ class: 'jr-done' }).range(from + box[0].length, from + end));
           }
@@ -222,6 +416,10 @@ export function createJournalEditor(parent: HTMLElement, send: (event: JournalEd
           taken.push([0, length]);
         }
         for (const link of links) replace(link.at, link.at + link.length, new LinkWidget(link));
+        if (stamp) {
+          lineClass('jr-stamped');
+          replace(stamp.index, stamp.index + stamp.length, new TimeWidget(formatStampTime(stamp.at, key)));
+        }
 
         const isFree = (start: number, end: number) => !taken.some(([a, b]) => start < b && end > a);
         for (const [pattern, size, className] of INLINE) {
@@ -275,7 +473,7 @@ export function createJournalEditor(parent: HTMLElement, send: (event: JournalEd
     const box = line.text.match(BOX_PATTERN);
     const start = box ?? line.text.match(LIST_START);
     if (!start || head < line.from + start[0].length) return false;
-    if (!line.text.slice(start[0].length).trim()) {
+    if (!stripJournalStamps(line.text).slice(start[0].length).trim()) {
       target.dispatch({ changes: { from: line.from, to: line.to }, userEvent: 'delete' });
       return true;
     }
@@ -424,6 +622,79 @@ export function createJournalEditor(parent: HTMLElement, send: (event: JournalEd
     view.dispatch({ changes, effects: redraw.of(null), annotations: Transaction.addToHistory.of(false) });
   }
 
+  // ── Times and places ──
+
+  /** Notes the lines an edit started: typed on an empty line, or put in whole. */
+  function noteNewLines(tr: Transaction) {
+    pending = pending.map(item => ({ ...item, pos: tr.changes.mapPos(item.pos, -1) }));
+    if (!tr.docChanged || tr.annotation(fromApp) || !tr.isUserEvent('input')) return;
+    const old = tr.startState.doc;
+    const doc = tr.newDoc;
+    const at = Math.floor(Date.now() / 1000);
+    tr.changes.iterChangedRanges((fromA, toA, fromB, toB) => {
+      let wasEmpty = true;
+      for (let n = old.lineAt(fromA).number; n <= old.lineAt(toA).number; n++) {
+        if (hasJournalWords(old.line(n).text)) wasEmpty = false;
+      }
+      for (let n = doc.lineAt(fromB).number; n <= doc.lineAt(toB).number; n++) {
+        const line = doc.line(n);
+        const isNew = wasEmpty || (line.from > fromB && line.to <= toB);
+        if (!isNew || !takesStamp(line.text)) continue;
+        if (!pending.some(item => doc.lineAt(item.pos).from === line.from)) pending.push({ pos: line.from, at });
+      }
+    });
+  }
+
+  /** Writes the waiting times, and the place of times that didn't have it yet. */
+  function writeStamps(force = false) {
+    // Changing the line while the keyboard is still composing a word can double its letters on Android
+    if (view.composing && !force) return;
+    const { doc } = view.state;
+    const changes: { from: number; to?: number; insert: string }[] = [];
+    const done = new Set<number>();
+    for (const { pos, at } of pending) {
+      const line = doc.lineAt(Math.min(pos, doc.length));
+      if (done.has(line.from) || !takesStamp(line.text)) continue;
+      done.add(line.from);
+      if (!here) unplaced.add(at);
+      changes.push({ from: line.to, insert: formatJournalStamp({ at, place: here ?? undefined }) });
+    }
+    pending = [];
+    if (here && unplaced.size) {
+      const now = Date.now() / 1000;
+      for (let n = 1; n <= doc.lines; n++) {
+        const line = doc.line(n);
+        const stamp = findJournalStamps(line.text)[0];
+        if (!stamp || stamp.place || !unplaced.has(stamp.at) || now - stamp.at > PLACE_LATE_SECONDS) continue;
+        const from = line.from + stamp.index;
+        changes.push({ from, to: from + stamp.length, insert: formatJournalStamp({ at: stamp.at, place: here }) });
+      }
+      unplaced.clear();
+    }
+    if (changes.length) view.dispatch({ changes, annotations: Transaction.addToHistory.of(false) });
+  }
+
+  /** Undo skips the filter that keeps times in order. */
+  function tidyAfterUndo() {
+    const changes = tidyStamps(view.state.doc);
+    if (changes.length) view.dispatch({ changes, annotations: Transaction.addToHistory.of(false) });
+  }
+
+  function setStamps(positions: number[], place: string | null, remove?: boolean) {
+    const { doc } = view.state;
+    const changes: { from: number; to: number; insert: string }[] = [];
+    for (const pos of positions) {
+      const line = doc.lineAt(Math.min(pos, doc.length));
+      const stamp = findJournalStamps(line.text)[0];
+      if (!stamp) continue;
+      unplaced.delete(stamp.at);
+      const from = line.from + stamp.index;
+      const insert = remove ? '' : formatJournalStamp({ at: stamp.at, place: place ?? undefined });
+      changes.push({ from, to: from + stamp.length, insert });
+    }
+    view.dispatch({ changes, userEvent: 'stamp' });
+  }
+
   // ── Telling the app ──
 
   function readAt(): AtQuery | null {
@@ -463,10 +734,27 @@ export function createJournalEditor(parent: HTMLElement, send: (event: JournalEd
   }
 
   const watch = EditorView.updateListener.of(update => {
+    for (const tr of update.transactions) {
+      noteNewLines(tr);
+      if (tr.isUserEvent('undo') || tr.isUserEvent('redo')) setTimeout(tidyAfterUndo, 0);
+    }
+    if (pending.length && !stampTimer) {
+      stampTimer = setTimeout(() => {
+        stampTimer = null;
+        writeStamps();
+      }, 0);
+    }
     const typed = update.transactions.some(tr => tr.docChanged && !tr.annotation(fromApp));
     if (typed && !changeTimer) changeTimer = setTimeout(sendChange, CHANGE_DELAY_MS);
     if (update.focusChanged) {
-      if (!update.view.hasFocus) sendChange();
+      if (!update.view.hasFocus) {
+        sendChange();
+        // Leaving the page also ends a word the keyboard was still composing
+        setTimeout(() => {
+          writeStamps(true);
+          sendChange();
+        }, 0);
+      }
       send({ type: 'focus', focused: update.view.hasFocus });
     }
     if (update.docChanged || update.selectionSet || update.focusChanged) sendCaret();
@@ -478,6 +766,13 @@ export function createJournalEditor(parent: HTMLElement, send: (event: JournalEd
     keymap.of([...historyKeymap, ...defaultKeymap]),
     EditorView.lineWrapping,
     drawing,
+    places,
+    keepStamps,
+    EditorView.domEventHandlers({
+      compositionend: () => {
+        setTimeout(writeStamps, 50);
+      },
+    }),
     journalTheme,
     watch,
     placeholder(PLACEHOLDER),
@@ -513,7 +808,10 @@ export function createJournalEditor(parent: HTMLElement, send: (event: JournalEd
     const { head } = selection.main;
     switch (command.type) {
       case 'init':
+        writeStamps(true);
         sendChange();
+        pending = [];
+        unplaced.clear();
         key = command.key;
         rev = command.rev;
         refs = command.refs;
@@ -535,6 +833,15 @@ export function createJournalEditor(parent: HTMLElement, send: (event: JournalEd
         break;
       case 'list':
         listOpen = command.open;
+        break;
+      case 'places':
+        here = command.here;
+        placeIcons = command.icons;
+        writeStamps();
+        view.dispatch({ effects: redraw.of(null) });
+        break;
+      case 'setStamps':
+        setStamps(command.positions, command.place, command.remove);
         break;
       case 'tool':
         view.focus();
@@ -615,6 +922,7 @@ export function createJournalEditor(parent: HTMLElement, send: (event: JournalEd
   return {
     run,
     destroy: () => {
+      writeStamps(true);
       sendChange();
       window.removeEventListener('resize', onResize);
       view.destroy();

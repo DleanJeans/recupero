@@ -52,6 +52,11 @@ export function formatGeocodedAddress(address: GeocodedAddressParts): string {
   return [...new Set(parts)].join(', ');
 }
 
+/** The street, or else the area: short enough to head the lines written there. */
+export function formatAreaName(address: GeocodedAddressParts): string {
+  return address.street || address.district || address.city || address.region || address.country || '';
+}
+
 export function formatCoordinate(point: GeoPoint): string {
   return `${point.lat.toFixed(5)}, ${point.lng.toFixed(5)}`;
 }
