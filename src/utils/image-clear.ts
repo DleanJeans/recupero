@@ -72,6 +72,11 @@ export function getClearedUri(url: string, clear: ImageClear): string | null {
 }
 
 /** Processes the picture at sourceUri (the cached download of url). Resolves to the new local URI, or null. */
+/** Only the web needs to say why a picture couldn't be edited */
+export function didClearFail(_url: string, _clear: ImageClear): boolean {
+  return false;
+}
+
 export function clearImageBackground(url: string, sourceUri: string, clear: ImageClear): Promise<string | null> {
   const cached = getClearedUri(url, clear);
   if (cached) return Promise.resolve(cached);

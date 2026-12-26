@@ -10,6 +10,8 @@ interface Props {
   /** Undefined = the picture keeps its own background. */
   value: ImageClear | undefined;
   onChange: (clear: ImageClear | undefined) => void;
+  /** Why the chosen background isn't showing */
+  notice?: string;
 }
 
 const PRESETS = ['ffffff', '000000'];
@@ -20,7 +22,7 @@ const percent = (n: number) => `${Math.round(n)}%`;
 
 /** Replaces the colour along the picture's edges (e.g. the white behind a product photo) with transparent or another
  *  colour. The same colour inside the subject is left alone. */
-export function BackgroundClearPicker({ value, onChange }: Props) {
+export function BackgroundClearPicker({ value, onChange, notice }: Props) {
   const fill = value?.fill;
   const isCustom = fill != null && !PRESETS.includes(fill);
   const [open, setOpen] = useState(isCustom);
@@ -94,6 +96,7 @@ export function BackgroundClearPicker({ value, onChange }: Props) {
           <Text style={styles.customLabel}>+</Text>
         </Pressable>
       </View>
+      {notice != null && <Text style={styles.notice}>{notice}</Text>}
       {value != null && (
         <>
           <IconSlider
@@ -166,6 +169,7 @@ const SWATCH = 34;
 const styles = StyleSheet.create({
   wrap: { gap: 6 },
   hint: { color: Colors.text.faint, fontSize: 11, lineHeight: 15 },
+  notice: { color: Colors.cooldown.yellow, fontSize: 12, lineHeight: 16 },
   offX: { color: Colors.text.light, fontSize: 16, fontWeight: '700' },
   label: { color: Colors.text.muted, fontSize: 12 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },

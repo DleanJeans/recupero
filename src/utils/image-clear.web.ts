@@ -10,9 +10,13 @@ import { clearedImageId, syncedImageFor } from './synced-image-utils';
  * sends no CORS headers) keeps its original look.
  */
 const MAX_SIDE = 768;
+/** Finished pictures, newest last: only the most recent are kept, so dragging a slider doesn't pile them up */
 const ready = new Map<string, string>();
+const MAX_READY = 40;
 const inFlight = new Map<string, Promise<string | null>>();
-const failed = new Set<string>();
+/** When each picture last failed. It's tried again after a while, so one network hiccup doesn't stick */
+const failed = new Map<string, number>();
+export const RETRY_AFTER_MS = 5000;
 type ClearFn = (data: Uint8ClampedArray, w: number, h: number, tolerance: number, fill: number[] | null) => void;
 let clearFn: ClearFn | null = null;
 
@@ -36,7 +40,8 @@ async function loadReadable(src: string): Promise<{ image: HTMLImageElement; rev
     return { image: await loadImage(src, true) };
   } catch {
     // Fall back to fetching the bytes (works for same-origin or CORS-enabled hosts)
-    const blobUrl = URL.createObjectURL(await (await fetch(src)).blob());
+    // `reload`: a copy the browser cached from showing the picture has no CORS headers, so ask again
+    const blobUrl = URL.createObjectURL(await (await fetch(src, { cache: 'reload' })).blob());
     return { image: await loadImage(blobUrl, false), revoke: blobUrl };
   }
 }
@@ -60,8 +65,8 @@ async function process(sourceUri: string, clear: ImageClear): Promise<string | n
     const pixels = context.getImageData(0, 0, w, h);
     getClearFn()(pixels.data, w, h, clear.tolerance, clear.fill ? hexToRgb(clear.fill) : null);
     context.putImageData(pixels, 0, 0);
-    const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/png'));
-    return blob ? URL.createObjectURL(blob) : null;
+    // A data address, not a blob one: dropping it from `ready` frees it, with nothing to revoke under a picture
+    return canvas.toDataURL('image/png');
   } finally {
     if (revoke) URL.revokeObjectURL(revoke);
   }
@@ -97,21 +102,31 @@ export function getClearedUri(url: string, clear: ImageClear): string | null {
   );
 }
 
+/** The browser couldn't edit this picture a moment ago (most often its website doesn't allow it) */
+export function didClearFail(url: string, clear: ImageClear): boolean {
+  const at = failed.get(getClearedCacheName(url, clear));
+  return at !== undefined && Date.now() - at < RETRY_AFTER_MS;
+}
+
 export function clearImageBackground(url: string, sourceUri: string, clear: ImageClear): Promise<string | null> {
   const cached = getClearedUri(url, clear);
   if (cached) return Promise.resolve(cached);
   const key = getClearedCacheName(url, clear);
-  if (failed.has(key) || sourceUri.startsWith('file://')) return Promise.resolve(null);
+  if (didClearFail(url, clear) || sourceUri.startsWith('file://')) return Promise.resolve(null);
   const pending = inFlight.get(key);
   if (pending) return pending;
   const work = process(sourceUri, clear)
     .then(uri => {
-      if (uri) ready.set(key, uri);
-      else failed.add(key);
+      if (uri) {
+        failed.delete(key);
+        ready.set(key, uri);
+        const oldest = ready.keys().next().value;
+        if (ready.size > MAX_READY && oldest !== undefined) ready.delete(oldest);
+      } else failed.set(key, Date.now());
       return uri;
     })
     .catch(() => {
-      failed.add(key);
+      failed.set(key, Date.now());
       return null;
     })
     .finally(() => inFlight.delete(key));

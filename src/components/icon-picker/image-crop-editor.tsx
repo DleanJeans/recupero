@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useRef } from 'react';
-import { type GestureResponderEvent, PanResponder, Pressable, StyleSheet, View } from 'react-native';
+import React, { useRef, useState } from 'react';
+import { type GestureResponderEvent, PanResponder, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useClearedImage } from '../../hooks/use-cleared-image';
 import { useIconImage } from '../../hooks/use-icon-image';
 import { useImageSize } from '../../hooks/use-image-size';
@@ -48,7 +48,8 @@ export function ImageCropEditor({ url, crop, onChange, clear, onClearChange }: P
   const image = useIconImage(url);
   const localUri = image.status === 'ready' ? image.uri : null;
   const size = useImageSize(localUri);
-  const shownUri = useClearedImage(url, localUri, clear);
+  const [cantEdit, setCantEdit] = useState(false);
+  const shownUri = useClearedImage(url, localUri, clear, ok => setCantEdit(!ok));
 
   const latest = useRef({ crop, size, onChange });
   latest.current = { crop, size, onChange };
@@ -189,6 +190,11 @@ export function ImageCropEditor({ url, crop, onChange, clear, onClearChange }: P
       <BackgroundClearPicker
         value={clear}
         onChange={onClearChange}
+        notice={
+          Platform.OS === 'web' && clear && cantEdit && localUri
+            ? "This website doesn't let the browser edit its pictures. Try another link, or sync from the phone."
+            : undefined
+        }
       />
       <View style={styles.footer}>
         <Text style={styles.hint}>Drag to move, pinch to zoom, twist to rotate</Text>
