@@ -9,6 +9,7 @@ import { CueBehaviorPicker } from '../../components/cues/cue-behavior-picker';
 import { CueScreenHeader } from '../../components/cues/cue-screen-header';
 import { CueSectionLabel } from '../../components/cues/cue-section-label';
 import { CueToggle } from '../../components/cues/cue-toggle';
+import { FormActions } from '../../components/form-actions';
 import { SafeAreaView } from '../../components/safe-area-view';
 import { Text, TextInput } from '../../components/text';
 import { useKeyboardHeight } from '../../hooks/use-keyboard-height';
@@ -211,20 +212,12 @@ export function CueFormScreen() {
             </View>
           </View>
         </ColumnFlow>
-        <Button
-          variant="primary"
-          onPress={handleSave}
-        >
-          Save cue
-        </Button>
-        {existingCue && (
-          <Button
-            variant="danger"
-            onPress={handleDelete}
-          >
-            Delete cue
-          </Button>
-        )}
+        <FormActions
+          saveLabel="Save cue"
+          onSave={handleSave}
+          deleteLabel="Delete cue"
+          onDelete={existingCue ? handleDelete : undefined}
+        />
       </ScrollView>
     </SafeAreaView>
   );

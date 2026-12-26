@@ -12,6 +12,7 @@ import { ColumnFlow } from '../../components/column-flow';
 import { CueScreenHeader } from '../../components/cues/cue-screen-header';
 import { CueSectionLabel } from '../../components/cues/cue-section-label';
 import { EmojiPicker } from '../../components/emoji-picker';
+import { FormActions } from '../../components/form-actions';
 import { SafeAreaView } from '../../components/safe-area-view';
 import { Text, TextInput } from '../../components/text';
 import { useBehaviorStore } from '../../store/behavior-store';
@@ -480,20 +481,12 @@ export function ProjectNodeFormScreen() {
             />
           </View>
         </ColumnFlow>
-        <Button
-          variant="primary"
-          onPress={handleSave}
-        >
-          {existing ? 'Save node' : 'Add node'}
-        </Button>
-        {existing && (
-          <Button
-            variant="danger"
-            onPress={handleDelete}
-          >
-            Delete node
-          </Button>
-        )}
+        <FormActions
+          saveLabel={existing ? 'Save node' : 'Add node'}
+          onSave={handleSave}
+          deleteLabel="Delete node"
+          onDelete={existing ? handleDelete : undefined}
+        />
       </ScrollView>
 
       <StackBehaviorPickerModal

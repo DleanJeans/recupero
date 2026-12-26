@@ -10,9 +10,11 @@ import { ColumnFlow } from '../../components/column-flow';
 import { CueScreenHeader } from '../../components/cues/cue-screen-header';
 import { CueSectionLabel } from '../../components/cues/cue-section-label';
 import { EmojiPicker } from '../../components/emoji-picker';
+import { FormActions } from '../../components/form-actions';
 import { SafeAreaView } from '../../components/safe-area-view';
 import { Text, TextInput } from '../../components/text';
-import { useIsWide } from '../../hooks/use-wide-layout';
+import { wideContentStyle } from '../../components/wide-container';
+import { useIsLandscape, useIsWide } from '../../hooks/use-wide-layout';
 import { useBehaviorStore } from '../../store/behavior-store';
 import { useChecklistsStore } from '../../store/checklists-store';
 import type { ChecklistItemInput } from '../../types/checklist';
@@ -28,6 +30,7 @@ type DraftItem = ChecklistItemInput & { key: string };
 export function ChecklistFormScreen() {
   const insets = useSafeAreaInsets();
   const wide = useIsWide();
+  const landscape = useIsLandscape();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const route = useRoute<ChecklistFormRoute>();
   const checklistId = route.params?.checklistId;
@@ -135,7 +138,11 @@ export function ChecklistFormScreen() {
         showBalance={false}
       />
       <ScrollView
-        contentContainerStyle={[styles.content, { paddingBottom: 32 + insets.bottom }]}
+        contentContainerStyle={[
+          styles.content,
+          { paddingBottom: 32 + insets.bottom },
+          wideContentStyle(wide, undefined, landscape),
+        ]}
         keyboardShouldPersistTaps="handled"
         scrollEnabled={drag === null}
       >
@@ -223,25 +230,12 @@ export function ChecklistFormScreen() {
             </View>
           </View>
         </ColumnFlow>
-        {/* Wide windows: compact buttons in one row (Delete left, Save right), not bars across the page. */}
-        <View style={wide ? styles.actionsWide : styles.actions}>
-          <Button
-            variant="primary"
-            onPress={handleSave}
-            style={wide && styles.actionWide}
-          >
-            {existing ? 'Save checklist' : 'Create checklist'}
-          </Button>
-          {existing && (
-            <Button
-              variant="danger"
-              onPress={handleDelete}
-              style={wide && styles.actionWide}
-            >
-              Delete checklist
-            </Button>
-          )}
-        </View>
+        <FormActions
+          saveLabel={existing ? 'Save checklist' : 'Create checklist'}
+          onSave={handleSave}
+          deleteLabel="Delete checklist"
+          onDelete={existing ? handleDelete : undefined}
+        />
       </ScrollView>
 
       <StackBehaviorPickerModal
@@ -256,9 +250,6 @@ export function ChecklistFormScreen() {
 }
 
 const styles = StyleSheet.create({
-  actions: { gap: 18 },
-  actionsWide: { flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center', gap: 12 },
-  actionWide: { minWidth: 180, paddingHorizontal: 32 },
   container: { flex: 1, backgroundColor: Colors.bg.primary },
   content: { gap: 18, paddingHorizontal: 16 },
   section: { gap: 9 },

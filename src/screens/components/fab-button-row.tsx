@@ -1,6 +1,7 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { buttonStyles } from '../../components/button';
+import { useIsWide } from '../../hooks/use-wide-layout';
 
 interface FabButtonRowProps {
   children: React.ReactNode;
@@ -9,7 +10,12 @@ interface FabButtonRowProps {
 }
 
 export function FabButtonRow({ children, inline }: FabButtonRowProps) {
-  return <View style={[buttonStyles.fab, styles.row, inline && styles.inline]}>{children}</View>;
+  const wide = useIsWide();
+  return (
+    <View style={[buttonStyles.fab, styles.row, inline && styles.inline, wide && !inline && styles.wide]}>
+      {children}
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
@@ -24,6 +30,8 @@ const styles = StyleSheet.create({
     gap: 12,
     bottom: 16,
   },
+  // Wide windows: the buttons keep to the right instead of spanning the page
+  wide: { left: 'auto' },
   // Explicit values: on the web `undefined` doesn't override the FAB's absolute offsets.
   inline: {
     position: 'relative',

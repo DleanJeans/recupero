@@ -6,9 +6,11 @@ import { BackHandler, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '../../../components/button';
 import { Text } from '../../../components/text';
+import { useIsWide } from '../../../hooks/use-wide-layout';
 import { useChecklistSelectionStore } from '../../../store/checklist-selection-store';
 import type { RootStackParamList } from '../../../types/navigation';
 import { Colors } from '../../../utils/colors';
+import { WIDE_BAR_MAX } from '../../../utils/wide-layout-utils';
 
 /** Header and bottom bar of select mode on Routines: count, cancel, and Make checklist. */
 export function ChecklistSelectionBar() {
@@ -27,6 +29,8 @@ export function ChecklistSelectionBar() {
       clear();
     };
   }, [clear]);
+
+  const wide = useIsWide();
 
   const handleMake = () => {
     const ids = behaviorIds;
@@ -50,15 +54,21 @@ export function ChecklistSelectionBar() {
         </Button>
         <Text style={styles.count}>{behaviorIds.length} selected</Text>
       </View>
-      <View style={[styles.bottom, { paddingBottom: 12 + insets.bottom }]}>
-        <Text style={styles.hint}>Tap behaviours in the order you do them.</Text>
-        <Button
-          variant="primary"
-          disabled={behaviorIds.length === 0}
-          onPress={handleMake}
-        >
-          {`Make checklist (${behaviorIds.length})`}
-        </Button>
+      {/* Wide windows: a floating bar, as on Tasks. */}
+      <View
+        style={[styles.dock, wide && [styles.dockWide, { paddingBottom: 16 + insets.bottom }]]}
+        pointerEvents="box-none"
+      >
+        <View style={[styles.bottom, wide ? styles.bottomWide : { paddingBottom: 12 + insets.bottom }]}>
+          <Text style={styles.hint}>Tap behaviours in the order you do them.</Text>
+          <Button
+            variant="primary"
+            disabled={behaviorIds.length === 0}
+            onPress={handleMake}
+          >
+            {`Make checklist (${behaviorIds.length})`}
+          </Button>
+        </View>
       </View>
     </>
   );
@@ -78,11 +88,17 @@ const styles = StyleSheet.create({
     fontSize: 22,
     fontWeight: '700',
   },
+  dock: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+  dockWide: { alignItems: 'center', paddingHorizontal: 16 },
+  bottomWide: {
+    width: '100%',
+    maxWidth: WIDE_BAR_MAX,
+    paddingVertical: 12,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: Colors.border.default,
+  },
   bottom: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,

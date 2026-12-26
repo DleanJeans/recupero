@@ -39,6 +39,8 @@ export function ProjectUnlockHost({ onOpen, sideNavWidth = 0 }: ProjectUnlockHos
 
   return (
     <Animated.View
+      // The empty strip beside the card must not swallow clicks on the header behind it
+      pointerEvents="box-none"
       style={[
         styles.wrap,
         sideInsets,

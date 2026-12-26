@@ -8,6 +8,7 @@ import { ColumnFlow } from '../../components/column-flow';
 import { CueScreenHeader } from '../../components/cues/cue-screen-header';
 import { CueSectionLabel } from '../../components/cues/cue-section-label';
 import { EmojiPicker } from '../../components/emoji-picker';
+import { FormActions } from '../../components/form-actions';
 import { SafeAreaView } from '../../components/safe-area-view';
 import { TextInput } from '../../components/text';
 import { useProjectsStore } from '../../store/projects-store';
@@ -106,20 +107,12 @@ export function ProjectFormScreen() {
             </View>
           </View>
         </ColumnFlow>
-        <Button
-          variant="primary"
-          onPress={handleSave}
-        >
-          {existing ? 'Save project' : 'Create project'}
-        </Button>
-        {existing && (
-          <Button
-            variant="danger"
-            onPress={handleDelete}
-          >
-            Delete project
-          </Button>
-        )}
+        <FormActions
+          saveLabel={existing ? 'Save project' : 'Create project'}
+          onSave={handleSave}
+          deleteLabel="Delete project"
+          onDelete={existing ? handleDelete : undefined}
+        />
       </ScrollView>
     </SafeAreaView>
   );

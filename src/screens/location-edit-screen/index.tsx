@@ -12,6 +12,7 @@ import { EmojiPicker } from '../../components/emoji-picker';
 import { RadiusSlider } from '../../components/radius-slider';
 import { SafeAreaView } from '../../components/safe-area-view';
 import { Text, TextInput } from '../../components/text';
+import { useIsWide } from '../../hooks/use-wide-layout';
 import { useCuesStore } from '../../store/cues-store';
 import type { RootStackParamList } from '../../types/navigation';
 import { Colors } from '../../utils/colors';
@@ -25,6 +26,7 @@ type LocationEditRoute = NativeStackScreenProps<RootStackParamList, 'LocationEdi
 
 export function LocationEditScreen() {
   const insets = useSafeAreaInsets();
+  const wide = useIsWide();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const route = useRoute<LocationEditRoute>();
   const placeId = route.params?.placeId;
@@ -240,6 +242,7 @@ export function LocationEditScreen() {
               <Button
                 variant="danger"
                 onPress={handleDelete}
+                style={wide && styles.deleteWide}
               >
                 Delete location
               </Button>
@@ -252,7 +255,7 @@ export function LocationEditScreen() {
           variant="primary"
           fab
           onPress={handleSave}
-          style={{ bottom: 16 + insets.bottom }}
+          style={[{ bottom: 16 + insets.bottom }, wide && styles.saveWide]}
         >
           Save location
         </Button>
@@ -263,6 +266,9 @@ export function LocationEditScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.bg.primary },
+  // Wide windows: compact buttons, not bars across the page
+  saveWide: { left: 'auto', minWidth: 180, paddingHorizontal: 32 },
+  deleteWide: { alignSelf: 'flex-start', minWidth: 180, paddingHorizontal: 32 },
   content: { gap: 14, paddingHorizontal: 16, paddingBottom: 32 },
   searchBar: {
     height: 46,
