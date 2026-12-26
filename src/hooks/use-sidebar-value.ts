@@ -222,7 +222,7 @@ const VALUE_HOOKS: Record<string, () => SidebarValue | undefined> = {
   routines: useRoutinesValue,
   checkin: useCheckInValue,
   'reminders-screen': useRemindersValue,
-  places: usePlacesValue,
+  'places-map': usePlacesValue,
   tasks: useTasksValue,
   journal: useJournalValue,
   timer: useTimerValue,

@@ -1,4 +1,5 @@
 const { execSync } = require('node:child_process');
+const fs = require('node:fs');
 const path = require('node:path');
 const { getDefaultConfig } = require('expo/metro-config');
 
@@ -19,10 +20,19 @@ function resolveGitCommit() {
 process.env.EXPO_PUBLIC_GIT_COMMIT ??= resolveGitCommit();
 process.env.EXPO_PUBLIC_BUNDLE_TIME ??= new Date().toISOString();
 
+// The web map (MapLibre) loads its worker from a file of its own. Copy it from the package into public/, which
+// web exports and the dev server serve as they are.
+const mapWorker = 'maplibre-gl-csp-worker.js';
+fs.copyFileSync(
+  path.join(path.dirname(require.resolve('maplibre-gl/package.json')), 'dist', mapWorker),
+  path.join(__dirname, 'public', mapWorker),
+);
+
 const config = getDefaultConfig(__dirname);
 
 // The web version swaps a few native-only libraries for its own versions in src/web/:
-// AsyncStorage keeps data in IndexedDB (localStorage holds only about 5 MB), maps draw a placeholder, and
+// AsyncStorage keeps data in IndexedDB (localStorage holds only about 5 MB), most maps draw a placeholder (Places has its own,
+// src/screens/places-screen/components/places-map.web.tsx), and
 // notifications are off.
 const WEB_MODULES = {
   '@react-native-async-storage/async-storage': 'src/web/web-async-storage.ts',

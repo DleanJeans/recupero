@@ -68,13 +68,13 @@ import { NeedsHistoryScreen } from './src/screens/needs-history-screen';
 import { NeedsScreen } from './src/screens/needs-screen';
 import { NeedsSettingsScreen } from './src/screens/needs-settings-screen';
 import { PatchNotesScreen } from './src/screens/patch-notes-screen';
+import { PlacesScreen } from './src/screens/places-screen';
 import { ProjectFormScreen } from './src/screens/project-form-screen';
 import { ProjectNodeFormScreen } from './src/screens/project-node-form-screen';
 import { ProjectTreeScreen } from './src/screens/project-tree-screen';
 import { ProjectsScreen } from './src/screens/projects-screen';
 import { RemindersScreen } from './src/screens/reminders-screen';
 import { RideItOutScreen } from './src/screens/ride-it-out-screen';
-import { SavedPlacesScreen } from './src/screens/saved-places-screen';
 import { SettingsScreen } from './src/screens/settings-screen';
 import { ShopScreen } from './src/screens/shop-screen';
 import { SocialScreen } from './src/screens/social-screen';
@@ -507,7 +507,7 @@ export default function App() {
                       />
                       <Stack.Screen
                         name="SavedPlaces"
-                        component={SavedPlacesScreen}
+                        component={PlacesScreen}
                       />
                       <Stack.Screen
                         name="LocationEdit"

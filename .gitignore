@@ -51,3 +51,6 @@ builds/
 .pi
 
 profiling/
+
+# Copied from maplibre-gl by metro.config.js
+public/maplibre-gl-csp-worker.js

@@ -41,6 +41,11 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2026-12-26',
     items: [
       {
+        text: 'Places now opens on a map with your time at each place, and you can add or move one right on it.',
+        screen: 'SavedPlaces',
+        linkPhrase: 'Places',
+      },
+      {
         text: 'Reminders now has its own screen, listed under Cues in the sidebar.',
         screen: 'Reminders',
         linkPhrase: 'Reminders',
