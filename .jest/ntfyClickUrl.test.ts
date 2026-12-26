@@ -9,6 +9,9 @@ describe('OTA ntfy click target', () => {
     expect(read('.github/workflows/eas.yml')).toContain(`ota-click-url: ${APK_URL}`);
   });
   it('opens the latest APK release from scripts/ota.sh', () => {
-    expect(read('scripts/ota.sh')).toContain(`Click: ${APK_URL}`);
+    const script = read('scripts/ota.sh');
+    expect(script).toContain(`notify "OTA published" rocket ${APK_URL}`);
+    // Failures open nothing
+    expect(script).toContain('notify "OTA failed" x\n');
   });
 });

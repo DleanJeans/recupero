@@ -15,7 +15,10 @@ eas whoami >/dev/null || { echo "Not signed in to Expo: run 'eas login', or set 
 notify() {
   [[ -z "${NTFY_TOPIC:-}" ]] && return 0
   local auth=(); [[ -n "${NTFY_TOKEN:-}" ]] && auth=(-H "Authorization: Bearer $NTFY_TOKEN")
-  curl -fsS -m 10 "${auth[@]}" -H "Title: recupero: $1" -H "Tags: $2" -H "Click: https://github.com/DleanJeans/recupero/releases/latest" -d "$msg" "https://ntfy.sh/$NTFY_TOPIC" >/dev/null || true
+  # Only a published update opens the APK download page; a failure has nothing to open.
+  local click=(); [[ -n "${3:-}" ]] && click=(-H "Click: $3")
+  # ${x[@]+...}: macOS's old bash calls an empty array unbound under `set -u`.
+  curl -fsS -m 10 ${auth[@]+"${auth[@]}"} -H "Title: recupero: $1" -H "Tags: $2" ${click[@]+"${click[@]}"} -d "$msg" "https://ntfy.sh/$NTFY_TOPIC" >/dev/null || true
 }
 
 pnpm test:unit || { notify "tests failed, no OTA" x; exit 1; }
@@ -26,7 +29,7 @@ if [[ "${OTA_DRY:-}" == 1 ]]; then
 fi
 
 if eas update --platform android --branch preview --environment preview --message "$msg" --non-interactive; then
-  notify "OTA published" rocket
+  notify "OTA published" rocket https://github.com/DleanJeans/recupero/releases/latest
 else
   notify "OTA failed" x
   exit 1
