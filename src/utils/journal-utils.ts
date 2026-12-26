@@ -3,6 +3,7 @@ import { addDaysToDateString } from './date-utils';
 import {
   countJournalWords,
   findJournalLinks,
+  type JournalNameOf,
   mergeJournalText,
   plainJournalLine,
   toPortableMarkdown,
@@ -15,6 +16,22 @@ export const MIN_JOURNAL_GOAL = 100;
 export const MAX_JOURNAL_GOAL = 10_000;
 /** A longer pause between two edits doesn't count as writing time. */
 export const WRITING_PAUSE_MS = 30_000;
+/** Away this long, a journal left open moves on to the new day when the app comes back. */
+export const JOURNAL_LONG_PAUSE_MS = 30 * 60_000;
+
+/**
+ * The day a journal left open should show when the app comes back, or undefined to stay: it stays on a day picked on
+ * purpose, and after a short pause, so writing past the day cutoff isn't cut in two.
+ */
+export function getResumedJournalDay(
+  openedOn: string,
+  pickedDate: string | undefined,
+  today: string,
+  awayMs: number,
+): string | undefined {
+  const onOpenDay = pickedDate == null || pickedDate === openedOn;
+  return onOpenDay && today !== openedOn && awayMs >= JOURNAL_LONG_PAUSE_MS ? today : undefined;
+}
 
 export function normalizeJournalGoal(goal: number): number {
   if (!Number.isFinite(goal)) return DEFAULT_JOURNAL_GOAL;
@@ -101,7 +118,11 @@ export interface JournalMention {
 }
 
 /** Lines that link to a person, newest day first. */
-export function getPersonMentions(pages: ReadonlyArray<JournalPage>, personId: string): JournalMention[] {
+export function getPersonMentions(
+  pages: ReadonlyArray<JournalPage>,
+  personId: string,
+  nameOf?: JournalNameOf,
+): JournalMention[] {
   const needle = `recupero://person/${personId})`;
   return pages
     .filter(page => page.text.includes(needle))
@@ -110,7 +131,7 @@ export function getPersonMentions(pages: ReadonlyArray<JournalPage>, personId: s
       page.text
         .split('\n')
         .filter(line => line.includes(needle))
-        .map(line => ({ date: page.id, snippet: plainJournalLine(line) })),
+        .map(line => ({ date: page.id, snippet: plainJournalLine(line, nameOf) })),
     );
 }
 
@@ -125,10 +146,10 @@ export function getJournalTaskIds(pages: ReadonlyArray<JournalPage>): Set<string
 }
 
 /** Every page in one Markdown text, newest day first, with links written as plain names. */
-export function buildJournalMarkdown(pages: ReadonlyArray<JournalPage>): string {
+export function buildJournalMarkdown(pages: ReadonlyArray<JournalPage>, nameOf?: JournalNameOf): string {
   return [...pages]
     .filter(page => page.text.trim())
     .sort((a, b) => b.id.localeCompare(a.id))
-    .map(page => `# ${page.id}\n\n${toPortableMarkdown(page.text).trim()}\n`)
+    .map(page => `# ${page.id}\n\n${toPortableMarkdown(page.text, nameOf).trim()}\n`)
     .join('\n');
 }

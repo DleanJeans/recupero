@@ -1,5 +1,6 @@
 import type { JournalPage } from '../types/journal';
 import type { ContactKind, Person, PersonContact } from '../types/person';
+import type { JournalNameOf } from './journal-text-utils';
 import { getPersonMentions, type JournalMention } from './journal-utils';
 import { type ContactTone, getContactTone, getDaysSince, getLastContactTs, sortPeopleByContact } from './people-utils';
 
@@ -50,9 +51,10 @@ export function getLatestPeopleMentions(
   pages: ReadonlyArray<JournalPage>,
   people: Person[],
   count: number,
+  nameOf?: JournalNameOf,
 ): Array<JournalMention & { person: Person }> {
   return people
-    .flatMap(person => getPersonMentions(pages, person.id).map(mention => ({ ...mention, person })))
+    .flatMap(person => getPersonMentions(pages, person.id, nameOf).map(mention => ({ ...mention, person })))
     .sort((a, b) => b.date.localeCompare(a.date))
     .slice(0, count);
 }

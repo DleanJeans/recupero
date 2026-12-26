@@ -2,6 +2,7 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import { useJournalNameOf } from '../../hooks/use-journal-name-of';
 import { useJournalStore } from '../../store/journal-store';
 import { useSettingsStore } from '../../store/settings-store';
 import type { RootStackParamList } from '../../types/navigation';
@@ -24,7 +25,8 @@ export function PersonJournalMentions({ personId, onOpen }: PersonJournalMention
   const pages = useJournalStore(state => state.pages);
   const hidden = useSettingsStore(state => state.hidePrivate);
   const dayCutoffHour = useSettingsStore(state => state.dayCutoffHour);
-  const mentions = useMemo(() => getPersonMentions(pages, personId), [pages, personId]);
+  const nameOf = useJournalNameOf();
+  const mentions = useMemo(() => getPersonMentions(pages, personId, nameOf), [pages, personId, nameOf]);
   if (hidden || mentions.length === 0) return null;
 
   return (

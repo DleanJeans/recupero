@@ -3,6 +3,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 import { useJournal } from '../../../hooks/use-journal';
+import { useJournalNameOf } from '../../../hooks/use-journal-name-of';
 import type { DashboardWidget } from '../../../types/dashboard';
 import type { RootStackParamList } from '../../../types/navigation';
 import { Colors } from '../../../utils/colors';
@@ -16,6 +17,7 @@ import { WidgetTitle } from '../widget-title';
 export function JournalWidget({ widget }: { widget: DashboardWidget }) {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { page, words, goal, hidden } = useJournal();
+  const nameOf = useJournalNameOf();
   if (hidden) {
     return (
       <>
@@ -29,7 +31,7 @@ export function JournalWidget({ widget }: { widget: DashboardWidget }) {
   }
   const text = (page?.text ?? '')
     .split('\n')
-    .map(plainJournalLine)
+    .map(line => plainJournalLine(line, nameOf))
     .filter(line => line.trim())
     .join('\n');
   return (

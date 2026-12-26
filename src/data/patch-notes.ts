@@ -40,6 +40,22 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-26',
     items: [
+      {
+        text: 'The Journal now moves on to the new day, and Undo or quick taps no longer log a ticked behavior twice.',
+        screen: 'Journal',
+        linkPhrase: 'Journal',
+      },
+      {
+        text: "Deleting or changing today's Journal log now sticks, and renamed links show their new names.",
+        screen: 'Journal',
+        linkPhrase: 'Journal',
+      },
+      'Routines Timeline: one Wake Up per night, sleep you logged yourself counts, and it moves on at day change.',
+      {
+        text: 'Sunlight pauses stay as you set them, and Cut out now works on long stays and edited sessions.',
+        screen: 'Sunlight',
+        linkPhrase: 'Sunlight',
+      },
       'A behavior group now shows its total XP and level, added up from each behavior in it.',
       {
         text: 'Updates now apply the next time you open the app, and the Update ready pill is off unless you turn it on in Settings.',

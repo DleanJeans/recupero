@@ -17,6 +17,7 @@ import { useJournal } from '../../hooks/use-journal';
 import type { JournalScreenEvent } from '../../hooks/use-journal-editor-bridge';
 import { useJournalLog } from '../../hooks/use-journal-log';
 import { useJournalRefs } from '../../hooks/use-journal-refs';
+import { useJournalResume } from '../../hooks/use-journal-resume';
 import { useKeyboardVisible } from '../../hooks/use-keyboard-visible';
 import { useLinkTargets } from '../../hooks/use-link-targets';
 import type { AtQuery, LinkPart, OpenBoxLine } from '../../journal-editor/messages';
@@ -60,7 +61,11 @@ export function JournalScreen() {
   const editor = useRef<JournalEditorHandle>(null);
   const [pickedDate, setPickedDate] = useState(params?.date);
   const dayCutoffHour = useSettingsStore(state => state.dayCutoffHour);
-  const [openedOn] = useState(() => toDateString(new Date(), dayCutoffHour));
+  const [openedOn, setOpenedOn] = useState(() => toDateString(new Date(), dayCutoffHour));
+  useJournalResume(openedOn, pickedDate, day => {
+    setOpenedOn(day);
+    setPickedDate(undefined);
+  });
   // Without a picked day it stays on the day it was opened, also when writing past the day cutoff
   const date = pickedDate ?? openedOn;
   const { pages, page, words, goal, streak, today, hidden } = useJournal(date);

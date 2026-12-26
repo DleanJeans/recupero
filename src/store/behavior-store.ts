@@ -35,7 +35,12 @@ import {
 import { getGroupKey } from '../utils/behavior-group-utils';
 import { addMatchLogs, fillMatchDetails, getLastLogTimestamp } from '../utils/deadlock-utils';
 import { mergeSleepIntoLogs } from '../utils/google-health-utils';
-import { type JournalLogInput, withJournalGoal, withJournalLog } from '../utils/journal-log-utils';
+import {
+  type JournalLogInput,
+  withJournalGoal,
+  withJournalLog,
+  withSkippedJournalLog,
+} from '../utils/journal-log-utils';
 import { getLogEndTimestamp } from '../utils/log-utils';
 import { syncBatchIngredientLogs } from '../utils/meal-batch-utils';
 import { addMealLog, moveMealIngredientLogs, removeMealIngredientLogs } from '../utils/meal-utils';
@@ -855,7 +860,7 @@ export const useBehaviorStore = create<BehaviorStore>()(
           behaviors: removeMealIngredientLogs(state.behaviors, logId).map(b =>
             b.id === behaviorId
               ? {
-                  ...b,
+                  ...withSkippedJournalLog(b, logId),
                   logs: b.logs.filter(log => log.id !== logId),
                   lastTimestamp:
                     b.logs.filter(log => log.id !== logId).length > 0

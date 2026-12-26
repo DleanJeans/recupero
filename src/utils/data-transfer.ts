@@ -14,6 +14,7 @@ import { useSettingsStore } from '../store/settings-store';
 import { useShopStore } from '../store/shop-store';
 import { JOURNAL_STORAGE_KEY } from './journal-storage';
 import { buildJournalMarkdown } from './journal-utils';
+import { resolveLinkTarget } from './metadata-link-utils';
 
 const STORAGE_KEYS = {
   behaviors: 'recupero-behaviors',
@@ -127,7 +128,9 @@ export async function exportJournal(): Promise<{ success: boolean; message: stri
   try {
     const { pages } = useJournalStore.getState();
     const file = new File(Paths.cache, `recupero-journal-${new Date().toISOString().slice(0, 10)}.md`);
-    file.write(buildJournalMarkdown(pages));
+    const { tasks, behaviors } = useBehaviorStore.getState();
+    const targets = { tasks, behaviors, people: usePeopleStore.getState().people };
+    file.write(buildJournalMarkdown(pages, (type, id) => resolveLinkTarget(type, id, targets)?.label));
     await Sharing.shareAsync(file.uri, { mimeType: 'text/markdown', dialogTitle: 'Export journal' });
     return { success: true, message: `Exported ${pages.length} pages` };
   } catch (error) {

@@ -27,7 +27,7 @@ import { useCuesStore } from '../store/cues-store';
 import { DASHBOARDS_STORAGE_KEY, useDashboardsStore } from '../store/dashboards-store';
 import { useHealthBarsStore } from '../store/health-bars-store';
 import { INVENTORY_STORAGE_KEY, useInventoryStore } from '../store/inventory-store';
-import { journalStorage, useJournalStore } from '../store/journal-store';
+import { useJournalStore } from '../store/journal-store';
 import { useLevelUpStore } from '../store/level-up-store';
 import { useMeasurementsStore } from '../store/measurements-store';
 import { useNeedsStore } from '../store/needs-store';
@@ -269,10 +269,24 @@ async function applyRecords(records: SyncRecord[]): Promise<void> {
     for (const [key, store] of Object.entries(STORES)) {
       const next = applyToStore(key, storedText(store), records);
       if (next === null) continue;
+      // Straight into memory, with no wait in between: writing and reading back could drop words typed meanwhile.
+      // The store saves itself, and has no migrations to run.
+      if (key === JOURNAL_STORAGE_KEY) {
+        const { state } = JSON.parse(next) as { state: Record<string, unknown> };
+        const changed = changedItemKeys(key, records);
+        useJournalStore.setState(
+          current =>
+            keepUnchangedItems(
+              key,
+              { ...current, ...state },
+              current as unknown as Record<string, unknown>,
+              changed,
+            ) as unknown as typeof current,
+        );
+        continue;
+      }
       try {
-        // The journal is stored by month, not as one text
-        if (key === JOURNAL_STORAGE_KEY) await journalStorage.setItem(key, JSON.parse(next));
-        else await AsyncStorage.setItem(key, next);
+        await AsyncStorage.setItem(key, next);
       } catch (e) {
         // The browser's storage can be full; icon pictures can still show until the page reloads
         if (key !== 'recupero-synced-images' && key !== 'recupero-synced-apps') throw e;

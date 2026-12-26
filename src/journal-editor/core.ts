@@ -1,6 +1,7 @@
 import { defaultKeymap, history, historyKeymap, undo } from '@codemirror/commands';
 import {
   Annotation,
+  Compartment,
   EditorSelection,
   EditorState,
   type Extension,
@@ -42,6 +43,8 @@ const redraw = StateEffect.define<null>();
 /** Marks edits that came from the app, so they aren't sent back as typed. */
 const fromApp = Annotation.define<boolean>();
 const CHANGE_DELAY_MS = 200;
+/** How long a tapped box waits for the app before it can be tapped again. */
+const ANSWER_WAIT_MS = 1500;
 const PLACEHOLDER = 'Write whatever is on your mind.';
 const LINE_START = /^(?:\s*(?:[-*] )?\[[ xX]?\] |#{1,3} |> |\s*[-*] )/;
 const LIST_START = /^(\s*)([-*]|\d+\.|>) /;
@@ -72,6 +75,9 @@ export function createJournalEditor(parent: HTMLElement, send: (event: JournalEd
   let dismissedAt = -1;
   let changeTimer: ReturnType<typeof setTimeout> | null = null;
   let lastCaret = '';
+  /** The box waiting for the app's answer: a second tap would log its behavior twice. */
+  let waiting: { pos: number; at: number } | null = null;
+  const undoHistory = new Compartment();
 
   const refOf = (link: Pick<JournalLink, 'type' | 'id'>): JournalRef | undefined =>
     refs[journalRefKey(link.type, link.id)];
@@ -346,8 +352,13 @@ export function createJournalEditor(parent: HTMLElement, send: (event: JournalEd
     const line = target.state.doc.lineAt(pos);
     const link = getBoxLink(line.text);
     const on = !isTicked(line.text);
-    if (link && !refOf(link)?.gone) send({ type: 'toggle', pos: line.from, link: linkPart(link), on });
-    else setBox(pos, on);
+    if (!link || refOf(link)?.gone) {
+      setBox(pos, on);
+      return;
+    }
+    if (waiting?.pos === line.from && Date.now() - waiting.at < ANSWER_WAIT_MS) return;
+    waiting = { pos: line.from, at: Date.now() };
+    send({ type: 'toggle', pos: line.from, link: linkPart(link), on });
   }
 
   /** Writes the ticks of linked tasks into the text, so the Markdown says what the screen shows. */
@@ -415,7 +426,7 @@ export function createJournalEditor(parent: HTMLElement, send: (event: JournalEd
 
   const extensions: Extension = [
     keys,
-    history(),
+    undoHistory.of(history()),
     keymap.of([...historyKeymap, ...defaultKeymap]),
     EditorView.lineWrapping,
     drawing,
@@ -470,6 +481,7 @@ export function createJournalEditor(parent: HTMLElement, send: (event: JournalEd
         setText(command.text);
         break;
       case 'refs':
+        waiting = null;
         refs = command.refs;
         writeTicks();
         break;
@@ -506,6 +518,7 @@ export function createJournalEditor(parent: HTMLElement, send: (event: JournalEd
         break;
       }
       case 'tick': {
+        waiting = null;
         const line = doc.lineAt(Math.min(command.pos, doc.length));
         const link = getBoxLink(line.text);
         const from = line.from + (link?.at ?? 0);
@@ -520,6 +533,11 @@ export function createJournalEditor(parent: HTMLElement, send: (event: JournalEd
               }
             : undefined,
         );
+        // The tick added or removed a log, which Undo can't take back: forget the steps up to here
+        if (link?.type === 'behavior' && (command.logId || link.logId)) {
+          view.dispatch({ effects: undoHistory.reconfigure([]) });
+          view.dispatch({ effects: undoHistory.reconfigure(history()) });
+        }
         break;
       }
       case 'unlink': {

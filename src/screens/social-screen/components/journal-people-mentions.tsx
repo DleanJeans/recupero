@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { AppIcon } from '../../../components/app-icon';
 import { CueSectionLabel } from '../../../components/cues/cue-section-label';
 import { Text } from '../../../components/text';
+import { useJournalNameOf } from '../../../hooks/use-journal-name-of';
 import { useJournalStore } from '../../../store/journal-store';
 import { usePeopleStore } from '../../../store/people-store';
 import { useSettingsStore } from '../../../store/settings-store';
@@ -22,7 +23,8 @@ export function JournalPeopleMentions() {
   const people = usePeopleStore(state => state.people);
   const hidden = useSettingsStore(state => state.hidePrivate);
   const dayCutoffHour = useSettingsStore(state => state.dayCutoffHour);
-  const mentions = useMemo(() => getLatestPeopleMentions(pages, people, SHOWN), [pages, people]);
+  const nameOf = useJournalNameOf();
+  const mentions = useMemo(() => getLatestPeopleMentions(pages, people, SHOWN, nameOf), [pages, people, nameOf]);
   if (hidden || mentions.length === 0) return null;
   return (
     <View style={styles.section}>

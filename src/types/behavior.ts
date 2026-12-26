@@ -301,6 +301,8 @@ export interface BehaviorEntry {
   /** How much of this food is at home, and where. Undefined = never put in the fridge. */
   stock?: FoodStock;
   logs: LogEntry[];
+  /** Ids of journal day logs the user deleted, so they aren't made again. Undefined = none. */
+  skippedLogIds?: string[];
   cooldownMinutes: number;
   cooldownType?: 'rest' | 'limit';
   cooldownUnit?: 'minutes' | 'hours' | 'days' | 'weeks';

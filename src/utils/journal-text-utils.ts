@@ -48,11 +48,18 @@ export function getBoxLink(line: string): JournalLink | undefined {
   return BOX_PATTERN.test(line) ? findJournalLinks(line).find(link => link.type !== 'person') : undefined;
 }
 
+/** An item's name now, or undefined when it was deleted. */
+export type JournalNameOf = (type: JournalLinkType, id: string) => string | undefined;
+
+/** A link written as a name: the current one, else the one saved with the link. Task tags go. */
+const writeName = (line: string, nameOf?: JournalNameOf) =>
+  line.replace(LINK, (_match, label: string, type: JournalLinkType, id: string) =>
+    type === 'task' && label === TASK_TAG ? '' : (nameOf?.(type, id) ?? label),
+  );
+
 /** A line without its Markdown marks: links become their names and task tags go. */
-export function plainJournalLine(line: string): string {
-  return line
-    .replace(BOX_PATTERN, '')
-    .replace(LINK, (_match, label: string, type: string) => (type === 'task' && label === TASK_TAG ? '' : label))
+export function plainJournalLine(line: string, nameOf?: JournalNameOf): string {
+  return writeName(line.replace(BOX_PATTERN, ''), nameOf)
     .replace(/^\s*(#{1,3}|>|[-*]|\d+\.) /, '')
     .replace(/\*\*|~~|[*`]|(?<!\w)_|_(?!\w)/g, '')
     .replace(/\s+/g, ' ')
@@ -96,12 +103,9 @@ export function mergeJournalText(first: string, second: string): string {
 }
 
 /** The page as Markdown any other app can read: links to the app's own items become their names. */
-export function toPortableMarkdown(text: string): string {
+export function toPortableMarkdown(text: string, nameOf?: JournalNameOf): string {
   return text
     .split('\n')
-    .map(line =>
-      line.replace(LINK, (_match, label: string, type: string) => (type === 'task' && label === TASK_TAG ? '' : label)),
-    )
-    .map(line => line.trimEnd())
+    .map(line => writeName(line, nameOf).trimEnd())
     .join('\n');
 }
