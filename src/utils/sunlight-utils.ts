@@ -5,6 +5,7 @@ import type {
   SunlightGeofenceEvent,
   SunlightManualSession,
   SunlightPause,
+  SunlightPauseState,
   SunlightPresenceSample,
   SunlightRange,
   SunlightStretch,
@@ -1223,6 +1224,51 @@ export function mergeSunlightHistory(a: Partial<SunlightHistory>, b: Partial<Sun
     luxCalibrations: unionBy(a.luxCalibrations, b.luxCalibrations, step => `${step.from}`).sort(byFrom),
     eyeLevelFactors: unionBy(a.eyeLevelFactors, b.eyeLevelFactors, step => `${step.from}`).sort(byFrom),
     trail: pruneTrail(unionBy(a.trail, b.trail, point => `${point.ts}`).sort(byTs)),
+  };
+}
+
+/**
+ * The pause of two saved copies: the one changed last, also when the change was ending it (a missing value alone
+ * would leave the other copy's old pause in place). Copies saved before the change time was kept: `b`'s.
+ */
+export function mergeSunlightPause(a: SunlightPauseState, b: SunlightPauseState): SunlightPauseState {
+  const newest = (a.pauseChangedAt ?? 0) > (b.pauseChangedAt ?? 0) ? a : b;
+  return { pause: newest.pause, pauseChangedAt: newest.pauseChangedAt };
+}
+
+/** A part of a cut session shorter than this is dropped. */
+const MIN_CUT_PART_MS = 60_000;
+
+/**
+ * Cuts a range out of the sessions you added or edited by hand (pauses only come out of detected time): each one
+ * it touches is replaced by the parts before and after it.
+ */
+export function cutManualSessions(
+  sessions: SunlightManualSession[],
+  deletedStarts: number[],
+  range: SunlightRange,
+  now: number,
+): { manualSessions: SunlightManualSession[]; deletedManualStarts: number[] } {
+  const manualSessions: SunlightManualSession[] = [];
+  const deletedManualStarts = [...deletedStarts];
+  for (const session of sessions) {
+    const end = session.end ?? now;
+    if (range.start >= end || range.end <= session.start) {
+      manualSessions.push(session);
+      continue;
+    }
+    const hasHead = range.start - session.start >= MIN_CUT_PART_MS;
+    if (hasHead) manualSessions.push({ ...session, end: range.start });
+    else deletedManualStarts.push(session.start);
+    // A session still running goes on after the cut
+    if (end - range.end >= MIN_CUT_PART_MS || (session.end == null && range.end >= now)) {
+      const start = getFreeSessionStart(range.end, deletedManualStarts);
+      manualSessions.push({ ...session, start });
+    }
+  }
+  return {
+    manualSessions: manualSessions.sort((a, b) => a.start - b.start),
+    deletedManualStarts,
   };
 }
 

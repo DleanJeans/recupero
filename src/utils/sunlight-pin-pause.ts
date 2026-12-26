@@ -1,6 +1,6 @@
 import * as Location from 'expo-location';
 import { useSunlightStore } from '../store/sunlight-store';
-import { checkSunlightPlaceNow } from './sunlight-sync';
+import { checkSunlightPlaceNow, getQuickPosition } from './sunlight-sync';
 import { getActivePause, getDefaultPauseUntil, SUNLIGHT_PIN_MAX_MS } from './sunlight-utils';
 
 /**
@@ -20,8 +20,12 @@ export function startSunlightPause(): void {
  */
 export async function pauseSunlightHere(): Promise<string | undefined> {
   startSunlightPause();
-  const until = useSunlightStore.getState().pause?.until;
-  const stillWaiting = () => useSunlightStore.getState().pause?.until === until;
+  // Any other pause or resume meanwhile is a newer choice, even one that happens to end at the same time
+  const tapped = useSunlightStore.getState().pauseChangedAt;
+  const stillWaiting = () => {
+    const { pause, pauseChangedAt } = useSunlightStore.getState();
+    return pause != null && pauseChangedAt === tapped;
+  };
 
   const { status } = await Location.requestForegroundPermissionsAsync();
   if (status !== 'granted') throw new Error('no location permission');
@@ -31,7 +35,8 @@ export async function pauseSunlightHere(): Promise<string | undefined> {
     if (stillWaiting()) useSunlightStore.getState().resumeSunlight();
     return placeId;
   }
-  const { coords } = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
+  // The fix the place check just took, or a rougher one if GPS is slow: never an open-ended wait
+  const { coords } = await getQuickPosition();
   if (stillWaiting())
     useSunlightStore
       .getState()

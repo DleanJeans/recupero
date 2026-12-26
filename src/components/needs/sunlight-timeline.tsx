@@ -4,6 +4,7 @@ import { useCuesStore } from '../../store/cues-store';
 import { useSunlightStore } from '../../store/sunlight-store';
 import type { SunlightRange, SunlightStretch } from '../../types/sunlight';
 import { Colors } from '../../utils/colors';
+import { pauseSunlightHere } from '../../utils/sunlight-pin-pause';
 import {
   getTimelineGapAfter,
   type SunlightDwell,
@@ -58,6 +59,11 @@ export function SunlightTimeline({ items, dwells, pendingSince, onEdit, onAddGap
   const places = useCuesStore(state => state.places);
   const removedPlaces = useCuesStore(state => state.removedPlaces);
   const addPausedRange = useSunlightStore(state => state.addPausedRange);
+  /** A stay you're still in also pauses until you leave it, or it would start counting again at once. */
+  const cutStay = (dwell: SunlightDwell) => {
+    addPausedRange(dwell);
+    if (dwell.ongoing) void pauseSunlightHere().catch(() => {});
+  };
 
   if (items.length === 0 && pendingSince == null) {
     return <Text style={styles.empty}>Nothing tracked on this day yet.</Text>;
@@ -171,7 +177,7 @@ export function SunlightTimeline({ items, dwells, pendingSince, onEdit, onAddGap
               <Pressable
                 key={`d${dwell.start}`}
                 style={({ pressed }) => [styles.addGap, styles.dwell, pressed && styles.pressed]}
-                onPress={() => addPausedRange(dwell)}
+                onPress={() => cutStay(dwell)}
                 accessibilityRole="button"
                 accessibilityLabel="Pause counting for this stay"
               >

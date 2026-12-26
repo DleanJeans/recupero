@@ -14,6 +14,7 @@ import { sunlightStorage } from '../utils/sunlight-persist';
 import { addTrailPoints } from '../utils/sunlight-timeline-utils';
 import {
   addCalibrationStep,
+  cutManualSessions,
   DEFAULT_SUNLIGHT_ENTER_DWELL_MIN,
   DEFAULT_SUNLIGHT_EXIT_EXTRA_M,
   DEFAULT_SUNLIGHT_GOAL_MINUTES,
@@ -29,6 +30,7 @@ import {
   MIN_SUNLIGHT_EXIT_EXTRA_M,
   MIN_SUNLIGHT_GOAL_MINUTES,
   mergeSunlightHistory,
+  mergeSunlightPause,
   type SunlightAlreadyOutside,
   type SunlightHistory,
 } from '../utils/sunlight-utils';
@@ -96,6 +98,10 @@ export interface SunlightStore {
   pauses: SunlightRange[];
   /** Stops counting now (time so far is kept) until `until`; changing an active pause keeps its start. */
   pauseUntil: (until: number, pin?: SunlightPause['pin']) => void;
+  /** When the pause was last set or ended. */
+  pauseChangedAt?: number;
+  /** When the deleted manual sessions ran, so the pauses around them still show as one. */
+  deletedManualRanges: SunlightRange[];
   /** Cuts a past range out of the counted time as a pause (e.g. a long stay you forgot to Pause for). */
   addPausedRange: (range: SunlightRange) => void;
   /** Ends the pause now. */
@@ -181,6 +187,7 @@ export const useSunlightStore = create<SunlightStore>()(
           };
         }),
       deletedManualStarts: [],
+      deletedManualRanges: [],
       editSession: (original, next) =>
         set(state => {
           const isSession = original.manual || original.edited;
@@ -215,10 +222,17 @@ export const useSunlightStore = create<SunlightStore>()(
             .slice(-MAX_MANUAL_SESSIONS),
         })),
       deleteManualSession: start =>
-        set(state => ({
-          manualSessions: state.manualSessions.filter(session => session.start !== start),
-          deletedManualStarts: [...state.deletedManualStarts, start],
-        })),
+        set(state => {
+          const session = state.manualSessions.find(item => item.start === start);
+          const range = session && { start, end: session.end ?? Date.now() };
+          return {
+            manualSessions: state.manualSessions.filter(item => item.start !== start),
+            deletedManualStarts: [...state.deletedManualStarts, start],
+            deletedManualRanges: range
+              ? [...state.deletedManualRanges, range].slice(-MAX_MANUAL_SESSIONS)
+              : state.deletedManualRanges,
+          };
+        }),
       pause: undefined,
       pauses: [],
       pauseUntil: (until, pin) =>
@@ -233,11 +247,13 @@ export const useSunlightStore = create<SunlightStore>()(
           return {
             pauses: pauses.slice(-MAX_SUNLIGHT_PAUSES),
             pause: { start: active?.start ?? now, until, ...(pin ? { pin } : {}) },
+            pauseChangedAt: Math.max(now, (state.pauseChangedAt ?? 0) + 1),
           };
         }),
       addPausedRange: range =>
         set(state => ({
           pauses: [...state.pauses, { start: range.start, end: range.end }].slice(-MAX_SUNLIGHT_PAUSES),
+          ...cutManualSessions(state.manualSessions, state.deletedManualStarts, range, Date.now()),
         })),
       resumeSunlight: () =>
         set(state => {
@@ -245,7 +261,11 @@ export const useSunlightStore = create<SunlightStore>()(
           if (!pause) return state;
           const now = Date.now();
           const ended = { start: pause.start, end: Math.min(now, pause.until) };
-          return { pause: undefined, pauses: [...state.pauses, ended].slice(-MAX_SUNLIGHT_PAUSES) };
+          return {
+            pause: undefined,
+            pauseChangedAt: Math.max(now, (state.pauseChangedAt ?? 0) + 1),
+            pauses: [...state.pauses, ended].slice(-MAX_SUNLIGHT_PAUSES),
+          };
         }),
       samples: [],
       weather: undefined,
@@ -291,7 +311,12 @@ export const useSunlightStore = create<SunlightStore>()(
       // Rehydrating (app back in front, background task) folds in what another copy of the app saved meanwhile.
       merge: (persisted, current) => {
         const saved = (persisted ?? {}) as Partial<SunlightStore>;
-        return { ...current, ...saved, ...mergeSunlightHistory(current as SunlightHistory, saved) };
+        return {
+          ...current,
+          ...saved,
+          ...mergeSunlightHistory(current as SunlightHistory, saved),
+          ...mergeSunlightPause(current, saved),
+        };
       },
       version: 2,
       migrate: persisted => {

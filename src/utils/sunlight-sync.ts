@@ -32,7 +32,7 @@ const HIGH_FIX_TIMEOUT_MS = 8_000;
  * The phone's position right now, as fast as possible: a very recent sharp fix if the system has one,
  * else a GPS fix, falling back to a coarser one if GPS takes too long (so opening Sunlight never hangs).
  */
-async function getQuickPosition(): Promise<Location.LocationObject> {
+export async function getQuickPosition(): Promise<Location.LocationObject> {
   const recent = await Location.getLastKnownPositionAsync({
     maxAge: FRESH_FIX_MAX_AGE_MS,
     requiredAccuracy: FRESH_FIX_MAX_ACCURACY_M,
@@ -47,7 +47,7 @@ async function getQuickPosition(): Promise<Location.LocationObject> {
 
 /** Checks where the phone is now (only if location is already allowed) and records whether it's at a tracked place. */
 async function samplePresence(now: number, force: boolean): Promise<string | null | undefined> {
-  const { samples, outdoorPlaceIds, exitExtraM, addSample, pause, resumeSunlight } = useSunlightStore.getState();
+  const { samples, outdoorPlaceIds, exitExtraM, addSample } = useSunlightStore.getState();
   const last = samples[samples.length - 1];
   if (!force && last && now - last.ts < MIN_SAMPLE_GAP_MS) return;
   const { status } = await Location.getForegroundPermissionsAsync();
@@ -57,7 +57,9 @@ async function samplePresence(now: number, force: boolean): Promise<string | nul
     ? await getQuickPosition()
     : await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
   const { latitude, longitude, accuracy } = position.coords;
-  // A pinned pause ends (and its pin goes) once you're outside the pin's radius.
+  // A pinned pause ends (and its pin goes) once you're outside the pin's radius. Read now: you may have
+  // resumed or paused again while the position was being read.
+  const { pause, resumeSunlight } = useSunlightStore.getState();
   if (pause?.pin && hasLeftPausePin(pause.pin, { lat: latitude, lng: longitude }, SUNLIGHT_PIN_RADIUS_M, accuracy))
     resumeSunlight();
   // Judge by the fix's centre (the blue dot), not its accuracy circle, so being down the street counts as out.

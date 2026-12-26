@@ -256,8 +256,13 @@ describe('getSessionDwells', () => {
       { ts: 60 * MIN, lat: 21.031, lng: 105.85 },
       { ts: 100 * MIN, lat: 21.032, lng: 105.85 },
     ];
-    const dwells = getSessionDwells(session, trail, [], [{ ...place('home', 21.032), radiusM: 10 }]);
-    expect(dwells).toEqual([{ start: 100 * MIN, end: 300 * MIN, lat: 21.032, lng: 105.85, placeId: 'home' }]);
+    const places = [{ ...place('home', 21.032), radiusM: 10 }];
+    const dwells = getSessionDwells(session, trail, [], places, { followedSince: 0 });
+    expect(dwells).toEqual([
+      { start: 100 * MIN, end: 300 * MIN, lat: 21.032, lng: 105.85, placeId: 'home', ongoing: false },
+    ]);
+    // Without Outside Mode, nothing shows you were still there after the last point
+    expect(getSessionDwells(session, trail, [], places)).toEqual([]);
   });
 
   it('ignores short stays and walks', () => {
@@ -267,6 +272,34 @@ describe('getSessionDwells', () => {
       { ts: 14 * MIN, lat: 21.032, lng: 105.85 },
     ];
     expect(getSessionDwells({ start: 0, end: 16 * MIN }, trail, [])).toEqual([]);
+  });
+
+  const spot = { lat: 21.03, lng: 105.85 };
+  const away = { lat: 21.04, lng: 105.85 };
+
+  it('offers a long stay after a short walk, and looks past one GPS jump', () => {
+    const trail = [
+      { ts: 10 * MIN, ...spot },
+      { ts: 40 * MIN, ...away },
+      { ts: 41 * MIN, ...spot },
+      { ts: 195 * MIN, ...spot },
+    ];
+    const dwells = getSessionDwells({ start: 0, end: 200 * MIN }, trail, [], [], { followedSince: 0 });
+    expect(dwells).toEqual([expect.objectContaining({ start: 10 * MIN, end: 200 * MIN })]);
+  });
+
+  it('names the nearest place, and offers nothing at a place that counts as outside', () => {
+    const trail = [
+      { ts: 10 * MIN, ...spot },
+      { ts: 60 * MIN, ...spot },
+    ];
+    const places = [
+      { ...place('far', 21.0312), radiusM: 100 },
+      { ...place('park', 21.03), radiusM: 30 },
+    ];
+    const long = { start: 0, end: 90 * MIN };
+    expect(getSessionDwells(long, trail, [], places)[0].placeId).toBe('park');
+    expect(getSessionDwells(long, trail, [], places, { outdoorPlaceIds: ['park'] })).toEqual([]);
   });
 
   it('skips a stay that covers nearly the whole session', () => {

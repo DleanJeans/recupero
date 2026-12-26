@@ -347,21 +347,32 @@ export interface SunlightDwell extends SunlightRange {
   lng: number;
   /** A saved place within reach of where you stayed, if any. */
   placeId?: string;
+  /** You're still there: the session is running and nothing shows you left. */
+  ongoing?: boolean;
 }
 
 /** A stay this close to a saved place's centre is named after it (the place's own radius plus some slack). */
 const DWELL_PLACE_SLACK_M = 60;
 
+interface DwellOptions {
+  /** Since when Outside Mode has been following you, while it's on. */
+  followedSince?: number;
+  /** Places marked as counting as outside: staying there is sunlight, not a forgotten Pause. */
+  outdoorPlaceIds?: string[];
+}
+
 /**
  * Where you stayed put during a session, from the Outside Mode trail (which only records a point after you
- * move) and the coarse position checks. A stay has to last {@link MIN_DWELL_MS}, and one covering almost the
- * whole session is left out (delete that session instead). `end` is the session's end (or now while it runs).
+ * move) and the coarse position checks. A stay has to last {@link MIN_DWELL_MS}, and one covering all but a
+ * couple of minutes of the session is left out (delete that session instead). `end` is the session's end
+ * (or now while it runs).
  */
 export function getSessionDwells(
-  session: SunlightRange,
+  session: SunlightRange & { stretch?: { ongoing?: boolean } },
   trail: SunlightTrailPoint[],
   samples: SunlightPresenceSample[],
   places: SavedPlace[] = [],
+  { followedSince, outdoorPlaceIds = [] }: DwellOptions = {},
 ): SunlightDwell[] {
   type Fix = SunlightTrailPoint & { radius: number };
   const fixes: Fix[] = trail
@@ -378,16 +389,28 @@ export function getSessionDwells(
   let index = 0;
   while (index < fixes.length) {
     const anchor = fixes[index];
+    const isNear = (fix: Fix | undefined) =>
+      fix != null && distanceMeters(anchor, fix) <= Math.max(anchor.radius, fix.radius);
     let next = index + 1;
-    while (next < fixes.length && distanceMeters(anchor, fixes[next]) <= Math.max(anchor.radius, fixes[next].radius)) {
+    let lastNear = index;
+    // A single fix away with the one after it back at the spot is a GPS jump, not leaving
+    while (next < fixes.length && (isNear(fixes[next]) || isNear(fixes[next + 1]))) {
+      if (isNear(fixes[next])) lastNear = next;
       next++;
     }
-    // You left around the last fix still at the spot (the trail adds a point as you set off); with no later fix
-    // away you stayed until the session ended. A single fix followed by a jump is just a gap in the data.
-    const end = next < fixes.length ? fixes[next - 1].ts : session.end;
-    if (end - anchor.ts >= MIN_DWELL_MS && end - anchor.ts < (session.end - session.start) * 0.9) {
-      const near = places.find(place => distanceMeters(place, anchor) <= place.radiusM + DWELL_PLACE_SLACK_M);
-      dwells.push({ start: anchor.ts, end, lat: anchor.lat, lng: anchor.lng, placeId: near?.id });
+    // You left around the last fix still at the spot (the trail adds a point as you set off). With no later fix
+    // away you stayed until the session ended only if Outside Mode was following: it would have seen you go.
+    const followed = next >= fixes.length && followedSince != null && followedSince <= anchor.ts;
+    const end = followed ? session.end : fixes[lastNear].ts;
+    if (end - anchor.ts >= MIN_DWELL_MS && session.end - session.start - (end - anchor.ts) >= MIN_OUTDOOR_MS) {
+      const near = places
+        .map(place => ({ place, away: distanceMeters(place, anchor) }))
+        .filter(({ place, away }) => away <= place.radiusM + DWELL_PLACE_SLACK_M)
+        .sort((a, b) => a.away - b.away)[0]?.place;
+      if (!near || !outdoorPlaceIds.includes(near.id)) {
+        const ongoing = followed && session.stretch?.ongoing === true;
+        dwells.push({ start: anchor.ts, end, lat: anchor.lat, lng: anchor.lng, placeId: near?.id, ongoing });
+      }
     }
     index = next;
   }

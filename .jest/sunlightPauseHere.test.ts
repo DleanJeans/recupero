@@ -17,7 +17,10 @@ vi.mock('expo-location', () => ({
   requestForegroundPermissionsAsync: mocks.permission,
   getCurrentPositionAsync: mocks.position,
 }));
-vi.mock('../src/utils/sunlight-sync', () => ({ checkSunlightPlaceNow: mocks.placeCheck }));
+vi.mock('../src/utils/sunlight-sync', () => ({
+  checkSunlightPlaceNow: mocks.placeCheck,
+  getQuickPosition: mocks.position,
+}));
 
 import { useSunlightStore } from '../src/store/sunlight-store';
 import { syncSunlightNotification } from '../src/utils/sunlight-notification';
@@ -75,6 +78,17 @@ describe('Pause here', () => {
     });
     await pauseSunlightHere();
     expect(state().pause).toBeUndefined();
+  });
+});
+
+describe('a choice made while the location is read', () => {
+  it('is kept, also when it ends at the same time as the pause the tap started', async () => {
+    mocks.position.mockImplementation(async () => {
+      state().pauseUntil(state().pause?.until ?? 0);
+      return { coords: { latitude: 10, longitude: 20 } };
+    });
+    await pauseSunlightHere();
+    expect(state().pause?.pin).toBeUndefined();
   });
 });
 

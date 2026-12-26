@@ -1,9 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { StateStorage } from 'zustand/middleware';
-import { mergeSunlightHistory, type SunlightHistory } from './sunlight-utils';
+import type { SunlightPauseState } from '../types/sunlight';
+import { mergeSunlightHistory, mergeSunlightPause, type SunlightHistory } from './sunlight-utils';
 
 interface PersistedValue {
-  state?: Partial<SunlightHistory> & Record<string, unknown>;
+  state?: Partial<SunlightHistory> & SunlightPauseState & Record<string, unknown>;
   version?: number;
 }
 
@@ -30,7 +31,11 @@ export const sunlightStorage: StateStorage = {
       await AsyncStorage.setItem(name, value);
       return;
     }
-    const state = { ...next.state, ...mergeSunlightHistory(saved.state, next.state) };
+    const state = {
+      ...next.state,
+      ...mergeSunlightHistory(saved.state, next.state),
+      ...mergeSunlightPause(saved.state, next.state),
+    };
     await AsyncStorage.setItem(name, JSON.stringify({ ...next, state }));
   },
 };

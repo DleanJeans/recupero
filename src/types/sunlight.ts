@@ -82,6 +82,12 @@ export interface SunlightPause {
   pin?: { lat: number; lng: number };
 }
 
+/** The pause, and when it was last set or ended, so the newest of two saved copies wins. */
+export interface SunlightPauseState {
+  pause?: SunlightPause;
+  pauseChangedAt?: number;
+}
+
 export interface SunlightDay {
   dayStart: number;
   /** Whether there's a position to work out the sun from (a saved place or a location check). */

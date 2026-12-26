@@ -18,6 +18,13 @@ import {
 } from './sunlight-utils';
 
 let lastPlanKey: string | null = null;
+let pauseEndTimer: ReturnType<typeof setTimeout> | undefined;
+
+/** Brings the notification back when a timed pause runs out, as long as the app is still running. */
+function refreshAtPauseEnd(until: number | undefined, now: number): void {
+  clearTimeout(pauseEndTimer);
+  if (until != null) pauseEndTimer = setTimeout(syncSunlightNotification, until - now + 1000);
+}
 
 /**
  * Shows the live "counting sunlight" notification while you're out in daylight and hides it otherwise.
@@ -48,6 +55,7 @@ export function syncSunlightNotification(): void {
   } = useSunlightStore.getState();
   const weather = calibrateWeather(rawWeather, luxCalibrations, eyeLevelFactors);
   const now = Date.now();
+  refreshAtPauseEnd(getActivePause(pause, now)?.until, now);
   let plan = null;
   // Paused: nothing is counting, so there's no notification. A manual session has its own light level, which
   // the notification's weather curve doesn't know about.
