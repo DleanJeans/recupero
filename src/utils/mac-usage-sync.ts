@@ -10,6 +10,7 @@ import { getMacTrackedText, hasNewMacBlocks, type MacBlock, parseMacApps, parseM
 
 /** How far back to read. The Mac sends the last 7 days, and an older document was last changed before that. */
 const READ_DAYS = 9;
+const READ_RETRY_MS = 60_000;
 
 /**
  * Turns time from the Recupero Mac app (mac/) into logs, and tells the Mac which apps to send. Works while someone is
@@ -22,6 +23,8 @@ export function startMacUsageSync(): () => void {
   let blocks: MacBlock[] = [];
   /** The blocks that were here when the running sync started: that sync's pull is newer than them */
   let blocksAtSyncStart: MacBlock[] = [];
+  /** Set while waiting to read again after the cloud refused */
+  let retry: ReturnType<typeof setTimeout> | undefined;
   /** The `tracked` document as the cloud has it, once read */
   let told: string | null = null;
 
@@ -38,13 +41,21 @@ export function startMacUsageSync(): () => void {
         const docs = snapshot.docs.map(d => d.data());
         const apps = docs.filter(d => d.kind === 'apps').map(d => d.data);
         useMacUsageStore.setState({ apps: apps.length > 0 ? parseMacApps(apps) : null });
-        blocks = docs.filter(d => d.kind === 'day').flatMap(d => parseMacBlocks(d.data, Date.now()));
+        blocks = snapshot.docs.flatMap(d => {
+          const data = d.data();
+          return data.kind === 'day' ? parseMacBlocks(data.data, Date.now(), d.id) : [];
+        });
         // This device may have just woken up with old logs. Adding to them before other devices' deletes and edits are
         // in would count as a change here too, and the merge would undo those. So sync first, then add.
         if (hasNewMacBlocks(useBehaviorStore.getState().behaviors, blocks)) void syncNow();
       },
-      // Also when the cloud's rules don't have macUsage yet
-      e => console.warn('Mac usage: reading stopped', e),
+      // Also when the cloud's rules don't have macUsage yet: try again, so pasting them needs no restart
+      e => {
+        console.warn('Mac usage: reading stopped, trying again', e);
+        stopReading = null;
+        clearTimeout(retry);
+        retry = setTimeout(read, READ_RETRY_MS);
+      },
     );
   };
 
@@ -69,6 +80,7 @@ export function startMacUsageSync(): () => void {
   const stop = () => {
     stopReading?.();
     stopReading = null;
+    clearTimeout(retry);
     uid = null;
     blocks = [];
     blocksAtSyncStart = [];

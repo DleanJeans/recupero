@@ -38,6 +38,10 @@ export interface PatchNotesDay {
  */
 export const PATCH_NOTES: PatchNotesDay[] = [
   {
+    date: '2026-12-26',
+    items: ['Mac app time from a second Mac is no longer skipped, and it loads without a restart after setup.'],
+  },
+  {
     date: '2026-12-24',
     items: [
       'Auto-track app usage can also log an app on your Mac, once the new Recupero Mac app is connected.',

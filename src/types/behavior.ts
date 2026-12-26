@@ -180,8 +180,12 @@ export interface AutoTrackMacApp {
   bundleId: string;
   /** App name shown in the form, saved so it shows without the Mac. */
   label: string;
-  /** Mac time that ended at or before this has already been turned into logs. */
+  /** The latest Mac time turned into logs, from any Mac. */
   syncedUntil: number;
+  /** Where counting started, before any Mac's time was added. */
+  firstSyncedUntil?: number;
+  /** Per Mac: its time that ended at or before this has already been turned into logs. */
+  macMarks?: Record<string, number>;
 }
 
 /** Automatic logging of time spent on a website, in Firefox for Android and with the browser extension. */

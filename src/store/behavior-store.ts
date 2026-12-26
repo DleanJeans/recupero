@@ -34,7 +34,7 @@ import { addMatchLogs, fillMatchDetails, getLastLogTimestamp } from '../utils/de
 import { mergeSleepIntoLogs } from '../utils/google-health-utils';
 import { type JournalLogInput, withJournalGoal, withJournalLog } from '../utils/journal-log-utils';
 import { getLogEndTimestamp } from '../utils/log-utils';
-import { type MacBlock, mergeMacBlocksIntoLogs } from '../utils/mac-usage-utils';
+import { applyMacBlocksToApp, type MacBlock } from '../utils/mac-usage-utils';
 import { syncBatchIngredientLogs } from '../utils/meal-batch-utils';
 import { mergeBehaviorLogsInto } from '../utils/merge-logs-utils';
 import {
@@ -610,9 +610,8 @@ export const useBehaviorStore = create<BehaviorStore>()(
           const behaviors = state.behaviors.map(b => {
             const app = b.autoTrackMacApp;
             if (!app || b.archivedAt != null) return b;
-            const own = blocks.filter(block => block.app === app.bundleId);
-            const { logs, syncedUntil } = mergeMacBlocksIntoLogs(b.logs, own, app.syncedUntil);
-            if (logs === b.logs && syncedUntil === app.syncedUntil) return b;
+            const { logs, app: next } = applyMacBlocksToApp(b.logs, blocks, app);
+            if (next === app) return b;
             changed = true;
             return {
               ...b,
@@ -621,7 +620,7 @@ export const useBehaviorStore = create<BehaviorStore>()(
                   ? b.lastTimestamp
                   : Math.max(b.lastTimestamp ?? 0, ...logs.map(log => getLogEndTimestamp(log))),
               logs,
-              autoTrackMacApp: { ...app, syncedUntil },
+              autoTrackMacApp: next,
             };
           });
           return changed ? { behaviors } : state;

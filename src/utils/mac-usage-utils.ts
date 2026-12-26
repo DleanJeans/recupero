@@ -8,6 +8,8 @@ export interface MacBlock {
   app: string;
   start: number;
   end: number;
+  /** The Mac that sent it (from its document's id). Each Mac is followed on its own. */
+  device?: string;
 }
 
 /** An app the Mac has seen, for the Edit Behavior picker. */
@@ -33,12 +35,14 @@ function parseList(text: unknown): Record<string, unknown>[] {
 }
 
 /** Blocks from a Mac's day document, keeping only well-formed ones. */
-export function parseMacBlocks(text: unknown, now: number): MacBlock[] {
+export function parseMacBlocks(text: unknown, now: number, docId = ''): MacBlock[] {
+  // "day-<device>-<day number>"
+  const device = /^day-(.+)-\d+$/.exec(docId)?.[1];
   return parseList(text).flatMap(({ id, app, start, end }) => {
     if (typeof id !== 'string' || !id.startsWith('mac-') || typeof app !== 'string' || !app) return [];
     if (typeof start !== 'number' || typeof end !== 'number') return [];
     if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start || end > now + 60_000) return [];
-    return [{ id, app, start, end }];
+    return [{ id, app, start, end, ...(device ? { device } : {}) }];
   });
 }
 
@@ -72,10 +76,14 @@ export function getMacTrackedText(
   return JSON.stringify({ apps: [...apps].sort(), mergeGapMin, dayCutoffHour });
 }
 
+/** Shorter leftovers are not logged, as on the Mac (Outbox.minBlock). */
+const MIN_LOG_MS = 60_000;
+
 /**
- * Adds one app's blocks to a behavior's logs. Blocks that end at or before `syncedUntil` were handled before, so a
- * log the user deleted doesn't come back. The mark moves to the last block added, not to now: a Mac that was
- * offline sends its blocks late.
+ * Adds one Mac's blocks of one app to a behavior's logs. Time up to `syncedUntil` was handled before, so a log the
+ * user deleted doesn't come back. A block that now reaches further back than the mark (the log merge gap was raised,
+ * joining it to handled time) adds only its new part. The mark moves to the last block added, not to now: a Mac that
+ * was offline sends its blocks late.
  */
 export function mergeMacBlocksIntoLogs(
   logs: LogEntry[],
@@ -86,13 +94,53 @@ export function mergeMacBlocksIntoLogs(
   const added: LogEntry[] = [];
   let until = syncedUntil;
   for (const block of [...blocks].sort((a, b) => a.end - b.end)) {
-    if (block.end <= syncedUntil) continue;
-    until = Math.max(until, block.end);
-    if (known.has(block.id)) continue;
-    known.add(block.id);
-    added.push({ id: block.id, timestamp: block.start, endTimestamp: block.end, metadata: {}, source: 'mac-app' });
+    if (block.end <= until) continue;
+    const start = Math.max(block.start, until);
+    until = block.end;
+    const id = start === block.start ? block.id : `${block.id}+${block.end}`;
+    if (known.has(id) || block.end - start < MIN_LOG_MS) continue;
+    known.add(id);
+    added.push({ id, timestamp: start, endTimestamp: block.end, metadata: {}, source: 'mac-app' });
   }
   return { logs: added.length > 0 ? [...logs, ...added] : logs, syncedUntil: until };
+}
+
+/** How far one Mac's time has been turned into logs. */
+function macMark(app: AutoTrackMacApp, device = ''): number {
+  return app.macMarks?.[device] ?? app.firstSyncedUntil ?? app.syncedUntil;
+}
+
+/** Adds every Mac's blocks of the tracked app. Returns the same objects when there is nothing new. */
+export function applyMacBlocksToApp(
+  logs: LogEntry[],
+  blocks: MacBlock[],
+  app: AutoTrackMacApp,
+): { logs: LogEntry[]; app: AutoTrackMacApp } {
+  const byDevice = new Map<string, MacBlock[]>();
+  for (const block of blocks) {
+    if (block.app !== app.bundleId) continue;
+    const list = byDevice.get(block.device ?? '') ?? [];
+    list.push(block);
+    byDevice.set(block.device ?? '', list);
+  }
+  let next = logs;
+  const marks = { ...app.macMarks };
+  let latest = app.syncedUntil;
+  let moved = false;
+  for (const [device, own] of byDevice) {
+    const from = macMark(app, device);
+    const result = mergeMacBlocksIntoLogs(next, own, from);
+    next = result.logs;
+    if (result.syncedUntil === from) continue;
+    marks[device] = result.syncedUntil;
+    latest = Math.max(latest, result.syncedUntil);
+    moved = true;
+  }
+  if (!moved) return { logs, app };
+  return {
+    logs: next,
+    app: { ...app, syncedUntil: latest, firstSyncedUntil: app.firstSyncedUntil ?? app.syncedUntil, macMarks: marks },
+  };
 }
 
 /** Whether any behavior has blocks still to turn into logs. */
@@ -101,7 +149,7 @@ export function hasNewMacBlocks(
   blocks: MacBlock[],
 ): boolean {
   return behaviors.some(({ archivedAt, autoTrackMacApp: app }) =>
-    Boolean(app && archivedAt == null && blocks.some(b => b.app === app.bundleId && b.end > app.syncedUntil)),
+    Boolean(app && archivedAt == null && blocks.some(b => b.app === app.bundleId && b.end > macMark(app, b.device))),
   );
 }
 

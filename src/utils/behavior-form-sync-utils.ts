@@ -17,7 +17,12 @@ export function getBehaviorFormKey(behavior: BehaviorEntry | undefined): string 
   return JSON.stringify({
     ...rest,
     autoTrackApp: autoTrackApp && { ...autoTrackApp, syncedUntil: undefined },
-    autoTrackMacApp: autoTrackMacApp && { ...autoTrackMacApp, syncedUntil: undefined },
+    autoTrackMacApp: autoTrackMacApp && {
+      ...autoTrackMacApp,
+      syncedUntil: undefined,
+      firstSyncedUntil: undefined,
+      macMarks: undefined,
+    },
     autoTrackSite: autoTrackSite && { ...autoTrackSite, syncedUntil: undefined, computerSyncedUntil: undefined },
   });
 }

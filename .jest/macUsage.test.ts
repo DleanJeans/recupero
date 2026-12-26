@@ -34,6 +34,7 @@ describe('time from the Mac app', () => {
       null,
     ]);
     expect(parseMacBlocks(text, 10 * MIN)).toEqual([block('1', 0, MIN)]);
+    expect(parseMacBlocks(text, 10 * MIN, 'day-ab-cd-20000')[0].device).toBe('ab-cd');
     expect(parseMacBlocks('not json', 0)).toEqual([]);
     expect(parseMacBlocks(undefined, 0)).toEqual([]);
   });
@@ -117,5 +118,23 @@ describe('time from the Mac app', () => {
       label: 'Claude',
     });
     expect(getAutoTrackMacApp(undefined, saved, 0, now)).toBeUndefined();
+  });
+
+  it('follows each Mac on its own, so one that sends late is still logged', () => {
+    const autoTrackMacApp: AutoTrackMacApp = { bundleId: 'claude', label: 'Claude', syncedUntil: 0 };
+    useBehaviorStore.setState({
+      behaviors: [
+        { id: 'b', name: 'Claude', logs: [], lastTimestamp: null, autoTrackMacApp },
+      ] as unknown as BehaviorEntry[],
+    });
+    const { applyMacBlocks } = useBehaviorStore.getState();
+    applyMacBlocks([{ ...block('a', 100 * MIN, 110 * MIN), device: 'a' }]);
+    applyMacBlocks([{ ...block('b', 20 * MIN, 30 * MIN), device: 'b' }]);
+    expect(useBehaviorStore.getState().behaviors[0].logs.map(l => l.id)).toEqual(['mac-a', 'mac-b']);
+  });
+
+  it('adds only the new part when a raised merge gap joins a block to handled time', () => {
+    const { logs } = mergeMacBlocksIntoLogs([], [block('1', 0, 30 * MIN)], 10 * MIN);
+    expect(logs).toMatchObject([{ timestamp: 10 * MIN, endTimestamp: 30 * MIN, id: `mac-1+${30 * MIN}` }]);
   });
 });
