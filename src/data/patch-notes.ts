@@ -38,6 +38,16 @@ export interface PatchNotesDay {
  */
 export const PATCH_NOTES: PatchNotesDay[] = [
   {
+    date: '2026-12-27',
+    items: [
+      {
+        text: "Health now goes by last night's sleep only, so short nights no longer add up.",
+        screen: 'Health',
+        linkPhrase: 'Health',
+      },
+    ],
+  },
+  {
     date: '2026-12-26',
     items: [
       {

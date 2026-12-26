@@ -36,13 +36,13 @@ export function getHealthLine(
   if (ratePerHour < 0) {
     const reasons: string[] = [];
     const names = low.map(item => needLabel(item.needId));
-    const inDebt = health.debtHours > 0;
-    // With sleep debt too there's no room for since when.
+    const isShort = health.shortHours > 0;
+    // With short sleep too there's no room for since when.
     if (names.length === 1)
-      reasons.push(inDebt ? `${names[0]} low` : `${names[0]} low ${formatSince(low[0].since, now, formatClock)}`);
+      reasons.push(isShort ? `${names[0]} low` : `${names[0]} low ${formatSince(low[0].since, now, formatClock)}`);
     else if (names.length === 2) reasons.push(`${names[0]} and ${names[1]} low`);
     else if (names.length > 2) reasons.push(`${names[0]}, ${names[1]} +${names.length - 2} low`);
-    if (inDebt) reasons.push(`${formatDuration(health.debtHours * MS_PER_HOUR)} sleep debt`);
+    if (isShort) reasons.push(`slept ${formatDuration(health.shortHours * MS_PER_HOUR)} short`);
     return {
       text: [formatHpRate(ratePerHour), ...reasons].join(' · '),
       reasons: reasons.join(' · '),
@@ -63,8 +63,8 @@ export function getHealthCauseLabel(cause: HealthCause): string {
   switch (cause.kind) {
     case 'need':
       return `${needLabel(cause.needId)} low`;
-    case 'debt':
-      return 'Sleep debt';
+    case 'shortSleep':
+      return 'Short sleep';
     case 'asleep':
       return `Asleep${length}`;
     case 'nap':
@@ -85,18 +85,18 @@ export function getHealthCauseLabel(cause: HealthCause): string {
 /** One line of the Health screen's log: what happened and what it did. */
 export function getHealthLogText(entry: HealthLogEntry, targetSleepHours: number): { text: string; value?: string } {
   const length = entry.minutes != null ? formatMinutes(entry.minutes) : '';
-  const debt = entry.debtHours ? `${formatDuration(entry.debtHours * MS_PER_HOUR)} sleep debt` : undefined;
+  const short = entry.shortHours ? `${formatDuration(entry.shortHours * MS_PER_HOUR)} short` : undefined;
   const value =
     entry.amount != null ? formatHp(entry.amount) : entry.rate != null ? formatHpRate(entry.rate) : undefined;
   switch (entry.kind) {
     case 'woke': {
       const parts = [`Woke, slept ${length} of ${targetSleepHours}h`];
       if (entry.amount != null) parts.push('workout paid back');
-      if (debt) parts.push(debt);
+      if (short) parts.push(short);
       return { text: parts.join(' · '), value };
     }
     case 'nap':
-      return { text: debt ? `Nap, ${length} · ${debt} left` : `Nap, ${length}` };
+      return { text: short ? `Nap, ${length} · still ${short}` : `Nap, ${length}` };
     case 'needLow':
       return { text: `${needLabel(entry.needId)} dropped below its line`, value };
     case 'needBack':

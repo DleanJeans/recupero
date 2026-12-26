@@ -49,9 +49,9 @@ export const HEALTH_RATE_SECTIONS: ReadonlyArray<{ title: string; rows: readonly
       },
       {
         key: 'debtPerHour',
-        label: 'Sleep debt',
+        label: 'Short sleep',
         hint: 'Both bars, per hour short, while awake',
-        question: 'Health each missing hour of sleep takes from both bars per hour awake.',
+        question: 'Health each hour missing from last night takes from both bars per hour awake.',
         suffix: '/h',
         max: 50,
         tone: 'hurt',
@@ -59,9 +59,9 @@ export const HEALTH_RATE_SECTIONS: ReadonlyArray<{ title: string; rows: readonly
       },
       {
         key: 'debtMaxHours',
-        label: 'Most sleep debt',
-        hint: 'Short nights add up to this',
-        question: 'The most hours of missing sleep that count. Lower it if a few short nights hurt too much.',
+        label: 'Most hours short',
+        hint: 'The most one night can count',
+        question: 'The most missing hours that count for one night. Lower it if a short night hurts too much.',
         suffix: 'h',
         max: 24,
         tone: 'hurt',
@@ -85,7 +85,7 @@ export const HEALTH_RATE_SECTIONS: ReadonlyArray<{ title: string; rows: readonly
       {
         key: 'calmPerHour',
         label: 'Awake, nothing low',
-        hint: 'Each bar on its own, without sleep debt',
+        hint: 'Each bar on its own, after enough sleep',
         question: 'Health a bar gets back per hour awake while none of its needs is low.',
         suffix: '/h',
         max: 200,
