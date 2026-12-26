@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
-import { type RouteProp, useNavigation, useRoute } from '@react-navigation/native';
+import { type RouteProp, useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -150,6 +150,15 @@ export function NeedScreen() {
   }, [behaviors, hidePrivate, need, query]);
 
   const close = () => navigation.goBack();
+
+  // The need was turned off from its settings: leave, instead of staying as an empty see-through page over the app
+  useFocusEffect(
+    useCallback(() => {
+      if (need) return;
+      if (navigation.canGoBack()) navigation.goBack();
+      else navigation.navigate('Home');
+    }, [navigation, need]),
+  );
 
   if (!need) return null;
 

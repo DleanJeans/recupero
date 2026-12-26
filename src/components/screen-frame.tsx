@@ -1,8 +1,9 @@
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';
 import React, { useEffect, useRef } from 'react';
 import { Animated, Dimensions, Easing, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors } from '../utils/colors';
+import { getSlideCloseStep } from '../utils/screen-close-utils';
 import { BackButton } from './back-button';
 import { SidebarMenuButton } from './sidebar/sidebar-menu-button';
 import { Text } from './text';
@@ -15,44 +16,66 @@ interface ScreenFrameProps {
   rightContent?: React.ReactNode;
   onClose: () => void;
   children: React.ReactNode;
+  /** False inside a Modal, which slides by itself. */
+  slides?: boolean;
 }
 
 /**
  * Top bar (back button, title, optional right content) above full-screen content, for stack screens.
  * Content below it should pad its bottom by the safe-area inset (AGENTS.md rule 8).
  */
-export function ScreenFrame({ title, headerContent, rightContent, onClose, children }: ScreenFrameProps) {
+export function ScreenFrame({
+  title,
+  headerContent,
+  rightContent,
+  onClose,
+  children,
+  slides = true,
+}: ScreenFrameProps) {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
-  const slide = useRef(new Animated.Value(Dimensions.get('window').height)).current;
+  const slide = useRef(new Animated.Value(slides ? Dimensions.get('window').height : 0)).current;
   const leaving = useRef(false);
+  /** The page has slid away, so the next close goes through. */
+  const slidAway = useRef(false);
+  const route = useRoute();
 
   // The route uses animation 'none': the native slide is fixed at ~400 ms on Android, so slide here instead.
   useEffect(() => {
+    if (!slides) return;
     Animated.timing(slide, {
       toValue: 0,
       duration: SLIDE_MS,
       easing: Easing.out(Easing.cubic),
       useNativeDriver: true,
     }).start();
-  }, [slide]);
+  }, [slide, slides]);
 
-  useEffect(
-    () =>
-      navigation.addListener('beforeRemove', event => {
-        // Taken out from under another screen (the sidebar opened a fresh copy): nothing to animate
-        if (leaving.current || !navigation.isFocused()) return;
-        event.preventDefault();
-        leaving.current = true;
-        Animated.timing(slide, {
-          toValue: Dimensions.get('window').height,
-          duration: SLIDE_MS,
-          easing: Easing.in(Easing.cubic),
-          useNativeDriver: true,
-        }).start(() => navigation.dispatch(event.data.action));
-      }),
-    [navigation, slide],
-  );
+  useEffect(() => {
+    if (!slides) return;
+    return navigation.addListener('beforeRemove', event => {
+      const step = getSlideCloseStep({
+        actionType: event.data.action.type,
+        focused: navigation.isFocused(),
+        leaving: leaving.current,
+        slidAway: slidAway.current,
+      });
+      if (step === 'pass') return;
+      event.preventDefault();
+      if (step === 'ignore') return;
+      leaving.current = true;
+      Animated.timing(slide, {
+        toValue: Dimensions.get('window').height,
+        duration: SLIDE_MS,
+        easing: Easing.in(Easing.cubic),
+        useNativeDriver: true,
+      }).start(() => {
+        slidAway.current = true;
+        // `source`: close this page only, not whatever is on top by now
+        navigation.dispatch({ ...event.data.action, source: route.key });
+      });
+    });
+  }, [navigation, route.key, slide, slides]);
 
   return (
     <Animated.View style={[styles.screen, { paddingTop: insets.top, transform: [{ translateY: slide }] }]}>

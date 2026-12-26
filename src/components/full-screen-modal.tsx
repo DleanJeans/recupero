@@ -18,6 +18,8 @@ export function FullScreenModal({ title, headerContent, rightContent, onClose, c
     <Modal
       visible
       animationType="slide"
+      // See-through, with only the Modal's own slide: an opaque window showed white until the dark page arrived
+      transparent
       onRequestClose={onClose}
       statusBarTranslucent
     >
@@ -26,6 +28,7 @@ export function FullScreenModal({ title, headerContent, rightContent, onClose, c
         headerContent={headerContent}
         rightContent={rightContent}
         onClose={onClose}
+        slides={false}
       >
         {children}
       </ScreenFrame>
