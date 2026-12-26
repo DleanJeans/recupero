@@ -18,10 +18,18 @@ interface AwayDecaySoonSectionProps {
   delaySeconds: number;
   popSeconds: number;
   onOpenBehavior: (behaviorId: string) => void;
+  /** Where each row sits inside the section, for the "x more" hint. */
+  onRowLayout: (behaviorId: string, y: number, height: number) => void;
 }
 
 /** "Decaying soon": behaviors whose next decay is close, with the XP it takes and the time left. */
-export function AwayDecaySoonSection({ items, delaySeconds, popSeconds, onOpenBehavior }: AwayDecaySoonSectionProps) {
+export function AwayDecaySoonSection({
+  items,
+  delaySeconds,
+  popSeconds,
+  onOpenBehavior,
+  onRowLayout,
+}: AwayDecaySoonSectionProps) {
   if (items.length === 0) return null;
   return (
     <>
@@ -30,13 +38,17 @@ export function AwayDecaySoonSection({ items, delaySeconds, popSeconds, onOpenBe
         <Text style={styles.sectionDetail}>soonest first</Text>
       </View>
       {items.map((item, index) => (
-        <DecaySoonRow
+        <View
           key={item.behavior.id}
-          item={item}
-          delaySeconds={delaySeconds + index * Math.min(0.1, popSeconds)}
-          popSeconds={popSeconds}
-          onPress={() => onOpenBehavior(item.behavior.id)}
-        />
+          onLayout={event => onRowLayout(item.behavior.id, event.nativeEvent.layout.y, event.nativeEvent.layout.height)}
+        >
+          <DecaySoonRow
+            item={item}
+            delaySeconds={delaySeconds + index * Math.min(0.1, popSeconds)}
+            popSeconds={popSeconds}
+            onPress={() => onOpenBehavior(item.behavior.id)}
+          />
+        </View>
       ))}
     </>
   );

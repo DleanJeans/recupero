@@ -326,9 +326,9 @@ export function getVisibleRowKeys(rows: AwayRowLayout[], top: number, height: nu
   return rows.filter(row => row.y < top + height && row.y + row.height > top).map(row => row.key);
 }
 
-/** Rows that start below the visible window: still to scroll into view. */
+/** Rows with more than half still below the visible window: still to scroll into view. */
 export function countRowsBelow(rows: AwayRowLayout[], top: number, height: number): number {
-  return rows.filter(row => row.y >= top + height - 1).length;
+  return rows.filter(row => row.y + row.height / 2 >= top + height).length;
 }
 
 /** Start times for rows that have not started yet: one after another, `gap` seconds apart from `from`. */

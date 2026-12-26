@@ -114,16 +114,11 @@ export function AwayReportScreen() {
           onStartTimer={startTimer}
         />
         <View style={[styles.footer, wide && styles.footerWide, { paddingBottom: 16 + insets.bottom }]}>
-          <Button
-            variant="primary"
-            onPress={close}
-          >
-            Got it
-          </Button>
-          {Platform.OS === 'web' && wide && moreBelow > 0 && !previewReport && (
+          {/* Wide: centred on the Got it row. Narrow: Got it fills the row, so the hint sits above it. */}
+          {Platform.OS === 'web' && moreBelow > 0 && !previewReport && (
             <View
               pointerEvents="none"
-              style={styles.moreHint}
+              style={wide ? styles.moreHint : styles.moreHintAbove}
             >
               <Text
                 style={styles.moreText}
@@ -138,6 +133,12 @@ export function AwayReportScreen() {
               />
             </View>
           )}
+          <Button
+            variant="primary"
+            onPress={close}
+          >
+            Got it
+          </Button>
         </View>
       </View>
     </View>
@@ -172,5 +173,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 4,
   },
+  moreHintAbove: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingBottom: 8 },
   moreText: { color: Colors.text.muted, fontSize: 13, fontWeight: '700', flexShrink: 0, minWidth: 48 },
 });

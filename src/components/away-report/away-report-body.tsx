@@ -138,6 +138,21 @@ export function AwayReportBody({
     startVisibleRows(popSeconds > 0 || barSeconds > 0 ? FIRST_ROW_DELAY : 0, popSeconds);
   }, [barSeconds, layoutCount, popSeconds, rowCount, startVisibleRows, viewportHeight]);
 
+  // "Decaying soon" rows count for the "x more" hint too, though they don't pop with the rows above
+  const soonLayouts = useRef(new Map<string, AwayRowLayout>());
+  const soonTop = useRef(0);
+  const [soonCount, setSoonCount] = useState(0);
+  const onSoonRowLayout = useCallback((key: string, y: number, height: number) => {
+    const had = soonLayouts.current.get(key);
+    if (had?.y === y && had.height === height) return;
+    soonLayouts.current.set(key, { key, y, height });
+    setSoonCount(count => count + 1);
+  }, []);
+  const onSoonLayout = useCallback((event: LayoutChangeEvent) => {
+    soonTop.current = event.nativeEvent.layout.y;
+    setSoonCount(count => count + 1);
+  }, []);
+
   const onScroll = useCallback(
     (event: NativeSyntheticEvent<NativeScrollEvent>) => {
       scrollTop.current = event.nativeEvent.contentOffset.y;
@@ -150,8 +165,12 @@ export function AwayReportBody({
   useEffect(() => {
     if (!onMoreBelowChange) return;
     if (viewportHeight <= 0) return onMoreBelowChange(0);
-    onMoreBelowChange(countRowsBelow([...layouts.current.values()], scrollY, viewportHeight));
-  }, [layoutCount, onMoreBelowChange, scrollY, viewportHeight]);
+    const soonKeys = new Set(decaySoon.map(item => item.behavior.id));
+    const soon = [...soonLayouts.current.values()]
+      .filter(row => soonKeys.has(row.key))
+      .map(row => ({ ...row, y: row.y + soonTop.current }));
+    onMoreBelowChange(countRowsBelow([...layouts.current.values(), ...soon], scrollY, viewportHeight));
+  }, [decaySoon, layoutCount, onMoreBelowChange, scrollY, soonCount, viewportHeight]);
 
   // One clock for every row, running only while some row is still animating.
   useEffect(() => {
@@ -190,13 +209,19 @@ export function AwayReportBody({
           <ScrollView
             style={[styles.list, styles.emptyList]}
             contentContainerStyle={styles.listContent}
+            onLayout={event => setViewportHeight(event.nativeEvent.layout.height)}
+            onScroll={onScroll}
+            scrollEventThrottle={32}
           >
-            <AwayDecaySoonSection
-              items={decaySoon}
-              delaySeconds={FIRST_ROW_DELAY}
-              popSeconds={popSeconds}
-              onOpenBehavior={onOpenBehavior}
-            />
+            <View onLayout={onSoonLayout}>
+              <AwayDecaySoonSection
+                items={decaySoon}
+                delaySeconds={FIRST_ROW_DELAY}
+                popSeconds={popSeconds}
+                onOpenBehavior={onOpenBehavior}
+                onRowLayout={onSoonRowLayout}
+              />
+            </View>
           </ScrollView>
         )}
       </View>
@@ -307,12 +332,15 @@ export function AwayReportBody({
             </View>
           );
         })}
-        <AwayDecaySoonSection
-          items={decaySoon}
-          delaySeconds={FIRST_ROW_DELAY + rowCount * popSeconds}
-          popSeconds={popSeconds}
-          onOpenBehavior={onOpenBehavior}
-        />
+        <View onLayout={onSoonLayout}>
+          <AwayDecaySoonSection
+            items={decaySoon}
+            delaySeconds={FIRST_ROW_DELAY + rowCount * popSeconds}
+            popSeconds={popSeconds}
+            onOpenBehavior={onOpenBehavior}
+            onRowLayout={onSoonRowLayout}
+          />
+        </View>
       </ScrollView>
     </>
   );
