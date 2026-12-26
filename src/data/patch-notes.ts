@@ -40,6 +40,26 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-26',
     items: [
+      'Opening a picker from a need or Tidiness no longer flashes white.',
+      'A quick double tap on back no longer closes two screens.',
+      {
+        text: 'Turning a need off from its own settings no longer leaves Cravings ignoring taps.',
+        screen: 'Cravings',
+        linkPhrase: 'Cravings',
+      },
+      { text: 'Save and Delete buttons on forms are compact on wide windows.', web: true },
+      { text: 'The unlock banner no longer blocks clicks beside it.', web: true },
+      {
+        text: 'While you were away now counts Decaying soon rows in its "x more" hint.',
+        screen: 'AwayReport',
+        linkPhrase: 'While you were away',
+        web: true,
+      },
+      'Ranks seen on one device now stay in step with the other, including after XP decay.',
+      { text: 'The icon editor now says when a picture link cannot have its background replaced.', web: true },
+      { text: 'The website list shows every site again when you open it with the arrow.', web: true },
+      'Turning auto-track back on no longer brings back usage logs you deleted.',
+      'Picking a different app on a new behavior now updates its name and icon.',
       {
         text: 'The Journal now moves on to the new day, and Undo or quick taps no longer log a ticked behavior twice.',
         screen: 'Journal',

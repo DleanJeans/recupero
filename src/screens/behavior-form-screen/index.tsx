@@ -32,6 +32,7 @@ import {
   getAppFormFill,
   getAutoTrackApp,
   getAutoTrackSite,
+  getAutoTrackStopped,
   getSiteFallbackName,
   getSiteFaviconUri,
   normalizeSiteDomain,
@@ -195,6 +196,7 @@ export function BehaviorFormScreen() {
   const [siteDomain, setSiteDomain] = useState(
     () => behavior?.autoTrackSite?.domain ?? (behavior ? '' : (defaultSiteDomain ?? '')),
   );
+  const appFilled = useRef<{ name?: string; icon?: string }>({});
   const enableDurationXp = () => {
     // Auto-tracked logs are timed sessions, so turn on both Track duration and Track XP (each can be switched off).
     setXpEnabled(true);
@@ -204,7 +206,8 @@ export function BehaviorFormScreen() {
     setAutoTrackPick(app);
     enableDurationXp();
     const iconUri = await AppUsage?.getAppIcon?.(app.packageName).catch(() => null);
-    const fill = getAppFormFill(app, { name: nameNow.current, icon: iconNow.current }, iconUri);
+    const fill = getAppFormFill(app, { name: nameNow.current, icon: iconNow.current }, iconUri, appFilled.current);
+    appFilled.current = { ...appFilled.current, ...fill };
     if (fill.name) setName(fill.name);
     if (fill.icon) setIcon(fill.icon);
   };
@@ -485,11 +488,15 @@ export function BehaviorFormScreen() {
       autoTrackEnabled ? autoTrackPick : undefined,
       behavior?.autoTrackApp,
       useSettingsStore.getState().dayCutoffHour,
+      Date.now(),
+      behavior?.autoTrackStopped,
     );
     const autoTrackSite = getAutoTrackSite(
       normalizedSiteDomain || undefined,
       behavior?.autoTrackSite,
       useSettingsStore.getState().dayCutoffHour,
+      Date.now(),
+      behavior?.autoTrackStopped,
     );
     const notifySettings = {
       cooldownNotify,
@@ -524,6 +531,7 @@ export function BehaviorFormScreen() {
         moneyReward: moneyRewardConfig,
         autoTrackApp,
         autoTrackSite,
+        autoTrackStopped: getAutoTrackStopped(behavior.autoTrackStopped, behavior, { autoTrackApp, autoTrackSite }),
         group: normalizeGroupName(group),
         restTimer,
         muscles,

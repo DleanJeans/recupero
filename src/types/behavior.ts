@@ -361,6 +361,9 @@ export interface BehaviorEntry {
   autoTrackApp?: AutoTrackApp;
   /** Opt-in automatic logging of time spent on a website in Firefox. Undefined = feature off. */
   autoTrackSite?: AutoTrackSite;
+  /** When auto-tracking of an app or site was turned off (key: getAutoTrackKey), so turning it on again starts
+   *  there instead of bringing back usage logs deleted before. */
+  autoTrackStopped?: Record<string, number>;
   /** Sub-behaviors its logs can be tagged with (e.g. Recupero / Lyricsionary / Others under Claude). Undefined = none. */
   subBehaviors?: SubBehavior[];
   /** Behaviours lined up in Up next after this one is logged. Undefined = none. */

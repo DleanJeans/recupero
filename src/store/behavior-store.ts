@@ -175,6 +175,7 @@ interface BehaviorStore {
       moneyReward?: BehaviorEntry['moneyReward'];
       autoTrackApp?: AutoTrackApp | undefined;
       autoTrackSite?: AutoTrackSite | undefined;
+      autoTrackStopped?: Record<string, number> | undefined;
       group?: string | undefined;
       batch?: MealBatch;
       meal?: MealRecipe;

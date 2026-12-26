@@ -158,6 +158,7 @@ export function getAutoTrackApp(
   saved: AutoTrackApp | undefined,
   dayCutoffHour: number,
   now = Date.now(),
+  stopped?: Record<string, number>,
 ): AutoTrackApp | undefined {
   if (!picked) return undefined;
   if (saved?.packageName === picked.packageName) return { ...saved, label: picked.label };
@@ -165,8 +166,31 @@ export function getAutoTrackApp(
   return {
     packageName: picked.packageName,
     label: picked.label,
-    syncedUntil: getDayStartTimestamp(weekAgo, dayCutoffHour),
+    syncedUntil: Math.max(
+      getDayStartTimestamp(weekAgo, dayCutoffHour),
+      stopped?.[getAutoTrackKey({ packageName: picked.packageName })] ?? 0,
+    ),
   };
+}
+
+export function getAutoTrackKey(target: { packageName: string } | { domain: string }): string {
+  return 'packageName' in target ? `app:${target.packageName}` : `site:${target.domain}`;
+}
+
+/** `autoTrackStopped` after a save: the app or site no longer tracked is marked as stopped now. */
+export function getAutoTrackStopped(
+  stopped: Record<string, number> | undefined,
+  before: { autoTrackApp?: AutoTrackApp; autoTrackSite?: AutoTrackSite },
+  after: { autoTrackApp?: AutoTrackApp; autoTrackSite?: AutoTrackSite },
+  now = Date.now(),
+): Record<string, number> | undefined {
+  const keys: string[] = [];
+  const { autoTrackApp: app, autoTrackSite: site } = before;
+  if (app && app.packageName !== after.autoTrackApp?.packageName)
+    keys.push(getAutoTrackKey({ packageName: app.packageName }));
+  if (site && site.domain !== after.autoTrackSite?.domain) keys.push(getAutoTrackKey({ domain: site.domain }));
+  if (keys.length === 0) return stopped;
+  return { ...stopped, ...Object.fromEntries(keys.map(key => [key, now])) };
 }
 
 export const FIREFOX_PACKAGES = [
@@ -233,11 +257,15 @@ export function getAutoTrackSite(
   saved: AutoTrackSite | undefined,
   dayCutoffHour: number,
   now = Date.now(),
+  stopped?: Record<string, number>,
 ): AutoTrackSite | undefined {
   if (!domain) return undefined;
   if (saved?.domain === domain) return saved;
-  const today = toDateString(new Date(now), dayCutoffHour);
-  return { domain, syncedUntil: getDayStartTimestamp(today, dayCutoffHour) };
+  const today = getDayStartTimestamp(toDateString(new Date(now), dayCutoffHour), dayCutoffHour);
+  const stoppedAt = stopped?.[getAutoTrackKey({ domain })];
+  if (stoppedAt === undefined || stoppedAt <= today) return { domain, syncedUntil: today };
+  // Stopped today: the computer's visits start there too
+  return { domain, syncedUntil: stoppedAt, computerSyncedUntil: stoppedAt };
 }
 
 /** The behavior that already auto-tracks this app or site, if any, so picking it again doesn't make a copy. */
@@ -437,9 +465,11 @@ export function getAppFormFill(
   app: { label: string },
   current: { name: string; icon: string },
   iconUri: string | null | undefined,
+  /** What the previously picked app filled in: still unchanged, it follows the newly picked app */
+  filled: { name?: string; icon?: string } = {},
 ): { name?: string; icon?: string } {
   const fill: { name?: string; icon?: string } = {};
-  if (!current.name.trim()) fill.name = app.label;
-  if (!current.icon && iconUri) fill.icon = iconUri;
+  if (!current.name.trim() || current.name === filled.name) fill.name = app.label;
+  if ((!current.icon || current.icon === filled.icon) && iconUri) fill.icon = iconUri;
   return fill;
 }
