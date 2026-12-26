@@ -365,15 +365,16 @@ export function getPaybackPct(asleepHours: number, targetHours: number, rates: H
 interface ReplayState {
   t: number;
   hp: Record<HealthBarId, number>;
-  debt: number;
+  /** Hours missing from last night's sleep target, less what you slept since. Each night starts it over. */
+  shortHours: number;
   sleepHealLeft: number;
   lastSleepEnd?: number;
   /** End of the latest sleep that wasn't a nap. */
   lastNightEnd?: number;
-  /** When the sleep target was last added to the debt. It is added once a day. */
+  /** When `shortHours` was last started over, once a day. */
   chargedAt?: number;
-  /** Sleep since then that had no debt to pay back. It counts toward the next night if that ends soon after. */
-  spare?: { hours: number; ts: number };
+  /** The latest sleep that didn't start a new day, and when it ended. It is part of the next night if that is close. */
+  early?: { hours: number; ts: number };
   pending: HealthState['pending'];
   sleepIndex: number;
   effortIndex: number;
@@ -391,12 +392,14 @@ export interface HealthCheckpoint {
   walkers: NeedWalker[];
 }
 
-/** A sleep that ends this long after the target was last added starts a new day; before that it pays debt back. */
+/** A sleep that ends this long after the last night was counted is a new night; before that it makes up for a short one. */
 const NEW_DAY_MS = 16 * MS_PER_HOUR;
 /** Awake this long after a night's sleep means the next night was skipped or was only a nap. */
 const MISSED_NIGHT_MS = 24 * MS_PER_HOUR;
-/** Spare sleep this recent is part of the same night (e.g. a night broken in two). */
-const SPARE_SLEEP_MS = 12 * MS_PER_HOUR;
+/** Awake no longer than this between two sleeps makes them one night (e.g. a night broken in two). */
+const SAME_NIGHT_GAP_MS = 3 * MS_PER_HOUR;
+/** A night without a main sleep counts the naps of this long before it. */
+const NAP_NIGHT_MS = 12 * MS_PER_HOUR;
 
 const CHECKPOINT_AGE_MS = 2 * MS_PER_DAY;
 
@@ -499,7 +502,7 @@ export class HealthReplay {
       this.state = {
         t: this.startedAt ?? now,
         hp: { mind: MAX_HEALTH, body: MAX_HEALTH },
-        debt: 0,
+        shortHours: 0,
         sleepHealLeft: input.targetSleepHours,
         pending: undefined,
         sleepIndex: 0,
@@ -541,13 +544,13 @@ export class HealthReplay {
     if (asleep && !isNap && t === sleep.start && this.isNewDay(sleep.end)) state.sleepHealLeft = targetSleepHours;
     // Awake for days without a logged sleep means it wasn't logged, not that you never slept.
     if (!asleep && state.lastSleepEnd != null && t - state.lastSleepEnd > MAX_AWAKE_GAP_HOURS * MS_PER_HOUR) {
-      state.debt = 0;
+      state.shortHours = 0;
       state.lastNightEnd = undefined;
       state.chargedAt = undefined;
     }
     const missedNightAt = this.getMissedNightAt();
     if (!asleep && t >= missedNightAt) {
-      this.chargeDay(t);
+      this.startDay(t, this.getEarlyHours(t, NAP_NIGHT_MS));
       state.sleepHealLeft = targetSleepHours;
     } else if (!asleep) next = Math.min(next, missedNightAt);
     const hours = (next - t) / MS_PER_HOUR;
@@ -560,8 +563,8 @@ export class HealthReplay {
       state.sleepHealLeft -= healed;
       const kind = isNap ? 'nap' : 'asleep';
       this.add({ key: kind, kind, amount: healed * rates.asleepPerHour, minutes: asleepHours * 60 });
-    } else if (state.debt > 0) {
-      this.add({ key: 'debt', kind: 'debt', amount: -state.debt * rates.debtPerHour * hours });
+    } else if (state.shortHours > 0) {
+      this.add({ key: 'shortSleep', kind: 'shortSleep', amount: -state.shortHours * rates.debtPerHour * hours });
     } else {
       for (const bar of HEALTH_BAR_IDS) {
         const calmHours = hours - lowMs[bar] / MS_PER_HOUR;
@@ -646,27 +649,32 @@ export class HealthReplay {
     return Math.max(lastNightEnd, chargedAt ?? lastNightEnd) + MISSED_NIGHT_MS;
   }
 
-  /** Adds a day's sleep target to the debt, less `slept` hours and any spare sleep of the same night. */
-  private chargeDay(ts: number, slept = 0): void {
+  /** Hours of the early sleep, if it ended at most `withinMs` before `ts`. */
+  private getEarlyHours(ts: number, withinMs: number): number {
+    const { early } = this.state;
+    return early && ts - early.ts <= withinMs ? early.hours : 0;
+  }
+
+  /** Starts over with a night of `slept` hours. Nothing is kept from the nights before. */
+  private startDay(ts: number, slept: number): void {
     const { state } = this;
     const { rates, targetSleepHours } = this.input;
-    const spare = state.spare && ts - state.spare.ts <= SPARE_SLEEP_MS ? state.spare.hours : 0;
-    state.debt = Math.max(0, Math.min(rates.debtMaxHours, state.debt + targetSleepHours - slept - spare));
-    state.spare = undefined;
+    state.shortHours = Math.max(0, Math.min(rates.debtMaxHours, targetSleepHours - slept));
+    state.early = undefined;
     state.chargedAt = ts;
   }
 
-  /** The end of a sleep: a new day's night adds the sleep target to the debt, any other sleep only pays debt back.
+  /** The end of a sleep: a new night sets how short you slept, any other sleep that day makes up for it.
    *  A main sleep pays the waiting workouts back. */
   private wake(sleep: AdenosineSleep, isNap: boolean): void {
     const { state } = this;
     const { rates, targetSleepHours, todayStart } = this.input;
     let paid = 0;
-    if (!isNap && this.isNewDay(sleep.end)) this.chargeDay(sleep.end, sleep.asleepHours);
+    const slept = sleep.asleepHours + this.getEarlyHours(sleep.start, SAME_NIGHT_GAP_MS);
+    if (!isNap && this.isNewDay(sleep.end)) this.startDay(sleep.end, slept);
     else {
-      const spare = sleep.asleepHours - state.debt;
-      if (spare > 0) state.spare = { hours: spare, ts: sleep.end };
-      state.debt -= sleep.asleepHours;
+      state.early = { hours: slept, ts: sleep.end };
+      state.shortHours -= sleep.asleepHours;
     }
     if (!isNap) {
       state.lastNightEnd = sleep.end;
@@ -674,12 +682,12 @@ export class HealthReplay {
       state.pending = undefined;
       this.add({ key: 'payback', kind: 'payback', amount: paid }, ['body']);
     }
-    // Under a minute of debt is rounding, not debt.
-    if (state.debt < 1 / 60) state.debt = 0;
+    // Under a minute short is rounding, not short.
+    if (state.shortHours < 1 / 60) state.shortHours = 0;
     state.lastSleepEnd = sleep.end;
     if (sleep.end < todayStart) return;
     const kind = isNap ? 'nap' : 'woke';
-    const entry = { ts: sleep.end, kind, minutes: sleep.asleepHours * 60, debtHours: state.debt } as const;
+    const entry = { ts: sleep.end, kind, minutes: sleep.asleepHours * 60, shortHours: state.shortHours } as const;
     this.log.push({ ...entry, key: `${kind}:mind:${sleep.end}`, bars: ['mind'] });
     this.log.push({ ...entry, key: `${kind}:body:${sleep.end}`, bars: ['body'], amount: paid || undefined });
   }
@@ -723,7 +731,7 @@ export class HealthReplay {
     return {
       mind: this.getBar('mind'),
       body: this.getBar('body'),
-      debtHours: state.debt,
+      shortHours: state.shortHours,
       pending: state.pending,
       points: state.points.filter(point => point.ts >= historyStart),
       log: this.getLog(giveIns),
@@ -737,13 +745,13 @@ export class HealthReplay {
 
   private getBar(bar: HealthBarId): HealthBarState {
     const { rates } = this.input;
-    const { hp, debt } = this.state;
+    const { hp, shortHours } = this.state;
     const low = this.walkers
       .filter(walker => walker.track.bars.includes(bar))
       .map(walker => ({ needId: walker.track.id, since: walker.lowSince ?? this.now, perHour: walker.getRate(rates) }))
       .filter(item => item.perHour > 0)
       .sort((a, b) => b.perHour - a.perHour || a.since - b.since);
-    const damage = low.reduce((sum, item) => sum + item.perHour, 0) + debt * rates.debtPerHour;
+    const damage = low.reduce((sum, item) => sum + item.perHour, 0) + shortHours * rates.debtPerHour;
     return {
       hp: hp[bar],
       lostLastHour: Math.max(0, this.anHourAgo[bar] - hp[bar]),

@@ -125,14 +125,14 @@ describe('low needs', () => {
 });
 
 describe('sleep', () => {
-  it('drains both bars by the hours short until a nap pays them back', () => {
-    // 5 of 8 h: 12 HP an hour from 6:00; a 3 h nap would be a sleep, so 2 h leaves 1 h of debt.
+  it('drains both bars by the hours short until a nap makes up for them', () => {
+    // 5 of 8 h: 12 HP an hour from 6:00; a 3 h nap would be a sleep, so 2 h leaves 1 h short.
     const sleeps = [sleep(at(1), 5), sleep(at(14), 2)];
     const before = computeHealth(input({ sleeps }), at(14));
-    expect(before.debtHours).toBeCloseTo(3);
+    expect(before.shortHours).toBeCloseTo(3);
     expect(before.mind.hp).toBeCloseTo(1000 - 8 * 12);
     const after = computeHealth(input({ sleeps }), at(17));
-    expect(after.debtHours).toBeCloseTo(1);
+    expect(after.shortHours).toBeCloseTo(1);
     expect(after.mind.hp).toBeCloseTo(1000 - 96 + 50 - 4);
     expect(after.mind.ratePerHour).toBe(-4);
   });
@@ -145,50 +145,63 @@ describe('sleep', () => {
     expect(hurt.mind.hp).toBeCloseTo(start + 200);
   });
 
-  it('carries debt over nights and caps it at 8 h', () => {
-    const sleeps = [sleep(at(1, -2), 3), sleep(at(1, -1), 4), sleep(at(1), 5)];
-    expect(computeHealth(input({ sleeps: sleeps.slice(0, 2) }), at(12, -1)).debtHours).toBe(8);
-    // A long sleep pays the rest back.
-    expect(computeHealth(input({ sleeps: [sleep(at(0, -1), 5), sleep(at(0), 11)] }), at(12)).debtHours).toBe(0);
+  const shortAt = (sleeps: AdenosineSleep[], ts: number) => computeHealth(input({ sleeps }), ts).shortHours;
+
+  it('counts only last night, however short the nights before were', () => {
+    const sleeps = [sleep(at(1, -3), 3), sleep(at(1, -2), 4), sleep(at(1, -1), 5), sleep(at(1), 6)];
+    expect(shortAt(sleeps, at(12, -2))).toBeCloseTo(4);
+    expect(shortAt(sleeps, at(12, -1))).toBeCloseTo(3);
+    expect(shortAt(sleeps, at(12))).toBeCloseTo(2);
+    // A night at the target clears it, with nothing left to sleep off, and calm hours heal again.
+    const rested = computeHealth(input({ sleeps: [sleep(at(0, -1), 4), sleep(at(0), 8)] }), at(12));
+    expect(rested.shortHours).toBe(0);
+    expect(rested.mind.ratePerHour).toBe(DEFAULT_HEALTH_RATES.calmPerHour);
+    // Sleeping in doesn't bank hours for the next night.
+    expect(shortAt([sleep(at(0, -1), 11), sleep(at(1), 5)], at(12))).toBeCloseTo(3);
   });
 
-  it('stops debt at the most hours set', () => {
+  it('counts at most the hours set for one night', () => {
     const rates = { ...DEFAULT_HEALTH_RATES, debtMaxHours: 2 };
-    const sleeps = [sleep(at(0, -1), 5), sleep(at(0), 5)];
-    expect(computeHealth(input({ rates, sleeps }), at(12)).debtHours).toBe(2);
+    expect(computeHealth(input({ rates, sleeps: [sleep(at(0), 5)] }), at(12)).shortHours).toBe(2);
   });
 
-  const debtAt = (sleeps: AdenosineSleep[], ts: number) => computeHealth(input({ sleeps }), ts).debtHours;
-
-  it('a second long sleep in a day pays debt back', () => {
-    expect(debtAt([sleep(at(1), 6), sleep(at(14), 3.5)], at(13))).toBeCloseTo(2);
-    expect(debtAt([sleep(at(1), 6), sleep(at(14), 3.5)], at(18))).toBe(0);
+  it('a second long sleep in a day makes up for the night', () => {
+    expect(shortAt([sleep(at(1), 6), sleep(at(14), 3.5)], at(13))).toBeCloseTo(2);
+    expect(shortAt([sleep(at(1), 6), sleep(at(14), 3.5)], at(18))).toBe(0);
     // A night broken in two by 1.5 h awake.
-    expect(debtAt([sleep(at(23, -1), 4), sleep(at(4.5), 4)], at(9))).toBe(0);
+    expect(shortAt([sleep(at(23, -1), 4), sleep(at(4.5), 4)], at(9))).toBe(0);
     // The next night is a new day again.
-    expect(debtAt([sleep(at(1, -1), 6), sleep(at(14, -1), 3.5), sleep(at(1), 5)], at(8))).toBeCloseTo(3);
+    expect(shortAt([sleep(at(1, -1), 6), sleep(at(14, -1), 3.5), sleep(at(1), 5)], at(8))).toBeCloseTo(3);
   });
 
   it('a night under 3 h costs what it was short', () => {
     const good = sleep(at(23, -2), 8);
-    expect(debtAt([good, sleep(at(1), 2.5)], at(12))).toBeCloseTo(5.5);
-    expect(debtAt([good, sleep(at(1), 4)], at(12))).toBeCloseTo(4);
+    expect(shortAt([good, sleep(at(1), 2.5)], at(12))).toBeCloseTo(5.5);
+    expect(shortAt([good, sleep(at(1), 4)], at(12))).toBeCloseTo(4);
     // Both halves count when the second one makes it a night.
-    expect(debtAt([good, sleep(at(23, -1), 2.5), sleep(at(3.5), 3.5)], at(12))).toBeCloseTo(2);
-    // An afternoon nap belongs to the day before.
-    expect(debtAt([good, sleep(at(14, -1), 2)], at(12))).toBe(8);
+    expect(shortAt([good, sleep(at(23, -1), 2.5), sleep(at(3.5), 3.5)], at(12))).toBeCloseTo(2);
+    // Also when the first half came after a day that was short itself.
+    const halves = [sleep(at(2, -1), 5), sleep(at(23, -1), 2.5), sleep(at(3.5), 3.5)];
+    expect(shortAt(halves, at(12))).toBeCloseTo(2);
+    // An evening nap long before bed belongs to the day before.
+    expect(shortAt([good, sleep(at(18, -1), 1.5), sleep(at(1), 5)], at(12))).toBeCloseTo(3);
+    // So does an afternoon nap.
+    expect(shortAt([good, sleep(at(14, -1), 2)], at(12))).toBe(8);
   });
 
   it('a night without sleep costs the whole target until it is slept off', () => {
     const good = sleep(at(23, -2), 8);
-    expect(debtAt([good], at(6.5))).toBe(0);
-    expect(debtAt([good], at(8))).toBe(8);
-    expect(debtAt([good, sleep(at(9), 6)], at(16))).toBeCloseTo(2);
-    expect(debtAt([good, sleep(at(9), 8)], at(18))).toBe(0);
+    expect(shortAt([good], at(6.5))).toBe(0);
+    expect(shortAt([good], at(8))).toBe(8);
+    expect(shortAt([good, sleep(at(9), 6)], at(16))).toBeCloseTo(2);
+    expect(shortAt([good, sleep(at(9), 8)], at(18))).toBe(0);
+    // A second night without sleep costs the same again, and one good night ends it.
+    expect(shortAt([good], at(6.5, 1))).toBe(8);
+    expect(shortAt([good, sleep(at(23), 8)], at(9, 1))).toBe(0);
   });
 
-  it('forgets debt when sleep stops being logged', () => {
-    expect(computeHealth(input({ sleeps: [sleep(at(0, -4), 4)] }), at(12)).debtHours).toBe(0);
+  it('forgets a short night when sleep stops being logged', () => {
+    expect(computeHealth(input({ sleeps: [sleep(at(0, -4), 4)] }), at(12)).shortHours).toBe(0);
   });
 });
 

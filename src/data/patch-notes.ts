@@ -46,6 +46,11 @@ export const PATCH_NOTES: PatchNotesDay[] = [
         linkPhrase: 'Reminders',
       },
       { text: 'Recent activity moved to the bottom of Cues.', screen: 'Cues', linkPhrase: 'Cues' },
+      {
+        text: "Health now goes by last night's sleep only, so short nights no longer add up.",
+        screen: 'Health',
+        linkPhrase: 'Health',
+      },
     ],
   },
   {

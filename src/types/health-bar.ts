@@ -14,13 +14,13 @@ export interface HealthBarRates {
   nudgePerHour: number;
   /** Damage while a need is at 0%. */
   emptyPerHour: number;
-  /** Damage to both bars per hour of sleep debt, while awake. */
+  /** Damage to both bars per hour that last night's sleep was short, while awake. The saved key is from when it added up. */
   debtPerHour: number;
-  /** The most hours of sleep debt that count; short nights add up to this. */
+  /** The most hours one night can count as short. */
   debtMaxHours: number;
   /** Healing of both bars while asleep, up to the sleep target. */
   asleepPerHour: number;
-  /** Healing of a bar while awake with none of its needs low and no sleep debt. */
+  /** Healing of a bar while awake with none of its needs low and enough sleep last night. */
   calmPerHour: number;
   /** Healing of both bars per minute outside in daylight... */
   sunPerMinute: number;
@@ -60,7 +60,7 @@ export interface HealthSunStretch {
 
 export type HealthCauseKind =
   | 'need'
-  | 'debt'
+  | 'shortSleep'
   | 'asleep'
   | 'nap'
   | 'calm'
@@ -96,8 +96,8 @@ export interface HealthLogEntry {
   amount?: number;
   /** HP per hour it started. */
   rate?: number;
-  /** Sleep debt left after waking, in hours. */
-  debtHours?: number;
+  /** Hours still short of the sleep target after waking. */
+  shortHours?: number;
 }
 
 export interface HealthBarState {
@@ -122,7 +122,8 @@ export interface HealthPoint {
 export interface HealthState {
   mind: HealthBarState;
   body: HealthBarState;
-  debtHours: number;
+  /** Hours last night was short of the sleep target, less any sleep since. */
+  shortHours: number;
   /** Workouts waiting for the next main sleep to pay them back. */
   pending?: { cost: number; name: string; minutes: number; count: number };
   /** Hourly HP over the kept history. */

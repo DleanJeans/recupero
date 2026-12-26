@@ -31,7 +31,7 @@ const bar = (patch: object = {}) => ({
 const health = (patch: Partial<HealthState> = {}): HealthState => ({
   mind: bar(),
   body: bar(),
-  debtHours: 0,
+  shortHours: 0,
   points: [],
   log: [],
   marks: { giveIns: [], workouts: [] },
@@ -46,13 +46,13 @@ describe('the line under a bar', () => {
     expect(line(health({ mind: bar({ ratePerHour: -10, low: low('social') }) }))).toBe(
       '−10/h · Social low since 11:40 AM',
     );
-    expect(line(health({ mind: bar({ ratePerHour: -24, low: low('social', 'fun') }), debtHours: 1 }))).toBe(
-      '−24/h · Social and Fun low · 1h sleep debt',
+    expect(line(health({ mind: bar({ ratePerHour: -24, low: low('social', 'fun') }), shortHours: 1 }))).toBe(
+      '−24/h · Social and Fun low · slept 1h short',
     );
     expect(line(health({ mind: bar({ ratePerHour: -30, low: low('social', 'fun', 'comfort') }) }))).toBe(
       '−30/h · Social, Fun +1 low',
     );
-    expect(line(health({ mind: bar({ hp: 0, ratePerHour: -4 }), debtHours: 1 }))).toBe('−4/h · 1h sleep debt');
+    expect(line(health({ mind: bar({ hp: 0, ratePerHour: -4 }), shortHours: 1 }))).toBe('−4/h · slept 1h short');
   });
 
   it('says it heals, is full, or waits for tonight', () => {
@@ -71,11 +71,14 @@ it('labels causes, log lines and what tonight pays back', () => {
   expect(getHealthCauseLabel({ key: 'w', kind: 'workout', name: 'Push day', minutes: 40, amount: -80 })).toBe(
     'Push day 40m',
   );
-  const woke = { key: 'k', ts: at(7), kind: 'woke' as const, bars: ['body' as const], minutes: 420, debtHours: 1 };
+  const woke = { key: 'k', ts: at(7), kind: 'woke' as const, bars: ['body' as const], minutes: 420, shortHours: 1 };
   expect(getHealthLogText({ ...woke, amount: 90 }, 8)).toEqual({
-    text: 'Woke, slept 7h of 8h · workout paid back · 1h sleep debt',
+    text: 'Woke, slept 7h of 8h · workout paid back · 1h short',
     value: '+90',
   });
+  const nap = { key: 'k', ts: at(15), kind: 'nap' as const, bars: ['body' as const], minutes: 120, shortHours: 1 };
+  expect(getHealthLogText(nap, 8).text).toBe('Nap, 2h · still 1h short');
+  expect(getHealthCauseLabel({ key: 's', kind: 'shortSleep', amount: -40 })).toBe('Short sleep');
   expect(getPaybackChoices(80, 8, DEFAULT_HEALTH_RATES)).toEqual([
     { label: '8h or more', hp: 120, full: true },
     { label: '7h', hp: 80, full: true },
