@@ -1,20 +1,28 @@
 import * as Location from 'expo-location';
 import { formatAreaName, formatGeocodedAddress, type GeoPoint } from './geofence-utils';
 
-/** Asks for foreground location permission and returns the device's position, or null if unavailable. */
-export async function getCurrentPoint(): Promise<GeoPoint | null> {
-  const { status } = await Location.requestForegroundPermissionsAsync();
-  if (status !== 'granted') return null;
+async function readPoint(): Promise<GeoPoint> {
   const lastKnown = await Location.getLastKnownPositionAsync({ maxAge: 5 * 60_000 });
   const position = lastKnown ?? (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }));
   return { lat: position.coords.latitude, lng: position.coords.longitude };
 }
 
-/** Device position without prompting: null unless location permission was already granted. */
+/**
+ * Device position without prompting: null unless location permission was already granted. Never requests it: on Android
+ * even a request for a granted permission pauses the app for a moment, which hides the keyboard, and a caller that
+ * reads the place when the app comes back would then pause it again without end.
+ */
 export async function getCurrentPointIfPermitted(): Promise<GeoPoint | null> {
   const { status } = await Location.getForegroundPermissionsAsync();
-  if (status !== 'granted') return null;
-  return getCurrentPoint();
+  return status === 'granted' ? readPoint() : null;
+}
+
+/** Returns the device's position, or null if unavailable. Asks for foreground location permission if it isn't granted. */
+export async function getCurrentPoint(): Promise<GeoPoint | null> {
+  const current = await Location.getForegroundPermissionsAsync();
+  if (current.status === 'granted') return readPoint();
+  const { status } = await Location.requestForegroundPermissionsAsync();
+  return status === 'granted' ? readPoint() : null;
 }
 
 export async function geocodeAddress(query: string): Promise<GeoPoint | null> {

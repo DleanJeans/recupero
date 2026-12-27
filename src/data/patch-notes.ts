@@ -38,6 +38,16 @@ export interface PatchNotesDay {
  */
 export const PATCH_NOTES: PatchNotesDay[] = [
   {
+    date: '2026-12-28',
+    items: [
+      {
+        text: 'Journal: tapping a line no longer makes the keyboard flicker and the app restart.',
+        screen: 'Journal',
+        linkPhrase: 'Journal',
+      },
+    ],
+  },
+  {
     date: '2026-12-27',
     items: [
       {
