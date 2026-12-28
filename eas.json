@@ -20,6 +20,9 @@
       "android": {
         "buildType": "apk"
       },
+      "ios": {
+        "distribution": "internal"
+      },
       "channel": "preview",
       "env": {
         "APP_VARIANT": "preview"
@@ -32,6 +35,24 @@
       },
       "env": {
         "APP_VARIANT": "production"
+      }
+    },
+    "testflight": {
+      "extends": "preview",
+      "ios": {
+        "distribution": "store"
+      },
+      "env": {
+        "APP_VARIANT": "production"
+      }
+    },
+    "ios-simulator": {
+      "environment": "preview",
+      "ios": {
+        "simulator": true
+      },
+      "env": {
+        "APP_VARIANT": "free"
       }
     }
   },

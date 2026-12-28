@@ -28,7 +28,9 @@ if [[ "${OTA_DRY:-}" == 1 ]]; then
   exit 0
 fi
 
-if eas update --platform android --branch preview --environment preview --message "$msg" --non-interactive; then
+# The iPhone has the free version (scripts/iphone.sh), whose app config differs
+if eas update --platform android --branch preview --environment preview --message "$msg" --non-interactive &&
+  APP_VARIANT=free eas update --platform ios --branch preview --environment preview --message "$msg" --non-interactive; then
   notify "OTA published" rocket https://github.com/DleanJeans/recupero/releases/latest
 else
   notify "OTA failed" x

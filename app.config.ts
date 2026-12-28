@@ -1,19 +1,29 @@
 import type { ExpoConfig } from 'expo/config';
 
-type Variant = 'development' | 'preview' | 'production';
+// free: the iPhone version for a free Apple account (pnpm iphone, docs/ios-build.md). Otherwise the same as preview.
+const VARIANTS = ['development', 'preview', 'production', 'free'] as const;
+type Variant = (typeof VARIANTS)[number];
 
 const rawVariant = process.env.APP_VARIANT;
-if (rawVariant != null && rawVariant !== 'development' && rawVariant !== 'preview' && rawVariant !== 'production') {
+if (rawVariant != null && !VARIANTS.includes(rawVariant as Variant)) {
   throw new Error(`Unknown APP_VARIANT: ${rawVariant}`);
 }
 const variant: Variant = (rawVariant as Variant) || 'development';
 
 const isDev = variant === 'development';
-const bundleSuffix = isDev ? '.dev' : variant === 'preview' ? '.preview' : '';
+const isFree = variant === 'free';
+const isPreview = variant === 'preview' || isFree;
+const bundleSuffix = isDev ? '.dev' : isPreview ? '.preview' : '';
 const baseId = 'com.dleanjeans.recupero';
 const bundleId = `${baseId}${bundleSuffix}`;
 // Preview gets its own URL scheme so a link (e.g. the OTA ntfy notification) opens it, not the dev build.
-const appScheme = variant === 'preview' ? 'exp+recupero-preview' : 'exp+recupero';
+const appScheme = isPreview ? 'exp+recupero-preview' : 'exp+recupero';
+
+// App Store Connect takes each build number once, so a TestFlight build is numbered by its UTC time.
+function getIosBuildNumber(): string {
+  const [day, time] = new Date().toISOString().slice(0, 16).replace(/[-:]/g, '').split('T');
+  return `${day}.${Number(time)}`;
+}
 
 const plugins: NonNullable<ExpoConfig['plugins']> = [
   './plugins/with-loading-splash',
@@ -28,6 +38,8 @@ const plugins: NonNullable<ExpoConfig['plugins']> = [
       locationAlwaysAndWhenInUsePermission:
         'Recupero uses your location in the background to send place reminders when you arrive at or leave a saved place.',
       isAndroidBackgroundLocationEnabled: true,
+      // Without it iOS refuses place reminders and Sunlight's tracking, even when you allow location Always.
+      isIosBackgroundLocationEnabled: true,
       // Sunlight's precise tracking follows your position every second from a foreground service.
       isAndroidForegroundServiceEnabled: true,
     },
@@ -60,6 +72,12 @@ if (isDev) {
   plugins.push(['expo-dev-client', { launchMode: 'most-recent' }]);
 }
 
+if (isFree) {
+  // Expo runs the last plugin first, so what takes push out goes before expo-notifications, which adds it.
+  plugins.unshift('./plugins/withoutPush');
+  plugins.push('./plugins/withXcode27');
+}
+
 const config: ExpoConfig = {
   name: isDev ? 'Recupero Dev' : 'Recupero',
   slug: 'recupero',
@@ -70,7 +88,9 @@ const config: ExpoConfig = {
   scheme: appScheme,
   ios: {
     supportsTablet: true,
-    bundleIdentifier: bundleId,
+    // Apple ties an ID to the account that used it first, so the free version never takes one the paid builds need.
+    bundleIdentifier: isFree ? `${baseId}.free` : bundleId,
+    ...(process.env.EAS_BUILD_PROFILE === 'testflight' ? { buildNumber: getIosBuildNumber() } : {}),
   },
   android: {
     adaptiveIcon: {
@@ -106,8 +126,10 @@ const config: ExpoConfig = {
   },
   updates: {
     url: 'https://u.expo.dev/8a864518-09f4-4aac-b87c-44f7cfe5ae0c',
+    // EAS sets a build's update channel; the free version isn't built there.
+    ...(isFree ? { requestHeaders: { 'expo-channel-name': 'preview' } } : {}),
   },
-  // Fixed so OTAs reach every installed APK (DJ, 2026-11-15). Bump only when an OTA must NOT reach old APKs.
+  // Fixed so OTAs reach every installed APK and iPhone (DJ, 2026-11-15). Bump only when an OTA must NOT reach old builds.
   runtimeVersion: '1',
   extra: {
     googleHealthClientId,
