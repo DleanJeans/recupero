@@ -48,7 +48,9 @@ as for the APK. A paid build would get the free version's updates too, so it nee
 
 ## Checking without an iPhone
 "iOS test build" in the Actions tab builds the free version for the simulator on a GitHub Mac with Xcode 27, opens it, and
-keeps pictures and the app's log. It doesn't cover signing, a real iPhone's permissions, or anything after the first screen.
+keeps pictures and the app's log. It takes about 30 minutes. It doesn't cover signing, a real iPhone's permissions, or
+anything after the first screen. If it fails with "The job was not acquired by Runner", GitHub had no Mac free: run it
+again, or pick `macos-26`, which has Xcode 26.
 
 ## EAS builds, with a paid account
 | Profile | Makes | Needs |

@@ -1,9 +1,15 @@
 name: iOS test build
 
-# Builds the free iPhone version (pnpm iphone) for the simulator on a GitHub Mac with Xcode 27, opens it there and takes
-# a picture, so a change that breaks iPhone shows without one. Needs no Apple account. Run it from the Actions tab.
+# Builds the free iPhone version (pnpm iphone) for the simulator on a GitHub Mac, opens it there and takes a picture, so
+# a change that breaks iPhone shows without one. Needs no Apple account. Run it from the Actions tab.
 on:
   workflow_dispatch:
+    inputs:
+      runner:
+        description: xcode-27 is what pnpm iphone uses on a new Mac. macos-26 has Xcode 26, for when no other is free
+        type: choice
+        options: [xcode-27, macos-26]
+        default: xcode-27
 
 permissions:
   contents: read
@@ -11,7 +17,7 @@ permissions:
 jobs:
   ios-simulator:
     name: Build and open the iOS simulator app
-    runs-on: xcode-27
+    runs-on: ${{ inputs.runner }}
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v6
