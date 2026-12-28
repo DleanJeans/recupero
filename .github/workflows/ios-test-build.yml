@@ -4,8 +4,6 @@ name: iOS test build
 # a picture, so a change that breaks iPhone shows without one. Needs no Apple account. Run it from the Actions tab.
 on:
   workflow_dispatch:
-  push:
-    branches: [claude/rec-121-ios-build]
 
 permissions:
   contents: read

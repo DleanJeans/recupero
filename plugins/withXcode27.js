@@ -59,7 +59,10 @@ const SCENE_MANIFEST = {
   UIApplicationSupportsMultipleScenes: false,
   UISceneConfigurations: {
     UIWindowSceneSessionRoleApplication: [
-      { UISceneConfigurationName: 'Default Configuration', UISceneDelegateClassName: '$(PRODUCT_MODULE_NAME).SceneDelegate' },
+      {
+        UISceneConfigurationName: 'Default Configuration',
+        UISceneDelegateClassName: '$(PRODUCT_MODULE_NAME).SceneDelegate',
+      },
     ],
   },
 };
@@ -75,20 +78,25 @@ const POD_TARGETS = `
     end`;
 
 module.exports = function withXcode27(config) {
-  config = withPodfile(config, (config) => {
+  config = withPodfile(config, config => {
     const { contents } = config.modResults;
     if (!contents.includes(POST_INSTALL)) throw new Error('withXcode27: the Podfile has no post_install');
-    if (!contents.includes('plugins/withXcode27.js')) config.modResults.contents = contents.replace(POST_INSTALL, POST_INSTALL + POD_TARGETS);
+    if (!contents.includes('plugins/withXcode27.js'))
+      config.modResults.contents = contents.replace(POST_INSTALL, POST_INSTALL + POD_TARGETS);
     return config;
   });
-  config = withInfoPlist(config, (config) => {
+  config = withInfoPlist(config, config => {
     config.modResults.UIApplicationSceneManifest = SCENE_MANIFEST;
     return config;
   });
-  return withAppDelegate(config, (config) => {
+  return withAppDelegate(config, config => {
     const { language, contents } = config.modResults;
     // A template that differs from the one this was written for fails here, not when the app opens
-    if (language !== 'swift' || !contents.includes('class AppDelegate: ExpoAppDelegate') || !contents.includes('var window: UIWindow?')) {
+    if (
+      language !== 'swift' ||
+      !contents.includes('class AppDelegate: ExpoAppDelegate') ||
+      !contents.includes('var window: UIWindow?')
+    ) {
       throw new Error("withXcode27: AppDelegate isn't the Expo SDK 57 one");
     }
     if (!contents.includes('class SceneDelegate')) config.modResults.contents = contents + SCENE_DELEGATE;

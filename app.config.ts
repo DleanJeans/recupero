@@ -73,7 +73,9 @@ if (isDev) {
 }
 
 if (isFree) {
-  plugins.push('./plugins/withoutPush', './plugins/withXcode27');
+  // Expo runs the last plugin first, so what takes push out goes before expo-notifications, which adds it.
+  plugins.unshift('./plugins/withoutPush');
+  plugins.push('./plugins/withXcode27');
 }
 
 const config: ExpoConfig = {

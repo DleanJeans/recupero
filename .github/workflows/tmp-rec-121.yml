@@ -27,8 +27,8 @@ jobs:
         run: |
           pnpm exec expo prebuild --platform ios --no-install
           find ios -type f | head -50
-          cat ios/Recupero/Info.plist ios/Recupero/*.entitlements ios/Recupero/Supporting/Expo.plist
-          tail -60 ios/Recupero/AppDelegate.swift
+          cat ios/Recupero/Info.plist  ios/Recupero/Supporting/Expo.plist
+          cat ios/Recupero/*.entitlements
           tail -40 ios/Podfile; cat ios/Podfile.properties.json
           grep -nE "IPHONEOS_DEPLOYMENT|PRODUCT_BUNDLE" ios/Recupero.xcodeproj/project.pbxproj
       - name: config per variant

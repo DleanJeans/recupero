@@ -85,7 +85,10 @@ export function SunlightActions({ sunlight }: SunlightActionsProps) {
       return;
     }
     if (!(await hasBackgroundLocationPermission()) && !(await requestBackgroundLocationPermission())) {
-      Alert.alert('Location needed', `Set location to "${LOCATION_ALWAYS_LABEL}" in system settings to follow you while you move.`);
+      Alert.alert(
+        'Location needed',
+        `Set location to "${LOCATION_ALWAYS_LABEL}" in system settings to follow you while you move.`,
+      );
       return;
     }
     setOutsideMode(true);

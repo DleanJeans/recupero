@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { vi } from 'vitest';
@@ -9,7 +10,13 @@ const CLIENT_ID = '1-a.apps.googleusercontent.com';
 
 /** app.config.ts as Expo reads it for a variant */
 async function configFor(APP_VARIANT: string, env: Record<string, string> = {}) {
-  const all = { GOOGLE_HEALTH_CLIENT_ID: CLIENT_ID, GOOGLE_MAPS_API_KEY: 'key', EAS_BUILD_PROFILE: '', ...env, APP_VARIANT };
+  const all = {
+    GOOGLE_HEALTH_CLIENT_ID: CLIENT_ID,
+    GOOGLE_MAPS_API_KEY: 'key',
+    EAS_BUILD_PROFILE: '',
+    ...env,
+    APP_VARIANT,
+  };
   for (const [key, value] of Object.entries(all)) vi.stubEnv(key, value);
   vi.resetModules();
   return (await import('../app.config')).default;
@@ -26,13 +33,26 @@ describe('iPhone version for a free Apple account', () => {
 
   it('leaves push out, and opens when built with Xcode 27, in this version only', async () => {
     const own = ['./plugins/withoutPush', './plugins/withXcode27'];
-    // After expo-notifications, which adds push
-    expect((await configFor('free')).plugins?.slice(-2)).toEqual(own);
+    expect((await configFor('free')).plugins).toEqual(expect.arrayContaining(own));
     for (const variant of ['preview', 'production', 'development']) {
       const { plugins = [] } = await configFor(variant);
       expect(plugins.filter(plugin => own.includes(plugin as string))).toEqual([]);
     }
   });
+
+  it('ends up without push and with location in the background, once every plugin has run', () => {
+    const cli = join(root, 'node_modules/expo/bin/cli');
+    const json = execFileSync(process.execPath, [cli, 'config', '--type', 'introspect', '--json'], {
+      cwd: root,
+      encoding: 'utf8',
+      env: { ...process.env, APP_VARIANT: 'free', CI: '1' },
+    });
+    const { ios } = JSON.parse(json);
+    // A free Apple account can't sign it
+    expect(ios.entitlements).not.toHaveProperty('aps-environment');
+    expect(ios.infoPlist.UIBackgroundModes).toContain('location');
+    expect(ios.infoPlist).toHaveProperty('UIApplicationSceneManifest');
+  }, 60_000);
 
   it('asks for the preview channel by itself, and keeps the rest the same as the preview APK', async () => {
     const [preview, free] = [await configFor('preview'), await configFor('free')];
@@ -41,12 +61,6 @@ describe('iPhone version for a free Apple account', () => {
       expect(free[key]).toEqual(preview[key]);
     }
     expect(preview.updates?.requestHeaders).toBeUndefined();
-  });
-
-  it('lets iOS follow places in the background', async () => {
-    const { plugins = [] } = await configFor('free');
-    const location = plugins.find(plugin => Array.isArray(plugin) && plugin[0] === 'expo-location');
-    expect(location?.[1]).toMatchObject({ isIosBackgroundLocationEnabled: true });
   });
 });
 
