@@ -5,36 +5,23 @@ on:
 permissions:
   contents: read
 jobs:
-  look:
+  bundle:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
-      - uses: pnpm/action-setup@v5
-      - uses: actions/setup-node@v6
-        with: { node-version: 22, cache: pnpm }
-      - run: pnpm install --frozen-lockfile
-      - name: format
+      - uses: DleanJeans/expo-workflows/.github/actions/pnpm-expo@main
+        with: { expo-token: "${{ secrets.EXPO_TOKEN }}" }
+      - run: APP_VARIANT=free pnpm exec expo export --platform ios --output-dir /tmp/out && du -sh /tmp/out && ls /tmp/out/_expo/static/js/ios
+  client-id:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: DleanJeans/expo-workflows/.github/actions/pnpm-expo@main
+        with: { expo-token: "${{ secrets.EXPO_TOKEN }}" }
+      # The part of scripts/iphone.sh that asks EAS, without printing what it gets
+      - name: scripts/iphone.sh finds the client id
+        env: { EXPO_TOKEN: "${{ secrets.EXPO_TOKEN }}" }
         run: |
-          pnpm exec biome check --write . > /dev/null || true
-          git diff > fmt.patch; cat fmt.patch
-      - run: pnpm exec tsc --noEmit
-        if: always()
-      - run: pnpm exec vitest run
-        if: always()
-      - name: prebuild
-        if: always()
-        env: { APP_VARIANT: free, GOOGLE_HEALTH_CLIENT_ID: 1-a.apps.googleusercontent.com }
-        run: |
-          pnpm exec expo prebuild --platform ios --no-install
-          find ios -type f | head -50
-          cat ios/Recupero/Info.plist  ios/Recupero/Supporting/Expo.plist
-          cat ios/Recupero/*.entitlements
-          tail -40 ios/Podfile; cat ios/Podfile.properties.json
-          grep -nE "IPHONEOS_DEPLOYMENT|PRODUCT_BUNDLE" ios/Recupero.xcodeproj/project.pbxproj
-      - name: config per variant
-        if: always()
-        run: |
-          for v in preview free; do APP_VARIANT=$v pnpm exec expo config --type public --json | jq -c '{v:"'$v'",ios,updates,runtimeVersion,android:.android.package,extra}'; done
-      - uses: actions/upload-artifact@v6
-        if: always()
-        with: { name: fmt, path: fmt.patch }
+          sed -n '/^google_id() {/,/^}/p' scripts/iphone.sh > /tmp/f.sh
+          set -euo pipefail; source /tmp/f.sh
+          v="$(google_id)" && echo "found, ${#v} characters"
