@@ -4,6 +4,7 @@ import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import type { SunlightSnapshot } from '../../hooks/use-sunlight';
 import { useSunlightStore } from '../../store/sunlight-store';
 import { Colors } from '../../utils/colors';
+import { LOCATION_ALWAYS_LABEL } from '../../utils/location-permission-text';
 import { hasBackgroundLocationPermission, requestBackgroundLocationPermission } from '../../utils/reminder-geofencing';
 import { startSunlightPause } from '../../utils/sunlight-pin-pause';
 import { checkSunlightPlaceNow } from '../../utils/sunlight-sync';
@@ -84,7 +85,7 @@ export function SunlightActions({ sunlight }: SunlightActionsProps) {
       return;
     }
     if (!(await hasBackgroundLocationPermission()) && !(await requestBackgroundLocationPermission())) {
-      Alert.alert('Location needed', 'Allow location "all the time" in system settings to follow you while you move.');
+      Alert.alert('Location needed', `Set location to "${LOCATION_ALWAYS_LABEL}" in system settings to follow you while you move.`);
       return;
     }
     setOutsideMode(true);

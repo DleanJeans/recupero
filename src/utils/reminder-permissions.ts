@@ -1,9 +1,15 @@
 import { Alert } from 'react-native';
 import type { Cue, CueTrigger } from '../types/cue';
-import { isSiteTrackingEnabled } from './app-usage-sync';
+import { isAppUsageAvailable, isSiteTrackingEnabled } from './app-usage-sync';
+import { LOCATION_ALWAYS_ANSWER } from './location-permission-text';
 import { hasBackgroundLocationPermission, requestBackgroundLocationPermission } from './reminder-geofencing';
 import { hasNotificationPermission, requestNotificationPermission } from './reminder-notifications';
 import { canTriggerFireAutomatically, getActivePushReminders } from './reminder-utils';
+
+/** App reminders wait for the app watcher, which only Android has. Reminders synced to an iPhone aren't its to fix. */
+function isAppWatcherOff(): boolean {
+  return isAppUsageAvailable() && !isSiteTrackingEnabled();
+}
 
 export type MissingReminderPermission = 'notifications' | 'location' | 'appWatcher';
 
@@ -13,7 +19,7 @@ function explainBackgroundLocation(reason = REMINDER_LOCATION_REASON): Promise<b
   return new Promise(resolve => {
     Alert.alert(
       'Allow location all the time',
-      `${reason} On the next screen, choose "Allow all the time".`,
+      `${reason} On the next screen, choose "${LOCATION_ALWAYS_ANSWER}".`,
       [
         { text: 'Not now', style: 'cancel', onPress: () => resolve(false) },
         { text: 'Continue', onPress: () => resolve(true) },
@@ -33,7 +39,7 @@ export async function requestReminderPermissions(triggers: CueTrigger[]): Promis
     const granted = (await explainBackgroundLocation()) && (await requestBackgroundLocationPermission());
     if (!granted) missing.push('location');
   }
-  if (automatic.some(trigger => trigger.type === 'app') && !isSiteTrackingEnabled()) missing.push('appWatcher');
+  if (automatic.some(trigger => trigger.type === 'app') && isAppWatcherOff()) missing.push('appWatcher');
   return missing;
 }
 
@@ -59,6 +65,6 @@ export async function getMissingReminderPermissions(cues: Cue[]): Promise<Missin
   if (active.some(cue => cue.trigger.type === 'location') && !(await hasBackgroundLocationPermission())) {
     missing.push('location');
   }
-  if (active.some(cue => cue.trigger.type === 'app') && !isSiteTrackingEnabled()) missing.push('appWatcher');
+  if (active.some(cue => cue.trigger.type === 'app') && isAppWatcherOff()) missing.push('appWatcher');
   return missing;
 }

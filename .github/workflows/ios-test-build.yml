@@ -1,0 +1,55 @@
+name: iOS test build
+
+# Builds the free iPhone version (pnpm iphone) for the simulator on a GitHub Mac with Xcode 27, opens it there and takes
+# a picture, so a change that breaks iPhone shows without one. Needs no Apple account. Run it from the Actions tab.
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/rec-121-ios-build]
+
+permissions:
+  contents: read
+
+jobs:
+  ios-simulator:
+    name: Build and open the iOS simulator app
+    runs-on: xcode-27
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Setup environment
+        uses: DleanJeans/expo-workflows/.github/actions/pnpm-expo@main
+        with:
+          expo-token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Build simulator app
+        run: eas build --platform ios --profile ios-simulator --local --non-interactive --output ./recupero-ios-simulator.tar.gz
+
+      - name: Upload build
+        uses: actions/upload-artifact@v6
+        with:
+          name: recupero-ios-simulator
+          path: ./recupero-ios-simulator.tar.gz
+
+      - name: Open it in the simulator
+        run: bash scripts/ios-simulator-check.sh ./recupero-ios-simulator.tar.gz
+
+      - name: Upload pictures and log
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: recupero-ios-screens
+          path: ios-check/
+          if-no-files-found: ignore
+
+      - name: Notify
+        if: ${{ always() }}
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          OK: ${{ job.status == 'success' }}
+        run: |
+          [[ -z "$NTFY_TOPIC" ]] && exit 0
+          run_url="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          if [[ "$OK" == "true" ]]; then title="recupero: iOS simulator build opens"; else title="recupero: iOS simulator build FAILED"; fi
+          curl -fsS -H "Title: $title" -H "Click: $run_url" -d "iOS test build" "https://ntfy.sh/$NTFY_TOPIC" || true

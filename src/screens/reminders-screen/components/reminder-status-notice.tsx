@@ -6,6 +6,7 @@ import { Text } from '../../../components/text';
 import { resyncReminders } from '../../../hooks/use-reminder-engine';
 import { useCuesStore } from '../../../store/cues-store';
 import { Colors } from '../../../utils/colors';
+import { LOCATION_ALWAYS_LABEL } from '../../../utils/location-permission-text';
 import {
   getMissingReminderPermissions,
   type MissingReminderPermission,
@@ -15,7 +16,7 @@ import { getActivePushReminders } from '../../../utils/reminder-utils';
 
 const MISSING_LABELS: Record<MissingReminderPermission, string> = {
   notifications: 'notifications are off',
-  location: 'location is not set to "Allow all the time"',
+  location: `location is not set to "${LOCATION_ALWAYS_LABEL}"`,
   appWatcher: 'the app watcher is off in Accessibility',
 };
 

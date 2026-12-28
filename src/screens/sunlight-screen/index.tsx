@@ -26,6 +26,7 @@ import { useSunlightStore } from '../../store/sunlight-store';
 import type { RootStackParamList } from '../../types/navigation';
 import type { SunlightRange, SunlightStretch } from '../../types/sunlight';
 import { Colors } from '../../utils/colors';
+import { LOCATION_ALWAYS_LABEL } from '../../utils/location-permission-text';
 import { requestBackgroundLocationPermission } from '../../utils/reminder-geofencing';
 import { syncSunlight } from '../../utils/sunlight-sync';
 import { formatLux, formatSunlightMinutes } from '../../utils/sunlight-utils';
@@ -114,7 +115,7 @@ export function SunlightScreen() {
       {!locationAllowed && (
         <View style={styles.warning}>
           <Text style={styles.warningText}>
-            Location isn't set to "Allow all the time", so leaving and arriving at places isn't tracked.
+            Location isn't set to "{LOCATION_ALWAYS_LABEL}", so leaving and arriving at places isn't tracked.
           </Text>
           <Pressable
             onPress={allowLocation}

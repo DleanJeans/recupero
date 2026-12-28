@@ -14,6 +14,7 @@ import type {
   SunlightWeatherHour,
 } from '../types/sunlight';
 import { distanceMeters, type GeoPoint } from './geofence-utils';
+import { LOCATION_ALWAYS_LABEL } from './location-permission-text';
 import type { ReminderGeofenceRegion } from './reminder-utils';
 import { addLocalDays, getDaylightRange, getSunTimes, startOfLocalDay, startOfOperationalDay } from './sun-utils';
 
@@ -948,7 +949,7 @@ export function getSunlightStatus(
   locationAllowed: boolean,
   getPlaceName: (placeId: string) => string | undefined,
 ): SunlightStatus {
-  if (!locationAllowed) return { kind: 'off', label: 'Not tracking · location isn\'t "Allow all the time"' };
+  if (!locationAllowed) return { kind: 'off', label: `Not tracking · location isn't "${LOCATION_ALWAYS_LABEL}"` };
   if (!today.located) return { kind: 'unknown', label: 'Waiting · save a place first' };
   if (insidePlaceIds == null) return { kind: 'unknown', label: 'Waiting for the first time you leave a place' };
   const out = insidePlaceIds.length === 0;
