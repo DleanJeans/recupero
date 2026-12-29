@@ -69,7 +69,26 @@ export const PATCH_NOTES: PatchNotesDay[] = [
         params: { tab: 'app' },
         linkPhrase: 'Settings',
       },
-      'Social: a birthday takes numbers only and adds the / for you.',
+      {
+        text: 'Social: a birthday takes numbers only and adds the / for you.',
+        screen: 'Social',
+        linkPhrase: 'Social',
+      },
+      {
+        text: 'Social: pick a phone number from your contacts, once you install the newest app.',
+        screen: 'Social',
+        linkPhrase: 'Social',
+      },
+      {
+        text: 'Social: a person now lives at one of your saved Places instead of a typed address.',
+        screen: 'Social',
+        linkPhrase: 'Social',
+      },
+      {
+        text: 'Social: preferences are rows you can label, such as Like, Gift or Allergy.',
+        screen: 'Social',
+        linkPhrase: 'Social',
+      },
       { text: "A person's map no longer shows two messages on top of each other.", web: true },
       'All screens: the Health tile now says HP for your body and MP for your mind.',
       'Check for updates is now a round button next to Edit at the top of All screens.',

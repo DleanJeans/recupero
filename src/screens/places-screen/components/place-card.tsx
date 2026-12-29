@@ -26,6 +26,9 @@ interface PlaceCardProps {
   onLogs: () => void;
   onEdit: () => void;
   onDirections: () => void;
+  /** Set while a place is being chosen for someone, e.g. "Sam lives here". */
+  useLabel?: string;
+  onUse?: () => void;
 }
 
 /** Everything about one place, shown over the map after tapping its pin or row. */
@@ -41,6 +44,8 @@ export function PlaceCard({
   onLogs,
   onEdit,
   onDirections,
+  useLabel,
+  onUse,
 }: PlaceCardProps) {
   return (
     <ScrollView
@@ -176,6 +181,15 @@ export function PlaceCard({
             </View>
           )}
         </View>
+      )}
+
+      {onUse && (
+        <Button
+          variant="primary"
+          onPress={onUse}
+        >
+          {useLabel}
+        </Button>
       )}
 
       <View style={styles.actions}>

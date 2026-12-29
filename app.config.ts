@@ -45,6 +45,8 @@ const plugins: NonNullable<ExpoConfig['plugins']> = [
     },
   ],
   'expo-notifications',
+  // Picking a person's phone number (Social). Android only asks to read them: WRITE_CONTACTS is blocked below.
+  ['expo-contacts', { contactsPermission: 'Recupero reads the contact you pick to fill in their phone number.' }],
   // Google Maps SDK key (Android). Set GOOGLE_MAPS_API_KEY in .env or as an EAS environment variable.
   ['react-native-maps', { androidGoogleMapsApiKey: process.env.GOOGLE_MAPS_API_KEY }],
 ];
@@ -103,6 +105,7 @@ const config: ExpoConfig = {
       monochromeImage: './assets/monochrome-icon.png',
     },
     package: bundleId,
+    blockedPermissions: ['android.permission.WRITE_CONTACTS'],
     intentFilters: [
       {
         action: 'VIEW',

@@ -1,8 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp, NativeStackScreenProps } from '@react-navigation/native-stack';
-import React, { useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-native';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { KeyboardAwareScrollView, KeyboardStickyView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppUsage } from '../../../modules/app-usage';
@@ -20,14 +20,14 @@ import { wideContentStyle } from '../../components/wide-container';
 import { useDiscardGuard, useFormChanged } from '../../hooks/use-discard-guard';
 import { useMinuteTick } from '../../hooks/use-minute-tick';
 import { useIsLandscape, useIsWide } from '../../hooks/use-wide-layout';
+import { useCuesStore } from '../../store/cues-store';
 import { EMPTY_PERSON, type PersonDraft, usePeopleStore } from '../../store/people-store';
+import { type PlacePickRequest, usePlacePickStore } from '../../store/place-pick-store';
 import { type DateFormat, useSettingsStore } from '../../store/settings-store';
 import type { RootStackParamList } from '../../types/navigation';
 import type { ContactKind, Person } from '../../types/person';
 import { Colors } from '../../utils/colors';
 import { openDateTimePicker } from '../../utils/date-time-picker';
-import type { GeoPoint } from '../../utils/geofence-utils';
-import { geocodeAddress, getCurrentPoint, reverseGeocodePoint } from '../../utils/location-utils';
 import {
   CONTACT_AMOUNTS,
   CONTACT_EMOJIS,
@@ -46,7 +46,9 @@ import {
   toBirthday,
 } from '../../utils/people-utils';
 import { NARROW_CONTENT_MAX } from '../../utils/wide-layout-utils';
-import { GeofenceMap } from '../location-edit-screen/components/geofence-map';
+import { LivesAtField } from './components/lives-at-field';
+import { PhoneField } from './components/phone-field';
+import { PreferenceRows } from './components/preference-rows';
 
 const KINDS: ContactKind[] = ['in-person', 'call', 'message'];
 
@@ -55,7 +57,8 @@ type PersonRoute = NativeStackScreenProps<RootStackParamList, 'Person'>['route']
 /** Add or edit one person: contact details, matching names and a quick "we talked" log. */
 export function PersonScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const personId = useRoute<PersonRoute>().params?.personId;
+  const route = useRoute<PersonRoute>();
+  const personId = route.params?.personId;
   const stored = usePeopleStore(state => state.people.find(item => item.id === personId));
   // Kept so the page doesn't change while it slides away after Delete
   const [opened] = useState(stored);
@@ -88,51 +91,20 @@ export function PersonScreen() {
     typedBirthday?.format === dateFormat ? typedBirthday.text : formatBirthdayInput(draft.birthday, dateLocale);
   const birthdayValid = parseBirthdayInput(birthdayText, dateLocale) != null;
   const [pickingPic, setPickingPic] = useState(false);
-  const [searching, setSearching] = useState(false);
-  const [locating, setLocating] = useState(false);
-  const pinRequest = useRef(0);
   const leave = useDiscardGuard(useFormChanged([draft, nudgeText, birthdayValid ? '' : birthdayText]));
-  const point: GeoPoint | null = draft.lat != null && draft.lng != null ? { lat: draft.lat, lng: draft.lng } : null;
   const set = (patch: Partial<PersonDraft>) => setDraft(current => ({ ...current, ...patch }));
 
-  const dropPin = async (next: GeoPoint, fillAddress: boolean) => {
-    const requestId = ++pinRequest.current;
-    set({ lat: next.lat, lng: next.lng });
-    if (!fillAddress) return;
-    try {
-      const resolved = await reverseGeocodePoint(next);
-      if (resolved && requestId === pinRequest.current) set({ address: resolved });
-    } catch {
-      // Best effort: the pin is what matters.
-    }
-  };
+  const place = useCuesStore(state => state.places.find(item => item.id === draft.placeId));
+  const picked = usePlacePickStore(state => state.picked);
+  useEffect(() => {
+    if (picked?.token !== route.key) return;
+    setDraft(current => ({ ...current, placeId: picked.placeId }));
+    usePlacePickStore.getState().setPicked(null);
+  }, [picked, route.key]);
 
-  const findAddress = async () => {
-    const query = draft.address.trim();
-    if (!query) return;
-    setSearching(true);
-    try {
-      const found = await geocodeAddress(query);
-      if (found) await dropPin(found, false);
-      else Alert.alert('No match', `Couldn't find "${query}". Try a fuller address, or tap the map.`);
-    } catch {
-      Alert.alert('Search failed', 'Check your connection, or tap the map to drop a pin.');
-    } finally {
-      setSearching(false);
-    }
-  };
-
-  const locateMe = async () => {
-    setLocating(true);
-    try {
-      const current = await getCurrentPoint();
-      if (current) await dropPin(current, true);
-      else Alert.alert('Location unavailable', 'Allow location access, or tap the map to drop a pin.');
-    } catch {
-      Alert.alert('Location unavailable', 'Could not get your position. Tap the map to drop a pin.');
-    } finally {
-      setLocating(false);
-    }
+  const openPlaces = (request: Omit<PlacePickRequest, 'personName' | 'token'>) => {
+    usePlacePickStore.getState().ask({ ...request, personName: draft.name.trim(), token: route.key });
+    navigation.push('SavedPlaces');
   };
 
   const pickBirthday = () => {
@@ -294,12 +266,9 @@ export function PersonScreen() {
           onChange={nicknames => set({ nicknames })}
           placeholder="Lex, Alexander"
         />
-        <Field
-          label="Phone"
+        <PhoneField
           value={draft.phone}
           onChange={phone => set({ phone })}
-          placeholder="+84 912 345 678"
-          keyboardType="phone-pad"
         />
         <View style={styles.field}>
           <Text style={[styles.label, !birthdayValid && styles.invalid]}>
@@ -332,44 +301,25 @@ export function PersonScreen() {
             </Button>
           </View>
         </View>
-        <View style={styles.field}>
-          <Text style={styles.label}>Address</Text>
-          <View style={styles.addressRow}>
-            <TextInput
-              style={[styles.input, styles.flex]}
-              value={draft.address}
-              onChangeText={address => set({ address })}
-              placeholder="Search address or place"
-              placeholderTextColor={Colors.text.faint}
-              returnKeyType="search"
-              onSubmitEditing={findAddress}
-              editable={!searching}
-            />
-            {searching ? (
-              <ActivityIndicator
-                size="small"
-                color={Colors.text.faint}
-              />
-            ) : (
-              <Button onPress={findAddress}>Find</Button>
-            )}
-          </View>
-        </View>
-        <GeofenceMap
-          point={point}
-          radiusM={20}
-          isLocating={locating}
-          onChangePoint={next => dropPin(next, true)}
-          onLocateMe={locateMe}
-          label={draft.name.trim() || undefined}
-          icon={draft.emoji || '🧑'}
-          height={180}
+        <LivesAtField
+          place={place}
+          address={draft.address}
+          onAdd={() => openPlaces({ mode: 'add' })}
+          onChoose={() => openPlaces({ mode: 'choose' })}
+          onSaveAddress={() =>
+            openPlaces({
+              mode: 'add',
+              address: draft.address.trim(),
+              point: draft.lat != null && draft.lng != null ? { lat: draft.lat, lng: draft.lng } : undefined,
+            })
+          }
+          onRemoveAddress={() => set({ address: '', lat: undefined, lng: undefined })}
+          onOpen={() => openPlaces({ mode: 'view', placeId: draft.placeId })}
+          onUnlink={() => set({ placeId: undefined })}
         />
-        <Field
-          label="Preferences (likes, dislikes, gift ideas)"
+        <PreferenceRows
           value={draft.preferences}
           onChange={preferences => set({ preferences })}
-          multiline
         />
         <View style={styles.nudgeRow}>
           <Text style={styles.nudgeLabel}>Turns red after</Text>
@@ -454,23 +404,18 @@ interface FieldProps {
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
-  multiline?: boolean;
-  invalid?: boolean;
-  keyboardType?: 'phone-pad';
 }
 
-function Field({ label, value, onChange, placeholder, multiline, invalid, keyboardType }: FieldProps) {
+function Field({ label, value, onChange, placeholder }: FieldProps) {
   return (
     <View style={styles.field}>
-      <Text style={[styles.label, invalid && styles.invalid]}>{label}</Text>
+      <Text style={styles.label}>{label}</Text>
       <TextInput
-        style={[styles.input, multiline && styles.multiline, invalid && styles.invalidInput]}
+        style={styles.input}
         value={value}
         onChangeText={onChange}
         placeholder={placeholder}
         placeholderTextColor={Colors.text.faint}
-        multiline={multiline}
-        keyboardType={keyboardType}
         autoCorrect={false}
       />
     </View>
@@ -507,7 +452,6 @@ const styles = StyleSheet.create({
     fontSize: 15,
   },
   invalidInput: { borderWidth: 1, borderColor: Colors.type.undesirable },
-  multiline: { minHeight: 64, textAlignVertical: 'top' },
   nameRow: { flexDirection: 'row', gap: 8 },
   chatPicLink: { color: Colors.type.desirable, fontSize: 13, fontWeight: '600' },
   emojiInput: { height: 46, borderRadius: 10 },

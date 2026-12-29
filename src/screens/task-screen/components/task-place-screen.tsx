@@ -45,7 +45,10 @@ export function TaskPlaceScreen({
 }: TaskPlaceScreenProps) {
   const insets = useSafeAreaInsets();
   const people = usePeopleStore(state => state.people);
-  const homes = people.filter(person => person.lat != null && person.lng != null);
+  // A person linked to a saved place is already in the list above
+  const homes = people.filter(
+    person => person.lat != null && person.lng != null && !places.some(place => place.id === person.placeId),
+  );
   const selectedPlace = places.find(place => place.id === selectedPlaceId);
   const selectedName = selectedPlace?.name ?? oneOffPlace?.name;
 

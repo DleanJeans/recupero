@@ -9,7 +9,10 @@ export interface Person {
   phone: string;
   /** "MM-DD" or "YYYY-MM-DD". Empty when unknown. */
   birthday: string;
+  /** Typed before places were linked: kept until it becomes a place. */
   address: string;
+  /** The saved place where they live. */
+  placeId?: string;
   /** Pin on the map for the address, when picked. */
   lat?: number;
   lng?: number;

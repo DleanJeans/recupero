@@ -4,10 +4,12 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, BackHandler, type LayoutChangeEvent, Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SafeAreaView } from '../../components/safe-area-view';
+import { Text } from '../../components/text';
 import { useDiscardGuard } from '../../hooks/use-discard-guard';
 import { useKeyboardVisible } from '../../hooks/use-keyboard-visible';
 import { useBehaviorStore } from '../../store/behavior-store';
 import { useCuesStore } from '../../store/cues-store';
+import { usePlacePickStore } from '../../store/place-pick-store';
 import { useSettingsStore } from '../../store/settings-store';
 import type { SavedPlace } from '../../types/cue';
 import type { RootStackParamList } from '../../types/navigation';
@@ -76,6 +78,10 @@ export function PlacesScreen() {
   const [mapReady, setMapReady] = useState(false);
   /** Once you've moved the map or picked something, a late location fix no longer moves it. */
   const touched = useRef(false);
+  /** Set when a person's page opened this screen, to show or choose where they live. */
+  const [asked] = useState(() => usePlacePickStore.getState().request);
+  const picking = asked && asked.mode !== 'view' ? asked : null;
+  const personName = picking?.personName || 'They';
 
   const selected = draft ? undefined : places.find(place => place.id === selectedId);
   const mode = draft ? 'edit' : selected ? 'place' : 'list';
@@ -201,10 +207,12 @@ export function PlacesScreen() {
       touched.current = true;
       closeSearch();
       setSelectedId(undefined);
-      startNew(point, name, address);
+      const owner = picking?.personName ? `${picking.personName}'s` : 'Their';
+      startNew(point, name || (picking ? `${owner} place` : ''), address);
+      if (picking) change({ emoji: '🏡' });
       map.current?.focus(point, 160);
     },
-    [closeSearch, startNew],
+    [closeSearch, startNew, change, picking],
   );
 
   const addPlace = () => {
@@ -241,6 +249,16 @@ export function PlacesScreen() {
     resumeNeedsWithoutHome();
     clear();
     setSelectedId(id);
+    if (picking) linkToPerson(id);
+  };
+
+  /** Hands the place back to the person's page that asked. */
+  const linkToPerson = (placeId: string) => {
+    if (!picking) return;
+    usePlacePickStore.getState().setPicked({ token: picking.token, placeId });
+    // The editor's state hasn't cleared yet, so tell the guard this close is wanted
+    leave();
+    navigation.goBack();
   };
 
   const remove = () => {
@@ -260,8 +278,8 @@ export function PlacesScreen() {
     ]);
   };
 
-  const findAddresses = async () => {
-    const text = query?.trim();
+  const findAddresses = async (search = query) => {
+    const text = search?.trim();
     if (!text) return;
     setSearching(true);
     try {
@@ -278,7 +296,30 @@ export function PlacesScreen() {
     if (changed) confirmDiscard(cancelEdit);
     else cancelEdit();
   }, [changed, cancelEdit]);
-  useDiscardGuard(changed, mode === 'edit' ? cancelEdit : undefined);
+  const leave = useDiscardGuard(changed, mode === 'edit' ? cancelEdit : undefined);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: what the person's page asked for, once
+  useEffect(() => {
+    usePlacePickStore.getState().clearRequest();
+    if (!asked) return;
+    touched.current = true;
+    if (asked.mode === 'view') setSelectedId(asked.placeId);
+    else if (asked.mode === 'add') {
+      if (asked.point) addAt(asked.point, '', asked.address);
+      else {
+        setQuery(asked.address ?? '');
+        if (asked.address) findAddresses(asked.address);
+      }
+    }
+  }, []);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: move there when the map is ready, not on edits
+  useEffect(() => {
+    if (!mapReady || !asked) return;
+    const target = draft?.point ?? places.find(place => place.id === asked.placeId) ?? asked.point;
+    if (target) map.current?.focus(target, 300);
+    else if (userPoint) map.current?.fit(getPlacesToShow(places, userPoint));
+  }, [mapReady]);
 
   // The phone's Back closes the editor, card or search before leaving the screen
   useFocusEffect(
@@ -350,6 +391,8 @@ export function PlacesScreen() {
         onLogs={() => navigation.navigate('CueLogs', { cueRef: placeCueRef(selected.id) })}
         onEdit={editSelected}
         onDirections={() => openDirectionsInMaps(undefined, selected)}
+        useLabel={`${personName} ${picking?.personName ? 'lives' : 'live'} here`}
+        onUse={picking ? () => linkToPerson(selected.id) : undefined}
       />
     ) : (
       <PlaceList
@@ -360,7 +403,7 @@ export function PlacesScreen() {
         bottomInset={bottomInset}
         onPick={pick}
         onPickAddress={result => addAt(result, '', result.label)}
-        onSearchAddresses={findAddresses}
+        onSearchAddresses={() => findAddresses()}
       />
     );
 
@@ -377,9 +420,14 @@ export function PlacesScreen() {
           setAddresses(undefined);
           if (next && mode === 'place') setSelectedId(undefined);
         }}
-        onSubmit={findAddresses}
+        onSubmit={() => findAddresses()}
         onAdd={addPlace}
       />
+      {picking && (
+        <Text style={styles.picking}>
+          {`Where ${picking.personName ? `${picking.personName} lives` : 'they live'}: tap a saved place, or add one.`}
+        </Text>
+      )}
       <View
         style={[styles.area, wide && styles.row]}
         onLayout={(event: LayoutChangeEvent) => setArea(event.nativeEvent.layout)}
@@ -457,6 +505,7 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.bg.primary },
   area: { flex: 1 },
   row: { flexDirection: 'row' },
+  picking: { color: Colors.text.light, fontSize: 13, paddingHorizontal: 16, paddingBottom: 8 },
   side: { width: SIDE_PANEL_WIDTH, paddingTop: 2 },
   stage: { flex: 1 },
   map: { position: 'absolute', top: 0, left: 0, right: 0, overflow: 'hidden' },
