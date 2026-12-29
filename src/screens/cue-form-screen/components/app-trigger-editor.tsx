@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { AppUsage } from '../../../../modules/app-usage';
 import { AppPickerModal } from '../../../components/app-picker-modal';
 import { Button } from '../../../components/button';
@@ -21,6 +21,7 @@ export function AppTriggerEditor({ value, onChange }: AppTriggerEditorProps) {
   const [pickerOpen, setPickerOpen] = useState(false);
 
   if (!isAppOpenWatchingAvailable()) {
+    if (Platform.OS === 'ios') return <Text style={styles.note}>Opening another app can't remind you on iPhone.</Text>;
     return (
       <Text style={styles.note}>
         Opening another app can only remind you on Android, in a build that includes app-open reminders. Install the

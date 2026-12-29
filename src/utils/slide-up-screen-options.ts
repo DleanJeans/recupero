@@ -11,3 +11,21 @@ export const SLIDE_UP_SCREEN_OPTIONS = {
   presentation: 'transparentModal',
   contentStyle: { backgroundColor: 'transparent' },
 } as const satisfies NativeStackNavigationOptions;
+
+/**
+ * iPhone draws these as ordinary pushed screens, with swipe back. A transparent modal there covers the whole app: the
+ * sidebar can't open over it and it has no swipe, so there is no way out. Swipe from the edge only, so dragging rooms
+ * and spots on the Tidiness map doesn't leave the screen.
+ */
+export const IOS_SLIDE_UP_SCREEN_OPTIONS = {
+  fullScreenGestureEnabled: false,
+} as const satisfies NativeStackNavigationOptions;
+
+export function getSlideUpScreenOptions(os: string): NativeStackNavigationOptions {
+  return os === 'ios' ? IOS_SLIDE_UP_SCREEN_OPTIONS : SLIDE_UP_SCREEN_OPTIONS;
+}
+
+/** Whether ScreenFrame slides itself. iPhone's own push does the moving there. */
+export function screenFrameSlides(os: string): boolean {
+  return os !== 'ios';
+}

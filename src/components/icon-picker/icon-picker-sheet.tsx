@@ -1,9 +1,11 @@
+import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors } from '../../utils/colors';
 import { parseIcon } from '../../utils/icon-utils';
 import { AppModal } from '../app-modal';
+import { Button } from '../button';
 import { CueSegmentedControl } from '../cues/cue-segmented-control';
 import { Text } from '../text';
 import { AppsPanel } from './apps-panel';
@@ -21,6 +23,9 @@ const TABS: { value: Tab; label: string }[] = [
   { value: 'image', label: 'Image' },
   { value: 'apps', label: 'Apps' },
 ];
+
+/** iPhone can't list the installed apps. */
+const SHOWN_TABS = Platform.OS === 'ios' ? TABS.filter(tab => tab.value !== 'apps') : TABS;
 
 const MIX_MODES: { value: MixMode; label: string }[] = [
   { value: 'kitchen', label: 'Kitchen' },
@@ -71,10 +76,21 @@ export function IconPickerSheet({ value, nameHint, onChange, onClose }: Props) {
         <View style={[styles.sheet, { height, paddingTop: 8 + insets.top, paddingBottom: 16 + insets.bottom }]}>
           <View style={styles.knob} />
           <View style={styles.header}>
+            <Button
+              variant="icon"
+              onPress={onClose}
+              accessibilityLabel="Close"
+            >
+              <Ionicons
+                name="close"
+                size={24}
+                color={Colors.text.primary}
+              />
+            </Button>
             <View style={styles.flex}>
               <CueSegmentedControl
                 value={tab}
-                options={TABS}
+                options={SHOWN_TABS}
                 onChange={next => setTabs(current => ({ ...current, tab: next }))}
               />
             </View>

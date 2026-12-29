@@ -1,6 +1,6 @@
 import { useFocusEffect } from '@react-navigation/native';
 import React, { useCallback, useState } from 'react';
-import { Linking, Pressable, StyleSheet, View } from 'react-native';
+import { Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { AppUsage } from '../../../../modules/app-usage';
 import { Text } from '../../../components/text';
 import { resyncReminders } from '../../../hooks/use-reminder-engine';
@@ -19,6 +19,13 @@ const MISSING_LABELS: Record<MissingReminderPermission, string> = {
   location: `location is not set to "${LOCATION_ALWAYS_LABEL}"`,
   appWatcher: 'the app watcher is off in Accessibility',
 };
+
+const SUMMARY =
+  'Place, time, habit and app reminders send a notification; timed behaviours get a Start timer button that works without opening Recupero. Place reminders use at least a 100 m geofence, since Android misses smaller ones. Mood and body reminders show as suggestions when you log them.';
+
+/** iPhone has no app reminders, and nothing about Android belongs there. */
+const IOS_SUMMARY =
+  'Place, time and habit reminders send a notification; timed behaviours get a Start timer button. Place reminders use at least a 100 m area. Mood and body reminders show as suggestions when you log them.';
 
 export function ReminderStatusNotice() {
   const cues = useCuesStore(state => state.cues);
@@ -64,11 +71,7 @@ export function ReminderStatusNotice() {
 
   return (
     <View style={styles.notice}>
-      <Text style={styles.text}>
-        Place, time, habit and app reminders send a notification; timed behaviours get a Start timer button that works
-        without opening Recupero. Place reminders use at least a 100 m geofence, since Android misses smaller ones. Mood
-        and body reminders show as suggestions when you log them.
-      </Text>
+      <Text style={styles.text}>{Platform.OS === 'ios' ? IOS_SUMMARY : SUMMARY}</Text>
     </View>
   );
 }

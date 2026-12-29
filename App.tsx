@@ -118,7 +118,7 @@ import { Colors } from './src/utils/colors';
 import { formatDocumentTitle } from './src/utils/document-title-utils';
 import { SIDEBAR_DEFAULT_WIDTH, shouldShowSideNav, sideNavWidth } from './src/utils/nav-layout-utils';
 import { startAnalytics } from './src/utils/posthog-client';
-import { SLIDE_UP_SCREEN_OPTIONS } from './src/utils/slide-up-screen-options';
+import { getSlideUpScreenOptions } from './src/utils/slide-up-screen-options';
 import { routesWithTabOnTop } from './src/utils/tab-stack-utils';
 import { consumeOpenPatchNotesFlag } from './src/utils/update-utils';
 import { loadWebNavState, saveWebNavState } from './src/utils/web-nav-state-utils';
@@ -132,6 +132,7 @@ const STACK_SCREEN_OPTIONS = { headerShown: false, freezeOnBlur: true } as const
 const FROM_LEFT = { animation: 'ios_from_left' } as const;
 const FROM_RIGHT = { animation: 'ios_from_right' } as const;
 const FADE_FROM_BOTTOM = { animation: 'fade_from_bottom' } as const;
+const SLIDE_UP = getSlideUpScreenOptions(Platform.OS);
 /** Screens with nothing pinned to the bottom that the timer pills would cover. Routines places its own. */
 const FLOATING_PILL_ROUTES = new Set<string>(['Cues', 'Cravings', 'Day', 'Tasks', 'Needs', 'Social']);
 const PERSISTED_STORES = [
@@ -443,47 +444,47 @@ export default function App() {
                       <Stack.Screen
                         name="Need"
                         component={NeedScreen}
-                        options={SLIDE_UP_SCREEN_OPTIONS}
+                        options={SLIDE_UP}
                       />
                       <Stack.Screen
                         name="Urge"
                         component={UrgeScreen}
-                        options={SLIDE_UP_SCREEN_OPTIONS}
+                        options={SLIDE_UP}
                       />
                       <Stack.Screen
                         name="Sunlight"
                         component={SunlightScreen}
-                        options={SLIDE_UP_SCREEN_OPTIONS}
+                        options={SLIDE_UP}
                       />
                       <Stack.Screen
                         name="Adenosine"
                         component={AdenosineScreen}
-                        options={SLIDE_UP_SCREEN_OPTIONS}
+                        options={SLIDE_UP}
                       />
                       <Stack.Screen
                         name="Health"
                         component={HealthScreen}
-                        options={SLIDE_UP_SCREEN_OPTIONS}
+                        options={SLIDE_UP}
                       />
                       <Stack.Screen
                         name="HealthBarsSettings"
                         component={HealthBarsSettingsScreen}
-                        options={SLIDE_UP_SCREEN_OPTIONS}
+                        options={SLIDE_UP}
                       />
                       <Stack.Screen
                         name="Measurements"
                         component={MeasurementsScreen}
-                        options={SLIDE_UP_SCREEN_OPTIONS}
+                        options={SLIDE_UP}
                       />
                       <Stack.Screen
                         name="Measurement"
                         component={MeasurementScreen}
-                        options={SLIDE_UP_SCREEN_OPTIONS}
+                        options={SLIDE_UP}
                       />
                       <Stack.Screen
                         name="Tidiness"
                         component={TidinessScreen}
-                        options={SLIDE_UP_SCREEN_OPTIONS}
+                        options={SLIDE_UP}
                       />
                       <Stack.Screen
                         name="Cues"
