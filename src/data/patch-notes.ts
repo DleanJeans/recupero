@@ -44,6 +44,8 @@ export const PATCH_NOTES: PatchNotesDay[] = [
         text: 'Timer screen: the behavior list now fills the space down to the buttons.',
         screen: 'Timer',
         linkPhrase: 'Timer screen',
+      },
+      {
         text: 'Sidebar: the Journal entry shows today\'s words against your goal, like "120 / 750 words".',
         screen: 'Journal',
         linkPhrase: 'Journal',
