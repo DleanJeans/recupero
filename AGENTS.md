@@ -26,6 +26,8 @@
 
 15. A new setting goes in the matching tab of Settings (`TAB_SECTIONS` in src/screens/settings-screen/index.tsx). One that only matters on a single screen goes in that screen's own sheet instead (src/components/screen-settings), opened by its gear and by a row under General.
 
+16. Open a date or time picker with `openDateTimePicker` (src/utils/date-time-picker.ts), never with `DateTimePickerAndroid.open` alone: that does nothing on iPhone. It shows the system dialog on Android, the browser's input on web and a bottom sheet on iPhone.
+
 When creating an icon Button, use variant="icon"
 
 See [REGRESSIONS.md](REGRESSIONS.md) for metadata regression contracts.

@@ -1,10 +1,10 @@
-import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import React, { memo, useCallback } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/text';
 import { useSettingsStore } from '../../../store/settings-store';
 import { Colors } from '../../../utils/colors';
-import { formatTime, isTime24Hour, splitTimePeriod } from '../../../utils/time-utils';
+import { openDateTimePicker } from '../../../utils/date-time-picker';
+import { formatTime, splitTimePeriod } from '../../../utils/time-utils';
 
 interface TimePickerProps {
   label: string;
@@ -38,18 +38,17 @@ function TimePickerComponent({
 }: TimePickerProps) {
   useSettingsStore(state => state.timeFormat); // re-render when the format changes
   const handleOpen = useCallback(() => {
-    DateTimePickerAndroid.open({
+    openDateTimePicker({
       mode: 'time',
       display: 'clock',
-      is24Hour: isTime24Hour(),
+      title: label,
       value: new Date(2000, 0, 1, hour, minute),
-      onChange: (event, picked) => {
-        if (event.type !== 'set' || !picked) return;
+      onPick: picked => {
         const total = picked.getHours() * 3600 + picked.getMinutes() * 60;
         onTimeChange(passThroughOverMax ? total : Math.min(total, maxHour * 3600 + maxMinute * 60));
       },
     });
-  }, [hour, minute, maxHour, maxMinute, onTimeChange, passThroughOverMax]);
+  }, [label, hour, minute, maxHour, maxMinute, onTimeChange, passThroughOverMax]);
 
   const formatted = formatTime(new Date(2000, 0, 1, hour, minute).getTime());
   const { clock, period } = splitTimePeriod(formatted);

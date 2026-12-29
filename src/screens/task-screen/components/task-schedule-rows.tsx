@@ -76,7 +76,7 @@ export function TaskScheduleRows({ schedule, onChange, suggestedMin, taskId }: T
           value={previousStep ? `After ${previousStep.title}` : startTime ? formatStartTime(startTime) : undefined}
           onPress={() => {
             // A next step starts when the previous task ends, so its start can't be picked.
-            if (!previousStep) pickTaskTime(startTime, time => set({ startTime: time }));
+            if (!previousStep) pickTaskTime(startTime, time => set({ startTime: time }), 'Start');
           }}
           onClear={!previousStep && startTime ? () => set({ startTime: undefined }) : undefined}
         />
@@ -140,10 +140,18 @@ export function TaskScheduleRows({ schedule, onChange, suggestedMin, taskId }: T
           }
           onPress={() =>
             // Date first, then an optional time: cancelling the time picker keeps a date-only deadline.
-            pickTaskDate(deadline ?? scheduledDate, date => {
-              set({ deadline: date, deadlineTime: undefined });
-              pickTaskTime(deadlineTime, time => onChange({ ...schedule, deadline: date, deadlineTime: time }));
-            })
+            pickTaskDate(
+              deadline ?? scheduledDate,
+              date => {
+                set({ deadline: date, deadlineTime: undefined });
+                pickTaskTime(
+                  deadlineTime,
+                  time => onChange({ ...schedule, deadline: date, deadlineTime: time }),
+                  'Deadline time',
+                );
+              },
+              { title: 'Deadline', hasNextStep: true },
+            )
           }
           onClear={deadline ? () => set({ deadline: undefined, deadlineTime: undefined }) : undefined}
           last
