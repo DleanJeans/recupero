@@ -17,6 +17,7 @@ import { SafeAreaView } from '../../components/safe-area-view';
 import { SidebarMenuButton } from '../../components/sidebar/sidebar-menu-button';
 import { Text, TextInput } from '../../components/text';
 import { wideContentStyle } from '../../components/wide-container';
+import { useDiscardGuard, useFormChanged } from '../../hooks/use-discard-guard';
 import { useMinuteTick } from '../../hooks/use-minute-tick';
 import { useIsLandscape, useIsWide } from '../../hooks/use-wide-layout';
 import { EMPTY_PERSON, type PersonDraft, usePeopleStore } from '../../store/people-store';
@@ -83,6 +84,7 @@ export function PersonScreen() {
   const [searching, setSearching] = useState(false);
   const [locating, setLocating] = useState(false);
   const pinRequest = useRef(0);
+  const leave = useDiscardGuard(useFormChanged([draft, nudgeText, birthdayText]));
   const point: GeoPoint | null = draft.lat != null && draft.lng != null ? { lat: draft.lat, lng: draft.lng } : null;
   const set = (patch: Partial<PersonDraft>) => setDraft(current => ({ ...current, ...patch }));
 
@@ -154,6 +156,7 @@ export function PersonScreen() {
     const finished = { ...draft, birthday: draft.birthday.trim(), address: draft.address.trim(), nudgeDays };
     if (person) updatePerson(person.id, finished);
     else addPerson(finished);
+    leave();
     close();
   };
 
@@ -380,6 +383,7 @@ export function PersonScreen() {
                 onPress={() => {
                   if (!confirmDelete) return setConfirmDelete(true);
                   removePerson(person.id);
+                  leave();
                   close();
                 }}
               >

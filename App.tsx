@@ -121,7 +121,7 @@ import { Colors } from './src/utils/colors';
 import { formatDocumentTitle } from './src/utils/document-title-utils';
 import { SIDEBAR_DEFAULT_WIDTH, shouldShowSideNav, sideNavWidth } from './src/utils/nav-layout-utils';
 import { startAnalytics } from './src/utils/posthog-client';
-import { getSlideUpScreenOptions } from './src/utils/slide-up-screen-options';
+import { EDGE_SWIPE_SCREEN_OPTIONS, getSlideUpScreenOptions } from './src/utils/slide-up-screen-options';
 import { routesWithTabOnTop } from './src/utils/tab-stack-utils';
 import { consumeOpenPatchNotesFlag } from './src/utils/update-utils';
 import { loadWebNavState, saveWebNavState } from './src/utils/web-nav-state-utils';
@@ -135,6 +135,7 @@ const STACK_SCREEN_OPTIONS = { headerShown: false, freezeOnBlur: true } as const
 const FROM_LEFT = { animation: 'ios_from_left' } as const;
 const FROM_RIGHT = { animation: 'ios_from_right' } as const;
 const FADE_FROM_BOTTOM = { animation: 'fade_from_bottom' } as const;
+const FADE_EDGE_SWIPE = { ...FADE_FROM_BOTTOM, ...EDGE_SWIPE_SCREEN_OPTIONS } as const;
 const SLIDE_UP = getSlideUpScreenOptions(Platform.OS);
 /** Screens with nothing pinned to the bottom that the timer pills would cover. Routines places its own. */
 const FLOATING_PILL_ROUTES = new Set<string>(['Cues', 'Cravings', 'Day', 'Tasks', 'Needs', 'Social']);
@@ -409,7 +410,7 @@ export default function App() {
                       <Stack.Screen
                         name="Dashboard"
                         component={DashboardScreen}
-                        options={FADE_FROM_BOTTOM}
+                        options={FADE_EDGE_SWIPE}
                       />
                       <Stack.Screen
                         name="Inventory"
@@ -431,6 +432,7 @@ export default function App() {
                       <Stack.Screen
                         name="Settings"
                         component={SettingsScreen}
+                        options={EDGE_SWIPE_SCREEN_OPTIONS}
                       />
                       <Stack.Screen
                         name="PatchNotes"
@@ -505,6 +507,7 @@ export default function App() {
                       <Stack.Screen
                         name="CueForm"
                         component={CueFormScreen}
+                        options={EDGE_SWIPE_SCREEN_OPTIONS}
                       />
                       <Stack.Screen
                         name="CueActivity"
@@ -517,10 +520,12 @@ export default function App() {
                       <Stack.Screen
                         name="SavedPlaces"
                         component={PlacesScreen}
+                        options={EDGE_SWIPE_SCREEN_OPTIONS}
                       />
                       <Stack.Screen
                         name="LocationEdit"
                         component={LocationEditScreen}
+                        options={EDGE_SWIPE_SCREEN_OPTIONS}
                       />
                       <Stack.Screen
                         name="CheckIn"
@@ -552,6 +557,7 @@ export default function App() {
                       <Stack.Screen
                         name="Person"
                         component={PersonScreen}
+                        options={EDGE_SWIPE_SCREEN_OPTIONS}
                       />
                       <Stack.Screen
                         name="RideItOut"
@@ -584,6 +590,7 @@ export default function App() {
                       <Stack.Screen
                         name="ProjectTree"
                         component={ProjectTreeScreen}
+                        options={EDGE_SWIPE_SCREEN_OPTIONS}
                       />
                       <Stack.Screen
                         name="ProjectForm"

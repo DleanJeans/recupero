@@ -20,6 +20,7 @@ import { placeCueRef } from '../../../utils/cue-utils';
 import { timestampForDateTime, toDateString } from '../../../utils/date-utils';
 import { findPlaceAtPoint } from '../../../utils/geofence-utils';
 import { getCurrentPointIfPermitted } from '../../../utils/location-utils';
+import { hasLogDraftChanges, type LogDraft } from '../../../utils/log-draft-utils';
 import {
   formatEndDateLabel,
   getDayMaxTimestamp,
@@ -86,6 +87,8 @@ export interface BehaviorLogFormProps {
   timerStartTimestamp?: number;
   timerEndTimestamp?: number;
   onSaved: () => void;
+  /** Told whether leaving now would lose something. */
+  onDirtyChange?: (dirty: boolean) => void;
 }
 
 export function useBehaviorLogForm({
@@ -102,6 +105,7 @@ export function useBehaviorLogForm({
   timerStartTimestamp,
   timerEndTimestamp,
   onSaved,
+  onDirtyChange,
 }: BehaviorLogFormProps) {
   const pendingLog = usePendingLogsStore.getState().pendingLogs.find(p => p.id === pendingLogId);
   const existingLog = useMemo(
@@ -184,7 +188,9 @@ export function useBehaviorLogForm({
         const place = point ? findPlaceAtPoint(places, point) : undefined;
         if (cancelled || !place || placeCueTouchedRef.current) return;
         const ref = placeCueRef(place.id);
-        setSelectedCues(current => (current.includes(ref) ? current : [...current, ref]));
+        const add = (current: readonly CueRef[]) => (current.includes(ref) ? [...current] : [...current, ref]);
+        setSelectedCues(add);
+        setOpened(current => ({ ...current, cues: add(current.cues) }));
       })
       .catch(() => {});
     return () => {
@@ -254,6 +260,11 @@ export function useBehaviorLogForm({
     if (previous.id === behavior.id || existingLog) return;
     setMetadataValues(current => switchMemberMetadataValues(current, previous, behavior, categories));
     setStackedLogs(current => current.filter(item => item.behaviorId !== behavior.id));
+    setOpened(current => ({
+      ...current,
+      metadataValues: switchMemberMetadataValues(current.metadataValues, previous, behavior, categories),
+      stackedLogs: current.stackedLogs.filter(item => item.behaviorId !== behavior.id),
+    }));
   }, [behavior.id]);
   /** Other behaviours logged together with this one (habit stacking). New logs only. */
   const [stackedLogs, setStackedLogs] = useState<StackedLog[]>(() => pendingLog?.stacked ?? []);
@@ -345,6 +356,22 @@ export function useBehaviorLogForm({
   const toggleQueueTarget = useCallback((id: string) => {
     setQueueLeftOutIds(current => (current.includes(id) ? current.filter(item => item !== id) : [...current, id]));
   }, []);
+  const logDraft: LogDraft = {
+    date: selectedDate,
+    startSeconds,
+    endSeconds,
+    notes,
+    metadataValues,
+    typedFormulaKeys,
+    cues: selectedCues,
+    subId,
+    stackedLogs,
+    queueLeftOutIds,
+  };
+  /** What the form filled in by itself: the values it opened with, plus the place and flavour it switched to since. */
+  const [opened, setOpened] = useState(logDraft);
+  /** Logged already, while the reward animation still plays. */
+  const [saved, setSaved] = useState(false);
   /** What gets saved: the typed values with formula results filled in. */
   const { formulaFields, effectiveValues: effectiveMetadataValues } = useMemo(
     () =>
@@ -431,6 +458,12 @@ export function useBehaviorLogForm({
       setStartSeconds(clampedStartSeconds);
     }
   }, [endSeconds, maxTimeSeconds, startSeconds]);
+
+  const dirty = !saved && hasLogDraftChanges(logDraft, opened, maxTimeSeconds);
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+    return () => onDirtyChange?.(false);
+  }, [dirty, onDirtyChange]);
 
   const closeTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [pending, setPending] = useState(false);
@@ -546,6 +579,8 @@ export function useBehaviorLogForm({
           now,
         );
     useTimerStore.getState().start(behaviorId, startedAt, notes.trim() || undefined);
+    // The timer carries the notes and the start on, so this form no longer holds them alone
+    setOpened(current => ({ ...current, notes, date: selectedDate, startSeconds, endSeconds }));
     navigation.navigate('Timer');
   }, [
     behaviorId,
@@ -561,6 +596,8 @@ export function useBehaviorLogForm({
     startHour,
     startMinute,
     startSecond,
+    startSeconds,
+    endSeconds,
     timePickerCollapsed,
   ]);
   /** Remembers Manual vs Formula per behaviour (this one and every stacked one), so the next log opens the same way. */
@@ -689,6 +726,7 @@ export function useBehaviorLogForm({
       );
     }
 
+    setSaved(true);
     const delay = hasReward ? REWARD_ANIMATION_MS : 0;
     if (delay > 0) {
       setPending(true);

@@ -9,6 +9,7 @@ import { SafeAreaView } from '../../components/safe-area-view';
 import { ScreenTitle } from '../../components/screen-title';
 import { SidebarMenuButton } from '../../components/sidebar/sidebar-menu-button';
 import { Text } from '../../components/text';
+import { useDiscardGuard } from '../../hooks/use-discard-guard';
 import { useFabCollapse } from '../../hooks/use-fab-collapse';
 import { useBehaviorStore } from '../../store/behavior-store';
 import { useSettingsStore } from '../../store/settings-store';
@@ -48,6 +49,15 @@ export function ShopScreen() {
   const [itemCost, setItemCost] = useState('');
   const [itemOneTime, setItemOneTime] = useState(false);
   const [itemFormMode, setItemFormMode] = useState<'add' | { type: 'edit'; itemId: string } | null>(null);
+
+  const editedItem =
+    itemFormMode === null || itemFormMode === 'add' ? undefined : items.find(({ id }) => id === itemFormMode.itemId);
+  useDiscardGuard(
+    itemFormMode !== null &&
+      (itemName.trim() !== (editedItem?.name ?? '') ||
+        parseVndInput(itemCost) !== (editedItem?.cost ?? 0) ||
+        itemOneTime !== (editedItem?.oneTime === true)),
+  );
 
   const balance = useMemo(
     () => getMoneyBalance(behaviors, purchases, tasks, dayCutoffHour),

@@ -28,6 +28,8 @@
 
 16. Open a date or time picker with `openDateTimePicker` (src/utils/date-time-picker.ts), never with `DateTimePickerAndroid.open` alone: that does nothing on iPhone. It shows the system dialog on Android, the browser's input on web and a bottom sheet on iPhone.
 
+17. A screen that holds something unsaved calls `useDiscardGuard` (src/hooks/use-discard-guard.ts) and its `leave()` right before closing itself after Save or Delete. Never stop a close with a `beforeRemove` listener: the iPhone's swipe back ignores it. A screen with a slider, a map or a canvas gets `EDGE_SWIPE_SCREEN_OPTIONS` in App.tsx, or dragging right closes it.
+
 When creating an icon Button, use variant="icon"
 
 See [REGRESSIONS.md](REGRESSIONS.md) for metadata regression contracts.

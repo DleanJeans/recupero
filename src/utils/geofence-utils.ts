@@ -131,6 +131,14 @@ export interface PlaceFormValues {
   point: GeoPoint | null;
 }
 
+/** Radius a new place starts with. */
+export const NEW_PLACE_RADIUS_M = 20;
+
+/** Whether you filled in something on a new place. Its pin and address don't count: they start where you are. */
+export function isNewPlaceStarted(form: Pick<PlaceFormValues, 'name' | 'emoji' | 'radiusM' | 'isHome'>): boolean {
+  return form.name.trim() !== '' || form.emoji.trim() !== '' || form.isHome || form.radiusM !== NEW_PLACE_RADIUS_M;
+}
+
 /** Whether the location form should offer Save: a new place once it is valid, an existing one once something changed. */
 export function hasPlaceFormChanges(
   form: PlaceFormValues,

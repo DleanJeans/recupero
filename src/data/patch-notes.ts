@@ -71,6 +71,8 @@ export const PATCH_NOTES: PatchNotesDay[] = [
         linkPhrase: 'Health',
       },
       'iPhone: Android-only texts and settings are gone, and places can open in Apple Maps.',
+      'Forms and log edits ask "Discard changes?" before Back or a swipe loses what you typed.',
+      'iPhone: swiping back while editing a log returns to its behavior, and dragging a slider or map stays on the screen.',
       {
         text: 'Settings now has four tabs in place of one long scroll: General, XP, Tracking and App.',
         screen: 'Settings',

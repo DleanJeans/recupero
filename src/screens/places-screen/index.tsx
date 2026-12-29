@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, BackHandler, type LayoutChangeEvent, Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SafeAreaView } from '../../components/safe-area-view';
+import { useDiscardGuard } from '../../hooks/use-discard-guard';
 import { useKeyboardVisible } from '../../hooks/use-keyboard-visible';
 import { useBehaviorStore } from '../../store/behavior-store';
 import { useCuesStore } from '../../store/cues-store';
@@ -12,6 +13,7 @@ import type { SavedPlace } from '../../types/cue';
 import type { RootStackParamList } from '../../types/navigation';
 import { Colors } from '../../utils/colors';
 import { getPlaceEmoji, placeCueRef } from '../../utils/cue-utils';
+import { confirmDiscard } from '../../utils/discard-guard-utils';
 import { distanceMeters, findPlaceAtPoint, type GeoPoint } from '../../utils/geofence-utils';
 import { getCurrentPoint } from '../../utils/location-utils';
 import { resumeNeedsWithoutHome } from '../../utils/need-pause-sync';
@@ -59,7 +61,7 @@ export function PlacesScreen() {
   const { now, weeks, sunlightOn } = usePlaceSummaries();
   const dayCutoffHour = useSettingsStore(state => state.dayCutoffHour);
   const hour12 = useSettingsStore(state => state.timeFormat === '12h');
-  const { draft, startNew, startEdit, change, move, clear } = usePlaceDraft();
+  const { draft, changed, startNew, startEdit, change, move, clear } = usePlaceDraft();
   const keyboardVisible = useKeyboardVisible();
 
   const map = useRef<PlacesMapHandle>(null);
@@ -271,18 +273,25 @@ export function PlacesScreen() {
     }
   };
 
+  /** Back closes the editor, not the whole screen. */
+  const closeEditor = useCallback(() => {
+    if (changed) confirmDiscard(cancelEdit);
+    else cancelEdit();
+  }, [changed, cancelEdit]);
+  useDiscardGuard(changed, mode === 'edit' ? cancelEdit : undefined);
+
   // The phone's Back closes the editor, card or search before leaving the screen
   useFocusEffect(
     useCallback(() => {
       if (mode === 'list' && query == null) return;
       const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-        if (mode === 'edit') cancelEdit();
+        if (mode === 'edit') closeEditor();
         else if (mode === 'place') setSelectedId(undefined);
         else closeSearch();
         return true;
       });
       return () => subscription.remove();
-    }, [mode, query, cancelEdit, closeSearch]),
+    }, [mode, query, closeEditor, closeSearch]),
   );
 
   const locate = async () => {

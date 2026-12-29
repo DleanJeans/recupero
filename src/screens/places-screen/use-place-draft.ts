@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { SavedPlace } from '../../types/cue';
 import { getPlaceEmoji } from '../../utils/cue-utils';
-import type { GeoPoint } from '../../utils/geofence-utils';
+import { formSnapshot } from '../../utils/discard-guard-utils';
+import { type GeoPoint, NEW_PLACE_RADIUS_M } from '../../utils/geofence-utils';
 import { addressOfPoint } from '../../utils/place-search';
 import type { PlaceDraft } from './types';
 
@@ -11,6 +12,8 @@ const LOOKUP_DELAY_MS = 700;
 /** The place being added or moved, with its address following the pin. */
 export function usePlaceDraft() {
   const [draft, setDraft] = useState<PlaceDraft | null>(null);
+  /** The draft as it was opened. */
+  const [opened, setOpened] = useState<PlaceDraft | null>(null);
   const lookup = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   /** Latest pin spot asked about; older answers are ignored. */
   const request = useRef(0);
@@ -33,19 +36,26 @@ export function usePlaceDraft() {
     [forgetLookup],
   );
 
+  const open = useCallback(
+    (next: PlaceDraft) => {
+      forgetLookup();
+      setOpened(next);
+      setDraft(next);
+    },
+    [forgetLookup],
+  );
+
   const startNew = useCallback(
     (point: GeoPoint, name = '', address = '') => {
-      forgetLookup();
-      setDraft({ name, emoji: '📍', address, radiusM: 20, isHome: false, point });
+      open({ name, emoji: '📍', address, radiusM: NEW_PLACE_RADIUS_M, isHome: false, point });
       if (!address) findAddress(point);
     },
-    [findAddress, forgetLookup],
+    [findAddress, open],
   );
 
   const startEdit = useCallback(
     (place: SavedPlace) => {
-      forgetLookup();
-      setDraft({
+      open({
         id: place.id,
         name: place.name,
         emoji: getPlaceEmoji(place),
@@ -55,7 +65,7 @@ export function usePlaceDraft() {
         point: { lat: place.lat, lng: place.lng },
       });
     },
-    [forgetLookup],
+    [open],
   );
 
   const change = useCallback((changes: Partial<PlaceDraft>) => {
@@ -76,5 +86,9 @@ export function usePlaceDraft() {
     setDraft(null);
   }, [forgetLookup]);
 
-  return { draft, startNew, startEdit, change, move, clear };
+  /** Whether leaving now would lose something. The address follows the pin by itself, so it doesn't count. */
+  const changed =
+    draft !== null && formSnapshot({ ...draft, address: '' }) !== formSnapshot({ ...opened, address: '' });
+
+  return { draft, changed, startNew, startEdit, change, move, clear };
 }

@@ -4,6 +4,8 @@ import {
   findPlaceAtPoint,
   formatCoordinate,
   formatGeocodedAddress,
+  isNewPlaceStarted,
+  NEW_PLACE_RADIUS_M,
   radiusToSliderRatio,
   regionForGeofence,
   sliderRatioToRadius,
@@ -97,5 +99,18 @@ describe('findPlaceAtPoint', () => {
   it('picks the closest place whose radius contains the point', () => {
     expect(findPlaceAtPoint([gym, cafe], { lat: 10.7769, lng: 106.7009 })?.id).toBe('cafe');
     expect(findPlaceAtPoint([cafe], { lat: 10.78, lng: 106.7009 })).toBeUndefined();
+  });
+});
+
+describe('isNewPlaceStarted', () => {
+  const untouched = { name: '', emoji: '', radiusM: NEW_PLACE_RADIUS_M, isHome: false };
+
+  it('is false until you fill something in, so leaving an untouched form asks nothing', () => {
+    expect(isNewPlaceStarted(untouched)).toBe(false);
+    expect(isNewPlaceStarted({ ...untouched, name: ' ' })).toBe(false);
+    expect(isNewPlaceStarted({ ...untouched, name: 'Gym' })).toBe(true);
+    expect(isNewPlaceStarted({ ...untouched, emoji: '🏋️' })).toBe(true);
+    expect(isNewPlaceStarted({ ...untouched, radiusM: 50 })).toBe(true);
+    expect(isNewPlaceStarted({ ...untouched, isHome: true })).toBe(true);
   });
 });

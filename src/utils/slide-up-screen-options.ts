@@ -13,13 +13,19 @@ export const SLIDE_UP_SCREEN_OPTIONS = {
 } as const satisfies NativeStackNavigationOptions;
 
 /**
+ * For screens with a slider, a map or a canvas: from iOS 26 a swipe to the right anywhere on the page goes back, so
+ * dragging one of those to the right closed the screen. This keeps the swipe to the left edge. Only iPhone reads it.
+ */
+export const EDGE_SWIPE_SCREEN_OPTIONS = {
+  fullScreenGestureEnabled: false,
+} as const satisfies NativeStackNavigationOptions;
+
+/**
  * iPhone draws these as ordinary pushed screens, with swipe back. A transparent modal there covers the whole app: the
  * sidebar can't open over it and it has no swipe, so there is no way out. Swipe from the edge only, so dragging rooms
  * and spots on the Tidiness map doesn't leave the screen.
  */
-export const IOS_SLIDE_UP_SCREEN_OPTIONS = {
-  fullScreenGestureEnabled: false,
-} as const satisfies NativeStackNavigationOptions;
+export const IOS_SLIDE_UP_SCREEN_OPTIONS = EDGE_SWIPE_SCREEN_OPTIONS;
 
 export function getSlideUpScreenOptions(os: string): NativeStackNavigationOptions {
   return os === 'ios' ? IOS_SLIDE_UP_SCREEN_OPTIONS : SLIDE_UP_SCREEN_OPTIONS;

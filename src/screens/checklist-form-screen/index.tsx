@@ -14,6 +14,7 @@ import { FormActions } from '../../components/form-actions';
 import { SafeAreaView } from '../../components/safe-area-view';
 import { Text, TextInput } from '../../components/text';
 import { wideContentStyle } from '../../components/wide-container';
+import { useDiscardGuard, useFormChanged } from '../../hooks/use-discard-guard';
 import { useIsLandscape, useIsWide } from '../../hooks/use-wide-layout';
 import { useBehaviorStore } from '../../store/behavior-store';
 import { useChecklistsStore } from '../../store/checklists-store';
@@ -52,6 +53,7 @@ export function ChecklistFormScreen() {
   const [plainLabel, setPlainLabel] = useState('');
   const [pickerOpen, setPickerOpen] = useState(false);
   const [drag, setDrag] = useState<{ from: number; to: number } | null>(null);
+  const leave = useDiscardGuard(useFormChanged([name.trim(), emoji, items, plainLabel.trim()]));
 
   const behaviorIds = useMemo(() => getChecklistBehaviorIds(items), [items]);
   const lastBehaviorId = behaviorIds[behaviorIds.length - 1];
@@ -110,6 +112,7 @@ export function ChecklistFormScreen() {
     };
     if (existing) updateChecklist(existing.id, input);
     else addChecklist(input);
+    leave();
     navigation.goBack();
   };
 
@@ -122,6 +125,7 @@ export function ChecklistFormScreen() {
         style: 'destructive',
         onPress: () => {
           removeChecklist(existing.id);
+          leave();
           navigation.navigate('Home');
         },
       },

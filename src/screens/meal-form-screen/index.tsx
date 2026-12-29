@@ -15,6 +15,7 @@ import { SafeAreaView } from '../../components/safe-area-view';
 import { SegmentedControl } from '../../components/segmented-control';
 import { Text, TextInput } from '../../components/text';
 import { wideContentStyle } from '../../components/wide-container';
+import { useDiscardGuard, useFormChanged } from '../../hooks/use-discard-guard';
 import { useFridge } from '../../hooks/use-fridge';
 import { useIsLandscape, useIsWide } from '../../hooks/use-wide-layout';
 import { useBehaviorStore } from '../../store/behavior-store';
@@ -66,6 +67,7 @@ export function MealFormScreen() {
   );
   const [portions, setPortions] = useState(existing?.meal?.portions);
   const [picking, setPicking] = useState(false);
+  const leave = useDiscardGuard(useFormChanged([name.trim(), icon, rows, portions]));
 
   const unitOf = (id: string) => {
     const food = behaviors.find(behavior => behavior.id === id);
@@ -118,6 +120,7 @@ export function MealFormScreen() {
 
   const showInFridge = (text: string, undo?: () => void) => {
     useFridgeUiStore.getState().showToast({ text, undo });
+    leave();
     navigation.goBack();
   };
 
@@ -131,9 +134,10 @@ export function MealFormScreen() {
   const handleUse = () => {
     const id = existing?.id ?? save();
     if (portions) {
-      startCookingMeal({ mealId: id, name: name.trim(), icon: icon || existing?.icon, ingredients, portions }, () =>
-        navigation.replace('MealBatchForm'),
-      );
+      startCookingMeal({ mealId: id, name: name.trim(), icon: icon || existing?.icon, ingredients, portions }, () => {
+        leave();
+        navigation.replace('MealBatchForm');
+      });
       return;
     }
     const { logMeal, removeLog } = useBehaviorStore.getState();

@@ -15,6 +15,7 @@ import { EmojiPicker } from '../../components/emoji-picker';
 import { FormActions } from '../../components/form-actions';
 import { SafeAreaView } from '../../components/safe-area-view';
 import { Text, TextInput } from '../../components/text';
+import { useDiscardGuard, useFormChanged } from '../../hooks/use-discard-guard';
 import { useBehaviorStore } from '../../store/behavior-store';
 import { useChecklistsStore } from '../../store/checklists-store';
 import { useProjectsStore } from '../../store/projects-store';
@@ -72,6 +73,7 @@ export function ProjectNodeFormScreen() {
   const [windowMode, setWindowMode] = useState<NodeWindow>(existing?.window ?? 'sinceOpen');
   const [parentIds, setParentIds] = useState<string[]>(existing?.parentIds ?? (parentId ? [parentId] : []));
   const [picker, setPicker] = useState<Picker | null>(null);
+  const leave = useDiscardGuard(useFormChanged([title.trim(), emoji, note.trim(), draft, windowMode, parentIds]));
 
   const patch = (update: Partial<NodeConditionDraft>) => setDraft(current => ({ ...current, ...update }));
   const color = project?.color ?? Colors.type.desirable;
@@ -207,6 +209,7 @@ export function ProjectNodeFormScreen() {
     };
     if (existing) updateNode(project.id, existing.id, input);
     else addNode(project.id, input);
+    leave();
     navigation.goBack();
   };
 
@@ -219,6 +222,7 @@ export function ProjectNodeFormScreen() {
         style: 'destructive',
         onPress: () => {
           removeNode(project.id, existing.id);
+          leave();
           navigation.goBack();
         },
       },
