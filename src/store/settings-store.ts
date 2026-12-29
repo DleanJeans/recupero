@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
+import type { SyncedDeadlockAccount } from '../types/deadlock';
 import { DEFAULT_APP_LOG_MERGE_GAP_MIN } from '../utils/app-usage-utils';
 import { DEFAULT_AWAY_BAR_SECONDS, DEFAULT_AWAY_POP_SECONDS } from '../utils/away-report-utils';
 import { normalizeDayCutoffHour } from '../utils/date-utils';
@@ -70,6 +71,9 @@ interface SettingsStore {
   /** Check for update only downloads; the update applies the next time the app opens instead of restarting now. */
   applyUpdatesOnNextLaunch: boolean;
   setApplyUpdatesOnNextLaunch: (v: boolean) => void;
+  /** The Deadlock account every device shares. Undefined = none was ever set up. */
+  deadlockAccount?: SyncedDeadlockAccount;
+  setDeadlockAccount: (account: SyncedDeadlockAccount) => void;
 }
 
 export const useSettingsStore = create<SettingsStore>()(
@@ -119,6 +123,7 @@ export const useSettingsStore = create<SettingsStore>()(
       setTimelineNewestFirst: v => set({ timelineNewestFirst: v }),
       setShowUpdatePill: v => set({ showUpdatePill: v }),
       setApplyUpdatesOnNextLaunch: v => set({ applyUpdatesOnNextLaunch: v }),
+      setDeadlockAccount: account => set({ deadlockAccount: account }),
     }),
     {
       name: 'recupero-settings',

@@ -1,4 +1,7 @@
+import type { LogEntry } from '../types/behavior';
+import type { SyncedDeadlockAccount } from '../types/deadlock';
 import type { JournalPage } from '../types/journal';
+import { newerDeadlockAccount } from './deadlock-account-utils';
 import { mergeJournalPages } from './journal-utils';
 import { mergeSyncedLevels } from './level-up-utils';
 import { TIMER_STORE_KEY, timerStateFromSync, timerStateToSync } from './timer-sync-utils';
@@ -41,7 +44,8 @@ export interface RemoteRecord extends SyncRecord {
 /**
  * The stores that sync, by storage key, with the lists that sync item by item (every item has a string
  * `id`). What's only about this device stays out: the away report, the level-up popup queue,
- * drafts, patch note ticks, Google Health and Deadlock sign-ins (their logs sync as behavior logs).
+ * drafts, patch note ticks, the Google Health sign-in and Deadlock match progress (their logs sync as behavior
+ * logs, and the Deadlock account id is in the settings).
  */
 export const SYNCED_STORES: Record<string, readonly string[]> = {
   // The first two go up first, so another device has them before the logs they are about.
@@ -299,6 +303,28 @@ export function mergeValues(local: unknown, remote: unknown): unknown {
 }
 
 /**
+ * One log per Deadlock match: two devices that each fetched it before syncing made their own, with their own
+ * ids. The cloud's is kept, with whatever only the other one has.
+ */
+function oneLogPerMatch(logs: LogEntry[], cloudLogs: LogEntry[]): LogEntry[] {
+  const cloudIds = new Set(cloudLogs.map(log => log.id));
+  const byMatch = new Map<string, number>();
+  const result: LogEntry[] = [];
+  for (const log of logs) {
+    const match = log.externalId?.startsWith('deadlock:') ? log.externalId : undefined;
+    const at = match ? byMatch.get(match) : undefined;
+    if (at === undefined) {
+      if (match) byMatch.set(match, result.length);
+      result.push(log);
+      continue;
+    }
+    const [kept, other] = cloudIds.has(log.id) ? [log, result[at]] : [result[at], log];
+    result[at] = { ...(mergeValues(kept, other) as LogEntry), id: kept.id };
+  }
+  return result;
+}
+
+/**
  * The record to keep when both this device and the cloud changed it since the last sync. On a device's
  * first sync the cloud's settings win (a new web tab's defaults shouldn't replace the phone's settings);
  * lists still keep the items of both.
@@ -315,6 +341,9 @@ export function mergeRecord(local: SyncRecord, remote: SyncRecord, preferRemote 
       return { ...local, data: JSON.stringify(page), hash: undefined };
     }
     const merged = (preferRemote ? mergeValues(theirs, mine) : mergeValues(mine, theirs)) as Record<string, unknown>;
+    if (local.id.startsWith('recupero-behaviors/behaviors/') && Array.isArray(merged.logs)) {
+      merged.logs = oneLogPerMatch(merged.logs as LogEntry[], (theirs as { logs?: LogEntry[] }).logs ?? []);
+    }
     if (local.kind === 'rest') {
       // The older of the two store versions, so the app migrates the merge from it
       merged.version = Math.min((mine as RestData).version ?? 0, (theirs as RestData).version ?? 0);
@@ -326,6 +355,14 @@ export function mergeRecord(local: SyncRecord, remote: SyncRecord, preferRemote 
         order[list] = [...order[list], ...ids.filter(id => !seen.has(id))];
       }
       merged.order = order;
+      // The Deadlock account: whichever was set or removed last
+      if (local.id === 'recupero-settings') {
+        const account = newerDeadlockAccount(
+          (mine as RestData).state?.deadlockAccount as SyncedDeadlockAccount | undefined,
+          (theirs as RestData).state?.deadlockAccount as SyncedDeadlockAccount | undefined,
+        );
+        if (account) merged.state = { ...(merged.state as Record<string, unknown>), deadlockAccount: account };
+      }
       // Rank ups seen: the higher level of the two, so neither device shows one the other already showed
       // (or the newer of the two, so a rank lost to decay stays lost until it is earned back)
       if (local.id === 'recupero-level-up')

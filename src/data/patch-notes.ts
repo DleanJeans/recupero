@@ -40,6 +40,12 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-30',
     items: [
+      {
+        text: 'Your Deadlock account id now syncs to your other devices with Cloud sync, from Settings.',
+        screen: 'Settings',
+        params: { tab: 'tracking' },
+        linkPhrase: 'Settings',
+      },
       'iPhone: behaviors with an app icon from your Android phone show that icon now, once Cloud sync has run.',
       'New behavior: a name that is only close to yours now says "Similar names", not "Already exists".',
       {

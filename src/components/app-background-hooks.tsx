@@ -8,6 +8,7 @@ import { useChatAutoLog } from '../hooks/use-chat-auto-log';
 import { useCheckInNudges } from '../hooks/use-checkin-nudges';
 import { useCooldownAlerts } from '../hooks/use-cooldown-alerts';
 import { useCravingAutoEnd } from '../hooks/use-craving-auto-end';
+import { useDeadlockAccountSync } from '../hooks/use-deadlock-account-sync';
 import { useDeadlockSync } from '../hooks/use-deadlock-sync';
 import { useDevHandoffImport } from '../hooks/use-dev-handoff-import';
 import { useGoogleHealthSync } from '../hooks/use-google-health-sync';
@@ -45,6 +46,7 @@ export function AppBackgroundHooks({ storesReady, navigationRef }: Props) {
   useNeedAppOverlayWatches(phoneReady);
   useAppTimerAutoStop(phoneReady);
   useGoogleHealthSync(phoneReady);
+  useDeadlockAccountSync(storesReady);
   useDeadlockSync(phoneReady);
   useWebEscapeBack(navigationRef);
   useReminderEngine(storesReady, navigationRef);

@@ -19,6 +19,14 @@ export interface DeadlockMatchDetails {
   assists: number;
 }
 
+/** The Deadlock account as Cloud sync carries it between devices (in the settings store). The newest one wins. */
+export interface SyncedDeadlockAccount {
+  /** 32-bit account id, '' when it was removed. */
+  id: string;
+  /** When it was set or removed, in ms. 0 for one saved before it synced. */
+  at: number;
+}
+
 /** One finished Deadlock match from the community Deadlock API (api.deadlock-api.com). */
 export interface DeadlockMatch extends DeadlockMatchDetails {
   matchId: number;

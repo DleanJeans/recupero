@@ -1,14 +1,17 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import type { DeadlockMatch, SyncedDeadlockMatch } from '../types/deadlock';
+import type { DeadlockMatch, SyncedDeadlockAccount, SyncedDeadlockMatch } from '../types/deadlock';
 import { addSeenIds, addSeenMatchIds } from '../utils/deadlock-utils';
 
 /** Deadlock match auto-logging: which account to watch and which behaviour its matches are logged to.
- *  Kept out of backups: it is per device. */
+ *  Kept out of backups and Cloud sync: it is per device. Only the account id travels, through the settings
+ *  store (use-deadlock-account-sync.ts). */
 export interface DeadlockStore {
   /** 32-bit Deadlock account id. Undefined = not set up. */
   accountId?: string;
+  /** When the account was last set or removed, to tell which device's is newer. */
+  accountAt?: number;
   /** Behaviour each match is logged to. Undefined = matches are only used for reminders. */
   behaviorId?: string;
   /** Matches already logged or reminded about, so a deleted log isn't re-created and a reminder fires once. */
@@ -28,6 +31,8 @@ export interface DeadlockStore {
   /** Not saved. */
   syncing: boolean;
   setAccountId: (accountId: string | undefined) => void;
+  /** Takes the account another device set or removed. */
+  adoptAccount: (account: SyncedDeadlockAccount) => void;
   setBehaviorId: (behaviorId: string | undefined) => void;
   setSyncing: (syncing: boolean) => void;
   setHeroes: (heroes: { names: Record<number, string>; codes: Record<number, string>; at: number }) => void;
@@ -44,6 +49,20 @@ export interface DeadlockStore {
   }) => void;
 }
 
+/** A different account's matches are not this one's, so start over. */
+const switchAccount = (state: DeadlockStore, accountId: string | undefined, accountAt: number) =>
+  state.accountId === accountId
+    ? { accountAt }
+    : {
+        accountId,
+        accountAt,
+        seenMatchIds: [],
+        loggedMatchIds: [],
+        lastMatches: [],
+        lastSyncAt: undefined,
+        lastError: undefined,
+      };
+
 export const useDeadlockStore = create<DeadlockStore>()(
   persist(
     set => ({
@@ -53,20 +72,9 @@ export const useDeadlockStore = create<DeadlockStore>()(
       heroNames: {},
       heroCodes: {},
       syncing: false,
-      // A different account's matches are not this one's, so start over.
       setAccountId: accountId =>
-        set(state =>
-          state.accountId === accountId
-            ? state
-            : {
-                accountId,
-                seenMatchIds: [],
-                loggedMatchIds: [],
-                lastMatches: [],
-                lastSyncAt: undefined,
-                lastError: undefined,
-              },
-        ),
+        set(state => (state.accountId === accountId ? state : switchAccount(state, accountId, Date.now()))),
+      adoptAccount: ({ id, at }) => set(state => switchAccount(state, id || undefined, at)),
       // Matches are logged per behaviour, so a new one gets the recent matches too.
       setBehaviorId: behaviorId =>
         set(state => (behaviorId === state.behaviorId ? state : { behaviorId, loggedMatchIds: [] })),

@@ -102,6 +102,8 @@ async function runSync(accountId: string): Promise<void> {
   try {
     const { matches, skippedIds } = await loadMatches(accountId);
     await refreshHeroes(matches);
+    // Changed meanwhile (here or by another device): these matches are the old account's
+    if (useDeadlockStore.getState().accountId !== accountId) return;
     const { seenMatchIds, loggedMatchIds, behaviorId, lastMatches } = useDeadlockStore.getState();
     const newMatches = getNewMatches(matches, seenMatchIds);
     // Logging has its own list: matches seen while no behaviour was chosen still need a log once one is.
