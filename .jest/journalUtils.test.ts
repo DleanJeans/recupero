@@ -11,6 +11,7 @@ import {
 import {
   buildJournalMarkdown,
   editJournalPage,
+  formatJournalProgress,
   getJournalDays,
   getJournalStars,
   getJournalStreak,
@@ -27,6 +28,13 @@ const page = (id: string, text: string, extra: Partial<JournalPage> = {}): Journ
   startedAt: 1,
   updatedAt: 1,
   ...extra,
+});
+
+describe('formatJournalProgress', () => {
+  it('shows the words against the goal, also before anything is written', () => {
+    expect(formatJournalProgress(0, 750)).toBe('0 / 750 words');
+    expect(formatJournalProgress(812, 750)).toBe('812 / 750 words');
+  });
 });
 
 describe('journal text', () => {

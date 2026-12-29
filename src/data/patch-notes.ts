@@ -40,6 +40,11 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-30',
     items: [
+      {
+        text: 'Sidebar: the Journal entry shows today\'s words against your goal, like "120 / 750 words".',
+        screen: 'Journal',
+        linkPhrase: 'Journal',
+      },
       'Social: a birthday takes numbers only and adds the / for you.',
       { text: "A person's map no longer shows two messages on top of each other.", web: true },
       'All screens: the Health tile now says HP for your body and MP for your mind.',

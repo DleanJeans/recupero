@@ -46,6 +46,11 @@ export function getJournalPage<T extends { id: string }>(pages: ReadonlyArray<T>
   return undefined;
 }
 
+/** A day's words against the goal, as the sidebar's Journal entry shows it. */
+export function formatJournalProgress(words: number, goal: number): string {
+  return `${words} / ${goal} words`;
+}
+
 /** 0 to 2: one star at 100 words, the second at the goal. */
 export function getJournalStars(words: number, goal: number): 0 | 1 | 2 {
   return words >= goal ? 2 : words >= JOURNAL_FIRST_STAR_WORDS ? 1 : 0;

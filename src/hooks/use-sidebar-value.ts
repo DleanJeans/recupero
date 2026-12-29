@@ -15,7 +15,7 @@ import { Colors } from '../utils/colors';
 import { getCurrentMood, getMoodOption } from '../utils/cue-utils';
 import { toDateString } from '../utils/date-utils';
 import { formatHealthPoints } from '../utils/health-text-utils';
-import { getJournalPage } from '../utils/journal-utils';
+import { formatJournalProgress, getJournalPage } from '../utils/journal-utils';
 import { formatMeasuredAgo } from '../utils/measurement-utils';
 import { formatVnd, getMoneyBalance } from '../utils/money-utils';
 import { getNeedLevelTone, type NeedLevelTone } from '../utils/need-utils';
@@ -129,7 +129,8 @@ function useTasksValue(): SidebarValue | undefined {
 function useJournalValue(): SidebarValue | undefined {
   const today = useToday();
   const words = useJournalStore(state => getJournalPage(state.pages, today)?.words ?? 0);
-  return words > 0 ? { text: `${words} words` } : { text: 'Not yet', dot: true };
+  const goal = useJournalStore(state => state.goal);
+  return { text: formatJournalProgress(words, goal), dot: words === 0 };
 }
 
 function useTimerValue(): SidebarValue | undefined {
