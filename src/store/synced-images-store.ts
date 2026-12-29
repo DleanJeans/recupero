@@ -4,7 +4,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import type { SyncedImage } from '../utils/synced-image-utils';
 
 interface SyncedImagesStore {
-  /** Copies of phone-only icon pictures (app icons, pictures with their background replaced), for the web */
+  /** Copies of phone-only icon pictures (app icons, pictures with their background replaced), for the web and iPhone */
   images: SyncedImage[];
   setImages: (images: SyncedImage[]) => void;
 }

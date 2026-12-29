@@ -2,7 +2,13 @@ import { File } from 'expo-file-system';
 import { Platform } from 'react-native';
 import { useSyncedImagesStore } from '../store/synced-images-store';
 import { getClearedUri } from './image-clear';
-import { findImageNeeds, type ImageNeed, MAX_SYNCED_IMAGE_CHARS, type SyncedImage } from './synced-image-utils';
+import {
+  findImageNeeds,
+  type ImageNeed,
+  MAX_SYNCED_IMAGE_CHARS,
+  type SyncedImage,
+  unusedAppIcons,
+} from './synced-image-utils';
 
 async function readNeed(need: ImageNeed): Promise<string | null> {
   const uri = need.kind === 'app' ? need.uri : getClearedUri(need.url, need.clear);
@@ -18,7 +24,8 @@ async function readNeed(need: ImageNeed): Promise<string | null> {
 
 /**
  * On the phone, before a sync: keeps a copy of every phone-only icon picture the synced stores use (app icons,
- * pictures with their background replaced), so the web can draw them. Copies no icon uses any more are dropped.
+ * pictures with their background replaced), so the web and iPhone can draw them. Copies no icon uses any more are
+ * dropped, but an iPhone leaves app icons for the Android phone to drop, since it couldn't make them again.
  */
 export async function collectSyncedImages(storedTexts: (string | null)[]): Promise<void> {
   if (Platform.OS === 'web') return;
@@ -39,5 +46,6 @@ export async function collectSyncedImages(storedTexts: (string | null)[]): Promi
       changed = true;
     }
   }
+  if (Platform.OS !== 'android') next.push(...unusedAppIcons(current, needs));
   if (changed || next.length !== current.length) useSyncedImagesStore.getState().setImages(next);
 }

@@ -1,5 +1,5 @@
 import { useSyncedImagesStore } from '../store/synced-images-store';
-import { appIconImageId, appIconPackage, syncedImageFor } from './synced-image-utils';
+import { syncedAppIconFor } from './synced-image-utils';
 
 /**
  * Web: the browser loads and caches image links itself, so they are drawn straight from their URL. A phone file
@@ -7,8 +7,7 @@ import { appIconImageId, appIconPackage, syncedImageFor } from './synced-image-u
  */
 function resolve(url: string): string | null {
   if (!url.startsWith('file://')) return url;
-  const pkg = appIconPackage(url);
-  return pkg ? syncedImageFor(useSyncedImagesStore.getState().images, appIconImageId(pkg)) : null;
+  return syncedAppIconFor(useSyncedImagesStore.getState().images, url);
 }
 
 export function getCachedIconUri(url: string): string | null {

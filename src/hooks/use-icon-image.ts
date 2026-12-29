@@ -18,7 +18,7 @@ function initialState(url: string | null): IconImageState {
 /** Local copy of an icon image, downloading it the first time it is shown. */
 export function useIconImage(url: string | null): IconImageState {
   const [state, setState] = useState(() => initialState(url));
-  // Synced copies of phone-only pictures (for the web) can arrive after the icon first shows
+  // Synced copies of phone-only pictures (for the web and iPhone) can arrive after the icon first shows
   const synced = useSyncedImagesStore(s => s.images);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: `synced` changes what the cache answers

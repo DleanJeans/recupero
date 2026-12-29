@@ -40,6 +40,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-30',
     items: [
+      'iPhone: behaviors with an app icon from your Android phone show that icon now, once Cloud sync has run.',
       'New behavior: a name that is only close to yours now says "Similar names", not "Already exists".',
       {
         text: 'Social: tapping a person now opens a full screen, and logging a talk keeps you there.',
