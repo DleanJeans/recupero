@@ -24,18 +24,17 @@ First time (steps 1 to 3 are done already on a Mac and iPhone that have Lyricsio
    20.19 or later, pnpm and CocoaPods (`brew install node cocoapods`, `npm install -g pnpm`).
 2. In Xcode > Settings > Accounts, add your Apple Account, then Manage Certificates > + > Apple Development.
 3. Plug in the iPhone and tap Trust. Turn on Settings > Privacy & Security > Developer Mode, which restarts it.
-4. In the repo: `pnpm dlx eas-cli@latest login`. The build reads Google sign-in's client id from EAS (or from `.env.local`).
-5. `git pull`, then `pnpm iphone`. If the Mac asks for its password for `codesign`, choose Always Allow.
-6. On the iPhone, in Settings > General > VPN & Device Management, trust your Apple Account. Then open the app.
+4. In the repo: `git pull`, then `pnpm iphone`. If the Mac asks for its password for `codesign`, choose Always Allow.
+5. On the iPhone, in Settings > General > VPN & Device Management, trust your Apple Account. Then open the app.
 
-After that, step 5 every 7 days. A free account can have 3 apps installed this way at a time, and Lyricsionary is one.
+After that, step 4 every 7 days. A free account can have 3 apps installed this way at a time, and Lyricsionary is one.
 When the command stops, it says what to do next, and the whole build log is in `.expo/xcodebuild.log`. If signing still
 fails, open `ios/Recupero.xcworkspace`, pick your Personal Team under Signing & Capabilities, and set Product > Scheme >
 Edit Scheme > Run to Release before pressing Run.
 
 ## Google sign-in, Cloud sync and Fitbit
 Nothing to add in Firebase or Google Cloud, and no `GoogleService-Info.plist`: the phone signs in on Google's web page with
-the iOS-type OAuth client in `GOOGLE_HEALTH_CLIENT_ID`, the same one as Android, and iOS hands the answer back to the app
+the iOS-type OAuth client whose id is in app.config.ts, the same one as Android, and iOS hands the answer back to the app
 without a URL scheme in the app config. Maps are Apple's, which need no key.
 
 ## Updates over the air

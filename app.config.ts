@@ -51,13 +51,15 @@ const plugins: NonNullable<ExpoConfig['plugins']> = [
 
 // Google Health (Fitbit) sign-in: an iOS-type OAuth client id from Google Cloud (works on Android with PKCE,
 // no client secret). Its reversed id is registered as a URL scheme so the sign-in redirect returns to the app.
-const googleHealthClientId = process.env.GOOGLE_HEALTH_CLIENT_ID;
+// The id isn't a secret (every published app carries it), so it's here and `pnpm iphone` needs no Expo login.
+const googleHealthClientId =
+  process.env.GOOGLE_HEALTH_CLIENT_ID || '988014737035-6dgo9hh702po51b2vjsj7srv0lmlcfdg.apps.googleusercontent.com';
 const googleHealthSuffix = '.apps.googleusercontent.com';
-const googleHealthScheme = googleHealthClientId?.endsWith(googleHealthSuffix)
+const googleHealthScheme = googleHealthClientId.endsWith(googleHealthSuffix)
   ? `com.googleusercontent.apps.${googleHealthClientId.slice(0, -googleHealthSuffix.length)}`
   : undefined;
 if (!googleHealthScheme) {
-  console.warn('GOOGLE_HEALTH_CLIENT_ID is not set: Settings > Google Health will be unavailable.');
+  console.warn('GOOGLE_HEALTH_CLIENT_ID is not a Google client id: Settings > Google Health will be unavailable.');
 }
 
 if (!process.env.GOOGLE_MAPS_API_KEY) {
