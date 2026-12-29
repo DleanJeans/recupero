@@ -123,11 +123,8 @@ export function CategoryFormScreen() {
 
     leave();
     if (selectOnSave && newCategory) {
-      navigation.navigate({
-        name: 'BehaviorForm',
-        params: { selectedCategoryId: newCategory.id },
-        merge: true,
-      });
+      // Back to the behavior form that's open, with what was typed: `navigate` would open an empty one on top.
+      navigation.popTo('BehaviorForm', { selectedCategoryId: newCategory.id }, { merge: true });
       return;
     }
 
