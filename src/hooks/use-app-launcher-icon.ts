@@ -6,11 +6,11 @@ import { appIconImageId, syncedImageFor } from '../utils/synced-image-utils';
 
 const cache = new Map<string, string | null>();
 
-/** file:// uri of an installed app's launcher icon, or undefined while loading, unknown, or in older builds. */
+/** Uri of an app's launcher icon (its file or synced copy), or undefined while loading, unknown, or in older builds. */
 export function useAppLauncherIcon(packageName: string | undefined): string | undefined {
-  // The web can't read installed apps; it draws the copy cloud sync brought from the phone
+  // The web and the iPhone can't read installed apps; they draw the copy cloud sync brought from the Android phone
   const synced = useSyncedImagesStore(s =>
-    Platform.OS === 'web' && packageName ? syncedImageFor(s.images, appIconImageId(packageName)) : null,
+    Platform.OS !== 'android' && packageName ? syncedImageFor(s.images, appIconImageId(packageName)) : null,
   );
   const [uri, setUri] = useState<string | undefined>(() =>
     packageName ? (cache.get(packageName) ?? undefined) : undefined,

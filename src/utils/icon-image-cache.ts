@@ -1,5 +1,8 @@
 import { Directory, File, Paths } from 'expo-file-system';
+import { Platform } from 'react-native';
+import { useSyncedImagesStore } from '../store/synced-images-store';
 import { getIconCacheName } from './icon-utils';
+import { appIconPackage, syncedAppIconFor } from './synced-image-utils';
 
 /**
  * Icon images (Emoji Kitchen mixes and pasted image links) are downloaded once into the app's documents folder,
@@ -19,9 +22,18 @@ function getIconDirectory(): Directory {
   return dir;
 }
 
+/**
+ * What to draw for a file:// icon. An installed app's icon is a file on the Android phone, which an iPhone can't
+ * open: it draws the copy cloud sync brought, or nothing until that arrives.
+ */
+function resolveFile(url: string): string | null {
+  if (Platform.OS === 'android' || !appIconPackage(url)) return url;
+  return syncedAppIconFor(useSyncedImagesStore.getState().images, url);
+}
+
 /** Local URI if the image is already on the device, without downloading. */
 export function getCachedIconUri(url: string): string | null {
-  if (url.startsWith('file://')) return url;
+  if (url.startsWith('file://')) return resolveFile(url);
   const known = ready.get(url);
   if (known) return known;
   try {
@@ -42,8 +54,8 @@ export function hasIconFailed(url: string): boolean {
 
 /** Downloads the image once (concurrent callers share the download). Resolves to the local URI, or null on failure. */
 export function cacheIconImage(url: string): Promise<string | null> {
-  // Already on the device (an installed app's icon), nothing to download.
-  if (url.startsWith('file://')) return Promise.resolve(url);
+  // Already on the device (an installed app's icon, or its synced copy), nothing to download.
+  if (url.startsWith('file://')) return Promise.resolve(resolveFile(url));
   const cached = getCachedIconUri(url);
   if (cached) return Promise.resolve(cached);
   if (failed.has(url)) return Promise.resolve(null);

@@ -87,7 +87,10 @@ export function clearImageBackground(url: string, sourceUri: string, clear: Imag
 
   const work = (async () => {
     try {
-      const base64 = await new File(sourceUri).base64();
+      // On iPhone an app's icon is its synced copy, which already is base64 (data:image/png;base64,...)
+      const base64 = sourceUri.startsWith('data:')
+        ? sourceUri.slice(sourceUri.indexOf(',') + 1)
+        : await new File(sourceUri).base64();
       const png = await new Promise<string | null>(resolve => {
         const job: ClearJob = {
           id: nextId++,

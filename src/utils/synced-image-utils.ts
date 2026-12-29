@@ -3,7 +3,8 @@ import { getClearedCacheName, type ImageClear, parseIcon } from './icon-utils';
 /**
  * Some icons are pictures that exist only on the phone: an installed app's launcher icon (a file:// PNG) and an
  * image link whose background was replaced (a processed PNG). Cloud sync carries a copy of each as a data: URI, so
- * the web version can draw them too. This file works out which pictures an icon needs and how they are named.
+ * the web version and the iPhone can draw them too. This file works out which pictures an icon needs and how they
+ * are named.
  */
 
 /** The phone skips pictures bigger than this (base64 characters), to keep the cloud and the browser's storage small. */
@@ -72,7 +73,19 @@ export function findImageNeeds(storedTexts: (string | null)[]): ImageNeed[] {
   return [...byId.values()];
 }
 
-/** The synced copy to draw for a picture the browser can't open (a phone file), or null. */
+/** The synced copy to draw for a picture this device can't open (an Android phone's file), or null. */
 export function syncedImageFor(images: SyncedImage[], id: string): string | null {
   return images.find(image => image.id === id)?.data ?? null;
+}
+
+/** The synced copy of an installed app's icon, from its Android file:// address. Null for any other address. */
+export function syncedAppIconFor(images: SyncedImage[], uri: string): string | null {
+  const pkg = appIconPackage(uri);
+  return pkg ? syncedImageFor(images, appIconImageId(pkg)) : null;
+}
+
+/** App icon copies that no icon on this device uses. Only an Android phone can read an app's icon again. */
+export function unusedAppIcons(images: SyncedImage[], needs: ImageNeed[]): SyncedImage[] {
+  const needed = new Set(needs.map(need => need.id));
+  return images.filter(image => image.id.startsWith(appIconImageId('')) && !needed.has(image.id));
 }
