@@ -1,8 +1,10 @@
-import React, { useState } from 'react';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import React from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useTick } from '../../hooks/use-tick';
 import { usePeopleStore } from '../../store/people-store';
-import type { Person } from '../../types/person';
+import type { RootStackParamList } from '../../types/navigation';
 import { Colors } from '../../utils/colors';
 import {
   formatDaysSince,
@@ -16,7 +18,6 @@ import { AppIcon } from '../app-icon';
 import { Text } from '../text';
 import { CONTACT_TONE_COLORS } from './contact-tone-colors';
 import { PeopleAutoLog } from './people-auto-log';
-import { PersonDialog } from './person-dialog';
 
 interface PeopleStripProps {
   now: number;
@@ -28,7 +29,7 @@ export function PeopleStrip({ now }: PeopleStripProps) {
   const contacts = usePeopleStore(state => state.contacts);
   const contactTimer = usePeopleStore(state => state.contactTimer);
   const tickNow = useTick(contactTimer != null);
-  const [editing, setEditing] = useState<Person | 'new'>();
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
 
   return (
     <>
@@ -45,7 +46,7 @@ export function PeopleStrip({ now }: PeopleStripProps) {
             <Pressable
               key={person.id}
               style={({ pressed }) => [styles.chip, pressed && styles.pressed]}
-              onPress={() => setEditing(person)}
+              onPress={() => navigation.navigate('Person', { personId: person.id })}
               accessibilityRole="button"
               accessibilityLabel={`${person.name}, last contact ${formatDaysSince(days)}`}
             >
@@ -76,7 +77,7 @@ export function PeopleStrip({ now }: PeopleStripProps) {
         })}
         <Pressable
           style={({ pressed }) => [styles.chip, styles.addChip, pressed && styles.pressed]}
-          onPress={() => setEditing('new')}
+          onPress={() => navigation.navigate('Person')}
           accessibilityRole="button"
           accessibilityLabel="Add a person"
         >
@@ -97,13 +98,6 @@ export function PeopleStrip({ now }: PeopleStripProps) {
         </View>
       ) : null}
       <PeopleAutoLog />
-      {editing ? (
-        <PersonDialog
-          person={editing === 'new' ? undefined : editing}
-          now={now}
-          onClose={() => setEditing(undefined)}
-        />
-      ) : null}
     </>
   );
 }

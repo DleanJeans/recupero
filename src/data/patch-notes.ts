@@ -41,6 +41,11 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2026-12-30',
     items: [
       'New behavior: a name that is only close to yours now says "Similar names", not "Already exists".',
+      {
+        text: 'Social: tapping a person now opens a full screen, and logging a talk keeps you there.',
+        screen: 'Social',
+        linkPhrase: 'Social',
+      },
       'iPhone: time and date boxes open a picker now, in logs, tasks, people and needs.',
       'Rank up: the button says "Okay" instead of "Nice!" for neutral behaviors.',
       'Rank up: habits to break now get the popup too, with an "Oh no!" button.',

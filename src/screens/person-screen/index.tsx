@@ -1,0 +1,535 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useNavigation, useRoute } from '@react-navigation/native';
+import type { NativeStackNavigationProp, NativeStackScreenProps } from '@react-navigation/native-stack';
+import React, { useRef, useState } from 'react';
+import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-native';
+import { KeyboardAwareScrollView, KeyboardStickyView } from 'react-native-keyboard-controller';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AppUsage } from '../../../modules/app-usage';
+import { BackButton } from '../../components/back-button';
+import { Button } from '../../components/button';
+import { EmojiPicker } from '../../components/emoji-picker';
+import { PersonJournalMentions } from '../../components/journal/person-journal-mentions';
+import { ChatPicsGallery } from '../../components/needs/chat-pics-gallery';
+import { ContactLogDialog } from '../../components/needs/contact-log-dialog';
+import { ContactTimerBar } from '../../components/needs/contact-timer-bar';
+import { SafeAreaView } from '../../components/safe-area-view';
+import { SidebarMenuButton } from '../../components/sidebar/sidebar-menu-button';
+import { Text, TextInput } from '../../components/text';
+import { wideContentStyle } from '../../components/wide-container';
+import { useMinuteTick } from '../../hooks/use-minute-tick';
+import { useIsLandscape, useIsWide } from '../../hooks/use-wide-layout';
+import { EMPTY_PERSON, type PersonDraft, usePeopleStore } from '../../store/people-store';
+import type { RootStackParamList } from '../../types/navigation';
+import type { ContactKind, Person } from '../../types/person';
+import { Colors } from '../../utils/colors';
+import { openDateTimePicker } from '../../utils/date-time-picker';
+import type { GeoPoint } from '../../utils/geofence-utils';
+import { geocodeAddress, getCurrentPoint, reverseGeocodePoint } from '../../utils/location-utils';
+import {
+  CONTACT_AMOUNTS,
+  CONTACT_EMOJIS,
+  CONTACT_LABELS,
+  formatBirthdayHint,
+  formatBirthdayInput,
+  formatDaysSince,
+  getBirthdayPlaceholder,
+  getDateLocale,
+  getDaysSince,
+  getLastContactTs,
+  getNudgeDays,
+  parseBirthday,
+  parseBirthdayInput,
+  toBirthday,
+} from '../../utils/people-utils';
+import { NARROW_CONTENT_MAX } from '../../utils/wide-layout-utils';
+import { GeofenceMap } from '../location-edit-screen/components/geofence-map';
+
+const KINDS: ContactKind[] = ['in-person', 'call', 'message'];
+
+type PersonRoute = NativeStackScreenProps<RootStackParamList, 'Person'>['route'];
+
+/** Add or edit one person: contact details, matching names and a quick "we talked" log. */
+export function PersonScreen() {
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const personId = useRoute<PersonRoute>().params?.personId;
+  const stored = usePeopleStore(state => state.people.find(item => item.id === personId));
+  // Kept so the page doesn't change while it slides away after Delete
+  const [opened] = useState(stored);
+  const person = stored ?? opened;
+  const now = useMinuteTick();
+  const insets = useSafeAreaInsets();
+  const wide = useIsWide();
+  const landscape = useIsLandscape();
+  const column = wideContentStyle(wide, NARROW_CONTENT_MAX, landscape);
+  // A web link or reload can land here with nothing underneath
+  const close = () => (navigation.canGoBack() ? navigation.goBack() : navigation.replace('Social'));
+  const addPerson = usePeopleStore(state => state.addPerson);
+  const updatePerson = usePeopleStore(state => state.updatePerson);
+  const removePerson = usePeopleStore(state => state.removePerson);
+  const logContact = usePeopleStore(state => state.logContact);
+  const contactTimer = usePeopleStore(state => state.contactTimer);
+  const startContactTimer = usePeopleStore(state => state.startContactTimer);
+  const clearContactTimer = usePeopleStore(state => state.clearContactTimer);
+  const [timerEndTs, setTimerEndTs] = useState<number>();
+  const contacts = usePeopleStore(state => state.contacts);
+  const [draft, setDraft] = useState<PersonDraft>(person ? { ...person } : EMPTY_PERSON);
+  const [nudgeText, setNudgeText] = useState(String(draft.nudgeDays));
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [pendingKind, setPendingKind] = useState<ContactKind>();
+  const [dateLocale] = useState(getDateLocale);
+  const [birthdayText, setBirthdayText] = useState(() => formatBirthdayInput(draft.birthday, dateLocale));
+  const [pickingPic, setPickingPic] = useState(false);
+  const [searching, setSearching] = useState(false);
+  const [locating, setLocating] = useState(false);
+  const pinRequest = useRef(0);
+  const point: GeoPoint | null = draft.lat != null && draft.lng != null ? { lat: draft.lat, lng: draft.lng } : null;
+  const set = (patch: Partial<PersonDraft>) => setDraft(current => ({ ...current, ...patch }));
+
+  const dropPin = async (next: GeoPoint, fillAddress: boolean) => {
+    const requestId = ++pinRequest.current;
+    set({ lat: next.lat, lng: next.lng });
+    if (!fillAddress) return;
+    try {
+      const resolved = await reverseGeocodePoint(next);
+      if (resolved && requestId === pinRequest.current) set({ address: resolved });
+    } catch {
+      // Best effort: the pin is what matters.
+    }
+  };
+
+  const findAddress = async () => {
+    const query = draft.address.trim();
+    if (!query) return;
+    setSearching(true);
+    try {
+      const found = await geocodeAddress(query);
+      if (found) await dropPin(found, false);
+      else Alert.alert('No match', `Couldn't find "${query}". Try a fuller address, or tap the map.`);
+    } catch {
+      Alert.alert('Search failed', 'Check your connection, or tap the map to drop a pin.');
+    } finally {
+      setSearching(false);
+    }
+  };
+
+  const locateMe = async () => {
+    setLocating(true);
+    try {
+      const current = await getCurrentPoint();
+      if (current) await dropPin(current, true);
+      else Alert.alert('Location unavailable', 'Allow location access, or tap the map to drop a pin.');
+    } catch {
+      Alert.alert('Location unavailable', 'Could not get your position. Tap the map to drop a pin.');
+    } finally {
+      setLocating(false);
+    }
+  };
+
+  const pickBirthday = () => {
+    const parsed = parseBirthday(draft.birthday);
+    openDateTimePicker({
+      mode: 'date',
+      title: 'Birthday',
+      wheels: true,
+      value: new Date(parsed?.year ?? 1995, (parsed?.month ?? 1) - 1, parsed?.day ?? 1),
+      minimumDate: new Date(1900, 0, 1),
+      maximumDate: new Date(),
+      onPick: date => {
+        const picked = toBirthday(date);
+        set({ birthday: picked });
+        setBirthdayText(formatBirthdayInput(picked, dateLocale));
+      },
+    });
+  };
+
+  const birthdayValid = parseBirthdayInput(birthdayText, dateLocale) != null;
+  const nudgeDays = getNudgeDays(nudgeText);
+  const valid = draft.name.trim().length > 0 && birthdayValid && nudgeDays != null;
+  const last = person ? getLastContactTs(person.id, contacts) : undefined;
+  const birthdayHint = formatBirthdayHint(draft.birthday, now);
+
+  const save = () => {
+    if (nudgeDays == null) return;
+    const finished = { ...draft, birthday: draft.birthday.trim(), address: draft.address.trim(), nudgeDays };
+    if (person) updatePerson(person.id, finished);
+    else addPerson(finished);
+    close();
+  };
+
+  const header = (
+    <View style={[styles.header, column]}>
+      <BackButton onPress={close} />
+      <Text
+        style={styles.title}
+        numberOfLines={1}
+      >
+        {person ? person.name : personId ? 'Person' : 'Add a person'}
+      </Text>
+      <SidebarMenuButton spot="end" />
+    </View>
+  );
+
+  if (personId && !person) {
+    return (
+      <SafeAreaView style={styles.container}>
+        {header}
+        <Text style={[styles.missing, column]}>This person is no longer in your list.</Text>
+      </SafeAreaView>
+    );
+  }
+
+  return (
+    <SafeAreaView
+      style={styles.container}
+      edges={['top', 'left', 'right']}
+    >
+      {header}
+      <KeyboardAwareScrollView
+        style={styles.flex}
+        contentContainerStyle={[styles.form, column]}
+        keyboardShouldPersistTaps="handled"
+        // Keeps the focused field above the Save bar that rides on the keyboard
+        bottomOffset={FOOTER_HEIGHT + 16}
+      >
+        {person ? (
+          <>
+            <Text style={styles.label}>
+              {`LAST CONTACT · ${last == null ? 'never' : formatDaysSince(getDaysSince(last, now))}`}
+            </Text>
+            <View style={styles.kinds}>
+              {KINDS.map(kind => (
+                <View
+                  key={kind}
+                  style={styles.kindColumn}
+                >
+                  <Pressable
+                    style={({ pressed }) => [styles.kind, pressed && styles.pressed]}
+                    onPress={() => setPendingKind(kind)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${CONTACT_LABELS[kind]}, adds ${CONTACT_AMOUNTS[kind]} percent`}
+                  >
+                    <Text style={styles.kindEmoji}>{CONTACT_EMOJIS[kind]}</Text>
+                    <Text
+                      style={styles.kindLabel}
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                      minimumFontScale={0.7}
+                    >
+                      {CONTACT_LABELS[kind]}
+                    </Text>
+                    <Text style={styles.kindAmount}>{`+${CONTACT_AMOUNTS[kind]}%`}</Text>
+                  </Pressable>
+                  {contactTimer == null ? (
+                    <Pressable
+                      style={({ pressed }) => [styles.timerStart, pressed && styles.pressed]}
+                      onPress={() => startContactTimer(person.id, kind)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Start ${CONTACT_LABELS[kind]} timer`}
+                    >
+                      <Ionicons
+                        name="timer-outline"
+                        size={14}
+                        color={Colors.type.desirable}
+                      />
+                      <Text
+                        style={styles.timerStartText}
+                        numberOfLines={1}
+                      >
+                        Timer
+                      </Text>
+                    </Pressable>
+                  ) : null}
+                </View>
+              ))}
+            </View>
+            {contactTimer?.personId === person.id ? (
+              <ContactTimerBar
+                timer={contactTimer}
+                onStop={setTimerEndTs}
+                onDiscard={clearContactTimer}
+              />
+            ) : null}
+          </>
+        ) : null}
+
+        {person ? <PersonJournalMentions personId={person.id} /> : null}
+
+        <View style={styles.nameRow}>
+          <EmojiPicker
+            value={draft.emoji}
+            onChangeText={emoji => set({ emoji: emoji || '🧑' })}
+            nameHint={draft.name}
+            style={styles.emojiInput}
+          />
+          <TextInput
+            style={[styles.input, styles.flex]}
+            value={draft.name}
+            onChangeText={name => set({ name })}
+            placeholder="Name"
+            placeholderTextColor={Colors.text.faint}
+            autoFocus={!person}
+          />
+        </View>
+        {AppUsage?.getChatPics ? (
+          <Pressable
+            onPress={() => setPickingPic(true)}
+            accessibilityRole="button"
+          >
+            <Text style={styles.chatPicLink}>📷 Use a chat pic</Text>
+          </Pressable>
+        ) : null}
+        <Field
+          label="Also known as (nicknames, chat names)"
+          value={draft.nicknames}
+          onChange={nicknames => set({ nicknames })}
+          placeholder="Lex, Alexander"
+        />
+        <Field
+          label="Phone"
+          value={draft.phone}
+          onChange={phone => set({ phone })}
+          placeholder="+84 912 345 678"
+          keyboardType="phone-pad"
+        />
+        <View style={styles.field}>
+          <Text style={[styles.label, !birthdayValid && styles.invalid]}>
+            {`BIRTHDAY${birthdayHint ? ` · ${birthdayHint}` : ''}`}
+          </Text>
+          <View style={styles.addressRow}>
+            <TextInput
+              style={[styles.input, styles.flex, !birthdayValid && styles.invalidInput]}
+              value={birthdayText}
+              onChangeText={text => {
+                setBirthdayText(text);
+                const stored = parseBirthdayInput(text, dateLocale);
+                if (stored != null) set({ birthday: stored });
+              }}
+              placeholder={getBirthdayPlaceholder(dateLocale)}
+              placeholderTextColor={Colors.text.faint}
+              keyboardType="numbers-and-punctuation"
+            />
+            <Button
+              variant="icon"
+              onPress={pickBirthday}
+              accessibilityLabel="Open calendar"
+            >
+              <Ionicons
+                name="calendar-outline"
+                size={22}
+                color={Colors.text.secondary}
+              />
+            </Button>
+          </View>
+        </View>
+        <View style={styles.field}>
+          <Text style={styles.label}>Address</Text>
+          <View style={styles.addressRow}>
+            <TextInput
+              style={[styles.input, styles.flex]}
+              value={draft.address}
+              onChangeText={address => set({ address })}
+              placeholder="Search address or place"
+              placeholderTextColor={Colors.text.faint}
+              returnKeyType="search"
+              onSubmitEditing={findAddress}
+              editable={!searching}
+            />
+            {searching ? (
+              <ActivityIndicator
+                size="small"
+                color={Colors.text.faint}
+              />
+            ) : (
+              <Button onPress={findAddress}>Find</Button>
+            )}
+          </View>
+        </View>
+        <GeofenceMap
+          point={point}
+          radiusM={20}
+          isLocating={locating}
+          onChangePoint={next => dropPin(next, true)}
+          onLocateMe={locateMe}
+          label={draft.name.trim() || undefined}
+          icon={draft.emoji || '🧑'}
+          height={180}
+        />
+        <Field
+          label="Preferences (likes, dislikes, gift ideas)"
+          value={draft.preferences}
+          onChange={preferences => set({ preferences })}
+          multiline
+        />
+        <View style={styles.nudgeRow}>
+          <Text style={styles.nudgeLabel}>Turns red after</Text>
+          <TextInput
+            style={[styles.input, styles.nudgeInput]}
+            value={nudgeText}
+            onChangeText={setNudgeText}
+            keyboardType="number-pad"
+          />
+          <Text style={styles.nudgeLabel}>days</Text>
+        </View>
+      </KeyboardAwareScrollView>
+      <KeyboardStickyView offset={{ opened: insets.bottom }}>
+        <View style={[styles.footer, { paddingBottom: 12 + insets.bottom }]}>
+          <View style={[styles.actions, column]}>
+            {person ? (
+              <Button
+                onPress={() => {
+                  if (!confirmDelete) return setConfirmDelete(true);
+                  removePerson(person.id);
+                  close();
+                }}
+              >
+                {confirmDelete ? 'Tap again to delete' : 'Delete'}
+              </Button>
+            ) : null}
+            <View style={styles.flex} />
+            <Button
+              variant="primary"
+              disabled={!valid}
+              onPress={save}
+              style={styles.save}
+            >
+              Save
+            </Button>
+          </View>
+        </View>
+      </KeyboardStickyView>
+      {person && contactTimer?.personId === person.id && timerEndTs != null ? (
+        <ContactLogDialog
+          personName={person.name}
+          kind={contactTimer.kind}
+          initialStartTs={contactTimer.startTs}
+          initialEndTs={timerEndTs}
+          onClose={() => setTimerEndTs(undefined)}
+          onConfirm={(startTs, endTs) => {
+            logContact(person.id, contactTimer.kind, endTs, 'manual', startTs);
+            clearContactTimer();
+            setTimerEndTs(undefined);
+          }}
+        />
+      ) : null}
+      {person && pendingKind ? (
+        <ContactLogDialog
+          personName={person.name}
+          kind={pendingKind}
+          onClose={() => setPendingKind(undefined)}
+          onConfirm={(startTs, endTs) => {
+            logContact(person.id, pendingKind, endTs, 'manual', startTs);
+            setPendingKind(undefined);
+          }}
+        />
+      ) : null}
+      {pickingPic ? (
+        <ChatPicsGallery
+          forPerson={draft}
+          onPick={pic => {
+            const uri = AppUsage?.copyChatPicForPerson?.(pic.id);
+            if (uri) set({ emoji: uri });
+            setPickingPic(false);
+          }}
+          onClose={() => setPickingPic(false)}
+        />
+      ) : null}
+    </SafeAreaView>
+  );
+}
+
+interface FieldProps {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  multiline?: boolean;
+  invalid?: boolean;
+  keyboardType?: 'phone-pad';
+}
+
+function Field({ label, value, onChange, placeholder, multiline, invalid, keyboardType }: FieldProps) {
+  return (
+    <View style={styles.field}>
+      <Text style={[styles.label, invalid && styles.invalid]}>{label}</Text>
+      <TextInput
+        style={[styles.input, multiline && styles.multiline, invalid && styles.invalidInput]}
+        value={value}
+        onChangeText={onChange}
+        placeholder={placeholder}
+        placeholderTextColor={Colors.text.faint}
+        multiline={multiline}
+        keyboardType={keyboardType}
+        autoCorrect={false}
+      />
+    </View>
+  );
+}
+
+/** The Delete / Save bar, without the system nav bar's inset. */
+const FOOTER_HEIGHT = 65;
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: Colors.bg.primary },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 8 },
+  title: { flex: 1, color: Colors.text.primary, fontSize: 20, fontWeight: '700' },
+  missing: { color: Colors.text.muted, fontSize: 14, padding: 16 },
+  footer: {
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    backgroundColor: Colors.bg.primary,
+    borderTopWidth: 1,
+    borderTopColor: Colors.border.default,
+  },
+  save: { minWidth: 120 },
+  form: { gap: 10, paddingHorizontal: 16, paddingTop: 4, paddingBottom: 24 },
+  flex: { flex: 1 },
+  field: { gap: 4 },
+  label: { color: Colors.text.muted, fontSize: 11, fontWeight: '700', letterSpacing: 0.4 },
+  invalid: { color: Colors.type.undesirable },
+  input: {
+    backgroundColor: Colors.bg.input,
+    color: Colors.text.primary,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 15,
+  },
+  invalidInput: { borderWidth: 1, borderColor: Colors.type.undesirable },
+  multiline: { minHeight: 64, textAlignVertical: 'top' },
+  nameRow: { flexDirection: 'row', gap: 8 },
+  chatPicLink: { color: Colors.type.desirable, fontSize: 13, fontWeight: '600' },
+  emojiInput: { height: 46, borderRadius: 10 },
+  addressRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  kinds: { flexDirection: 'row', gap: 8 },
+  kindColumn: { flex: 1, gap: 4 },
+  timerStart: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    paddingVertical: 4,
+    borderRadius: 8,
+    backgroundColor: Colors.bg.input,
+  },
+  timerStartText: { color: Colors.type.desirable, fontSize: 12, fontWeight: '600' },
+  kind: {
+    alignSelf: 'stretch',
+    alignItems: 'center',
+    gap: 2,
+    paddingVertical: 8,
+    paddingHorizontal: 4,
+    borderRadius: 10,
+    backgroundColor: Colors.bg.input,
+  },
+  pressed: { opacity: 0.6 },
+  kindEmoji: { fontSize: 20 },
+  kindLabel: { color: Colors.text.primary, fontSize: 12, fontWeight: '600', maxWidth: '100%' },
+  kindAmount: { color: Colors.type.desirable, fontSize: 11, fontWeight: '700' },
+  dateText: { color: Colors.text.primary, fontSize: 15 },
+  datePlaceholder: { color: Colors.text.faint, fontSize: 15 },
+  nudgeRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  nudgeLabel: { color: Colors.text.light, fontSize: 13 },
+  nudgeInput: { width: 64, textAlign: 'center' },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+});

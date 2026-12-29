@@ -15,12 +15,10 @@ const SHOWN = 5;
 
 interface PersonJournalMentionsProps {
   personId: string;
-  /** Closes the person's dialog before a page opens. */
-  onOpen: () => void;
 }
 
 /** Days this person is linked in the journal, newest first. Shows nothing without any, or while the journal is hidden. */
-export function PersonJournalMentions({ personId, onOpen }: PersonJournalMentionsProps) {
+export function PersonJournalMentions({ personId }: PersonJournalMentionsProps) {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const pages = useJournalStore(state => state.pages);
   const hidden = useSettingsStore(state => state.hidePrivate);
@@ -36,10 +34,8 @@ export function PersonJournalMentions({ personId, onOpen }: PersonJournalMention
         <Pressable
           key={`${mention.date}-${index}`}
           style={({ pressed }) => [styles.row, pressed && styles.pressed]}
-          onPress={() => {
-            onOpen();
-            navigation.navigate('Journal', { date: mention.date });
-          }}
+          // Back to the journal page underneath when there is one, so there's never two
+          onPress={() => navigation.navigate('Journal', { date: mention.date }, { pop: true })}
           accessibilityRole="button"
         >
           <Text style={styles.date}>

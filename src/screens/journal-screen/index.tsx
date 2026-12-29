@@ -7,7 +7,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackButton } from '../../components/back-button';
 import { JournalEditor } from '../../components/journal/journal-editor';
 import type { JournalEditorHandle } from '../../components/journal/journal-editor.types';
-import { PersonDialog } from '../../components/needs/person-dialog';
 import { SafeAreaView } from '../../components/safe-area-view';
 import { ScreenSettingsButton } from '../../components/screen-settings/screen-settings-button';
 import { ScreenTitle } from '../../components/screen-title';
@@ -85,7 +84,6 @@ export function JournalScreen() {
   const [at, setAt] = useState<AtQuery | null>(null);
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [openLink, setOpenLink] = useState<{ pos: number; link: LinkPart }>();
-  const [personId, setPersonId] = useState<string>();
   const [notice, setNotice] = useState<string>();
   const [openStamp, setOpenStamp] = useState<TappedStamp>();
   const places = useJournalPlaces(focused);
@@ -259,7 +257,10 @@ export function JournalScreen() {
       return {
         title,
         hint: JOURNAL_TYPE_LABELS.person,
-        actions: [{ label: 'Open', primary: true, onPress: () => setPersonId(link.id) }, unlink],
+        actions: [
+          { label: 'Open', primary: true, onPress: () => navigation.navigate('Person', { personId: link.id }) },
+          unlink,
+        ],
       };
     }
     return {
@@ -278,7 +279,6 @@ export function JournalScreen() {
     };
   };
   const sheet = getSheet();
-  const person = personId ? targets.people.find(item => item.id === personId) : undefined;
 
   if (hidden) {
     return (
@@ -396,13 +396,6 @@ export function JournalScreen() {
           onChoose={() => setOpenStamp({ ...openStamp, choosing: true })}
           onSet={(positions, place, remove) => editor.current?.run({ type: 'setStamps', positions, place, remove })}
           onClose={() => setOpenStamp(undefined)}
-        />
-      ) : null}
-      {person ? (
-        <PersonDialog
-          person={person}
-          now={Date.now()}
-          onClose={() => setPersonId(undefined)}
         />
       ) : null}
     </SafeAreaView>

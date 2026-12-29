@@ -69,6 +69,7 @@ import { NeedsHistoryScreen } from './src/screens/needs-history-screen';
 import { NeedsScreen } from './src/screens/needs-screen';
 import { NeedsSettingsScreen } from './src/screens/needs-settings-screen';
 import { PatchNotesScreen } from './src/screens/patch-notes-screen';
+import { PersonScreen } from './src/screens/person-screen';
 import { PlacesScreen } from './src/screens/places-screen';
 import { ProjectFormScreen } from './src/screens/project-form-screen';
 import { ProjectNodeFormScreen } from './src/screens/project-node-form-screen';
@@ -100,6 +101,7 @@ import { useJournalStore } from './src/store/journal-store';
 import { useLevelUpStore } from './src/store/level-up-store';
 import { useMeasurementsStore } from './src/store/measurements-store';
 import { useNeedsStore } from './src/store/needs-store';
+import { usePeopleStore } from './src/store/people-store';
 import { usePlaceVisitsStore } from './src/store/place-visits-store';
 import { useProjectsStore } from './src/store/projects-store';
 import { useScreenUiStore } from './src/store/screen-ui-store';
@@ -153,6 +155,7 @@ const PERSISTED_STORES = [
   useInventoryStore,
   useJournalStore,
   useNeedsStore,
+  usePeopleStore,
   useProjectsStore,
   useSettingsStore,
   useShopStore,
@@ -195,6 +198,7 @@ const linking: LinkingOptions<RootStackParamList> = {
       Cravings: 'cravings',
       Needs: 'needs',
       Social: 'social',
+      Person: 'social/person/:personId?',
       RideItOut: 'cravings/ride/:behaviorId',
       Urge: 'cravings/urge/:behaviorId',
       Fridge: 'fridge',
@@ -544,6 +548,10 @@ export default function App() {
                         name="Social"
                         component={SocialScreen}
                         options={FADE_FROM_BOTTOM}
+                      />
+                      <Stack.Screen
+                        name="Person"
+                        component={PersonScreen}
                       />
                       <Stack.Screen
                         name="RideItOut"

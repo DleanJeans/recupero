@@ -26,6 +26,12 @@ export function getLastContactTs(personId: string, contacts: PersonContact[]): n
 }
 
 /** Whole days between a contact and now (0 = today, using the local calendar day). */
+/** The typed "turns red after" days, or undefined when it isn't 1 to 365. */
+export function getNudgeDays(text: string): number | undefined {
+  const days = Math.round(Number(text));
+  return days >= 1 && days <= 365 ? days : undefined;
+}
+
 export function getDaysSince(ts: number, now: number): number {
   const a = new Date(ts);
   const b = new Date(now);

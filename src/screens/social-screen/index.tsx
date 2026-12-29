@@ -1,11 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useMemo, useState } from 'react';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import React, { useMemo } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Button } from '../../components/button';
 import { CueSectionLabel } from '../../components/cues/cue-section-label';
 import { NeedsPanel } from '../../components/needs/needs-panel';
 import { PeopleAutoLog } from '../../components/needs/people-auto-log';
-import { PersonDialog } from '../../components/needs/person-dialog';
 import { SafeAreaView } from '../../components/safe-area-view';
 import { TabHeader } from '../../components/tab-header';
 import { Text } from '../../components/text';
@@ -13,7 +14,7 @@ import { wideContentStyle } from '../../components/wide-container';
 import { useNeedLevels } from '../../hooks/use-need-levels';
 import { useIsLandscape, useIsWide } from '../../hooks/use-wide-layout';
 import { usePeopleStore } from '../../store/people-store';
-import type { Person } from '../../types/person';
+import type { RootStackParamList } from '../../types/navigation';
 import { Colors } from '../../utils/colors';
 import { getSocialSummary, type PersonStatus } from '../../utils/social-utils';
 import { NARROW_CONTENT_MAX } from '../../utils/wide-layout-utils';
@@ -27,7 +28,8 @@ export function SocialScreen() {
   const { needs, now } = useNeedLevels();
   const wide = useIsWide();
   const landscape = useIsLandscape();
-  const [editing, setEditing] = useState<Person | 'new'>();
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const addPerson = () => navigation.navigate('Person');
   const { reachOut, inTouch } = useMemo(() => getSocialSummary(people, contacts, now), [people, contacts, now]);
 
   const list = (label: string, statuses: PersonStatus[]) =>
@@ -38,7 +40,7 @@ export function SocialScreen() {
           <PersonRow
             key={status.person.id}
             status={status}
-            onOpen={() => setEditing(status.person)}
+            onOpen={() => navigation.navigate('Person', { personId: status.person.id })}
           />
         ))}
       </View>
@@ -54,7 +56,7 @@ export function SocialScreen() {
         actions={
           <Button
             variant="icon"
-            onPress={() => setEditing('new')}
+            onPress={addPerson}
             accessibilityLabel="Add a person"
           >
             <Ionicons
@@ -78,7 +80,7 @@ export function SocialScreen() {
             </Text>
             <Button
               size="sm"
-              onPress={() => setEditing('new')}
+              onPress={addPerson}
             >
               Add a person
             </Button>
@@ -89,13 +91,6 @@ export function SocialScreen() {
         <JournalPeopleMentions />
         <PeopleAutoLog />
       </ScrollView>
-      {editing && (
-        <PersonDialog
-          person={editing === 'new' ? undefined : editing}
-          now={now}
-          onClose={() => setEditing(undefined)}
-        />
-      )}
     </SafeAreaView>
   );
 }

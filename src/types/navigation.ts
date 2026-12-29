@@ -62,6 +62,8 @@ export type RootStackParamList = {
   Needs: undefined;
   /** The Social need and who to get in touch with. */
   Social: undefined;
+  /** One person you keep in touch with. Without a personId, adds a new one. */
+  Person: { personId?: string } | undefined;
   NeedsHistory: undefined;
   NeedsSettings: { needId?: NeedId } | undefined;
   /** One need (Hunger, Thirst...): refills, check-ins, history. */

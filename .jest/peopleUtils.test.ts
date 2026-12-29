@@ -5,6 +5,7 @@ import {
   getContactTone,
   getDaysSince,
   getDaysUntilBirthday,
+  getNudgeDays,
   matchPersonBySender,
   parseBirthday,
   parseBirthdayInput,
@@ -100,5 +101,17 @@ describe('people utils', () => {
     expect(formatBirthdayInput('1990-05-14', dmy)).toBe('14/05/1990');
     expect(formatBirthdayInput('1990-05-14', mdy)).toBe('05/14/1990');
     expect(formatBirthdayInput('05-14', dmy)).toBe('14/05');
+  });
+});
+
+describe('getNudgeDays', () => {
+  it('takes 1 to 365 days, rounded', () => {
+    expect(getNudgeDays('1')).toBe(1);
+    expect(getNudgeDays('14.4')).toBe(14);
+    expect(getNudgeDays('365')).toBe(365);
+  });
+
+  it('rejects anything else', () => {
+    for (const text of ['', '0', '366', '-3', 'soon']) expect(getNudgeDays(text)).toBeUndefined();
   });
 });
