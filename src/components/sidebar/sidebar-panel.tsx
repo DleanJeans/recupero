@@ -12,7 +12,7 @@ import { Colors } from '../../utils/colors';
 import { PHONE_RAIL_WIDTH } from '../../utils/nav-layout-utils';
 import { Button } from '../button';
 import { Text } from '../text';
-import { CheckUpdateRow } from './check-update-row';
+import { CheckUpdateRoundButton } from './check-update-round-button';
 import { PhoneRail } from './phone-rail';
 import { SidebarEditor } from './sidebar-editor';
 import { SidebarTile } from './sidebar-tile';
@@ -139,6 +139,7 @@ export function SidebarPanel({ activeId, onOpen }: SidebarPanelProps) {
         </Button>
       ) : (
         <>
+          <CheckUpdateRoundButton />
           <Button
             variant="icon"
             style={styles.round}
@@ -237,7 +238,6 @@ export function SidebarPanel({ activeId, onOpen }: SidebarPanelProps) {
                   {tiles(hidden)}
                 </>
               )}
-              <CheckUpdateRow />
             </ScrollView>
           )}
         </Animated.View>
