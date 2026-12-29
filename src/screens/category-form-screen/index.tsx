@@ -7,6 +7,7 @@ import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { BackButton } from '../../components/back-button';
 import { Button } from '../../components/button';
+import { CategoryCookBatchField } from '../../components/category-picker/category-cook-batch-field';
 import { CategoryForm } from '../../components/category-picker/category-form';
 import { CategoryMusclesField } from '../../components/category-picker/category-muscles-field';
 import { CategoryRestTimerField } from '../../components/category-picker/category-rest-timer-field';
@@ -15,12 +16,28 @@ import { SafeAreaView } from '../../components/safe-area-view';
 import { ScreenTitle } from '../../components/screen-title';
 import { Text } from '../../components/text';
 import { useBehaviorStore } from '../../store/behavior-store';
+import { useSettingsStore } from '../../store/settings-store';
 import type { CategoryRestTimer, MetadataField, Muscle } from '../../types/behavior';
 import type { RootStackParamList } from '../../types/navigation';
 import { Colors } from '../../utils/colors';
+import { getCookBatchCategoryIds, toggleCookBatchCategory } from '../../utils/cook-batch-utils';
 import type { SharedFieldTargets } from '../../utils/metadata-share-utils';
 import { getSharedFieldTargets } from '../../utils/metadata-share-utils';
 import { FabButtonRow } from '../components/fab-button-row';
+
+/** Categories that show the Cook a meal button now. */
+function readCookCategoryIds(): string[] {
+  return getCookBatchCategoryIds(
+    useBehaviorStore.getState().categories,
+    useSettingsStore.getState().cookBatchCategoryIds,
+  );
+}
+
+function saveCookButton(categoryId: string, shown: boolean) {
+  const ids = readCookCategoryIds();
+  if (ids.includes(categoryId) === shown) return;
+  useSettingsStore.getState().setCookBatchCategoryIds(toggleCookBatchCategory(ids, categoryId));
+}
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
@@ -43,6 +60,9 @@ export function CategoryFormScreen() {
   const restTimerChanged = JSON.stringify(restTimer) !== JSON.stringify(category?.restTimer);
   const [muscles, setMuscles] = useState<Muscle[] | undefined>(() => category?.muscles);
   const musclesChanged = JSON.stringify(muscles) !== JSON.stringify(category?.muscles);
+  const [initialCookButton] = useState(() => categoryId != null && readCookCategoryIds().includes(categoryId));
+  const [cookButton, setCookButton] = useState(initialCookButton);
+  const cookButtonChanged = cookButton !== initialCookButton;
   const trimmedEmoji = emoji.trim();
   const trimmedName = name.trim();
   const metadataFieldsValid = metadataFields.every(field => field.label.trim().length > 0);
@@ -56,7 +76,8 @@ export function CategoryFormScreen() {
         metadataFieldsChanged ||
         sharedChanged ||
         restTimerChanged ||
-        musclesChanged));
+        musclesChanged ||
+        cookButtonChanged));
   const canSave = trimmedEmoji.length > 0 && trimmedName.length > 0 && metadataFieldsValid && hasChanges;
 
   const handleSave = () => {
@@ -66,6 +87,7 @@ export function CategoryFormScreen() {
     const { addCategory, updateCategory } = useBehaviorStore.getState();
 
     if (categoryId) {
+      if (cookButtonChanged) saveCookButton(categoryId, cookButton);
       updateCategory(categoryId, {
         name: trimmedName,
         emoji: trimmedEmoji,
@@ -83,6 +105,7 @@ export function CategoryFormScreen() {
     const newCategory = useBehaviorStore.getState().categories[beforeCount];
     if (newCategory && (restTimer || muscles)) updateCategory(newCategory.id, { restTimer, muscles });
     if (newCategory) {
+      if (cookButtonChanged) saveCookButton(newCategory.id, cookButton);
       useBehaviorStore.getState().syncSharedMetadataFields(newCategory.id, metadataFields, sharedTargets, {});
     }
 
@@ -120,6 +143,7 @@ export function CategoryFormScreen() {
     setMetadataFields(category.metadataFields ?? []);
     setRestTimer(category.restTimer);
     setMuscles(category.muscles);
+    setCookButton(initialCookButton);
     setSharedTargets(initialTargets);
     setMetadataResetNonce(nonce => nonce + 1);
   };
@@ -172,6 +196,10 @@ export function CategoryFormScreen() {
                 categoryId={categoryId}
                 value={restTimer}
                 onChange={setRestTimer}
+              />
+              <CategoryCookBatchField
+                value={cookButton}
+                onChange={setCookButton}
               />
               <CategoryMusclesField
                 categoryId={categoryId}

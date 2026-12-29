@@ -49,6 +49,19 @@ export const PATCH_NOTES: PatchNotesDay[] = [
         linkPhrase: 'Health',
       },
       'iPhone: Android-only texts and settings are gone, and places can open in Apple Maps.',
+      {
+        text: 'Settings now has four tabs in place of one long scroll: General, XP, Tracking and App.',
+        screen: 'Settings',
+        params: { tab: 'general' },
+        linkPhrase: 'Settings',
+      },
+      {
+        text: 'Shopping, Timer, Reminders and Journal have a gear with their own settings, also listed under General.',
+        screen: 'Settings',
+        params: { tab: 'general' },
+        linkPhrase: 'General',
+      },
+      'Edit Category has the Cook a meal button switch, so each category sets its own.',
     ],
   },
   {
@@ -113,18 +126,21 @@ export const PATCH_NOTES: PatchNotesDay[] = [
       {
         text: 'Browser extension: short visits now add up, and Track opens its form even if Recupero was closed.',
         screen: 'Settings',
+        params: { tab: 'tracking' },
         linkPhrase: 'Browser extension',
         web: true,
       },
       {
         text: 'Reinstall the browser extension: its popup no longer sends untracked site names to Google.',
         screen: 'Settings',
+        params: { tab: 'tracking' },
         linkPhrase: 'browser extension',
         web: true,
       },
       {
         text: 'Screen reading test in Settings asks before erasing results and says when no name was read.',
         screen: 'Settings',
+        params: { tab: 'tracking' },
         linkPhrase: 'Settings',
       },
       'Starting a timer now previews the same wake-up bonus XP the saved log gets.',
@@ -203,6 +219,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
       {
         text: 'Updates now apply the next time you open the app, and the Update ready pill is off unless you turn it on in Settings.',
         screen: 'Settings',
+        params: { tab: 'app' },
         linkPhrase: 'Settings',
       },
       {
@@ -382,6 +399,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
       {
         text: 'Settings has a Screen reading test: see which chat and Claude project names Recupero can read.',
         screen: 'Settings',
+        params: { tab: 'tracking' },
         linkPhrase: 'Settings',
       },
       {
@@ -591,6 +609,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
       {
         text: 'New browser extension logs time on websites from your computer. Get it in Settings.',
         screen: 'Settings',
+        params: { tab: 'tracking' },
         linkPhrase: 'Settings',
         web: true,
       },
@@ -630,6 +649,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
       {
         text: 'Wake-up bonus settings: how long ×2 lasts and your target sleep.',
         screen: 'Settings',
+        params: { tab: 'xp' },
         linkPhrase: 'Wake-up bonus settings',
       },
       'XP bars and log XP now show whole numbers, no decimals.',
@@ -751,6 +771,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
       {
         text: 'Recupero runs in the browser now, and Cloud sync in Settings keeps it in step with the phone.',
         screen: 'Settings',
+        params: { tab: 'general' },
         linkPhrase: 'Cloud sync in Settings',
       },
       'One Google sign-in now sets up both Cloud sync and Google Health on the phone.',
@@ -782,6 +803,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
       {
         text: 'Level-ups now show a dialog with the behavior and its XP bar filling, including app usage while away.',
         screen: 'Settings',
+        params: { tab: 'xp' },
         linkLabel: 'Preview',
       },
       'Behavior log: picking a start or end time in the future now shows a toast and sets it to now.',
@@ -862,6 +884,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
       {
         text: 'Settings has Pop and Bar animation speeds for it, plus a Preview button.',
         screen: 'Settings',
+        params: { tab: 'xp' },
         linkPhrase: 'Settings',
       },
     ],
@@ -875,6 +898,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
       {
         text: 'Deadlock: logs every match you play from your account id, and a new "After a Deadlock match" reminder can nudge you to work out.',
         screen: 'Settings',
+        params: { tab: 'tracking' },
         linkPhrase: 'Deadlock',
       },
       'Long-press "Matches log to" in Deadlock settings to open that behavior\'s details.',

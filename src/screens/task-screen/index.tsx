@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppUsage, type LaunchableApp } from '../../../modules/app-usage';
 import { Button } from '../../components/button';
 import { SafeAreaView } from '../../components/safe-area-view';
+import { ScreenSettingsButton } from '../../components/screen-settings/screen-settings-button';
 import { TabHeader } from '../../components/tab-header';
 import { Text } from '../../components/text';
 import { WideContainer } from '../../components/wide-container';
@@ -856,6 +857,12 @@ export function TaskScreen() {
         title="To buy"
         action={toBuyTasks.length > 1 ? sortAction : undefined}
         onAction={toggleSort}
+        end={
+          <ScreenSettingsButton
+            id="shopping"
+            size={18}
+          />
+        }
       />
       {toBuyTasks.length === 0 ? (
         <Text style={styles.empty}>Nothing to buy. Tap + to add something.</Text>
@@ -1266,9 +1273,11 @@ interface SectionHeaderProps {
   title: string;
   action?: string;
   onAction?: () => void;
+  /** After the action, e.g. a gear. */
+  end?: React.ReactNode;
 }
 
-function SectionHeader({ title, action, onAction }: SectionHeaderProps) {
+function SectionHeader({ title, action, onAction, end }: SectionHeaderProps) {
   return (
     <View style={styles.sectionHeader}>
       <Text
@@ -1291,6 +1300,7 @@ function SectionHeader({ title, action, onAction }: SectionHeaderProps) {
           </Text>
         </Pressable>
       )}
+      {end}
     </View>
   );
 }
@@ -1347,7 +1357,8 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     textTransform: 'uppercase',
     letterSpacing: 0.5,
-    flexShrink: 1,
+    flex: 1,
+    minWidth: 0,
   },
   sectionAction: {
     color: '#9cc2ff',

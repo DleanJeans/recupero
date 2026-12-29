@@ -1,17 +1,24 @@
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { Button } from '../../../components/button';
-import { Text } from '../../../components/text';
-import { useBehaviorStore } from '../../../store/behavior-store';
-import { useReminderToastStore } from '../../../store/reminder-toast-store';
-import { useSettingsStore } from '../../../store/settings-store';
-import { Colors } from '../../../utils/colors';
-import { buildTestToast, type ReminderToastPosition } from '../../../utils/reminder-toast-utils';
+import { useBehaviorStore } from '../../store/behavior-store';
+import { useReminderToastStore } from '../../store/reminder-toast-store';
+import { useScreenSettingsStore } from '../../store/screen-settings-store';
+import { useSettingsStore } from '../../store/settings-store';
+import { Colors } from '../../utils/colors';
+import { buildTestToast, type ReminderToastPosition } from '../../utils/reminder-toast-utils';
+import { Button } from '../button';
+import { Text } from '../text';
 
 const POSITIONS: { value: ReminderToastPosition; label: string }[] = [
   { value: 'top', label: 'Top' },
   { value: 'bottom', label: 'Bottom' },
 ];
+
+/** Closes the settings sheet first: the toast shows on the screen under it. */
+function sendTestToast() {
+  useScreenSettingsStore.getState().close();
+  useReminderToastStore.getState().push(buildTestToast(useBehaviorStore.getState().behaviors));
+}
 
 export function ReminderToastSection() {
   const enabled = useSettingsStore(s => s.reminderToastEnabled);
@@ -42,7 +49,7 @@ export function ReminderToastSection() {
       <Button
         variant="secondary"
         style={styles.testButton}
-        onPress={() => useReminderToastStore.getState().push(buildTestToast(useBehaviorStore.getState().behaviors))}
+        onPress={sendTestToast}
       >
         <Text style={styles.testLabel}>Send test toast</Text>
       </Button>

@@ -6,6 +6,7 @@ import { useKeptScroll } from '../../hooks/use-kept-scroll';
 import { useSidebarLayout } from '../../hooks/use-sidebar-layout';
 import { useSidebarStore } from '../../store/sidebar-store';
 import { useSidebarUiStore } from '../../store/sidebar-ui-store';
+import type { SettingsTab } from '../../types/navigation';
 import { Colors } from '../../utils/colors';
 import { dragSidebarWidth, sidebarShowsLabels } from '../../utils/nav-layout-utils';
 import { lockWebTextSelection } from '../../utils/web-text-selection';
@@ -25,7 +26,7 @@ interface SideNavProps {
   /** Makes the right edge draggable; called with the width where the drag ended. */
   onResize?: (width: number) => void;
   /** The account row at the bottom opens Settings › Cloud sync */
-  onOpenSettings: () => void;
+  onOpenSettings: (tab: SettingsTab) => void;
   /** The running timer pill in the sidebar opens the Timer */
   onOpenTimer: () => void;
 }
@@ -168,7 +169,7 @@ export function SideNav({ activeId, onOpen, width, onResize, onOpenSettings, onO
             <UpdateReadyPill sidebar={labels ? 'full' : 'rail'} />
             <ExtensionOutdatedNotice
               labels={labels}
-              onPress={onOpenSettings}
+              onPress={() => onOpenSettings('tracking')}
             />
           </>
         )}
@@ -188,7 +189,7 @@ export function SideNav({ activeId, onOpen, width, onResize, onOpenSettings, onO
         </View>
         <SidebarAccount
           labels={labels}
-          onPress={onOpenSettings}
+          onPress={() => onOpenSettings('general')}
         />
       </View>
       {onResize && (

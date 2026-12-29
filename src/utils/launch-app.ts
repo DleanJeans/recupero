@@ -47,6 +47,11 @@ export function isTimerOverlayHidden(): boolean | null {
   }
 }
 
+/** Whether this device has the floating timer setting (Android only; older APKs show how to get it). */
+export function hasFloatingTimerSetting(): boolean {
+  return isTimerOverlayHidden() != null || hasTimerOverlay();
+}
+
 /** Brings the floating timer back, or hides it in every app. */
 export function setTimerOverlayShown(shown: boolean): void {
   try {

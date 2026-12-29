@@ -24,6 +24,8 @@
 
 14. A new main screen gets its place on the sidebar (phone rail, All screens and web sidebar) from one entry in `src/data/sidebar-screens.ts`; an optional live value goes in `src/hooks/use-sidebar-value.ts`. Its header must be `TabHeader`, `CueScreenHeader` or `ScreenFrame`, or have `BackButton` at the start and `<SidebarMenuButton spot="end" />` at the end: that is where the ☰ button shows, because the sidebar is hidden by default. The open sidebar (or the phone's rail, with Always show on) takes width beside the screen, so size content by its own container, not the window width.
 
+15. A new setting goes in the matching tab of Settings (`TAB_SECTIONS` in src/screens/settings-screen/index.tsx). One that only matters on a single screen goes in that screen's own sheet instead (src/components/screen-settings), opened by its gear and by a row under General.
+
 When creating an icon Button, use variant="icon"
 
 See [REGRESSIONS.md](REGRESSIONS.md) for metadata regression contracts.

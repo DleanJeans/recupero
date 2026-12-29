@@ -1,15 +1,15 @@
 import React from 'react';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
-import { Button } from '../../../components/button';
-import { Text } from '../../../components/text';
-import { useTimerOverlayChoice } from '../../../hooks/use-timer-overlay-choice';
-import { Colors } from '../../../utils/colors';
-import { hasTimerOverlay, openTimerOverlaySettings } from '../../../utils/launch-app';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { useTimerOverlayChoice } from '../../hooks/use-timer-overlay-choice';
+import { Colors } from '../../utils/colors';
+import { hasFloatingTimerSetting, openTimerOverlaySettings } from '../../utils/launch-app';
+import { Button } from '../button';
+import { Text } from '../text';
 
 /** Turns the timer that floats over other apps on or off. Dismissing it turns this off (REC-78). */
 export function FloatingTimerSection() {
   const { hidden, allowed, setShown } = useTimerOverlayChoice();
-  if (hidden == null && !(Platform.OS === 'android' && hasTimerOverlay())) return null;
+  if (!hasFloatingTimerSetting()) return null;
   const shown = hidden === false;
 
   return (

@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
-import { Text, TextInput } from '../../../components/text';
-import { useBehaviorStore } from '../../../store/behavior-store';
-import { useJournalStore } from '../../../store/journal-store';
-import { useSettingsStore } from '../../../store/settings-store';
-import { Colors } from '../../../utils/colors';
-import { exportJournal } from '../../../utils/data-transfer';
-import { normalizeJournalGoal } from '../../../utils/journal-utils';
+import { useCommitOnUnmount } from '../../hooks/use-commit-on-unmount';
+import { useBehaviorStore } from '../../store/behavior-store';
+import { useJournalStore } from '../../store/journal-store';
+import { useSettingsStore } from '../../store/settings-store';
+import { Colors } from '../../utils/colors';
+import { exportJournal } from '../../utils/data-transfer';
+import { normalizeJournalGoal } from '../../utils/journal-utils';
+import { Text, TextInput } from '../text';
 
 /** Words a day for the journal's second star, and its pages as a Markdown file. */
 export function JournalSection() {
@@ -15,7 +16,6 @@ export function JournalSection() {
   const setJournalWordsGoal = useBehaviorStore(state => state.setJournalWordsGoal);
   const hidden = useSettingsStore(state => state.hidePrivate);
   const [text, setText] = useState<string>();
-  if (hidden) return null;
 
   const saveGoal = () => {
     if (text === undefined) return;
@@ -27,6 +27,8 @@ export function JournalSection() {
     }
     setText(undefined);
   };
+  useCommitOnUnmount(saveGoal);
+  if (hidden) return null;
 
   const handleExport = async () => {
     const result = await exportJournal();
@@ -37,7 +39,12 @@ export function JournalSection() {
     <View style={styles.section}>
       <Text style={styles.sectionTitle}>JOURNAL</Text>
       <View style={styles.row}>
-        <Text style={styles.label}>Words a day</Text>
+        <Text
+          style={styles.label}
+          numberOfLines={1}
+        >
+          Words a day
+        </Text>
         <TextInput
           style={styles.input}
           value={text ?? String(goal)}
@@ -83,7 +90,8 @@ const styles = StyleSheet.create({
   label: { flex: 1, color: Colors.text.secondary, fontSize: 15 },
   value: { color: Colors.text.muted, fontSize: 13 },
   input: {
-    minWidth: 76,
+    // A set width: a browser would stretch the field and wrap the label
+    width: 76,
     color: Colors.text.primary,
     backgroundColor: Colors.bg.input,
     borderRadius: 8,

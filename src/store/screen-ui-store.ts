@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import type { SettingsTab } from '../types/navigation';
 import type { BehaviorSort, DecayOverride } from '../utils/behavior-sort-utils';
 import type { SortPlaceChoice } from '../utils/place-sort-utils';
 
@@ -43,6 +44,9 @@ interface ScreenUiStore {
   setPendingTaskFinish: (finish: { taskId: string; date: string } | null) => void;
   taskScreenSort: TaskSort;
   setTaskScreenSort: (sort: TaskSort) => void;
+  /** Settings tab open last. Resets to General on app start. */
+  settingsTab: SettingsTab;
+  setSettingsTab: (tab: SettingsTab) => void;
 }
 
 export const useScreenUiStore = create<ScreenUiStore>()(set => ({
@@ -69,6 +73,8 @@ export const useScreenUiStore = create<ScreenUiStore>()(set => ({
   setPendingTaskFinish: finish => set({ pendingTaskFinish: finish }),
   taskScreenSort: 'oldest',
   setTaskScreenSort: sort => set({ taskScreenSort: sort }),
+  settingsTab: 'general',
+  setSettingsTab: tab => set({ settingsTab: tab }),
   setHomeSelectedCategoryId: id => set({ homeSelectedCategoryId: id }),
   setDayScreenSelectedDate: date => set({ dayScreenSelectedDate: date }),
   setDayScreenMetadataRange: range => set({ dayScreenMetadataRange: range }),

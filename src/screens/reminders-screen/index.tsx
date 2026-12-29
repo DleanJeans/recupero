@@ -5,6 +5,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CueSectionLabel } from '../../components/cues/cue-section-label';
 import { SafeAreaView } from '../../components/safe-area-view';
+import { ScreenSettingsButton } from '../../components/screen-settings/screen-settings-button';
 import { TabHeader } from '../../components/tab-header';
 import { Text } from '../../components/text';
 import { wideContentStyle } from '../../components/wide-container';
@@ -45,7 +46,10 @@ export function RemindersScreen() {
       style={styles.container}
       edges={['top', 'left', 'right', 'bottom']}
     >
-      <TabHeader title="Reminders" />
+      <TabHeader
+        title="Reminders"
+        actions={<ScreenSettingsButton id="reminders" />}
+      />
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={[styles.content, wideContentStyle(wide, undefined, landscape)]}
