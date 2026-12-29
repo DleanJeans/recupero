@@ -64,6 +64,13 @@ describe('iPhone version for a free Apple account', () => {
   });
 });
 
+describe('Google sign-in', () => {
+  it("has its client id without Expo's variables, so pnpm iphone needs no login", async () => {
+    const { extra } = await configFor('free', { GOOGLE_HEALTH_CLIENT_ID: '' });
+    expect(extra?.googleHealthClientId).toMatch(/^\d+-\w+\.apps\.googleusercontent\.com$/);
+  });
+});
+
 describe('iPhone build profiles', () => {
   it('has one for registered iPhones and one for TestFlight, both on the preview channel', () => {
     expect(eas.build.preview.ios.distribution).toBe('internal');
