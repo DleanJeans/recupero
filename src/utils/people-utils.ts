@@ -203,6 +203,35 @@ export function getBirthdayPlaceholder(locale: DateLocale): string {
   return locale.order.map(part => label[part]).join(locale.separator);
 }
 
+/** Digits each typed group takes. Year-first order also takes month and day alone: no month starts "19" or "20". */
+function getBirthdayGroups(digits: string, locale: DateLocale): number[] {
+  const parts =
+    locale.order[0] === 'year' && !/^(19|20)/.test(digits)
+      ? locale.order.filter(part => part !== 'year')
+      : locale.order;
+  return parts.map(part => (part === 'year' ? 4 : 2));
+}
+
+/**
+ * Birthday text as it is typed: only digits, with the separator added before the next group, so "1405" reads
+ * "14/05". A separator typed by hand ends the group early ("1/5"), and backspace deletes one character as usual.
+ */
+export function formatBirthdayTyping(text: string, locale: DateLocale): string {
+  const sizes = getBirthdayGroups(text.replace(/\D/g, ''), locale);
+  const groups = [''];
+  for (const char of text) {
+    const current = groups[groups.length - 1];
+    if (!/\d/.test(char)) {
+      if (current && groups.length < sizes.length) groups.push('');
+    } else if (current.length < sizes[groups.length - 1]) {
+      groups[groups.length - 1] = current + char;
+    } else if (groups.length < sizes.length) {
+      groups.push(char);
+    }
+  }
+  return groups.join(locale.separator);
+}
+
 /** A stored birthday written in the locale's order, e.g. "14/05/1990" or "14/05" without a year. */
 export function formatBirthdayInput(birthday: string, locale: DateLocale): string {
   const parsed = parseBirthday(birthday);

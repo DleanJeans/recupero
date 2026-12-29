@@ -40,6 +40,8 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-30',
     items: [
+      'Social: a birthday takes numbers only and adds the / for you.',
+      { text: "A person's map no longer shows two messages on top of each other.", web: true },
       'All screens: the Health tile now says HP for your body and MP for your mind.',
       'Check for updates is now a round button next to Edit at the top of All screens.',
       'The top of All screens has a Settings button in place of its tile, no title and more space below.',

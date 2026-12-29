@@ -33,6 +33,7 @@ import {
   CONTACT_LABELS,
   formatBirthdayHint,
   formatBirthdayInput,
+  formatBirthdayTyping,
   formatDaysSince,
   getBirthdayPlaceholder,
   getDateLocale,
@@ -303,14 +304,15 @@ export function PersonScreen() {
             <TextInput
               style={[styles.input, styles.flex, !birthdayValid && styles.invalidInput]}
               value={birthdayText}
-              onChangeText={text => {
+              onChangeText={typed => {
+                const text = formatBirthdayTyping(typed, dateLocale);
                 setBirthdayText(text);
                 const stored = parseBirthdayInput(text, dateLocale);
                 if (stored != null) set({ birthday: stored });
               }}
               placeholder={getBirthdayPlaceholder(dateLocale)}
               placeholderTextColor={Colors.text.faint}
-              keyboardType="numbers-and-punctuation"
+              keyboardType="number-pad"
             />
             <Button
               variant="icon"

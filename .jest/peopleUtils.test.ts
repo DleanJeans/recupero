@@ -2,6 +2,7 @@ import type { Person } from '../src/types/person';
 import {
   formatBirthday,
   formatBirthdayInput,
+  formatBirthdayTyping,
   getContactTone,
   getDaysSince,
   getDaysUntilBirthday,
@@ -113,5 +114,27 @@ describe('getNudgeDays', () => {
 
   it('rejects anything else', () => {
     for (const text of ['', '0', '366', '-3', 'soon']) expect(getNudgeDays(text)).toBeUndefined();
+  });
+
+  it('adds the separator while a birthday is typed', () => {
+    const dayFirst = { order: ['day', 'month', 'year'] as const, separator: '/' };
+    const locale = { ...dayFirst, order: [...dayFirst.order] };
+    const type = (keys: string) => [...keys].reduce((text, key) => formatBirthdayTyping(text + key, locale), '');
+    expect(type('14')).toBe('14');
+    expect(type('140')).toBe('14/0');
+    expect(type('1405')).toBe('14/05');
+    expect(type('14051990')).toBe('14/05/1990');
+    expect(type('140519909')).toBe('14/05/1990');
+    expect(type('14/05/1990')).toBe('14/05/1990');
+    expect(type('1/5')).toBe('1/5');
+    expect(type('May')).toBe('');
+    expect(formatBirthdayTyping('14/', locale)).toBe('14/');
+    expect(parseBirthdayInput(type('1405'), locale)).toBe('05-14');
+  });
+
+  it('types a year-first birthday with or without the year', () => {
+    const locale = { order: ['year', 'month', 'day'] as ('year' | 'month' | 'day')[], separator: '-' };
+    expect(formatBirthdayTyping('19900514', locale)).toBe('1990-05-14');
+    expect(formatBirthdayTyping('0514', locale)).toBe('05-14');
   });
 });
