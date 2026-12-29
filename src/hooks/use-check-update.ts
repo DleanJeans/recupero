@@ -11,8 +11,8 @@ export type UpdateStatus = 'idle' | 'checking' | 'downloading' | 'ready' | 'rest
 const BUSY: UpdateStatus[] = ['checking', 'downloading', 'restarting'];
 
 /**
- * Checks the update server and downloads a new OTA update if there is one. With "Apply on next launch" on it stops
- * there (a second tap restarts now); otherwise it restarts straight into it.
+ * Checks the update server and downloads a new OTA update if there is one. With "Reload when an update is found" off
+ * it stops there (a second tap restarts now); otherwise it restarts straight into it.
  * Shared by the Settings button and the sidebar's All screens panel.
  */
 export function useCheckUpdate() {

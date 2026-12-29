@@ -50,6 +50,12 @@ export const PATCH_NOTES: PatchNotesDay[] = [
         screen: 'Journal',
         linkPhrase: 'Journal',
       },
+      {
+        text: 'Settings: "Apply on next launch" is now "Reload when an update is found", under Check for update.',
+        screen: 'Settings',
+        params: { tab: 'app' },
+        linkPhrase: 'Settings',
+      },
       'Social: a birthday takes numbers only and adds the / for you.',
       { text: "A person's map no longer shows two messages on top of each other.", web: true },
       'All screens: the Health tile now says HP for your body and MP for your mind.',

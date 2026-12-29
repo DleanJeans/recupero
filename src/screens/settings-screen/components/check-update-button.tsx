@@ -17,7 +17,7 @@ const LABELS: Record<UpdateStatus, string> = {
 
 /**
  * Checks the update server and downloads a new OTA update if there is one. It applies on the next launch, or
- * right away with "Apply on next launch" off.
+ * right away with "Reload when an update is found" on.
  */
 export function CheckUpdateButton() {
   const { status, errorMessage, isReady, unavailable, busy, run } = useCheckUpdate();

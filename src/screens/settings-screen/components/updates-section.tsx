@@ -6,28 +6,21 @@ import { Colors } from '../../../utils/colors';
 import { UpdateToggleRow } from './update-toggle-row';
 
 export function UpdatesSection() {
-  const applyOnNextLaunch = useSettingsStore(s => s.applyUpdatesOnNextLaunch);
-  const setApplyOnNextLaunch = useSettingsStore(s => s.setApplyUpdatesOnNextLaunch);
   const showPill = useSettingsStore(s => s.showUpdatePill);
   const setShowPill = useSettingsStore(s => s.setShowUpdatePill);
+
+  // The web build always shows its pill, so there is nothing to set there
+  if (Platform.OS === 'web') return null;
 
   return (
     <View style={styles.section}>
       <Text style={styles.sectionTitle}>UPDATES</Text>
       <UpdateToggleRow
-        label="Apply on next launch"
-        hint="Check for update downloads without restarting the app."
-        value={applyOnNextLaunch}
-        onChange={setApplyOnNextLaunch}
+        label="Update ready pill"
+        hint="Shows a tap-to-restart pill at the bottom once an update is downloaded."
+        value={showPill}
+        onChange={setShowPill}
       />
-      {Platform.OS !== 'web' && (
-        <UpdateToggleRow
-          label="Update ready pill"
-          hint="Shows a tap-to-restart pill at the bottom once an update is downloaded."
-          value={showPill}
-          onChange={setShowPill}
-        />
-      )}
     </View>
   );
 }
