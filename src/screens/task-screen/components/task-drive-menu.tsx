@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SheetOption } from '../../../components/behavior-action-sheet';
 import { Text } from '../../../components/text';
 import { Colors } from '../../../utils/colors';
+import { OPEN_IN_MAPS_LABEL } from '../../../utils/open-in-maps';
 
 interface TaskDriveMenuProps {
   placeName: string;
@@ -12,7 +13,7 @@ interface TaskDriveMenuProps {
   onOpenMaps: () => void;
 }
 
-/** Menu of a planned drive card: edit the estimate, or open Google Maps for the route. */
+/** Menu of a planned drive card: edit the estimate, or open maps for the route. */
 export function TaskDriveMenu({ placeName, onClose, onEditEstimate, onOpenMaps }: TaskDriveMenuProps) {
   const insets = useSafeAreaInsets();
   return (
@@ -44,7 +45,7 @@ export function TaskDriveMenu({ placeName, onClose, onEditEstimate, onOpenMaps }
           />
           <SheetOption
             icon="map-outline"
-            label="Open in Google Maps"
+            label={OPEN_IN_MAPS_LABEL}
             hint="Route from the previous place, or from where you are."
             onPress={onOpenMaps}
           />

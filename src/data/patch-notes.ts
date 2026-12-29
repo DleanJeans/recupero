@@ -38,6 +38,18 @@ export interface PatchNotesDay {
  */
 export const PATCH_NOTES: PatchNotesDay[] = [
   {
+    date: '2026-12-30',
+    items: [
+      'The icon picker has a close button.',
+      {
+        text: 'iPhone: swipe from the left edge to leave Health, Body, Sunlight, Tidiness and Adenosine.',
+        screen: 'Health',
+        linkPhrase: 'Health',
+      },
+      'iPhone: Android-only texts and settings are gone, and places can open in Apple Maps.',
+    ],
+  },
+  {
     date: '2026-12-28',
     items: [
       {

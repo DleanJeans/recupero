@@ -1,9 +1,10 @@
 import { useNavigation, useRoute } from '@react-navigation/native';
 import React, { useEffect, useRef } from 'react';
-import { Animated, Dimensions, Easing, StyleSheet, View } from 'react-native';
+import { Animated, Dimensions, Easing, Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors } from '../utils/colors';
 import { getSlideCloseStep } from '../utils/screen-close-utils';
+import { screenFrameSlides } from '../utils/slide-up-screen-options';
 import { BackButton } from './back-button';
 import { SidebarMenuButton } from './sidebar/sidebar-menu-button';
 import { Text } from './text';
@@ -34,7 +35,8 @@ export function ScreenFrame({
 }: ScreenFrameProps) {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
-  const slide = useRef(new Animated.Value(slides ? Dimensions.get('window').height : 0)).current;
+  const selfSlides = slides && screenFrameSlides(Platform.OS);
+  const slide = useRef(new Animated.Value(selfSlides ? Dimensions.get('window').height : 0)).current;
   const leaving = useRef(false);
   /** The page has slid away, so the next close goes through. */
   const slidAway = useRef(false);
@@ -42,17 +44,17 @@ export function ScreenFrame({
 
   // The route uses animation 'none': the native slide is fixed at ~400 ms on Android, so slide here instead.
   useEffect(() => {
-    if (!slides) return;
+    if (!selfSlides) return;
     Animated.timing(slide, {
       toValue: 0,
       duration: SLIDE_MS,
       easing: Easing.out(Easing.cubic),
       useNativeDriver: true,
     }).start();
-  }, [slide, slides]);
+  }, [slide, selfSlides]);
 
   useEffect(() => {
-    if (!slides) return;
+    if (!selfSlides) return;
     return navigation.addListener('beforeRemove', event => {
       const step = getSlideCloseStep({
         actionType: event.data.action.type,
@@ -75,7 +77,7 @@ export function ScreenFrame({
         navigation.dispatch({ ...event.data.action, source: route.key });
       });
     });
-  }, [navigation, route.key, slide, slides]);
+  }, [navigation, route.key, slide, selfSlides]);
 
   return (
     <Animated.View style={[styles.screen, { paddingTop: insets.top, transform: [{ translateY: slide }] }]}>

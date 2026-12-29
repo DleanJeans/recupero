@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Updates from 'expo-updates';
 import React, { useEffect, useState } from 'react';
-import { Linking, Pressable, StyleSheet } from 'react-native';
+import { Linking, Platform, Pressable, StyleSheet } from 'react-native';
 import { Text } from '../../../components/text';
 import { Colors } from '../../../utils/colors';
 import {
@@ -16,6 +16,8 @@ export function NewApkLink({ installedAt }: { installedAt: Date | null }) {
   const [release, setRelease] = useState<ApkRelease | null>(null);
 
   useEffect(() => {
+    // The iPhone version gets the same update channel, but can't install an APK
+    if (Platform.OS !== 'android') return;
     const prefix = releasePrefixForChannel(Updates.channel);
     if (!prefix || __DEV__ || !installedAt) return;
     let cancelled = false;

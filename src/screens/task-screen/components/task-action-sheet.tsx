@@ -6,6 +6,7 @@ import { SheetOption } from '../../../components/behavior-action-sheet';
 import { Text } from '../../../components/text';
 import type { TaskEntry, TaskList } from '../../../types/task';
 import { Colors } from '../../../utils/colors';
+import { OPEN_IN_MAPS_LABEL } from '../../../utils/open-in-maps';
 import { TODAY_FOCUS_LIMIT } from '../../../utils/task-utils';
 
 const MOVE_OPTIONS: Record<
@@ -33,7 +34,7 @@ interface TaskActionSheetProps {
   onBugHistory: () => void;
   /** Opens the list of behavior logs made for this task. */
   onLogs: () => void;
-  /** Opens the task's place in the Google Maps app. Omit when the task has no place. */
+  /** Opens the task's place in a maps app. Omit when the task has no place. */
   onOpenMap?: () => void;
   /** Log a drive to the task's place that already happened. Omit when the task has no place. */
   onLogDrive?: () => void;
@@ -94,7 +95,7 @@ export function TaskActionSheet({
           {onOpenMap && (
             <SheetOption
               icon="map-outline"
-              label="Open in Google Maps"
+              label={OPEN_IN_MAPS_LABEL}
               onPress={onOpenMap}
             />
           )}

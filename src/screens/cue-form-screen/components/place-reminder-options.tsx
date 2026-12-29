@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { RadiusSlider } from '../../../components/radius-slider';
 import { StepSlider } from '../../../components/step-slider';
 import { Text } from '../../../components/text';
@@ -38,8 +38,9 @@ export function PlaceReminderOptions() {
             onChange={setReminderRadiusM}
           />
           <Text style={styles.hint}>
-            Applies to every place reminder. Android often misses areas under about 100 m, so smaller can mean late or
-            missing notifications.
+            {Platform.OS === 'ios'
+              ? 'Applies to every place reminder. A very small area can mean late or missing notifications.'
+              : 'Applies to every place reminder. Android often misses areas under about 100 m, so smaller can mean late or missing notifications.'}
           </Text>
           <StepSlider
             label="Stay before “I enter” fires"

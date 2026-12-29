@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { AppState, StyleSheet, View } from 'react-native';
+import { AppState, Platform, StyleSheet, View } from 'react-native';
 import { AppPickerModal } from '../../../components/app-picker-modal';
 import { Button } from '../../../components/button';
 import { Text } from '../../../components/text';
@@ -24,6 +24,9 @@ export function ShoppingTimerAppSection() {
     });
     return () => subscription.remove();
   }, []);
+
+  // iPhone can't open another app for the timer
+  if (Platform.OS === 'ios') return null;
 
   return (
     <View style={styles.section}>
