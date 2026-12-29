@@ -14,6 +14,7 @@ import { formatCheckInAgo } from '../utils/checkin-utils';
 import { Colors } from '../utils/colors';
 import { getCurrentMood, getMoodOption } from '../utils/cue-utils';
 import { toDateString } from '../utils/date-utils';
+import { formatHealthPoints } from '../utils/health-text-utils';
 import { getJournalPage } from '../utils/journal-utils';
 import { formatMeasuredAgo } from '../utils/measurement-utils';
 import { formatVnd, getMoneyBalance } from '../utils/money-utils';
@@ -189,7 +190,7 @@ function useBodyValue(): SidebarValue | undefined {
 
 function useHealthValue(): SidebarValue | undefined {
   const health = useHealthBars()?.health;
-  return health && { text: `${Math.round(health.mind.hp)} · ${Math.round(health.body.hp)}` };
+  return health && { text: formatHealthPoints(health) };
 }
 
 function useSunlightValue(): SidebarValue | undefined {

@@ -19,6 +19,10 @@ export function formatHp(amount: number): string {
 
 export const formatHpRate = (perHour: number) => `${formatHp(perHour)}/h`;
 
+/** "820 HP · 640 MP": Body's health is HP and Mind's is MP. */
+export const formatHealthPoints = (health: Record<HealthBarId, { hp: number }>) =>
+  `${Math.round(health.body.hp)} HP · ${Math.round(health.mind.hp)} MP`;
+
 function formatSince(ts: number, now: number, formatClock: (ts: number) => string): string {
   const sameDay = new Date(ts).toDateString() === new Date(now).toDateString();
   return sameDay ? `since ${formatClock(ts)}` : `for ${formatDuration(now - ts)}`;

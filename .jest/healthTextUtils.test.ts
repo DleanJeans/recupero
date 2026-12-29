@@ -5,6 +5,7 @@ import { getHealthChart } from '../src/utils/health-chart-utils';
 import { buildHealthInput, type HealthSource } from '../src/utils/health-input';
 import { computeHealth } from '../src/utils/health-replay';
 import {
+  formatHealthPoints,
   formatHp,
   getHealthCauseLabel,
   getHealthLine,
@@ -182,5 +183,12 @@ describe('runSliced', () => {
     vi.runAllTimers();
     expect(onDone).toHaveBeenCalledTimes(1);
     vi.useRealTimers();
+  });
+});
+
+describe('formatHealthPoints', () => {
+  it('labels Body as HP and Mind as MP', () => {
+    expect(formatHealthPoints({ mind: { hp: 640.4 }, body: { hp: 819.6 } })).toBe('820 HP · 640 MP');
+    expect(formatHealthPoints({ mind: { hp: 0 }, body: { hp: 0 } })).toBe('0 HP · 0 MP');
   });
 });
