@@ -4,6 +4,7 @@ import {
   formatBirthdayInput,
   formatBirthdayTyping,
   getContactTone,
+  getDateLocale,
   getDaysSince,
   getDaysUntilBirthday,
   getNudgeDays,
@@ -136,5 +137,30 @@ describe('getNudgeDays', () => {
     const locale = { order: ['year', 'month', 'day'] as ('year' | 'month' | 'day')[], separator: '-' };
     expect(formatBirthdayTyping('19900514', locale)).toBe('1990-05-14');
     expect(formatBirthdayTyping('0514', locale)).toBe('05-14');
+  });
+});
+
+describe('the date format picked in Settings', () => {
+  const written = (format: 'dmy' | 'mdy' | 'ymd', birthday: string) =>
+    formatBirthdayInput(birthday, getDateLocale(format));
+
+  it('writes a birthday in that order, with or without a year', () => {
+    expect(written('dmy', '1990-05-14')).toBe('14/05/1990');
+    expect(written('mdy', '1990-05-14')).toBe('05/14/1990');
+    expect(written('ymd', '1990-05-14')).toBe('1990-05-14');
+    expect(written('ymd', '05-14')).toBe('05-14');
+  });
+
+  it('reads typed text back in the same order', () => {
+    for (const format of ['dmy', 'mdy', 'ymd'] as const) {
+      const locale = getDateLocale(format);
+      for (const birthday of ['1990-05-14', '05-14']) {
+        expect(parseBirthdayInput(written(format, birthday), locale)).toBe(birthday);
+      }
+    }
+  });
+
+  it("follows the device's order until one is picked", () => {
+    expect(getDateLocale()).toEqual(getDateLocale('auto'));
   });
 });

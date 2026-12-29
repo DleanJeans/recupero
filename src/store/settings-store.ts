@@ -9,6 +9,8 @@ import { DEFAULT_TOAST_POSITION, type ReminderToastPosition } from '../utils/rem
 import { DEFAULT_PLACE_DWELL_MIN, GEOFENCE_MIN_RADIUS_M } from '../utils/reminder-utils';
 
 export type TimeFormat = '12h' | '24h';
+/** How a numeric date is written and typed. 'auto' follows the device's own order. */
+export type DateFormat = 'auto' | 'dmy' | 'mdy' | 'ymd';
 
 interface SettingsStore {
   /** Minutes: app/site logs closer than this join into one log. */
@@ -16,6 +18,8 @@ interface SettingsStore {
   setAppLogMergeGapMin: (v: number) => void;
   timeFormat: TimeFormat;
   setTimeFormat: (format: TimeFormat) => void;
+  dateFormat: DateFormat;
+  setDateFormat: (format: DateFormat) => void;
   dayCutoffHour: number;
   setDayCutoffHour: (hour: number) => void;
   hidePrivate: boolean;
@@ -82,6 +86,7 @@ export const useSettingsStore = create<SettingsStore>()(
       appLogMergeGapMin: DEFAULT_APP_LOG_MERGE_GAP_MIN,
       setAppLogMergeGapMin: v => set({ appLogMergeGapMin: v }),
       timeFormat: '12h',
+      dateFormat: 'auto',
       dayCutoffHour: 0,
       hidePrivate: false,
       hideCategoryNames: false,
@@ -103,6 +108,7 @@ export const useSettingsStore = create<SettingsStore>()(
       showUpdatePill: false,
       applyUpdatesOnNextLaunch: true,
       setTimeFormat: format => set({ timeFormat: format }),
+      setDateFormat: format => set({ dateFormat: format }),
       setDayCutoffHour: hour => set({ dayCutoffHour: normalizeDayCutoffHour(hour) }),
       setHidePrivate: v => set({ hidePrivate: v }),
       setHideCategoryNames: v => set({ hideCategoryNames: v }),

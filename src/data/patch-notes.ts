@@ -48,6 +48,12 @@ export const PATCH_NOTES: PatchNotesDay[] = [
         linkPhrase: 'App tab',
       },
       {
+        text: 'Settings: pick how a birthday is shown and typed, under Date format.',
+        screen: 'Settings',
+        params: { tab: 'general' },
+        linkPhrase: 'Settings',
+      },
+      {
         text: 'Timer screen: the behavior list now fills the space down to the buttons.',
         screen: 'Timer',
         linkPhrase: 'Timer screen',

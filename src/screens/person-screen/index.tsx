@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp, NativeStackScreenProps } from '@react-navigation/native-stack';
-import React, { useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-native';
 import { KeyboardAwareScrollView, KeyboardStickyView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -21,6 +21,7 @@ import { useDiscardGuard, useFormChanged } from '../../hooks/use-discard-guard';
 import { useMinuteTick } from '../../hooks/use-minute-tick';
 import { useIsLandscape, useIsWide } from '../../hooks/use-wide-layout';
 import { EMPTY_PERSON, type PersonDraft, usePeopleStore } from '../../store/people-store';
+import { type DateFormat, useSettingsStore } from '../../store/settings-store';
 import type { RootStackParamList } from '../../types/navigation';
 import type { ContactKind, Person } from '../../types/person';
 import { Colors } from '../../utils/colors';
@@ -79,13 +80,18 @@ export function PersonScreen() {
   const [nudgeText, setNudgeText] = useState(String(draft.nudgeDays));
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [pendingKind, setPendingKind] = useState<ContactKind>();
-  const [dateLocale] = useState(getDateLocale);
-  const [birthdayText, setBirthdayText] = useState(() => formatBirthdayInput(draft.birthday, dateLocale));
+  const dateFormat = useSettingsStore(state => state.dateFormat);
+  const dateLocale = useMemo(() => getDateLocale(dateFormat), [dateFormat]);
+  // What is being typed. Without it, or once the date format changes, the field shows the draft's birthday.
+  const [typedBirthday, setTypedBirthday] = useState<{ text: string; format: DateFormat }>();
+  const birthdayText =
+    typedBirthday?.format === dateFormat ? typedBirthday.text : formatBirthdayInput(draft.birthday, dateLocale);
+  const birthdayValid = parseBirthdayInput(birthdayText, dateLocale) != null;
   const [pickingPic, setPickingPic] = useState(false);
   const [searching, setSearching] = useState(false);
   const [locating, setLocating] = useState(false);
   const pinRequest = useRef(0);
-  const leave = useDiscardGuard(useFormChanged([draft, nudgeText, birthdayText]));
+  const leave = useDiscardGuard(useFormChanged([draft, nudgeText, birthdayValid ? '' : birthdayText]));
   const point: GeoPoint | null = draft.lat != null && draft.lng != null ? { lat: draft.lat, lng: draft.lng } : null;
   const set = (patch: Partial<PersonDraft>) => setDraft(current => ({ ...current, ...patch }));
 
@@ -141,12 +147,11 @@ export function PersonScreen() {
       onPick: date => {
         const picked = toBirthday(date);
         set({ birthday: picked });
-        setBirthdayText(formatBirthdayInput(picked, dateLocale));
+        setTypedBirthday(undefined);
       },
     });
   };
 
-  const birthdayValid = parseBirthdayInput(birthdayText, dateLocale) != null;
   const nudgeDays = getNudgeDays(nudgeText);
   const valid = draft.name.trim().length > 0 && birthdayValid && nudgeDays != null;
   const last = person ? getLastContactTs(person.id, contacts) : undefined;
@@ -306,7 +311,7 @@ export function PersonScreen() {
               value={birthdayText}
               onChangeText={typed => {
                 const text = formatBirthdayTyping(typed, dateLocale);
-                setBirthdayText(text);
+                setTypedBirthday({ text, format: dateFormat });
                 const stored = parseBirthdayInput(text, dateLocale);
                 if (stored != null) set({ birthday: stored });
               }}

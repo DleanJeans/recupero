@@ -18,6 +18,7 @@ import { AppVersionSection } from './components/app-version-section';
 import { BrowserExtensionSection } from './components/browser-extension-section';
 import { CloudSyncSection } from './components/cloud-sync-section';
 import { DataTransferSection } from './components/data-transfer-section';
+import { DateFormatPicker } from './components/date-format-picker';
 import { DayCutoffPicker } from './components/day-cutoff-picker';
 import { DeadlockSection } from './components/deadlock-section';
 import { MoneyRewardsSection } from './components/money-rewards-section';
@@ -37,6 +38,7 @@ const TAB_SECTIONS: Record<SettingsTab, { left: React.ReactNode; right: React.Re
       <>
         <CloudSyncSection />
         <TimeFormatPicker />
+        <DateFormatPicker />
         <DayCutoffPicker />
       </>
     ),

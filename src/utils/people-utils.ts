@@ -1,3 +1,4 @@
+import type { DateFormat } from '../store/settings-store';
 import type { ContactKind, Person, PersonContact } from '../types/person';
 
 export const DEFAULT_NUDGE_DAYS = 7;
@@ -178,8 +179,18 @@ export interface DateLocale {
 
 const DEFAULT_DATE_LOCALE: DateLocale = { order: ['day', 'month', 'year'], separator: '/' };
 
-/** Day, month and year order and separator of the device's locale, e.g. DD/MM/YYYY or MM/DD/YYYY. */
-export function getDateLocale(): DateLocale {
+const PICKED_DATE_LOCALES: Record<Exclude<DateFormat, 'auto'>, DateLocale> = {
+  dmy: DEFAULT_DATE_LOCALE,
+  mdy: { order: ['month', 'day', 'year'], separator: '/' },
+  ymd: { order: ['year', 'month', 'day'], separator: '-' },
+};
+
+/**
+ * Day, month and year order and separator, e.g. DD/MM/YYYY or MM/DD/YYYY: the date format picked in Settings,
+ * or the device's locale's for 'auto'.
+ */
+export function getDateLocale(format: DateFormat = 'auto'): DateLocale {
+  if (format !== 'auto') return PICKED_DATE_LOCALES[format];
   try {
     const parts = new Intl.DateTimeFormat(undefined, {
       day: '2-digit',
