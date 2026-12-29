@@ -1,5 +1,6 @@
 import type { BehaviorEntry, LogEntry } from '../src/types/behavior';
 import {
+  canNotifyRankUp,
   detectLevelUps,
   getLevelUpDuration,
   getLevelUpFrame,
@@ -58,9 +59,16 @@ describe('detectLevelUps', () => {
     expect(result.events[0]).toMatchObject({ fromXp: 20, toXp: 50, whileAway: true });
   });
 
-  it('skips habits to break, archived and XP-off behaviors', () => {
+  it('queues a level-up for habits to break, without a notification', () => {
+    const habit = behavior({ type: 'undesirable', logs: [log('a', 60)] });
+    expect(detectLevelUps([habit], { b1: { level: 0, xp: 0 } }, options).events).toHaveLength(1);
+    expect(canNotifyRankUp(habit)).toBe(false);
+    expect(canNotifyRankUp(behavior())).toBe(true);
+  });
+
+  it('skips archived and XP-off behaviors', () => {
     const seen = { b1: { level: 0, xp: 0 } };
-    const extras: Partial<BehaviorEntry>[] = [{ type: 'undesirable' }, { archivedAt: 1 }, { xpEnabled: undefined }];
+    const extras: Partial<BehaviorEntry>[] = [{ archivedAt: 1 }, { xpEnabled: undefined }];
     for (const extra of extras) {
       expect(detectLevelUps([behavior({ ...extra, logs: [log('a', 60)] })], seen, options).events).toEqual([]);
     }

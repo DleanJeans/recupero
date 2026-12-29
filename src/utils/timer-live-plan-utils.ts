@@ -1,7 +1,7 @@
 import type { TimerSession } from '../store/timer-store';
 import type { BehaviorEntry } from '../types/behavior';
 import { iconText } from './icon-utils';
-import { canCelebrateLevelUp } from './level-up-utils';
+import { canNotifyRankUp } from './level-up-utils';
 import { getRank, getRankColor } from './rank-utils';
 import { cumulativeXpForLevel, getEffectiveXp, getFlatLogXp, getLogXp, getRankLevel, MAX_RANK_LEVEL } from './xp-utils';
 
@@ -96,7 +96,7 @@ export function buildTimerLivePlan(
     points: getTimerXpPoints(behavior, startedAt, now, dayCutoffHour),
     levels: getTimerLiveLevels(),
     showBar: !behavior.timerLevelBarOff,
-    notifyRankUp: canCelebrateLevelUp(behavior) && !behavior.rankUpNotifyOff,
+    notifyRankUp: canNotifyRankUp(behavior),
   };
 }
 

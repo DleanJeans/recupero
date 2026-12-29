@@ -41,6 +41,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2026-12-30',
     items: [
       'Rank up: the button says "Okay" instead of "Nice!" for neutral behaviors.',
+      'Rank up: habits to break now get the popup too, with an "Oh no!" button.',
       'The icon picker has a close button.',
       {
         text: 'iPhone: swipe from the left edge to leave Health, Body, Sunlight, Tidiness and Adenosine.',

@@ -93,7 +93,7 @@ export function showLevelUpPreview() {
   const now = Date.now();
   const candidates = useBehaviorStore
     .getState()
-    .behaviors.filter(b => canCelebrateLevelUp(b, hidePrivate))
+    .behaviors.filter(b => canCelebrateLevelUp(b, hidePrivate) && b.type !== 'undesirable')
     .map(behavior => ({ behavior, xp: getEffectiveXp(behavior, now, dayCutoffHour) }))
     .sort((a, b) => b.xp - a.xp);
   const top = candidates[0];

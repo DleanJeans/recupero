@@ -31,11 +31,15 @@ export function getRankUpButtonText(type: BehaviorType, remaining: number): stri
   return remaining > 0 ? `Next (${remaining})` : RANK_UP_BUTTON_TEXT[type];
 }
 
-/** Behaviors that celebrate a level-up: XP on, not archived, not a habit to break. */
+/** Behaviors whose level-up shows the dialog: XP on, not archived. */
 export function canCelebrateLevelUp(behavior: BehaviorEntry, hidePrivate = false): boolean {
   if (!behavior.xpEnabled || behavior.archivedAt != null) return false;
-  if (behavior.type === 'undesirable') return false;
   return !(hidePrivate && behavior.private);
+}
+
+/** Behaviors whose level-up also sends a notification: a habit to break only gets the dialog. */
+export function canNotifyRankUp(behavior: BehaviorEntry): boolean {
+  return canCelebrateLevelUp(behavior) && behavior.type !== 'undesirable' && !behavior.rankUpNotifyOff;
 }
 
 interface DetectOptions {

@@ -6,7 +6,7 @@ import { useSettingsStore } from '../store/settings-store';
 import { useTimerStore } from '../store/timer-store';
 import { startWakeIndexSync } from '../store/wake-bonus-store';
 import { iconText } from './icon-utils';
-import type { LevelUpEvent } from './level-up-utils';
+import { canNotifyRankUp, type LevelUpEvent } from './level-up-utils';
 import { hasNotificationPermission, REMINDER_CHANNEL_ID, setupReminderNotifications } from './reminder-notifications';
 import {
   buildTimerLivePlan,
@@ -129,7 +129,7 @@ export async function presentRankUps(events: LevelUpEvent[]): Promise<void> {
     const level = getRankLevel(toXp);
     if (timerRankUps.some(told => told.behaviorId === behaviorId && told.level === level && told.at <= now)) continue;
     const behavior = behaviors.find(item => item.id === behaviorId);
-    if (!behavior || behavior.rankUpNotifyOff) continue;
+    if (!behavior || !canNotifyRankUp(behavior)) continue;
     if (!(await hasNotificationPermission())) return;
     const title = getRankUpTitle(behavior.name, level);
     const body = getRankUpBody(fromXp, toXp, false);
