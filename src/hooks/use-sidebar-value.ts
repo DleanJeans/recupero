@@ -31,6 +31,7 @@ import { useCustomCueOptions } from './use-custom-cue-options';
 import { useHealthBars } from './use-health-bars';
 import { useLowStockCount } from './use-inventory-stock';
 import { useNeedLevels } from './use-need-levels';
+import { useNewApk } from './use-new-apk';
 import { useSunlight } from './use-sunlight';
 import { useTick } from './use-tick';
 import { useTidiness } from './use-tidiness';
@@ -44,6 +45,8 @@ export interface SidebarValue {
   badge?: number;
   /** Yellow dot on the icon. */
   dot?: boolean;
+  /** Red dot on the icon: a newer APK is out. Shows with live values off too. */
+  redDot?: boolean;
   /** Takes the place of the name under a phone rail icon, which turns green. */
   railText?: string;
 }
@@ -217,7 +220,12 @@ function useAdenosineValue(): SidebarValue | undefined {
 }
 
 /** By screen id. Screens without a value here just show their name. */
+function useSettingsValue(): SidebarValue | undefined {
+  return useNewApk() ? { redDot: true } : undefined;
+}
+
 const VALUE_HOOKS: Record<string, () => SidebarValue | undefined> = {
+  settings: useSettingsValue,
   cues: useCuesValue,
   mood: useCuesValue,
   cravings: useCravingsValue,
@@ -245,8 +253,8 @@ const VALUE_HOOKS: Record<string, () => SidebarValue | undefined> = {
  * component must keep the same `id` and `live` for as long as it is mounted: put both in its `key`.
  */
 export function useSidebarValue(id: string, live: boolean): SidebarValue | undefined {
-  // The task count is there with live values off too
-  const useValue = live || id === 'tasks' ? (VALUE_HOOKS[id] ?? useNothing) : useNothing;
+  // The task count and the new APK dot are there with live values off too
+  const useValue = live || id === 'tasks' || id === 'settings' ? (VALUE_HOOKS[id] ?? useNothing) : useNothing;
   const value = useValue();
-  return live || !value ? value : { badge: value.badge };
+  return live || !value ? value : { badge: value.badge, redDot: value.redDot };
 }

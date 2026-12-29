@@ -34,7 +34,7 @@ export function SideNavItem({ id = '', icon, label, active = false, labels, live
       onPress={onPress}
       accessibilityRole="button"
       accessibilityState={{ selected: active }}
-      accessibilityLabel={value?.text ? `${label}, ${value.text}` : label}
+      accessibilityLabel={value?.redDot ? `${label}, new app build` : value?.text ? `${label}, ${value.text}` : label}
       // Hover tooltip on the web for the icon-only rail
       {...(!labels ? { title: value?.text ? `${label} · ${value.text}` : label } : null)}
     >
@@ -43,7 +43,7 @@ export function SideNavItem({ id = '', icon, label, active = false, labels, live
         active={active}
         size={20}
         color={active ? Colors.text.primary : value?.railText ? Colors.type.desirable : Colors.text.muted}
-        value={labels ? undefined : value}
+        value={labels && !value?.redDot ? undefined : value}
       />
       {labels && (
         <Text

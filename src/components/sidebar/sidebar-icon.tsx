@@ -5,6 +5,7 @@ import type { SidebarScreen } from '../../data/sidebar-screens';
 import type { SidebarValue } from '../../hooks/use-sidebar-value';
 import { Colors } from '../../utils/colors';
 import { Badge } from '../badge';
+import { CornerDot } from '../corner-dot';
 
 interface SidebarIconProps {
   icon: SidebarScreen['icon'];
@@ -15,7 +16,7 @@ interface SidebarIconProps {
   value?: SidebarValue;
 }
 
-/** A screen's icon: filled while it is open, with its red count or yellow dot. */
+/** A screen's icon: filled while it is open, with its red count, red dot or yellow dot. */
 export function SidebarIcon({ icon, active = false, size, color, value }: SidebarIconProps) {
   return (
     <View style={styles.wrap}>
@@ -29,6 +30,8 @@ export function SidebarIcon({ icon, active = false, size, color, value }: Sideba
           count={value.badge}
           style={styles.badge}
         />
+      ) : value?.redDot ? (
+        <CornerDot style={styles.redDot} />
       ) : value?.dot ? (
         <View style={styles.dot} />
       ) : null}
@@ -39,6 +42,7 @@ export function SidebarIcon({ icon, active = false, size, color, value }: Sideba
 const styles = StyleSheet.create({
   wrap: { width: 28, height: 24, alignItems: 'center', justifyContent: 'center' },
   badge: { position: 'absolute', top: -5, right: -7 },
+  redDot: { top: -1, right: 0 },
   dot: {
     position: 'absolute',
     top: -1,

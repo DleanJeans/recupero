@@ -54,7 +54,7 @@ export function AppVersionSection() {
           onChange={reload => setApplyOnNextLaunch(!reload)}
         />
       </View>
-      <NewApkLink installedAt={apkInstalledAt} />
+      <NewApkLink />
       {rows.map(row => (
         <Text
           key={row.label}

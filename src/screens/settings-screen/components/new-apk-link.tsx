@@ -1,35 +1,20 @@
 import { Ionicons } from '@expo/vector-icons';
-import * as Updates from 'expo-updates';
-import React, { useEffect, useState } from 'react';
-import { Linking, Platform, Pressable, StyleSheet } from 'react-native';
+import React, { useEffect } from 'react';
+import { Linking, Pressable, StyleSheet } from 'react-native';
+import { CornerDot } from '../../../components/corner-dot';
 import { Text } from '../../../components/text';
+import { useNewApkStore } from '../../../store/new-apk-store';
 import { Colors } from '../../../utils/colors';
-import {
-  type ApkRelease,
-  fetchLatestApkRelease,
-  isNewerThanInstall,
-  releasePrefixForChannel,
-} from '../../../utils/new-apk-utils';
 
 /** Shown when GitHub has a newer APK build than the installed one, so it can be opened without ntfy or GitHub. */
-export function NewApkLink({ installedAt }: { installedAt: Date | null }) {
-  const [release, setRelease] = useState<ApkRelease | null>(null);
+export function NewApkLink() {
+  const release = useNewApkStore(state => state.release);
+  const check = useNewApkStore(state => state.check);
 
+  // Opening the App tab always asks again, so a build that just finished shows
   useEffect(() => {
-    // The iPhone version gets the same update channel, but can't install an APK
-    if (Platform.OS !== 'android') return;
-    const prefix = releasePrefixForChannel(Updates.channel);
-    if (!prefix || __DEV__ || !installedAt) return;
-    let cancelled = false;
-    fetchLatestApkRelease(prefix)
-      .then(latest => {
-        if (!cancelled && latest && isNewerThanInstall(latest, installedAt)) setRelease(latest);
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, [installedAt]);
+    check(true);
+  }, [check]);
 
   if (!release) return null;
 
@@ -51,6 +36,7 @@ export function NewApkLink({ installedAt }: { installedAt: Date | null }) {
       >
         New app build · download APK
       </Text>
+      <CornerDot style={styles.dot} />
     </Pressable>
   );
 }
@@ -67,5 +53,6 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.bg.elevated,
   },
   pressed: { opacity: 0.8 },
+  dot: { top: 0, right: 4 },
   text: { color: Colors.text.primary, fontSize: 14, fontWeight: '600', flexShrink: 1 },
 });

@@ -41,6 +41,12 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2026-12-30',
     items: [
       {
+        text: 'A new APK now puts a red dot on the sidebar Settings button, the App tab and the download button.',
+        screen: 'Settings',
+        params: { tab: 'app' },
+        linkPhrase: 'App tab',
+      },
+      {
         text: 'Timer screen: the behavior list now fills the space down to the buttons.',
         screen: 'Timer',
         linkPhrase: 'Timer screen',

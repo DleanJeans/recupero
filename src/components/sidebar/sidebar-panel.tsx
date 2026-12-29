@@ -4,6 +4,7 @@ import { Animated, Easing, Modal, PanResponder, Pressable, ScrollView, StyleShee
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getSidebarScreen, type SidebarScreen } from '../../data/sidebar-screens';
 import { useKeptScroll } from '../../hooks/use-kept-scroll';
+import { useNewApk } from '../../hooks/use-new-apk';
 import { useSidebarLayout } from '../../hooks/use-sidebar-layout';
 import { useIsWide } from '../../hooks/use-wide-layout';
 import { useSidebarStore } from '../../store/sidebar-store';
@@ -12,6 +13,7 @@ import { Colors } from '../../utils/colors';
 import { PHONE_RAIL_WIDTH } from '../../utils/nav-layout-utils';
 import { allScreensTiles } from '../../utils/sidebar-layout-utils';
 import { Button } from '../button';
+import { CornerDot } from '../corner-dot';
 import { Text } from '../text';
 import { CheckUpdateRoundButton } from './check-update-round-button';
 import { PhoneRail } from './phone-rail';
@@ -30,6 +32,7 @@ interface SidebarPanelProps {
 /** Slides over the page from the sidebar's side: the phone's icon strip, every screen with its live value, or Customize. */
 export function SidebarPanel({ activeId, onOpen }: SidebarPanelProps) {
   const insets = useSafeAreaInsets();
+  const newApk = useNewApk();
   const wide = useIsWide();
   const { sections, hidden } = allScreensTiles(useSidebarLayout());
   const phoneSide = useSidebarStore(state => state.side);
@@ -165,13 +168,14 @@ export function SidebarPanel({ activeId, onOpen }: SidebarPanelProps) {
             variant="icon"
             style={styles.round}
             onPress={openSettingsScreen}
-            accessibilityLabel="Settings"
+            accessibilityLabel={newApk ? 'Settings, new app build' : 'Settings'}
           >
             <Ionicons
               name="settings-outline"
               size={19}
               color={Colors.text.primary}
             />
+            {newApk && <CornerDot />}
           </Button>
           {!wide && (
             <Button

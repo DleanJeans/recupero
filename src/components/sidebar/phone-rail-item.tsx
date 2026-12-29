@@ -49,7 +49,15 @@ export function PhoneRailItem({
       delayLongPress={LONG_PRESS_MS}
       accessibilityRole="button"
       accessibilityState={{ selected: active }}
-      accessibilityLabel={value?.badge ? `${name}, ${value.badge} left` : running ? `${name}, running` : name}
+      accessibilityLabel={
+        value?.redDot
+          ? `${name}, new app build`
+          : value?.badge
+            ? `${name}, ${value.badge} left`
+            : running
+              ? `${name}, running`
+              : name
+      }
       accessibilityHint="Hold to customize the sidebar"
     >
       <SidebarIcon
