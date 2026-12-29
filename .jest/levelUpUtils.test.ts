@@ -5,6 +5,7 @@ import {
   getLevelUpFrame,
   getLevelUpPreviewRange,
   getRankPopScale,
+  getRankUpButtonText,
   LEVEL_UP_START_DELAY,
   mergeLevelUpEvents,
 } from '../src/utils/level-up-utils';
@@ -177,5 +178,17 @@ describe('getRankPopScale', () => {
 
   it('stays at 1 when no rank is crossed', () => {
     expect(getRankPopScale(fromXp, fromXp + 1, 0.2)).toBe(1);
+  });
+});
+
+describe('getRankUpButtonText', () => {
+  it('reacts to the kind of behavior', () => {
+    expect(getRankUpButtonText('desirable', 0)).toBe('Nice!');
+    expect(getRankUpButtonText('neutral', 0)).toBe('Okay');
+    expect(getRankUpButtonText('undesirable', 0)).toBe('Oh no!');
+  });
+
+  it('counts the rank ups still waiting', () => {
+    expect(getRankUpButtonText('neutral', 2)).toBe('Next (2)');
   });
 });

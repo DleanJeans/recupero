@@ -5,7 +5,13 @@ import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanima
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { BehaviorEntry } from '../../types/behavior';
 import { Colors } from '../../utils/colors';
-import { getLevelUpDuration, getLevelUpFrame, getRankPopScale, type LevelUpEvent } from '../../utils/level-up-utils';
+import {
+  getLevelUpDuration,
+  getLevelUpFrame,
+  getRankPopScale,
+  getRankUpButtonText,
+  type LevelUpEvent,
+} from '../../utils/level-up-utils';
 import { getRankColor } from '../../utils/rank-utils';
 import { cumulativeXpForLevel, getRankLevel, MAX_RANK_LEVEL, xpRequiredForLevel } from '../../utils/xp-utils';
 import { AppModal } from '../app-modal';
@@ -174,7 +180,7 @@ export function LevelUpDialog({ event, behavior, remaining, onNext, onOpen }: Le
               style={styles.button}
               onPress={onNext}
             >
-              {remaining > 0 ? `Next (${remaining})` : 'Nice!'}
+              {getRankUpButtonText(behavior.type, remaining)}
             </Button>
           </View>
         </View>

@@ -1,4 +1,4 @@
-import type { BehaviorEntry } from '../types/behavior';
+import type { BehaviorEntry, BehaviorType } from '../types/behavior';
 import { cumulativeXpForLevel, getEffectiveXp, getRankLevel, MAX_RANK_LEVEL, xpRequiredForLevel } from './xp-utils';
 
 /** A behavior that reached a higher level, waiting for (or showing in) the level-up dialog. */
@@ -18,6 +18,17 @@ export interface LevelUpEvent {
 export interface LevelSeen {
   level: number;
   xp: number;
+}
+
+const RANK_UP_BUTTON_TEXT: Record<BehaviorType, string> = {
+  undesirable: 'Oh no!',
+  neutral: 'Okay',
+  desirable: 'Nice!',
+};
+
+/** The rank-up dialog's main button: counts what is still waiting, else reacts to the kind of behavior. */
+export function getRankUpButtonText(type: BehaviorType, remaining: number): string {
+  return remaining > 0 ? `Next (${remaining})` : RANK_UP_BUTTON_TEXT[type];
 }
 
 /** Behaviors that celebrate a level-up: XP on, not archived, not a habit to break. */
