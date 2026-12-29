@@ -51,9 +51,23 @@ describe('readScreenName', () => {
     expect(read('Video call')).toBeUndefined();
   });
 
-  it('reads a channel from the empty message box', () => {
-    expect(readScreenName(screen('com.anthropic.aibo', { box: 'Message #\u2060recupero' }))).toBe('recupero');
-    expect(readScreenName(screen('com.anthropic.aibo', { box: 'Message Claude Duet' }))).toBeUndefined();
+  it('reads a Claude project page, but not a chat or thread title', () => {
+    const read = (labels: ReadingTestLabel[]) => readScreenName(screen('com.anthropic.claude', { labels }));
+    const back = label({ cls: 'Button', desc: 'Go back', tap: true });
+    const overview = label({ cls: 'View', desc: 'Open overview' });
+    expect(read([back, label({ text: 'App: Garden' }), overview])).toBe('App: Garden');
+    expect(read([back, label({ text: 'Fix the gate', heading: true })])).toBeUndefined();
+    expect(read([back, overview])).toBeUndefined();
+  });
+
+  it('reads a Claude Duet channel from its title, and from its threads', () => {
+    const read = (labels: ReadingTestLabel[]) => readScreenName(screen('com.anthropic.aibo', { labels }));
+    const title = label({ cls: 'Button', desc: '\u2068garden\u2069 channel', heading: true, tap: true });
+    const top = label({ cls: 'View', desc: 'garden', top: 0 });
+    expect(read([title])).toBe('garden');
+    expect(read([label({ text: 'Fix the gate', heading: true }), top])).toBe('garden');
+    expect(read([label({ cls: 'View', desc: 'Close sheet', top: 0, tap: true })])).toBeUndefined();
+    expect(read([label({ text: 'Claude Duet' })])).toBeUndefined();
   });
 });
 

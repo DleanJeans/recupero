@@ -58,16 +58,34 @@ function readMessenger(screen: ReadingTestScreen): string | undefined {
   return undefined;
 }
 
-/** A channel's empty message box says "Message #recupero" (a hidden joiner can follow the #). */
-function readChannelBox(screen: ReadingTestScreen): string | undefined {
-  return screen.box?.match(/#[\u200b\u2060]*(.+)$/u)?.[1].trim() || undefined;
+/** Invisible marks an app can wrap a name in, to keep its reading direction. */
+const INVISIBLE = /[\u200b\u2060\u2066-\u2069]/g;
+const cleanName = (name: string | null | undefined) => name?.replace(INVISIBLE, '').trim() || undefined;
+
+/** A Claude project page has "Open overview" beside its title. A chat or thread shows only its own title. */
+function readClaudeProject(screen: ReadingTestScreen): string | undefined {
+  if (!screen.labels.some(label => label.desc === 'Open overview')) return undefined;
+  return cleanName(screen.labels.find(label => label.cls === 'TextView' && !label.heading && label.text)?.text);
+}
+
+/**
+ * Claude Duet titles a channel "recupero channel". The channel's threads have no such button, but like the
+ * channel they keep an untappable view named after it at the very top (a sheet's "Close sheet" can be tapped).
+ */
+function readDuetChannel(screen: ReadingTestScreen): string | undefined {
+  const title = screen.labels
+    .map(label => (label.heading && label.tap ? cleanName(label.desc) : undefined))
+    .find(desc => desc?.endsWith(' channel'));
+  if (title) return title.slice(0, -' channel'.length);
+  return cleanName(screen.labels.find(label => label.cls === 'View' && label.top === 0 && !label.tap)?.desc);
 }
 
 /** The chat, project or channel a screen names, when a rule for its app finds one. */
 export function readScreenName(screen: ReadingTestScreen): string | undefined {
   if (screen.p.startsWith('com.whatsapp')) return readWhatsApp(screen);
   if (screen.p === 'com.facebook.orca') return readMessenger(screen);
-  return readChannelBox(screen);
+  if (screen.p === 'com.anthropic.claude') return readClaudeProject(screen);
+  return readDuetChannel(screen);
 }
 
 export interface ReadingTestAppSummary {

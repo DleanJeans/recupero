@@ -40,6 +40,12 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-30',
     items: [
+      {
+        text: 'The screen reading test in Settings now picks up Claude project and Claude Duet channel names.',
+        screen: 'Settings',
+        params: { tab: 'tracking' },
+        linkPhrase: 'Settings',
+      },
       'Adding a category while creating or editing a behavior brings you back to it, with what you typed.',
       {
         text: 'A new APK now puts a red dot on the sidebar Settings button, the App tab and the download button.',
