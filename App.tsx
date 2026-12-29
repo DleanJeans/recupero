@@ -111,7 +111,7 @@ import { useTidinessStore } from './src/store/tidiness-store';
 import { hasRunningTimer, useTimerStore } from './src/store/timer-store';
 import { useUpNextStore } from './src/store/up-next-store';
 import { startWakeIndexSync, useWakeBonusStore } from './src/store/wake-bonus-store';
-import type { RootStackParamList } from './src/types/navigation';
+import type { RootStackParamList, SettingsTab } from './src/types/navigation';
 import { trackScreen } from './src/utils/analytics';
 import { startCloudSync } from './src/utils/cloud-sync';
 import { Colors } from './src/utils/colors';
@@ -271,9 +271,12 @@ export default function App() {
     document.title = formatDocumentTitle(navigationRef.getCurrentRoute()?.name, timerRunning);
   }, [timerRunning, navigationRef]);
 
-  const openSettings = useCallback(() => {
-    if (navigationRef.isReady()) navigationRef.navigate('Settings');
-  }, [navigationRef]);
+  const openSettings = useCallback(
+    (tab: SettingsTab) => {
+      if (navigationRef.isReady()) navigationRef.navigate('Settings', { tab });
+    },
+    [navigationRef],
+  );
 
   const openSidebarScreen = useCallback(
     (screen: SidebarScreen) => {
@@ -625,7 +628,7 @@ export default function App() {
                 navigationRef.isReady() && navigationRef.navigate('BehaviorLog', { behaviorId })
               }
             />
-            <WakeBonusSheet onOpenSettings={() => navigationRef.isReady() && navigationRef.navigate('Settings')} />
+            <WakeBonusSheet onOpenSettings={() => openSettings('xp')} />
           </SafeAreaProvider>
         </KeyboardProvider>
       </GestureHandlerRootView>

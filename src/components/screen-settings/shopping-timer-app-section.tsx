@@ -1,16 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { AppState, Platform, StyleSheet, View } from 'react-native';
-import { AppPickerModal } from '../../../components/app-picker-modal';
-import { Button } from '../../../components/button';
-import { Text } from '../../../components/text';
-import { useSettingsStore } from '../../../store/settings-store';
-import { Colors } from '../../../utils/colors';
-import {
-  canLaunchApps,
-  canShowTimerOverlay,
-  hasTimerOverlay,
-  openTimerOverlaySettings,
-} from '../../../utils/launch-app';
+import { useSettingsStore } from '../../store/settings-store';
+import { Colors } from '../../utils/colors';
+import { canLaunchApps, canShowTimerOverlay, hasTimerOverlay, openTimerOverlaySettings } from '../../utils/launch-app';
+import { AppPickerModal } from '../app-picker-modal';
+import { Button } from '../button';
+import { Text } from '../text';
 
 export function ShoppingTimerAppSection() {
   const app = useSettingsStore(s => s.shoppingTimerApp);

@@ -3,6 +3,9 @@ import type { CueRef } from './cue';
 import type { HealthBarId } from './health-bar';
 import type { NeedId } from './need';
 
+/** Tabs of the Settings screen. */
+export type SettingsTab = 'general' | 'xp' | 'tracking' | 'app';
+
 export type RootStackParamList = {
   Home: undefined;
   Timer: undefined;
@@ -50,7 +53,8 @@ export type RootStackParamList = {
   Journal: { date?: string } | undefined;
   Shop: undefined;
   MoneyLog: undefined;
-  Settings: undefined;
+  /** Without a tab, the one open last. */
+  Settings: { tab?: SettingsTab } | undefined;
   PatchNotes: undefined;
   /** "While you were away": what cooled down, dropped or decayed since the last open. */
   AwayReport: undefined;

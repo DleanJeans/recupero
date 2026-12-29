@@ -4,6 +4,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../../../components/text';
+import { useCommitOnUnmount } from '../../../hooks/use-commit-on-unmount';
 import { useBehaviorStore } from '../../../store/behavior-store';
 import { useDeadlockStore } from '../../../store/deadlock-store';
 import type { RootStackParamList } from '../../../types/navigation';
@@ -54,6 +55,7 @@ export function DeadlockSection() {
     setAccountId(parsed);
     syncDeadlock({ force: true });
   };
+  useCommitOnUnmount(commit);
 
   return (
     <View style={styles.section}>

@@ -5,6 +5,7 @@ import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { BackButton } from '../../components/back-button';
 import { MoneyBalance } from '../../components/money-balance';
 import { SafeAreaView } from '../../components/safe-area-view';
+import { ScreenSettingsButton } from '../../components/screen-settings/screen-settings-button';
 import { ScreenTitle } from '../../components/screen-title';
 import { SidebarMenuButton } from '../../components/sidebar/sidebar-menu-button';
 import { wideContentStyle } from '../../components/wide-container';
@@ -286,8 +287,11 @@ export function TimerScreen() {
               >
                 <ScreenTitle style={styles.headerTitle}>Timer</ScreenTitle>
               </View>
-              <MoneyBalance />
-              <SidebarMenuButton spot="end" />
+              <View style={styles.headerEnd}>
+                <MoneyBalance />
+                <ScreenSettingsButton id="timer" />
+                <SidebarMenuButton spot="end" />
+              </View>
             </View>
             <TimerOverlayHidden />
 
@@ -339,6 +343,7 @@ const styles = StyleSheet.create({
     minHeight: 44,
     position: 'relative',
   },
+  headerEnd: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   headerTitle: {
     textAlign: 'center',
     paddingHorizontal: 0,

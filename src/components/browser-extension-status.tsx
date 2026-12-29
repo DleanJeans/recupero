@@ -43,7 +43,7 @@ export function BrowserExtensionStatus({ showGetLink = true }: BrowserExtensionS
       {!connected && showGetLink && (
         <Button
           size="sm"
-          onPress={() => navigation.navigate('Settings')}
+          onPress={() => navigation.navigate('Settings', { tab: 'tracking' })}
         >
           Get the extension in Settings
         </Button>

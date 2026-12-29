@@ -61,7 +61,7 @@ export function SyncIndicatorButton({ indicator }: { indicator: SyncIconProps['i
   return (
     <Pressable
       style={styles.button}
-      onPress={() => navigation.navigate('Settings')}
+      onPress={() => navigation.navigate('Settings', { tab: 'general' })}
       accessibilityRole="button"
       accessibilityLabel={SYNC_LABELS[indicator]}
       hitSlop={6}

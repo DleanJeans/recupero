@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { AppPickerModal } from '../../../components/app-picker-modal';
-import { Button } from '../../../components/button';
-import { CheckboxRow } from '../../../components/checkbox-row';
-import { Text } from '../../../components/text';
-import { useBehaviorStore } from '../../../store/behavior-store';
-import { useSettingsStore } from '../../../store/settings-store';
-import { Colors } from '../../../utils/colors';
-import { TaskBehaviorPicker } from '../../task-screen/components/task-behavior-picker';
+import { TaskBehaviorPicker } from '../../screens/task-screen/components/task-behavior-picker';
+import { useBehaviorStore } from '../../store/behavior-store';
+import { useSettingsStore } from '../../store/settings-store';
+import { Colors } from '../../utils/colors';
+import { AppPickerModal } from '../app-picker-modal';
+import { Button } from '../button';
+import { CheckboxRow } from '../checkbox-row';
+import { Text } from '../text';
 
 /** What "Add to buy" starts with: Shopee's behavior and app unless changed here. */
 export function ShoppingDefaultsSection() {

@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
-import { Text, TextInput } from '../../../components/text';
-import { useBehaviorStore } from '../../../store/behavior-store';
-import { useJournalStore } from '../../../store/journal-store';
-import { useSettingsStore } from '../../../store/settings-store';
-import { Colors } from '../../../utils/colors';
-import { exportJournal } from '../../../utils/data-transfer';
-import { normalizeJournalGoal } from '../../../utils/journal-utils';
+import { useCommitOnUnmount } from '../../hooks/use-commit-on-unmount';
+import { useBehaviorStore } from '../../store/behavior-store';
+import { useJournalStore } from '../../store/journal-store';
+import { useSettingsStore } from '../../store/settings-store';
+import { Colors } from '../../utils/colors';
+import { exportJournal } from '../../utils/data-transfer';
+import { normalizeJournalGoal } from '../../utils/journal-utils';
+import { Text, TextInput } from '../text';
 
 /** Words a day for the journal's second star, and its pages as a Markdown file. */
 export function JournalSection() {
@@ -15,7 +16,6 @@ export function JournalSection() {
   const setJournalWordsGoal = useBehaviorStore(state => state.setJournalWordsGoal);
   const hidden = useSettingsStore(state => state.hidePrivate);
   const [text, setText] = useState<string>();
-  if (hidden) return null;
 
   const saveGoal = () => {
     if (text === undefined) return;
@@ -27,6 +27,8 @@ export function JournalSection() {
     }
     setText(undefined);
   };
+  useCommitOnUnmount(saveGoal);
+  if (hidden) return null;
 
   const handleExport = async () => {
     const result = await exportJournal();

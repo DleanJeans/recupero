@@ -9,6 +9,7 @@ import { JournalEditor } from '../../components/journal/journal-editor';
 import type { JournalEditorHandle } from '../../components/journal/journal-editor.types';
 import { PersonDialog } from '../../components/needs/person-dialog';
 import { SafeAreaView } from '../../components/safe-area-view';
+import { ScreenSettingsButton } from '../../components/screen-settings/screen-settings-button';
 import { ScreenTitle } from '../../components/screen-title';
 import { SidebarMenuButton } from '../../components/sidebar/sidebar-menu-button';
 import { Text } from '../../components/text';
@@ -319,6 +320,7 @@ export function JournalScreen() {
                 onNext={() => setPickedDate(addDaysToDateString(date, 1))}
               />
             </View>
+            <ScreenSettingsButton id="journal" />
             <SidebarMenuButton spot="end" />
           </View>
           <JournalProgress

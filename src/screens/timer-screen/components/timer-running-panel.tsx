@@ -5,6 +5,7 @@ import { BehaviorIcon } from '../../../components/behavior-icon';
 import { Button } from '../../../components/button';
 import { LogRewardPreview } from '../../../components/log-reward-preview';
 import { MoneyBalance } from '../../../components/money-balance';
+import { ScreenSettingsButton } from '../../../components/screen-settings/screen-settings-button';
 import { ScreenTitle } from '../../../components/screen-title';
 import { SidebarMenuButton } from '../../../components/sidebar/sidebar-menu-button';
 import { Text } from '../../../components/text';
@@ -139,8 +140,11 @@ export function TimerRunningPanel({
       >
         <ScreenTitle style={styles.headerTitle}>Timer</ScreenTitle>
       </View>
-      <MoneyBalance />
-      <SidebarMenuButton spot="end" />
+      <View style={styles.headerEnd}>
+        <MoneyBalance />
+        <ScreenSettingsButton id="timer" />
+        <SidebarMenuButton spot="end" />
+      </View>
     </View>
   );
 
@@ -446,6 +450,7 @@ const styles = StyleSheet.create({
     minHeight: 44,
     position: 'relative',
   },
+  headerEnd: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   headerTitle: {
     textAlign: 'center',
     paddingHorizontal: 0,
