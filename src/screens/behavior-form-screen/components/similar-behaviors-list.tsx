@@ -7,7 +7,7 @@ import { Text } from '../../../components/text';
 import { useBehaviorStore } from '../../../store/behavior-store';
 import type { RootStackParamList } from '../../../types/navigation';
 import { isArchived } from '../../../utils/archive-utils';
-import { findSimilarBehaviors } from '../../../utils/behavior-group-utils';
+import { findSimilarBehaviors, hasSameName } from '../../../utils/behavior-group-utils';
 import { Colors } from '../../../utils/colors';
 
 const DEBOUNCE_MS = 1000;
@@ -30,15 +30,20 @@ export function SimilarBehaviorsList({ name, excludeId }: Props) {
   }, [name]);
 
   const matches = useMemo(
-    () => findSimilarBehaviors(behaviors, settledName, excludeId).slice(0, MAX_SHOWN),
+    () => findSimilarBehaviors(behaviors, settledName, excludeId),
     [behaviors, settledName, excludeId],
   );
 
   if (matches.length === 0 || settledName.trim() === '') return null;
+  const exists = hasSameName(matches, settledName);
+  // The one with the typed name goes first, so the cut-off never hides it.
+  const shown = [...matches].sort(
+    (a, b) => Number(hasSameName([b], settledName)) - Number(hasSameName([a], settledName)),
+  );
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Already exists. Open one instead?</Text>
-      {matches.map(b => (
+      <Text style={styles.title}>{exists ? 'Already exists.' : 'Similar names.'} Open one instead?</Text>
+      {shown.slice(0, MAX_SHOWN).map(b => (
         <Pressable
           key={b.id}
           style={styles.row}

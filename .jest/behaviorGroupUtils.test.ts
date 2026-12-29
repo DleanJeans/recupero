@@ -5,6 +5,7 @@ import {
   getGroupMembers,
   getGroupNames,
   getGroupTotals,
+  hasSameName,
   matchesBehaviorOrGroupName,
   normalizeGroupName,
   switchMemberMetadataValues,
@@ -180,5 +181,13 @@ describe('group total XP', () => {
     const [card] = collapseBehaviorGroups([a, b]);
     expect(getGroupTotals([a, b], 2).xp).toBe(35);
     expect(getOverrideXp(card, 'default', 2).xp).toBe(35);
+  });
+});
+
+describe('hasSameName', () => {
+  it('is true only for the exact name, not one that contains it', () => {
+    const list = [behavior('1', { name: 'Claude Duet' })];
+    expect(hasSameName(list, 'Claude')).toBe(false);
+    expect(hasSameName(list, ' claude duet ')).toBe(true);
   });
 });

@@ -174,3 +174,9 @@ export function findSimilarBehaviors(behaviors: BehaviorEntry[], name: string, e
     b => b.id !== excludeId && (matchesBehaviorOrGroupName(b, q) || q.includes(b.name.toLowerCase())),
   );
 }
+
+/** Whether a behaviour already has exactly this name (ignoring case and outer spaces), not just one like it. */
+export function hasSameName(behaviors: BehaviorEntry[], name: string): boolean {
+  const q = name.trim().toLowerCase();
+  return behaviors.some(b => b.name.trim().toLowerCase() === q);
+}
