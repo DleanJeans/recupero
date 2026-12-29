@@ -73,13 +73,17 @@ export function TaskDriveSheet({ task, placeName, onClose }: TaskDriveSheetProps
               icon={<RowIcon name="play-outline" />}
               label="Left"
               value={formatStartTime(toStartTime(new Date(start)))}
-              onPress={() => pickTaskTime(toStartTime(new Date(start)), time => setStart(withTimeOfDay(start, time)))}
+              onPress={() =>
+                pickTaskTime(toStartTime(new Date(start)), time => setStart(withTimeOfDay(start, time)), 'Left')
+              }
             />
             <AttachRow
               icon={<RowIcon name="stop-outline" />}
               label="Arrived"
               value={formatStartTime(toStartTime(new Date(end)))}
-              onPress={() => pickTaskTime(toStartTime(new Date(end)), time => setEnd(withTimeOfDay(end, time)))}
+              onPress={() =>
+                pickTaskTime(toStartTime(new Date(end)), time => setEnd(withTimeOfDay(end, time)), 'Arrived')
+              }
               last
             />
           </View>

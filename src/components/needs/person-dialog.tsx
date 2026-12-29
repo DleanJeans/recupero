@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons';
-import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import React, { useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -9,6 +8,7 @@ import { GeofenceMap } from '../../screens/location-edit-screen/components/geofe
 import { EMPTY_PERSON, type PersonDraft, usePeopleStore } from '../../store/people-store';
 import type { ContactKind, Person } from '../../types/person';
 import { Colors } from '../../utils/colors';
+import { openDateTimePicker } from '../../utils/date-time-picker';
 import type { GeoPoint } from '../../utils/geofence-utils';
 import { geocodeAddress, getCurrentPoint, reverseGeocodePoint } from '../../utils/location-utils';
 import {
@@ -112,13 +112,14 @@ export function PersonDialog({ person, now, onClose }: PersonDialogProps) {
 
   const pickBirthday = () => {
     const parsed = parseBirthday(draft.birthday);
-    DateTimePickerAndroid.open({
+    openDateTimePicker({
       mode: 'date',
+      title: 'Birthday',
+      wheels: true,
       value: new Date(parsed?.year ?? 1995, (parsed?.month ?? 1) - 1, parsed?.day ?? 1),
       minimumDate: new Date(1900, 0, 1),
       maximumDate: new Date(),
-      onChange: (event, date) => {
-        if (event.type !== 'set' || !date) return;
+      onPick: date => {
         const picked = toBirthday(date);
         set({ birthday: picked });
         setBirthdayText(formatBirthdayInput(picked, dateLocale));

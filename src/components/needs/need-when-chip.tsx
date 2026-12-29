@@ -1,14 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
-import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import React, { useRef, useState } from 'react';
 import { Modal, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Colors } from '../../utils/colors';
+import { openDateTimePicker } from '../../utils/date-time-picker';
 import { formatUpdateWhen, formatWhenAgo, NEED_UPDATE_WHEN_MINUTES } from '../../utils/need-utils';
-import { formatTime, isTime24Hour } from '../../utils/time-utils';
+import { formatTime } from '../../utils/time-utils';
 import { Text } from '../text';
 
-// The web shares the Android dialog path (src/web/date-time-picker-shim.ts)
-const USES_PICKER_DIALOG = process.env.EXPO_OS === 'android' || process.env.EXPO_OS === 'web';
 const MENU_WIDTH = 220;
 /** Rough menu height, to open it above the chip when it would run off the bottom. */
 const MENU_HEIGHT = 270;
@@ -35,19 +33,18 @@ export function NeedWhenChip({ value, onChange, now }: NeedWhenChipProps) {
   const pickDateTime = () => {
     closeMenu();
     const start = new Date(value ?? Date.now());
-    DateTimePickerAndroid.open({
+    openDateTimePicker({
       value: start,
       mode: 'date',
+      title: 'Date',
+      hasNextStep: true,
       maximumDate: new Date(),
-      onChange: (event, date) => {
-        if (event.type !== 'set' || !date) return;
-        const day = date;
-        DateTimePickerAndroid.open({
+      onPick: day => {
+        openDateTimePicker({
           value: start,
           mode: 'time',
-          is24Hour: isTime24Hour(),
-          onChange: (timeEvent, time) => {
-            if (timeEvent.type !== 'set' || !time) return;
+          title: 'Time',
+          onPick: time => {
             const picked = new Date(
               day.getFullYear(),
               day.getMonth(),
@@ -130,25 +127,23 @@ export function NeedWhenChip({ value, onChange, now }: NeedWhenChipProps) {
                 </Pressable>
               );
             })}
-            {USES_PICKER_DIALOG ? (
-              <Pressable
-                style={({ pressed }) => [styles.item, styles.pickItem, pressed && styles.pressed]}
-                onPress={pickDateTime}
-                accessibilityRole="button"
+            <Pressable
+              style={({ pressed }) => [styles.item, styles.pickItem, pressed && styles.pressed]}
+              onPress={pickDateTime}
+              accessibilityRole="button"
+            >
+              <Ionicons
+                name="calendar-outline"
+                size={15}
+                color={COLOR_SET}
+              />
+              <Text
+                style={[styles.itemText, styles.pickText]}
+                numberOfLines={1}
               >
-                <Ionicons
-                  name="calendar-outline"
-                  size={15}
-                  color={COLOR_SET}
-                />
-                <Text
-                  style={[styles.itemText, styles.pickText]}
-                  numberOfLines={1}
-                >
-                  Pick date & time…
-                </Text>
-              </Pressable>
-            ) : null}
+                Pick date & time…
+              </Text>
+            </Pressable>
           </View>
         </Pressable>
       </Modal>

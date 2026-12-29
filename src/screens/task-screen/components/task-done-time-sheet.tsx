@@ -52,10 +52,14 @@ function formatWhen(ts: number): string {
 
 /** Picks the date, then the time of day, and returns the new timestamp (never in the future). */
 function pickWhen(ts: number, onPick: (next: number) => void) {
-  pickTaskDate(toDateString(new Date(ts)), date => {
-    const moved = withDate(ts, date);
-    pickTaskTime(toStartTime(new Date(moved)), time => onPick(Math.min(withTimeOfDay(moved, time), Date.now())));
-  });
+  pickTaskDate(
+    toDateString(new Date(ts)),
+    date => {
+      const moved = withDate(ts, date);
+      pickTaskTime(toStartTime(new Date(moved)), time => onPick(Math.min(withTimeOfDay(moved, time), Date.now())));
+    },
+    { hasNextStep: true },
+  );
 }
 
 /** Edit when a finished task was done (start and end), or assign one of the behavior's logs to it. */

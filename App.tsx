@@ -15,6 +15,7 @@ import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { initialWindowMetrics, SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppBackgroundHooks } from './src/components/app-background-hooks';
 import { ConfettiOverlay } from './src/components/confetti-overlay';
+import { DateTimePickerHost } from './src/components/date-time-picker-host';
 import { ImageClearHost } from './src/components/image-clear-host';
 import { LevelUpHost } from './src/components/level-up/level-up-host';
 import { NavFloatingPills } from './src/components/nav-floating-pills';
@@ -629,6 +630,7 @@ export default function App() {
               }
             />
             <WakeBonusSheet onOpenSettings={() => openSettings('xp')} />
+            <DateTimePickerHost />
           </SafeAreaProvider>
         </KeyboardProvider>
       </GestureHandlerRootView>
