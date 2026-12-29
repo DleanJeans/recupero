@@ -46,6 +46,8 @@ export function BehaviorSelector({
   }, [onSelect, selectedBehaviorId, selectedIsVisible]);
 
   const isTimerAppearance = appearance === 'timer';
+  // The Timer screen's phone list takes all the height left above the buttons, and scrolls inside it.
+  const fillsHeight = isTimerAppearance && columns <= 1;
   const renderRow = (behavior: BehaviorEntry) => {
     const active = behavior.id === selectedBehaviorId;
     return (
@@ -93,7 +95,7 @@ export function BehaviorSelector({
   }
 
   return (
-    <View style={styles.behaviorPicker}>
+    <View style={[styles.behaviorPicker, fillsHeight && styles.behaviorPickerFill]}>
       <View style={[styles.behaviorSearchWrap, isTimerAppearance && styles.timerBehaviorSearchWrap]}>
         <Ionicons
           name="search-outline"
@@ -126,7 +128,7 @@ export function BehaviorSelector({
       </View>
 
       <ScrollView
-        style={[styles.behaviorList, isTimerAppearance && columns <= 1 && styles.timerBehaviorList]}
+        style={fillsHeight ? styles.timerBehaviorList : styles.behaviorList}
         contentContainerStyle={[styles.behaviorListContent, isTimerAppearance && styles.timerBehaviorListContent]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={filteredBehaviors.length > 4}
@@ -184,6 +186,9 @@ const styles = StyleSheet.create({
   behaviorPicker: {
     gap: 10,
   },
+  behaviorPickerFill: {
+    flexGrow: 1,
+  },
   behaviorSearchWrap: {
     height: 44,
     flexDirection: 'row',
@@ -220,7 +225,10 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   timerBehaviorList: {
-    maxHeight: 360,
+    // Starting height, then grows into the free space. flexBasis would be ignored inside the screen's ScrollView.
+    height: 200,
+    flexGrow: 1,
+    flexShrink: 0,
   },
   timerBehaviorListContent: {
     gap: 10,

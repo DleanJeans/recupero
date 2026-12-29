@@ -28,7 +28,7 @@ export function TimerPicker({
   onAddNewTimedBehavior,
 }: TimerPickerProps) {
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, columns > 1 ? styles.containerGrid : styles.containerList]}>
       <BehaviorSelector
         behaviors={behaviors}
         selectedBehaviorId={selectedBehaviorId}
@@ -69,9 +69,11 @@ const styles = StyleSheet.create({
   actionsRow: { flexDirection: 'row-reverse', justifyContent: 'flex-start', marginTop: 0 },
   rowButton: { width: 260 },
   container: {
-    flex: 1,
     gap: 16,
   },
+  containerGrid: { flex: 1 },
+  // Sized by its content, then stretched: the list fills the screen and other timers follow below.
+  containerList: { flexGrow: 1 },
   actions: {
     gap: 10,
     marginTop: 'auto',
