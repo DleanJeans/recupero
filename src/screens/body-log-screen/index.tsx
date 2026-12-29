@@ -8,6 +8,7 @@ import { CueScreenHeader } from '../../components/cues/cue-screen-header';
 import { CueSectionLabel } from '../../components/cues/cue-section-label';
 import { SafeAreaView } from '../../components/safe-area-view';
 import { Text, TextInput } from '../../components/text';
+import { useDiscardGuard } from '../../hooks/use-discard-guard';
 import { useCuesStore } from '../../store/cues-store';
 import type { BodySensationId } from '../../types/cue';
 import type { RootStackParamList } from '../../types/navigation';
@@ -28,6 +29,8 @@ export function BodyLogScreen() {
   // Read after bodyLogId is declared: reading it earlier crashed the screen as soon as a sensation was tapped
   const bodyLogTs = useCuesStore(state => findBodyLogTs(state.bodyLogs, bodyLogId));
   const [note, setNote] = useState('');
+  // Only the note waits for Done; the sensation and its time are saved as you tap
+  const leave = useDiscardGuard(note.trim() !== '');
 
   const handleSelect = (sensation: BodySensationId) => {
     if (bodyLogId) updateBodyNote(bodyLogId, note);
@@ -40,6 +43,7 @@ export function BodyLogScreen() {
 
   const handleDone = () => {
     if (bodyLogId) updateBodyNote(bodyLogId, note);
+    leave();
     navigation.goBack();
   };
 

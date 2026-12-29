@@ -11,6 +11,7 @@ import { EmojiPicker } from '../../components/emoji-picker';
 import { FormActions } from '../../components/form-actions';
 import { SafeAreaView } from '../../components/safe-area-view';
 import { TextInput } from '../../components/text';
+import { useDiscardGuard, useFormChanged } from '../../hooks/use-discard-guard';
 import { useProjectsStore } from '../../store/projects-store';
 import type { RootStackParamList } from '../../types/navigation';
 import { Colors } from '../../utils/colors';
@@ -29,6 +30,7 @@ export function ProjectFormScreen() {
   const [name, setName] = useState(existing?.name ?? '');
   const [emoji, setEmoji] = useState(existing?.emoji ?? '');
   const [color, setColor] = useState(existing?.color ?? PROJECT_COLORS[0]);
+  const leave = useDiscardGuard(useFormChanged([name.trim(), emoji, color]));
 
   const handleSave = () => {
     const trimmed = name.trim();
@@ -39,9 +41,11 @@ export function ProjectFormScreen() {
     const input = { name: trimmed, emoji: emoji || '🌳', color };
     if (existing) {
       updateProject(existing.id, input);
+      leave();
       navigation.goBack();
     } else {
       const id = addProject(input);
+      leave();
       navigation.replace('ProjectTree', { projectId: id });
     }
   };
@@ -55,6 +59,7 @@ export function ProjectFormScreen() {
         style: 'destructive',
         onPress: () => {
           removeProject(existing.id);
+          leave();
           navigation.navigate('Projects');
         },
       },

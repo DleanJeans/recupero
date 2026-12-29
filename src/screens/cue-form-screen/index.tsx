@@ -12,6 +12,7 @@ import { CueToggle } from '../../components/cues/cue-toggle';
 import { FormActions } from '../../components/form-actions';
 import { SafeAreaView } from '../../components/safe-area-view';
 import { Text, TextInput } from '../../components/text';
+import { useDiscardGuard, useFormChanged } from '../../hooks/use-discard-guard';
 import { useKeyboardHeight } from '../../hooks/use-keyboard-height';
 import { useBehaviorStore } from '../../store/behavior-store';
 import { useCuesStore } from '../../store/cues-store';
@@ -50,6 +51,7 @@ export function CueFormScreen() {
   const [combiner, setCombiner] = useState<'AND' | 'OR'>(existingCue?.combiner ?? 'AND');
   const [behaviorIds, setBehaviorIds] = useState<string[]>(existingCue?.behaviorIds ?? []);
   const [push, setPush] = useState(existingCue?.notify.push ?? true);
+  const leave = useDiscardGuard(useFormChanged([name.trim(), trigger, conditions, combiner, behaviorIds, push]));
   const minRadiusM = useSettingsStore(state => state.reminderRadiusM);
   const canNotify = canTriggerFireAutomatically(trigger);
   const triggerPlace = trigger.type === 'location' ? places.find(place => place.id === trigger.placeId) : undefined;
@@ -96,6 +98,7 @@ export function CueFormScreen() {
     };
     if (existingCue) updateCue(existingCue.id, input);
     else addCue(input);
+    leave();
     navigation.goBack();
     if (push && input.enabled && canNotify) {
       const missing = await requestReminderPermissions([trigger]);
@@ -117,6 +120,7 @@ export function CueFormScreen() {
         style: 'destructive',
         onPress: () => {
           removeCue(existingCue.id);
+          leave();
           navigation.goBack();
         },
       },

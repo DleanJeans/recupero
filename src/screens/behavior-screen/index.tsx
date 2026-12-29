@@ -8,11 +8,13 @@ import { BehaviorGroupChips } from '../../components/behavior-group-chips';
 import { PendingLogsStrip } from '../../components/pending-logs-strip';
 import { SafeAreaView } from '../../components/safe-area-view';
 import { Text } from '../../components/text';
+import { useDiscardGuard } from '../../hooks/use-discard-guard';
 import { useIsLandscape, useIsWide, useMeasuredWidth } from '../../hooks/use-wide-layout';
 import { useBehaviorStore } from '../../store/behavior-store';
 import type { RootStackParamList } from '../../types/navigation';
 import { isArchived } from '../../utils/archive-utils';
 import { Colors } from '../../utils/colors';
+import { confirmDiscard, isBackAction } from '../../utils/discard-guard-utils';
 import { findSub, getSubView } from '../../utils/sub-behavior-utils';
 import { DETAILS_SIDE_PANE_WIDTH } from '../../utils/wide-layout-utils';
 import { BehaviorHeader } from '../components/behavior-header';
@@ -51,6 +53,8 @@ export function BehaviorScreen() {
   const [mode, setMode] = useState<ScreenMode>(logId ? 'log' : (initialMode ?? 'details'));
   const [editLogId, setEditLogId] = useState<string | undefined>(logId);
   const [formKey, setFormKey] = useState(0);
+  /** The open log form holds something that isn't saved. */
+  const [logDirty, setLogDirty] = useState(false);
   /** Sub-behavior the details view is narrowed to (undefined = All). */
   const [subFilter, setSubFilter] = useState<string>();
   const wide = useIsWide();
@@ -107,48 +111,48 @@ export function BehaviorScreen() {
     [openBatchOf],
   );
 
+  /** From the log form to the details list, asking first if that would lose something. */
+  const closeLogForm = useCallback(() => {
+    if (logDirty) confirmDiscard(() => animate('details'));
+    else animate('details');
+  }, [logDirty]);
+
+  // Back while editing a log returns to the details list instead of leaving the behavior, whichever way you go back.
+  const leave = useDiscardGuard(mode === 'log' && logDirty, {
+    active: mode === 'log' && isEditing,
+    onLeave: action => {
+      if (isEditing && isBackAction(action)) animate('details');
+      else navigation.dispatch(action);
+    },
+  });
+
   const handleBack = useCallback(() => {
-    if (mode === 'log') {
-      // When editing an existing log, always go back to the details list so
-      // the user can see the log in context. When creating a new log, fall
-      // back to the entry point.
-      if (isEditing || initialMode === 'details') {
-        animate('details');
-      } else {
-        navigation.goBack();
-      }
-    } else {
-      navigation.goBack();
-    }
-  }, [mode, isEditing, initialMode, navigation]);
+    // When editing an existing log, always go back to the details list so
+    // the user can see the log in context. When creating a new log, fall
+    // back to the entry point.
+    if (mode === 'log' && (isEditing || initialMode === 'details')) closeLogForm();
+    else navigation.goBack();
+  }, [mode, isEditing, initialMode, closeLogForm, navigation]);
 
   useFocusEffect(
     useCallback(() => {
       if (mode !== 'log' || !isEditing) return undefined;
-      const onBack = () => {
-        animate('details');
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+        closeLogForm();
         return true;
-      };
-      const sub = BackHandler.addEventListener('hardwareBackPress', onBack);
-      const unsubscribe = navigation.addListener('beforeRemove', e => {
-        if (e.data.action.type !== 'GO_BACK') return;
-        e.preventDefault();
-        animate('details');
       });
-      return () => {
-        sub.remove();
-        unsubscribe();
-      };
-    }, [mode, isEditing, navigation]),
+      return () => sub.remove();
+    }, [mode, isEditing, closeLogForm]),
   );
 
   const handleSaved = useCallback(() => {
-    if (initialMode === 'details') {
+    if (isEditing || initialMode === 'details') {
       animate('details');
     } else {
+      leave();
       navigation.goBack();
     }
-  }, [initialMode, navigation]);
+  }, [initialMode, isEditing, leave, navigation]);
 
   /** Switch to another member of the group (e.g. another flavour). A new log keeps its date, time, notes and cues. */
   const handleSelectGroupMember = useCallback(
@@ -189,7 +193,7 @@ export function BehaviorScreen() {
       titleOverride={titleOverride}
       summaryStarMotionEnabled={mode === 'log'}
       onBack={handleBack}
-      onOpenDetails={mode === 'log' && !isEditing ? () => animate('details') : undefined}
+      onOpenDetails={mode === 'log' && !isEditing ? closeLogForm : undefined}
       hideStats={mode === 'log' && isEditing}
       statsScroll={mode === 'details'}
     >
@@ -306,6 +310,7 @@ export function BehaviorScreen() {
           timerStartTimestamp={timerStartTimestamp}
           timerEndTimestamp={timerEndTimestamp}
           onSaved={handleSaved}
+          onDirtyChange={setLogDirty}
         />
       )}
     </BehaviorScreenLayout>

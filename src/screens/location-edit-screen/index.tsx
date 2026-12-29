@@ -12,11 +12,18 @@ import { EmojiPicker } from '../../components/emoji-picker';
 import { RadiusSlider } from '../../components/radius-slider';
 import { SafeAreaView } from '../../components/safe-area-view';
 import { Text, TextInput } from '../../components/text';
+import { useDiscardGuard } from '../../hooks/use-discard-guard';
 import { useIsWide } from '../../hooks/use-wide-layout';
 import { useCuesStore } from '../../store/cues-store';
 import type { RootStackParamList } from '../../types/navigation';
 import { Colors } from '../../utils/colors';
-import { clampGeofenceRadius, type GeoPoint, hasPlaceFormChanges } from '../../utils/geofence-utils';
+import {
+  clampGeofenceRadius,
+  type GeoPoint,
+  hasPlaceFormChanges,
+  isNewPlaceStarted,
+  NEW_PLACE_RADIUS_M,
+} from '../../utils/geofence-utils';
 import { geocodeAddress, getCurrentPoint, reverseGeocodePoint } from '../../utils/location-utils';
 import { resumeNeedsWithoutHome } from '../../utils/need-pause-sync';
 import { getRemovePlaceMessage, removeSavedPlace } from '../../utils/remove-saved-place';
@@ -36,11 +43,13 @@ export function LocationEditScreen() {
   const [name, setName] = useState(existingPlace?.name ?? '');
   const [emoji, setEmoji] = useState(existingPlace?.emoji ?? '');
   const [address, setAddress] = useState(existingPlace?.address ?? '');
-  const [radiusM, setRadiusM] = useState(clampGeofenceRadius(existingPlace?.radiusM ?? 20));
+  const [radiusM, setRadiusM] = useState(clampGeofenceRadius(existingPlace?.radiusM ?? NEW_PLACE_RADIUS_M));
   const [isHome, setIsHome] = useState(existingPlace?.isHome ?? false);
   const [point, setPoint] = useState<GeoPoint | null>(
     existingPlace ? { lat: existingPlace.lat, lng: existingPlace.lng } : null,
   );
+  /** You chose the spot of a new place (the map also starts with a pin where you are). */
+  const [spotChosen, setSpotChosen] = useState(false);
   const [isLocating, setIsLocating] = useState(false);
   const [isSearching, setIsSearching] = useState(false);
   /** Latest pin request; stale reverse-geocode results are ignored. */
@@ -85,14 +94,20 @@ export function LocationEditScreen() {
     setIsSearching(true);
     try {
       const found = await geocodeAddress(query);
-      if (found) await dropPin(found, false);
-      else Alert.alert('No match', `Couldn't find "${query}". Try a fuller address, or tap the map.`);
+      if (found) {
+        setSpotChosen(true);
+        await dropPin(found, false);
+      } else Alert.alert('No match', `Couldn't find "${query}". Try a fuller address, or tap the map.`);
     } catch {
       Alert.alert('Search failed', 'Check your connection, or tap the map to drop a pin.');
     } finally {
       setIsSearching(false);
     }
   };
+
+  const form = { name, emoji, address, radiusM, isHome, point };
+  const showSave = hasPlaceFormChanges(form, existingPlace);
+  const leave = useDiscardGuard(existingPlace ? showSave : spotChosen || isNewPlaceStarted(form));
 
   const handleSave = () => {
     if (!name.trim()) {
@@ -115,10 +130,9 @@ export function LocationEditScreen() {
     if (existingPlace) updatePlace(existingPlace.id, input);
     else addPlace(input);
     resumeNeedsWithoutHome();
+    leave();
     navigation.goBack();
   };
-
-  const showSave = hasPlaceFormChanges({ name, emoji, address, radiusM, isHome, point }, existingPlace);
 
   const handleDelete = () => {
     if (!existingPlace) return;
@@ -129,6 +143,7 @@ export function LocationEditScreen() {
         style: 'destructive',
         onPress: () => {
           removeSavedPlace(existingPlace);
+          leave();
           navigation.goBack();
         },
       },
@@ -179,7 +194,10 @@ export function LocationEditScreen() {
               point={point}
               radiusM={radiusM}
               isLocating={isLocating}
-              onChangePoint={next => dropPin(next, true)}
+              onChangePoint={next => {
+                setSpotChosen(true);
+                dropPin(next, true);
+              }}
               onLocateMe={() => handleLocateMe()}
               icon={emoji.trim() || (isHome ? '🏠' : '📍')}
             />

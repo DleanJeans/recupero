@@ -13,6 +13,7 @@ import { EmojiPicker } from '../../components/emoji-picker';
 import { RunningTimerPill } from '../../components/running-timer-pill';
 import { SafeAreaView } from '../../components/safe-area-view';
 import { Text, TextInput } from '../../components/text';
+import { useDiscardGuard, useFormChanged } from '../../hooks/use-discard-guard';
 import { useFabCollapse } from '../../hooks/use-fab-collapse';
 import { useBehaviorStore } from '../../store/behavior-store';
 import {
@@ -134,11 +135,31 @@ export function MealBatchFormScreen() {
   );
   /** Which calculated macro each ingredient row shows under its name (first one until chosen). */
   const [shownKey, setShownKey] = useState<string | undefined>();
-  const [steps, setSteps] = useState<DraftStep[]>(() =>
-    existing
+  const [steps, setSteps] = useState<DraftStep[]>(() => {
+    const saved: DraftStep[] = existing
       ? getRecipeSteps(existing.batch, uuidv4)
-      : (initial?.steps ?? (initial?.stepsText ? parseStepsText(initial.stepsText, uuidv4) : [])),
-  );
+      : (initial?.steps ?? (initial?.stepsText ? parseStepsText(initial.stepsText, uuidv4) : []));
+    // Steps with no ingredients yet (like converted old notes) get them from their text.
+    const options = rows.flatMap(row => {
+      const behavior = behaviors.find(candidate => candidate.id === row.behaviorId);
+      return behavior ? [{ id: behavior.id, name: behavior.name }] : [];
+    });
+    return saved.map(step => (step.ingredientIds == null ? autoAssignIngredients([step], options)[0] : step));
+  });
+  const changed = useFormChanged([
+    name.trim(),
+    emoji,
+    rows,
+    cookedText,
+    cookedEdited,
+    portionsText,
+    baseBehaviorId,
+    steps,
+    // Crossing a portion off is saved right away
+    portionRows.map(({ id, amountText }) => [id, amountText]),
+  ]);
+  // A new meal keeps itself as a draft, so only editing a saved one can lose something.
+  const leave = useDiscardGuard(existing != null && changed);
   const [pastOpen, setPastOpen] = useState(false);
   const layout = useMealFormUiStore(state => state.layout);
   const tab = useMealFormUiStore(state => state.tab);
@@ -239,18 +260,6 @@ export function MealBatchFormScreen() {
     setBaseBehaviorId(past.baseBehaviorId);
     setSteps(getRecipeSteps(past, uuidv4).map(step => ({ ...step, id: uuidv4() })));
   };
-
-  /** Once, when the form opens: steps with no ingredients yet (like converted old notes) get them from their text. */
-  // biome-ignore lint/correctness/useExhaustiveDependencies: runs once on open
-  useEffect(() => {
-    const options = rows.flatMap(row => {
-      const behavior = behaviors.find(candidate => candidate.id === row.behaviorId);
-      return behavior ? [{ id: behavior.id, name: behavior.name }] : [];
-    });
-    setSteps(current =>
-      current.map(step => (step.ingredientIds == null ? autoAssignIngredients([step], options)[0] : step)),
-    );
-  }, []);
 
   /** Crosses a portion off by hand. On a saved meal the tick is kept right away, without pressing Save. */
   const togglePortionDone = (portionId: string) => {
@@ -424,6 +433,7 @@ export function MealBatchFormScreen() {
     const fullName = buildBatchName(trimmedName, batch.cookedAt);
     if (existing) {
       updateBehavior(existing.id, { name: fullName, icon: emoji || undefined, defaultMetadata, batch });
+      leave();
       navigation.goBack();
       return;
     }

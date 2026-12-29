@@ -15,6 +15,7 @@ import { ColumnFlow } from '../../components/column-flow';
 import { SafeAreaView } from '../../components/safe-area-view';
 import { ScreenTitle } from '../../components/screen-title';
 import { Text } from '../../components/text';
+import { useDiscardGuard, useFormChanged } from '../../hooks/use-discard-guard';
 import { useBehaviorStore } from '../../store/behavior-store';
 import { useSettingsStore } from '../../store/settings-store';
 import type { CategoryRestTimer, MetadataField, Muscle } from '../../types/behavior';
@@ -78,6 +79,16 @@ export function CategoryFormScreen() {
         restTimerChanged ||
         musclesChanged ||
         cookButtonChanged));
+  const changedSinceOpen = useFormChanged([
+    trimmedEmoji,
+    trimmedName,
+    metadataFields,
+    sharedTargets,
+    restTimer,
+    muscles,
+    cookButton,
+  ]);
+  const leave = useDiscardGuard(isEditing ? hasChanges : changedSinceOpen);
   const canSave = trimmedEmoji.length > 0 && trimmedName.length > 0 && metadataFieldsValid && hasChanges;
 
   const handleSave = () => {
@@ -96,6 +107,7 @@ export function CategoryFormScreen() {
         muscles,
       });
       useBehaviorStore.getState().syncSharedMetadataFields(categoryId, metadataFields, sharedTargets, initialTargets);
+      leave();
       navigation.goBack();
       return;
     }
@@ -109,6 +121,7 @@ export function CategoryFormScreen() {
       useBehaviorStore.getState().syncSharedMetadataFields(newCategory.id, metadataFields, sharedTargets, {});
     }
 
+    leave();
     if (selectOnSave && newCategory) {
       navigation.navigate({
         name: 'BehaviorForm',
@@ -130,6 +143,7 @@ export function CategoryFormScreen() {
         style: 'destructive',
         onPress: () => {
           useBehaviorStore.getState().removeCategory(categoryId);
+          leave();
           navigation.goBack();
         },
       },

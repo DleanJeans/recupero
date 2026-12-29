@@ -3,7 +3,7 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { TextInput as RNTextInput } from 'react-native';
-import { Alert, Keyboard, ScrollView, StyleSheet, View } from 'react-native';
+import { Keyboard, ScrollView, StyleSheet, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { AppUsage } from '../../../modules/app-usage';
 import { BackButton } from '../../components/back-button';
@@ -17,6 +17,7 @@ import { SafeAreaView } from '../../components/safe-area-view';
 import { ScreenTitle } from '../../components/screen-title';
 import { Text, TextInput } from '../../components/text';
 import { useBehaviorAutomationForm } from '../../hooks/use-behavior-automation-form';
+import { useDiscardGuard } from '../../hooks/use-discard-guard';
 import { resyncReminders } from '../../hooks/use-reminder-engine';
 import { useStarMoneyMultipliersForm } from '../../hooks/use-star-money-multipliers-form';
 import { useStarThresholdsForm } from '../../hooks/use-star-thresholds-form';
@@ -111,7 +112,6 @@ export function BehaviorFormScreen() {
 
   const isEdit = behavior != null;
   const nameRef = useRef<RNTextInput>(null);
-  const savedRef = useRef<boolean>(false);
   const skipInitialHydration = useRef(behavior != null);
   const appliedSelectedCategoryIdRef = useRef<string | undefined>(undefined);
 
@@ -121,6 +121,7 @@ export function BehaviorFormScreen() {
   const [icon, setIcon] = useState(() =>
     behavior || !defaultSiteDomain ? iconFromStore(behavior?.icon) : getSiteFaviconUri(defaultSiteDomain),
   );
+  const [opened] = useState({ name, icon });
   const nameNow = useRef(name);
   nameNow.current = name;
   const iconNow = useRef(icon);
@@ -442,25 +443,11 @@ export function BehaviorFormScreen() {
       (normalizedSiteDomain || undefined) !== behavior.autoTrackSite?.domain ||
       alternativeIds.join() !== (savedAlternativeIds ?? []).join());
 
-  const isDirty = isEdit ? !!hasChanges : name.trim().length > 0 || icon.trim().length > 0;
-
-  useEffect(() => {
-    const unsubscribe = navigation.addListener('beforeRemove', e => {
-      // Skip the guard when navigation is triggered by a successful save.
-      if (savedRef.current) return;
-      if (!isDirty) return;
-      e.preventDefault();
-      Alert.alert('Discard changes?', 'Your changes will not be saved.', [
-        { text: 'Keep editing', style: 'cancel' },
-        {
-          text: 'Discard',
-          style: 'destructive',
-          onPress: () => navigation.dispatch(e.data.action),
-        },
-      ]);
-    });
-    return unsubscribe;
-  }, [navigation, isDirty]);
+  // A new behavior can open with a name or icon filled in (a search, a tracked site): that alone is nothing to lose.
+  const isDirty = isEdit
+    ? !!hasChanges
+    : (name.trim().length > 0 || icon.trim().length > 0) && (name !== opened.name || icon !== opened.icon);
+  const leave = useDiscardGuard(isDirty);
 
   const handleSave = () => {
     const { addBehavior, updateBehavior } = useBehaviorStore.getState();
@@ -592,7 +579,7 @@ export function BehaviorFormScreen() {
         .then(() => resyncReminders())
         .catch(error => console.warn('Auto-log place setup failed', error));
     }
-    savedRef.current = true;
+    leave();
     navigation.goBack();
   };
 
