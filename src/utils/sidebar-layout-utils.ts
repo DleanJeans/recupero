@@ -103,6 +103,17 @@ export function removeSidebarSection(layout: SidebarLayout, sectionId: string): 
   };
 }
 
+/** The All screens tiles: Settings is a button in its header instead, and a section left empty is dropped. */
+export function allScreensTiles(layout: SidebarLayout): SidebarLayout {
+  const tiles = (ids: string[]) => ids.filter(id => id !== 'settings');
+  return {
+    sections: layout.sections
+      .map(section => ({ ...section, items: tiles(section.items) }))
+      .filter(section => section.items.length > 0),
+    hidden: tiles(layout.hidden),
+  };
+}
+
 /** One line of the Customize list. */
 export type SidebarEditorRow =
   | { kind: 'section'; key: string; id: string; name: string }

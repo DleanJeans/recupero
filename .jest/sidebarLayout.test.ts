@@ -8,6 +8,7 @@ import {
 import type { SidebarLayout } from '../src/types/sidebar';
 import { DEVICE_ONLY_FIELDS, SYNCED_KEYS } from '../src/utils/cloud-sync-records';
 import {
+  allScreensTiles,
   defaultSidebarLayout,
   moveSidebarRow,
   removeSidebarSection,
@@ -154,5 +155,24 @@ describe('editing the sidebar', () => {
   it('moves the rows between aside while dragging', () => {
     expect([0, 1, 2, 3, 4].map(index => sidebarRowShift(index, 1, 3, 46))).toEqual([0, 0, -46, -46, 0]);
     expect([0, 1, 2, 3].map(index => sidebarRowShift(index, 3, 1, 46))).toEqual([0, 46, 46, 0]);
+  });
+});
+
+describe('allScreensTiles', () => {
+  const layout: SidebarLayout = {
+    sections: [
+      { id: 'one', name: 'One', items: ['stats', 'settings'] },
+      { id: 'app', name: 'App', items: ['settings'] },
+    ],
+    hidden: ['away', 'settings'],
+  };
+  it('leaves Settings to the header button, with no empty section behind', () => {
+    const tiles = allScreensTiles(layout);
+    expect(tiles.sections).toEqual([{ id: 'one', name: 'One', items: ['stats'] }]);
+    expect(tiles.hidden).toEqual(['away']);
+  });
+  it('leaves the saved layout alone, so the icon rail keeps Settings', () => {
+    allScreensTiles(layout);
+    expect(layout.sections[1].items).toEqual(['settings']);
   });
 });

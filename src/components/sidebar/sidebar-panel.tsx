@@ -10,6 +10,7 @@ import { useSidebarStore } from '../../store/sidebar-store';
 import { useSidebarUiStore } from '../../store/sidebar-ui-store';
 import { Colors } from '../../utils/colors';
 import { PHONE_RAIL_WIDTH } from '../../utils/nav-layout-utils';
+import { allScreensTiles } from '../../utils/sidebar-layout-utils';
 import { Button } from '../button';
 import { Text } from '../text';
 import { CheckUpdateRoundButton } from './check-update-round-button';
@@ -30,7 +31,7 @@ interface SidebarPanelProps {
 export function SidebarPanel({ activeId, onOpen }: SidebarPanelProps) {
   const insets = useSafeAreaInsets();
   const wide = useIsWide();
-  const { sections, hidden } = useSidebarLayout();
+  const { sections, hidden } = allScreensTiles(useSidebarLayout());
   const phoneSide = useSidebarStore(state => state.side);
   const live = useSidebarStore(state => state.liveValues);
   const reset = useSidebarStore(state => state.reset);
@@ -92,6 +93,11 @@ export function SidebarPanel({ activeId, onOpen }: SidebarPanelProps) {
     openPanel('mini');
   };
 
+  const openSettingsScreen = () => {
+    const screen = getSidebarScreen('settings');
+    if (screen) onOpen(screen);
+  };
+
   const tiles = (ids: string[]) => (
     <View style={styles.tiles}>
       {ids.map(id => {
@@ -115,12 +121,15 @@ export function SidebarPanel({ activeId, onOpen }: SidebarPanelProps) {
 
   const header = (
     <View style={styles.header}>
-      <Text
-        style={styles.title}
-        numberOfLines={1}
-      >
-        {editing ? 'Customize' : 'All screens'}
-      </Text>
+      {/* All screens goes without a title, which leaves the row to its buttons */}
+      {editing && (
+        <Text
+          style={styles.title}
+          numberOfLines={1}
+        >
+          Customize
+        </Text>
+      )}
       {editing && (
         <Button
           size="sm"
@@ -139,7 +148,7 @@ export function SidebarPanel({ activeId, onOpen }: SidebarPanelProps) {
         </Button>
       ) : (
         <>
-          <CheckUpdateRoundButton />
+          <CheckUpdateRoundButton style={styles.round} />
           <Button
             variant="icon"
             style={styles.round}
@@ -148,6 +157,18 @@ export function SidebarPanel({ activeId, onOpen }: SidebarPanelProps) {
           >
             <Ionicons
               name="pencil-outline"
+              size={19}
+              color={Colors.text.primary}
+            />
+          </Button>
+          <Button
+            variant="icon"
+            style={styles.round}
+            onPress={openSettingsScreen}
+            accessibilityLabel="Settings"
+          >
+            <Ionicons
+              name="settings-outline"
               size={19}
               color={Colors.text.primary}
             />
@@ -224,14 +245,12 @@ export function SidebarPanel({ activeId, onOpen }: SidebarPanelProps) {
               contentContainerStyle={padding}
               showsVerticalScrollIndicator={false}
             >
-              {sections
-                .filter(section => section.items.length > 0)
-                .map(section => (
-                  <View key={section.id}>
-                    <Text style={styles.section}>{section.name}</Text>
-                    {tiles(section.items)}
-                  </View>
-                ))}
+              {sections.map(section => (
+                <View key={section.id}>
+                  <Text style={styles.section}>{section.name}</Text>
+                  {tiles(section.items)}
+                </View>
+              ))}
               {hidden.length > 0 && (
                 <>
                   <Text style={styles.section}>More screens</Text>
@@ -253,7 +272,15 @@ const styles = StyleSheet.create({
   panel: { width: PANEL_WIDTH, maxWidth: '88%', backgroundColor: Colors.bg.darker, paddingHorizontal: 12 },
   panelLeft: { borderTopRightRadius: 22, borderBottomRightRadius: 22 },
   panelRight: { borderTopLeftRadius: 22, borderBottomLeftRadius: 22 },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 4, minHeight: 44 },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    gap: 8,
+    paddingHorizontal: 4,
+    minHeight: 44,
+    marginBottom: 8,
+  },
   round: { width: 40, height: 40, borderRadius: 20, backgroundColor: Colors.bg.input },
   title: { flex: 1, color: Colors.text.primary, fontSize: 21, fontWeight: '700' },
   section: {

@@ -42,6 +42,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     items: [
       'All screens: the Health tile now says HP for your body and MP for your mind.',
       'Check for updates is now a round button next to Edit at the top of All screens.',
+      'The top of All screens has a Settings button in place of its tile, no title and more space below.',
       {
         text: 'Places: "You\'re here since" names the day if it was not today, and long totals read like "5d 20h".',
         screen: 'SavedPlaces',

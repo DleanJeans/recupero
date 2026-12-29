@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
 import { useCheckUpdate } from '../../hooks/use-check-update';
 import { Colors } from '../../utils/colors';
 import { updateButtonState } from '../../utils/update-flow-utils';
@@ -10,13 +10,13 @@ import { Button } from '../button';
  * In the header of All screens, beside Edit: a cloud looks for an app update, a reload arrow with a red dot
  * restarts into the one that is ready.
  */
-export function CheckUpdateRoundButton() {
+export function CheckUpdateRoundButton({ style }: { style: StyleProp<ViewStyle> }) {
   const { status, isReady, unavailable, busy, run } = useCheckUpdate();
   const { icon, label, dot } = updateButtonState(status, isReady);
   return (
     <Button
       variant="icon"
-      style={styles.round}
+      style={style}
       onPress={busy ? undefined : run}
       disabled={unavailable}
       accessibilityLabel={label}
@@ -40,8 +40,6 @@ export function CheckUpdateRoundButton() {
 }
 
 const styles = StyleSheet.create({
-  // Same circle as the Edit button next to it
-  round: { width: 40, height: 40, borderRadius: 20, backgroundColor: Colors.bg.input },
   dot: {
     position: 'absolute',
     top: 1,
