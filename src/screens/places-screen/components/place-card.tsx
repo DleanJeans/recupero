@@ -19,7 +19,7 @@ interface PlaceCardProps {
   sunlightOn: boolean;
   /** "Today, 2:30 PM", when you're not there now. */
   lastHere?: string;
-  /** "2:55 PM", when you're there now. */
+  /** "2:55 PM" or "yesterday, 11:36 PM", when you're there now. */
   hereSince?: string;
   bottomInset: number;
   onClose: () => void;

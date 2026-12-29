@@ -3,6 +3,7 @@ import type { SavedPlace } from '../src/types/cue';
 import { regionForPoints } from '../src/utils/places-region-utils';
 import {
   clusterPins,
+  formatHereSince,
   formatLastHere,
   formatPlaceDistance,
   formatPlaceDuration,
@@ -57,11 +58,24 @@ describe('places list and pins', () => {
   it('formats durations, distances and the last visit', () => {
     expect(formatPlaceDuration(45)).toBe('45m');
     expect(formatPlaceDuration(125)).toBe('2h 5m');
+    expect(formatPlaceDuration(23 * 60 + 59)).toBe('23h 59m');
+    expect(formatPlaceDuration(24 * 60 + 9)).toBe('1d');
+    expect(formatPlaceDuration(140 * 60 + 9)).toBe('5d 20h');
     expect(formatPlaceDistance(263)).toBe('260 m');
     expect(formatPlaceDistance(1420)).toBe('1.4 km');
     expect(formatPlaceDistance(38_400)).toBe('38 km');
     expect(formatLastHere(at(25, 18, 5), at(26, 9))).toBe('Yesterday, 6:05 PM');
     expect(formatLastHere(at(12, 18), at(26, 9))).toBe('Dec 12');
+  });
+
+  it('names the day a stay started when it was not today', () => {
+    // 12:51 AM with a 4 AM cut-off is still the day before
+    const now = at(30, 0, 51);
+    expect(formatHereSince(at(29, 23, 36), now, 4, false)).toBe('23:36');
+    expect(formatHereSince(at(28, 23, 36), now, 4, false)).toBe('yesterday, 23:36');
+    expect(formatHereSince(at(29, 2), now, 4, false)).toBe('yesterday, 02:00');
+    expect(formatHereSince(at(27, 23, 36), now, 4, false)).toBe('Sun, 23:36');
+    expect(formatHereSince(at(12, 18), now, 4, false)).toBe('Dec 12, 18:00');
   });
 
   it('lists the place you are at first, then the nearest', () => {

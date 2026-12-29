@@ -6,6 +6,7 @@ import { addDaysToDateString, toDateString } from './date-utils';
 import { distanceMeters, type GeoPoint } from './geofence-utils';
 import { getPlaceLogStats } from './place-sort-utils';
 import type { SunlightPlaceStay } from './sunlight-timeline-utils';
+import { formatCompactDate, formatDuration, formatTime } from './time-utils';
 
 export const PLACE_WEEK_DAYS = 7;
 /** Places further than this from you stay in the list, but the map doesn't zoom out to show them. */
@@ -64,9 +65,11 @@ export function getPlaceWeek(stays: SunlightPlaceStay[], placeId: string, now: n
   return week;
 }
 
-/** "45m", "2h", "2h 5m". */
+/** "45m", "2h", "2h 5m", and from a day on "5d 20h". */
 export function formatPlaceDuration(minutes: number): string {
   if (minutes < 60) return `${minutes}m`;
+  // Days and hours only: minutes are dropped
+  if (minutes >= 24 * 60) return formatDuration(Math.floor(minutes / 60) * 60 * MS_PER_MINUTE);
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
   return rest ? `${hours}h ${rest}m` : `${hours}h`;
@@ -176,6 +179,20 @@ export function formatLastHere(ts: number, now: number): string {
   if (days > 6) return format(ts, 'MMM d');
   const day = days === 0 ? 'Today' : days === 1 ? 'Yesterday' : format(ts, 'EEE');
   return `${day}, ${format(ts, 'h:mm a')}`;
+}
+
+/**
+ * When the running stay started: "11:36 PM" today, else "yesterday, 11:36 PM", "Mon, 11:36 PM" or "Dec 12, 11:36 PM".
+ * Today and yesterday go by the day cut-off.
+ */
+export function formatHereSince(ts: number, now: number, dayCutoffHour = 0, hour12?: boolean): string {
+  const time = formatTime(ts, hour12);
+  const day = toDateString(new Date(ts), dayCutoffHour);
+  const today = toDateString(new Date(now), dayCutoffHour);
+  if (day === today) return time;
+  if (day === addDaysToDateString(today, -1)) return `yesterday, ${time}`;
+  const date = differenceInCalendarDays(now, ts) > 6 ? formatCompactDate(ts) : format(ts, 'EEE');
+  return `${date}, ${time}`;
 }
 
 /** Bigger pins for places you spend more time at. */

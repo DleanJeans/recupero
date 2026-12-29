@@ -41,6 +41,11 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2026-12-30',
     items: [
       {
+        text: 'Places: "You\'re here since" names the day if it was not today, and long totals read like "5d 20h".',
+        screen: 'SavedPlaces',
+        linkPhrase: 'Places',
+      },
+      {
         text: 'Your Deadlock account id now syncs to your other devices with Cloud sync, from Settings.',
         screen: 'Settings',
         params: { tab: 'tracking' },

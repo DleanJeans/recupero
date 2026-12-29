@@ -1,6 +1,5 @@
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { format } from 'date-fns';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, BackHandler, type LayoutChangeEvent, Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8,6 +7,7 @@ import { SafeAreaView } from '../../components/safe-area-view';
 import { useKeyboardVisible } from '../../hooks/use-keyboard-visible';
 import { useBehaviorStore } from '../../store/behavior-store';
 import { useCuesStore } from '../../store/cues-store';
+import { useSettingsStore } from '../../store/settings-store';
 import type { SavedPlace } from '../../types/cue';
 import type { RootStackParamList } from '../../types/navigation';
 import { Colors } from '../../utils/colors';
@@ -19,6 +19,7 @@ import { openDirectionsInMaps } from '../../utils/open-in-maps';
 import { type PlaceSearchResult, searchAddresses } from '../../utils/place-search';
 import {
   clusterPins,
+  formatHereSince,
   formatLastHere,
   formatPlaceDistance,
   formatPlaceDuration,
@@ -56,6 +57,8 @@ export function PlacesScreen() {
   const cues = useCuesStore(state => state.cues);
   const behaviors = useBehaviorStore(state => state.behaviors);
   const { now, weeks, sunlightOn } = usePlaceSummaries();
+  const dayCutoffHour = useSettingsStore(state => state.dayCutoffHour);
+  const hour12 = useSettingsStore(state => state.timeFormat === '12h');
   const { draft, startNew, startEdit, change, move, clear } = usePlaceDraft();
   const keyboardVisible = useKeyboardVisible();
 
@@ -103,14 +106,14 @@ export function PlacesScreen() {
           icon: getPlaceEmoji(place),
           name: place.name,
           detail: here
-            ? `You're here${since ? ` since ${format(since, 'h:mm a')}` : ''}`
+            ? `You're here${since ? ` since ${formatHereSince(since, now, dayCutoffHour, hour12)}` : ''}`
             : [away, place.address || `${place.radiusM} m`].filter(Boolean).join(' · '),
           value: !week ? 'Outside' : week.totalMin > 0 ? formatPlaceDuration(week.totalMin) : '–',
           isHome: place.isHome,
           here,
         };
       }),
-    [places, userPoint, hereId, weeks],
+    [places, userPoint, hereId, weeks, now, dayCutoffHour, hour12],
   );
 
   const byId = useMemo(() => new Map(places.map(place => [place.id, place])), [places]);
@@ -323,7 +326,11 @@ export function PlacesScreen() {
         week={weeks.get(selected.id)}
         uses={getPlaceUses(selected.id, behaviors, cues, now)}
         sunlightOn={sunlightOn}
-        hereSince={weeks.get(selected.id)?.hereSince ? format(weeks.get(selected.id)!.hereSince!, 'h:mm a') : undefined}
+        hereSince={
+          weeks.get(selected.id)?.hereSince
+            ? formatHereSince(weeks.get(selected.id)!.hereSince!, now, dayCutoffHour, hour12)
+            : undefined
+        }
         lastHere={
           !weeks.get(selected.id)?.hereSince && weeks.get(selected.id)?.lastLeft
             ? formatLastHere(weeks.get(selected.id)!.lastLeft!, now)
