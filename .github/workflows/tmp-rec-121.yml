@@ -4,20 +4,12 @@ on:
     branches: [claude/rec-121-ios-build]
 permissions:
   contents: read
-  actions: read
 jobs:
-  open:
-    strategy:
-      fail-fast: false
-      matrix: { runner: [xcode-27, macos-26] }
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 25
+  client-id:
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
-      - run: gh run download 52307135595 -n recupero-ios-simulator
-        env: { GH_TOKEN: "${{ github.token }}" }
-      - run: bash scripts/ios-simulator-check.sh ./recupero-ios-simulator.tar.gz
-      - if: always()
-        run: |
-          for f in ios-check/*.png; do sips -Z 1100 -s format jpeg -s formatOptions 45 "$f" --out "${f%.png}.jpg" >/dev/null; echo "IMG $f"; base64 -i "${f%.png}.jpg" | fold -w 2000 | sed 's/^/B64 /'; done
-          echo LOG; grep -vE "com.apple|CFNetwork|libsystem|UIKit" ios-check/app.log | tail -80 | cut -c1-400
+      - uses: DleanJeans/expo-workflows/.github/actions/pnpm-expo@main
+        with: { expo-token: "${{ secrets.EXPO_TOKEN }}" }
+      - run: for e in preview production development; do eas env:exec $e 'echo "ID $GOOGLE_HEALTH_CLIENT_ID"' --non-interactive | sed "s/^/$e /"; done
+        env: { EXPO_TOKEN: "${{ secrets.EXPO_TOKEN }}" }
