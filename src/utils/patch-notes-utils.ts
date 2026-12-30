@@ -14,6 +14,21 @@ export function formatPatchNotesTicket(ticket: string): string {
   return ticket.replace(/-/g, '-\u2060');
 }
 
+/** Hash of the owner's sign-in email, so the address itself isn't in the public repo. */
+const OWNER_EMAIL_HASH = 0x1d5c8e83;
+
+/** Ticket codes are only shown to the owner: the tickets are private. */
+export function isPatchNotesOwner(email: string | null | undefined): boolean {
+  if (!email) return false;
+  let hash = 0x811c9dc5;
+  for (const char of email.trim().toLowerCase()) hash = Math.imul(hash ^ char.charCodeAt(0), 0x01000193) >>> 0;
+  return hash === OWNER_EMAIL_HASH;
+}
+
+export function patchNotesTicketUrl(code: string): string {
+  return `https://app.plane.so/lyricsionary/browse/${code}/`;
+}
+
 /** Splits text around the first occurrence of phrase. Returns null when the phrase is missing or empty. */
 export function splitAtPhrase(text: string, phrase?: string): { before: string; match: string; after: string } | null {
   if (!phrase) return null;

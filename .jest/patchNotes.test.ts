@@ -3,7 +3,9 @@ import {
   filterPatchNotesForPlatform,
   formatPatchNotesDate,
   formatPatchNotesTicket,
+  isPatchNotesOwner,
   patchNotesItemText,
+  patchNotesTicketUrl,
   splitAtPhrase,
 } from '../src/utils/patch-notes-utils';
 
@@ -29,6 +31,16 @@ describe('patch notes', () => {
 
   it('keeps a ticket code on one line', () => {
     expect(formatPatchNotesTicket('REC-28 REC-32')).toBe('REC-\u206028 REC-\u206032');
+  });
+
+  it('shows ticket codes to the owner only', () => {
+    expect(isPatchNotesOwner(' DLeanJeans@gmail.com ')).toBe(true);
+    expect(isPatchNotesOwner('someone@gmail.com')).toBe(false);
+    expect(isPatchNotesOwner(null)).toBe(false);
+  });
+
+  it('links a ticket code to Plane', () => {
+    expect(patchNotesTicketUrl('REC-150')).toBe('https://app.plane.so/lyricsionary/browse/REC-150/');
   });
 
   it('formats dates in local calendar terms', () => {

@@ -2,20 +2,23 @@ import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/text';
 import type {
   PatchNotesDay as PatchNotesDayData,
   PatchNotesItem,
   PatchNotesLinkedItem,
 } from '../../../data/patch-notes';
+import { useCloudSyncStore } from '../../../store/cloud-sync-store';
 import { usePatchNotesStore } from '../../../store/patch-notes-store';
 import type { RootStackParamList } from '../../../types/navigation';
 import { Colors } from '../../../utils/colors';
 import {
   formatPatchNotesDate,
   formatPatchNotesTicket,
+  isPatchNotesOwner,
   patchNotesItemText,
+  patchNotesTicketUrl,
   splitAtPhrase,
 } from '../../../utils/patch-notes-utils';
 
@@ -23,6 +26,7 @@ export function PatchNotesDay({ day, newTexts }: { day: PatchNotesDayData; newTe
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const checked = usePatchNotesStore(state => state.checked);
   const toggle = usePatchNotesStore(state => state.toggle);
+  const showTickets = useCloudSyncStore(state => isPatchNotesOwner(state.user?.email));
 
   const open = (item: PatchNotesLinkedItem) =>
     item.screen && (navigation.navigate as (screen: string, params?: object) => void)(item.screen, item.params);
@@ -66,7 +70,7 @@ export function PatchNotesDay({ day, newTexts }: { day: PatchNotesDayData; newTe
         const done = checked.includes(text);
         const isNew = newTexts.includes(text);
         const webOnly = typeof item !== 'string' && !!item.web;
-        const ticket = typeof item === 'string' ? undefined : item.ticket;
+        const tickets = showTickets && typeof item !== 'string' ? (item.ticket?.split(' ') ?? []) : [];
         return (
           <View
             key={text}
@@ -111,9 +115,18 @@ export function PatchNotesDay({ day, newTexts }: { day: PatchNotesDayData; newTe
                     </>
                   ) : null}
                   {renderText(item, text, done)}
-                  {ticket ? (
-                    <Text style={[styles.ticket, done && styles.itemDone]}> {formatPatchNotesTicket(ticket)}</Text>
-                  ) : null}
+                  {tickets.map(code => (
+                    <Text key={code}>
+                      {' '}
+                      <Text
+                        style={[styles.ticket, done && styles.ticketDone]}
+                        onPress={() => Linking.openURL(patchNotesTicketUrl(code))}
+                        accessibilityRole="link"
+                      >
+                        {formatPatchNotesTicket(code)}
+                      </Text>
+                    </Text>
+                  ))}
                 </Text>
               </View>
             </Pressable>
@@ -131,7 +144,8 @@ const styles = StyleSheet.create({
   checkRow: { flex: 1, flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   item: { color: Colors.text.white, fontSize: 14, lineHeight: 22 },
   itemDone: { opacity: 0.5, textDecorationLine: 'line-through' },
-  ticket: { color: Colors.text.muted, fontSize: 12 },
+  ticket: { color: Colors.text.muted, fontSize: 12, textDecorationLine: 'underline' },
+  ticketDone: { opacity: 0.5 },
   itemBody: { flex: 1 },
   newPill: {
     borderRadius: 999,
