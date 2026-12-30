@@ -26,7 +26,7 @@ Tickets now live in Plane: attach screenshots as described in [plane-workflow.md
 - Screenshots from your own testing go in a comment (see Push comment).
 
 ## Status
-- In Progress when coding starts (the thread sets it). Keep it In Progress while the thread is working or has a push whose CI is not yet green. Set In Review only when the thread is finished and waiting on DJ (the thread sets it, together with the final push comment). Mark Done only when DJ resolves the thread (DJ, 2026-12-16); the coordinator sync does this for resolved threads.
+- In Progress when coding starts (the thread sets it). Keep it In Progress while the thread is working, has a push whose CI is not yet green, or needs the owner's input before it can finish (a question, a choice, a mockup approval), even after a push (owner, 30 Dec 2026). Set In Review only when the work is finished and only the owner's review is left (the thread sets it, together with the final push comment). Mark Done only when DJ resolves the thread (DJ, 2026-12-16); the coordinator sync does this for resolved threads.
 - In Review means "fixed, ready for the requester to test". Threads and the sync must not fix, redo or reopen an In Review issue unless the requester comments otherwise; just verify if asked. Exception: an AI review that fails moves the issue to Todo (see below).
 - In Review is the only review status. Two Plane labels say more about it, and an issue can carry both:
   - **Deep Review:** takes the requester more than 1-2 minutes to review. The requester says in the Claude app which issues get it, and Claude adds it in Plane.
@@ -68,7 +68,7 @@ Pushed: 3:26 AM · [Claude thread](thread url)
 - Whenever a new message from DJ arrives in the project and at least 5 minutes have passed since the last sync (not since DJ's previous message), the coordinator first runs the Linear sync for team REC via the thread "Run Linear sync for REC" (DJ, 2026-12-16).
 - The sync thread only: starts a thread titled "REC-n: …" for each Todo issue that has none, reopens a resolved thread if its issue moved back to Todo, passes new comments not written by Claude on In Review issues, and the comment of a failed AI review, to the matching thread, and resolves open threads whose issue is Done.
 - It never resolves a thread just because its work finished. Nothing runs while DJ is away.
-- The sync also sets any In Review issue back to In Progress while its thread is still working (an AI review doesn't count as working) (DJ, 2026-12-16).
+- The sync also sets any In Review issue back to In Progress while its thread is still working (an AI review doesn't count as working) or is waiting on the owner's input (DJ, 2026-12-16).
 - When DJ resolves a REC thread, the sync sets its Linear issue to Done (DJ, 2026-12-16). Check resolved "REC-n: …" threads whose issue is not Done, canceled or Backlog.
 - Reports (DJ, 2026-12-16): concise, one bullet per issue, with this layout:
   - First line in bold: `**Linear sync, 16 Dec 12:06 PM**` (the requester's local time, 12-hour).
