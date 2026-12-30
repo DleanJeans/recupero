@@ -40,6 +40,8 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-30',
     items: [
+      "A person's nicknames are now rows with an app icon, and names read from chat apps can be picked from a list.",
+      "Picking a WhatsApp name fills the person's phone once you've opened that chat's contact info (new APK).",
       'Closing the app or restarting for an update now brings you back to the screen you were on.',
       'Tab names in the icon picker, like Emoji and Image, now stay on one line.',
       {

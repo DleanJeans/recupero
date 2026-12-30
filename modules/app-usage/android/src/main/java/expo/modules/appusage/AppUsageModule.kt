@@ -122,6 +122,11 @@ class AppUsageModule : Module() {
       NameTracking.read(context, start.toLong(), end.toLong())
     }
 
+    // Numbers read from WhatsApp contact info pages as { name, phone, at }.
+    AsyncFunction("getWhatsAppNumbers") {
+      WhatsAppNumbers.read(context)
+    }
+
     // JSON array of { packageName, name } to take out of the notes.
     Function("forgetNames") { json: String ->
       NameTracking.forget(context, json)

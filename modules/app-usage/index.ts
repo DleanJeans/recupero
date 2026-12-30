@@ -1,6 +1,7 @@
 import { requireOptionalNativeModule } from 'expo';
 import type { AppUsageEvent, MediaEvent, SiteMark } from '../../src/types/app-usage';
 import type { NameMark } from '../../src/types/name-tracking';
+import type { SeenNumber } from '../../src/types/seen-name';
 import type { SubMark } from '../../src/utils/sub-behavior-utils';
 
 export interface LaunchableApp {
@@ -44,6 +45,8 @@ interface AppUsageNativeModule {
   getNameMarks?(start: number, end: number): Promise<NameMark[]>;
   /** JSON array of { packageName, name } to take out of what was seen. */
   forgetNames?(json: string): void;
+  /** Numbers read from WhatsApp contact info pages. Missing in builds made before profile autofill. */
+  getWhatsAppNumbers?(): Promise<SeenNumber[]>;
   /** JSON array of AppOpenWatch. Missing in builds made before app-open reminders. */
   setAppOpenWatches?(json: string): void;
   /** JSON array of NeedAppOverlayWatch: apps that show the timer overlay when opened. Missing in older builds. */

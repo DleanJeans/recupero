@@ -5,18 +5,24 @@ import { Alert, Linking, Pressable, StyleSheet, View } from 'react-native';
 import { Button } from '../../../components/button';
 import { SheetDialog } from '../../../components/sheet-dialog';
 import { Text, TextInput } from '../../../components/text';
+import { useSeenNamesStore } from '../../../store/seen-names-store';
 import { Colors } from '../../../utils/colors';
 import { canPickContact, type PickedContact, pickContact } from '../../../utils/contact-picker';
+import { SeenNameSheet } from './seen-name-sheet';
 
 interface PhoneFieldProps {
   value: string;
   onChange: (phone: string) => void;
+  /** The number was filled in from a WhatsApp name. */
+  fromWhatsApp?: boolean;
   inputRef?: React.Ref<RNTextInput>;
 }
 
 /** A phone number: typed, or taken from the phone's contacts. */
-export function PhoneField({ value, onChange, inputRef }: PhoneFieldProps) {
+export function PhoneField({ value, onChange, fromWhatsApp, inputRef }: PhoneFieldProps) {
   const [choosing, setChoosing] = useState<PickedContact>();
+  const numbers = useSeenNamesStore(state => state.numbers);
+  const [listing, setListing] = useState(false);
 
   const pick = async () => {
     try {
@@ -53,6 +59,19 @@ export function PhoneField({ value, onChange, inputRef }: PhoneFieldProps) {
           keyboardType="phone-pad"
           autoCorrect={false}
         />
+        {numbers.length > 0 ? (
+          <Button
+            variant="icon"
+            onPress={() => setListing(true)}
+            accessibilityLabel="Numbers from WhatsApp"
+          >
+            <Ionicons
+              name="list"
+              size={20}
+              color={Colors.text.secondary}
+            />
+          </Button>
+        ) : null}
         {canPickContact() ? (
           <Button
             variant="icon"
@@ -67,6 +86,19 @@ export function PhoneField({ value, onChange, inputRef }: PhoneFieldProps) {
           </Button>
         ) : null}
       </View>
+      {fromWhatsApp ? <Text style={styles.from}>Filled from WhatsApp</Text> : null}
+      {listing ? (
+        <SeenNameSheet
+          title="Numbers from WhatsApp"
+          choices={numbers.map(item => ({ value: item.phone, detail: item.name }))}
+          emptyText=""
+          onPick={phone => {
+            onChange(phone);
+            setListing(false);
+          }}
+          onClose={() => setListing(false)}
+        />
+      ) : null}
       {choosing ? (
         <SheetDialog
           title={choosing.name || 'Which number?'}
@@ -104,6 +136,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     fontSize: 15,
   },
+  from: { color: Colors.text.muted, fontSize: 12 },
   choice: { backgroundColor: Colors.bg.input, borderRadius: 10, padding: 12 },
   pressed: { opacity: 0.6 },
   number: { color: Colors.text.primary, fontSize: 16 },

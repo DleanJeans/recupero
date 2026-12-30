@@ -1,11 +1,30 @@
 export type ContactKind = 'in-person' | 'call' | 'message';
 
+export type SocialApp =
+  | 'whatsapp'
+  | 'messenger'
+  | 'instagram'
+  | 'telegram'
+  | 'zalo'
+  | 'tiktok'
+  | 'discord'
+  | 'snapchat'
+  | 'linkedin';
+
+/** The name someone goes by on one app. */
+export interface SocialName {
+  app: SocialApp;
+  name: string;
+}
+
 export interface Person {
   id: string;
   name: string;
   emoji: string;
-  /** Other names this person goes by, comma separated. Used to match chat notifications. */
+  /** Nicknames this person goes by, comma separated. Used to match chat notifications. */
   nicknames: string;
+  /** Names on social apps. Missing on people saved before them. */
+  socials?: SocialName[];
   phone: string;
   /** "MM-DD" or "YYYY-MM-DD". Empty when unknown. */
   birthday: string;

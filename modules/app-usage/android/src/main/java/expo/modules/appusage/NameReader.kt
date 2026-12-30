@@ -53,6 +53,19 @@ class NameReader {
     }
   }
 
+  /**
+   * The name and number on a WhatsApp contact info page, from the few fields that page has ([CONTACT_INFO_IDS]).
+   * Someone not in your contacts is titled with the number, and their own name sits under it ("~Sam").
+   */
+  fun readContactInfo(fields: Map<String, String>): Pair<String, String>? {
+    val title = clean(fields["contact_title"] ?: fields["business_title"]) ?: return null
+    val others = listOf("contact_info_phone_number", "contact_subtitle", "business_subtitle").mapNotNull { clean(fields[it]) }
+    val phone = (others + title).firstOrNull { isPhone(it) } ?: return null
+    if (!isPhone(title)) return title to phone
+    val own = others.firstOrNull { it.startsWith("~") }?.let { clean(it.removePrefix("~")) }
+    return (own ?: title) to phone
+  }
+
   private fun readWhatsApp(labels: List<NameLabel>): ScreenName {
     val name = clean(labels.firstOrNull { it.id == "conversation_contact_name" }?.text) ?: return NONE
     val group = labels.any { label ->
@@ -135,6 +148,13 @@ class NameReader {
   companion object {
     const val CLAUDE = "com.anthropic.claude"
     const val DUET = "com.anthropic.aibo"
+
+    /** The only parts of a contact info page that are looked at. Messages have other ids. */
+    val CONTACT_INFO_IDS = listOf(
+      "contact_title", "business_title", "contact_info_phone_number", "contact_subtitle", "business_subtitle",
+    )
+    private val PHONE = Regex("^\\+?[\\d ().\u00a0-]+$")
+    private fun isPhone(text: String) = PHONE.matches(text) && text.count { it.isDigit() } >= 8
     private const val CHANNEL = " channel"
     private const val MAX_THREADS = 100
 
@@ -147,7 +167,7 @@ class NameReader {
     private val CODE = Regex("^[^\\p{L}\\p{N}]*([A-Z][A-Z0-9]{1,9})-\\d+\\b")
 
     /** Marks an app can wrap a name in, to keep its reading direction. */
-    private val INVISIBLE = Regex("[\\u200b\\u200e\\u200f\\u2060\\u2066-\\u2069]")
+    private val INVISIBLE = Regex("[\\u200b\\u200e\\u200f\\u202a-\\u202e\\u2060\\u2066-\\u2069]")
 
     fun codeOf(title: String): String? = CODE.find(title)?.groupValues?.get(1)
 

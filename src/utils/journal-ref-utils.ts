@@ -5,6 +5,7 @@ import { addDaysToDateString, formatDateDisplay } from './date-utils';
 import { type IconValue, iconText } from './icon-utils';
 import { findJournalLinks, journalRefKey } from './journal-text-utils';
 import { getPickableTasks, LINK_TYPE_EMOJIS, type LinkTargets, resolveLinkTarget } from './metadata-link-utils';
+import { getOtherNames } from './social-name-utils';
 import { findTaskForNotes, normalizeTaskText } from './task-match-utils';
 
 export const JOURNAL_TYPE_LABELS: Record<JournalLinkType, string> = {
@@ -113,7 +114,7 @@ export function getJournalPickerItems(
     );
   const wanted = normalizeTaskText(query);
   if (!wanted) return [people, tasks, behaviors].flatMap(list => list.slice(0, EMPTY_PER_TYPE));
-  const nicknames = new Map(targets.people.map(person => [person.id, person.nicknames]));
+  const nicknames = new Map(targets.people.map(person => [person.id, getOtherNames(person).join(', ')]));
   const rank = (item: JournalPickerItem) => {
     const name = normalizeTaskText(item.label);
     if (name === wanted) return 0;

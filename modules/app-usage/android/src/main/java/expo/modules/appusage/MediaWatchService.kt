@@ -46,7 +46,7 @@ class MediaWatchService : NotificationListenerService() {
     super.onListenerDisconnected()
   }
 
-  /** Notes who a WhatsApp or Messenger notification is from (title only, never the message text). */
+  /** Notes who a chat app's notification is from (title only, never the message text). */
   override fun onNotificationPosted(sbn: StatusBarNotification?) {
     val notification = sbn?.notification ?: return
     if (sbn.packageName !in ChatEvents.PACKAGES) return
@@ -134,7 +134,12 @@ object MediaEvents {
 
 /** Who messaged you in a chat app (names only, no message text), kept in SharedPreferences for about a week. */
 object ChatEvents {
-  val PACKAGES = setOf("com.whatsapp", "com.whatsapp.w4b", "com.facebook.orca", "com.facebook.mlite")
+  val PACKAGES = setOf(
+    "com.whatsapp", "com.whatsapp.w4b", "com.facebook.orca", "com.facebook.mlite",
+    "com.instagram.android", "org.telegram.messenger", "org.telegram.messenger.web", "com.zing.zalo",
+  )
+  /** Summaries titled after the app itself. */
+  private val APP_TITLES = setOf("WhatsApp", "Messenger", "Instagram", "Telegram", "Zalo")
   private const val PREFS = "recupero_chat_events"
   private const val KEY = "events"
   private const val MAX_AGE_MS = 8L * 24 * 60 * 60 * 1000
@@ -143,7 +148,7 @@ object ChatEvents {
   @Synchronized
   fun record(context: Context, packageName: String, title: String, time: Long) {
     // WhatsApp posts a summary titled "WhatsApp" or "N new messages"; those are not a person.
-    if (title.isBlank() || title == "WhatsApp" || title == "Messenger" || title.endsWith("new messages")) return
+    if (title.isBlank() || title in APP_TITLES || title.endsWith("new messages")) return
     val now = System.currentTimeMillis()
     val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     val existing = JSONArray(prefs.getString(KEY, "[]"))

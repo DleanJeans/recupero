@@ -21,9 +21,10 @@ import { useIsLandscape, useIsWide } from '../../hooks/use-wide-layout';
 import { useCuesStore } from '../../store/cues-store';
 import { EMPTY_PERSON, type PersonDraft, usePeopleStore } from '../../store/people-store';
 import { type PlacePickRequest, usePlacePickStore } from '../../store/place-pick-store';
+import { useSeenNamesStore } from '../../store/seen-names-store';
 import { type DateFormat, useSettingsStore } from '../../store/settings-store';
 import type { RootStackParamList } from '../../types/navigation';
-import type { ContactKind, Person } from '../../types/person';
+import type { ContactKind, Person, SocialApp } from '../../types/person';
 import { Colors } from '../../utils/colors';
 import { openDateTimePicker } from '../../utils/date-time-picker';
 import { matchName } from '../../utils/name-tracking-sync';
@@ -45,6 +46,8 @@ import {
   toBirthday,
 } from '../../utils/people-utils';
 import { getProfileProgress, type ProfileItem } from '../../utils/profile-progress';
+import { getNumberFor } from '../../utils/seen-name-utils';
+import { collectSeenNames } from '../../utils/seen-names-sync';
 import { NARROW_CONTENT_MAX } from '../../utils/wide-layout-utils';
 import { LivesAtField } from './components/lives-at-field';
 import { PersonChatTime } from './components/person-chat-time';
@@ -53,6 +56,7 @@ import { PersonTies } from './components/person-ties';
 import { PhoneField } from './components/phone-field';
 import { PreferenceRows, type PreferenceRowsHandle } from './components/preference-rows';
 import { ProfileProgress } from './components/profile-progress';
+import { SocialRows, type SocialRowsHandle } from './components/social-rows';
 
 const KINDS: ContactKind[] = ['in-person', 'call', 'message'];
 
@@ -121,14 +125,27 @@ export function PersonScreen() {
       point: draft.lat != null && draft.lng != null ? { lat: draft.lat, lng: draft.lng } : undefined,
     });
 
+  useEffect(() => {
+    collectSeenNames().catch(() => undefined);
+  }, []);
+  const [filledPhone, setFilledPhone] = useState<string>();
+  // Picking a WhatsApp name brings its number along. A number already there is left alone.
+  const fillPhone = (app: SocialApp, name: string) => {
+    if (app !== 'whatsapp' || draft.phone.trim()) return;
+    const phone = getNumberFor(name, useSeenNamesStore.getState().numbers);
+    if (!phone) return;
+    setFilledPhone(phone);
+    set({ phone });
+  };
+
   const photoPicker = useRef<EmojiPickerHandle>(null);
-  const nicknameInput = useRef<RNTextInput>(null);
+  const socialRows = useRef<SocialRowsHandle>(null);
   const phoneInput = useRef<RNTextInput>(null);
   const birthdayInput = useRef<RNTextInput>(null);
   const preferenceRows = useRef<PreferenceRowsHandle>(null);
   const fillIn = (item: ProfileItem) => {
     if (item === 'photo') photoPicker.current?.open();
-    else if (item === 'nickname') nicknameInput.current?.focus();
+    else if (item === 'nickname') socialRows.current?.fill();
     else if (item === 'phone') phoneInput.current?.focus();
     else if (item === 'birthday') birthdayInput.current?.focus();
     else if (item === 'preferences') preferenceRows.current?.fill();
@@ -294,17 +311,18 @@ export function PersonScreen() {
             autoFocus={!person}
           />
         </View>
-        <Field
-          inputRef={nicknameInput}
-          label="Also known as (nicknames, chat names)"
-          value={draft.nicknames}
-          onChange={nicknames => set({ nicknames })}
-          placeholder="Lex, Alexander"
+        <SocialRows
+          ref={socialRows}
+          value={draft}
+          onChange={set}
+          personId={person?.id}
+          onPickName={fillPhone}
         />
         <PhoneField
           inputRef={phoneInput}
           value={draft.phone}
           onChange={phone => set({ phone })}
+          fromWhatsApp={filledPhone != null && filledPhone === draft.phone}
         />
         <View style={styles.field}>
           <Text style={[styles.label, !birthdayValid && styles.invalid]}>
@@ -416,31 +434,6 @@ export function PersonScreen() {
         />
       ) : null}
     </SafeAreaView>
-  );
-}
-
-interface FieldProps {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  placeholder?: string;
-  inputRef?: React.Ref<RNTextInput>;
-}
-
-function Field({ label, value, onChange, placeholder, inputRef }: FieldProps) {
-  return (
-    <View style={styles.field}>
-      <Text style={styles.label}>{label}</Text>
-      <TextInput
-        ref={inputRef}
-        style={styles.input}
-        value={value}
-        onChangeText={onChange}
-        placeholder={placeholder}
-        placeholderTextColor={Colors.text.faint}
-        autoCorrect={false}
-      />
-    </View>
   );
 }
 

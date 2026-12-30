@@ -1,5 +1,6 @@
 import type { DateFormat } from '../store/settings-store';
 import type { ContactKind, Person, PersonContact } from '../types/person';
+import { getOtherNames } from './social-name-utils';
 
 export const DEFAULT_NUDGE_DAYS = 7;
 const DAY_MS = 86_400_000;
@@ -94,9 +95,9 @@ export function formatBirthdayHint(birthday: string, now: number): string | unde
   return `Birthday in ${days} day${days === 1 ? '' : 's'}`;
 }
 
-/** Every lowercase name this person can appear as in a chat: name, nicknames and phone digits. */
+/** Every lowercase name this person can appear as in a chat: name, nicknames, social names and phone digits. */
 export function getPersonMatchKeys(person: Person): string[] {
-  const keys = [person.name, ...person.nicknames.split(',')].map(key => key.trim().toLowerCase()).filter(Boolean);
+  const keys = [person.name, ...getOtherNames(person)].map(key => key.trim().toLowerCase()).filter(Boolean);
   const digits = person.phone.replace(/\D/g, '');
   if (digits.length >= 6) keys.push(digits);
   return keys;

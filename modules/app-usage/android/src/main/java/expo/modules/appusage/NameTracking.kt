@@ -15,7 +15,7 @@ import org.json.JSONObject
  * Notes which chat (WhatsApp, Messenger) or project (Claude, Claude Duet) is open, in the apps switched on in
  * Recupero (REC-102). JS turns the notes and Android's usage events into time per person and project.
  *
- * - Reads only the top of the screen. In Claude Duet a thread's title sits in the scrolling page, so headings near
+ * - Reads only the top of the screen (and on WhatsApp's contact info page, the name and number fields). In Claude Duet a thread's title sits in the scrolling page, so headings near
  *   the top are looked at there, but only a ticket code ("REC") is ever kept from them. Message boxes are skipped.
  * - The notes stay in a file that Android leaves out of its own backups.
  * - Opening another project moves the app's time to that project's sub-behavior; a chip tapped by hand stands until then.
@@ -105,6 +105,7 @@ object NameTracking {
     val config = config(service)
     if (packageName !in config.packages) return
     val now = System.currentTimeMillis()
+    if (packageName.startsWith("com.whatsapp")) readNumber(service, root, packageName, now)
     val subs = config.subs[packageName].orEmpty()
     val labels = readLabels(root, packageName, service.resources.displayMetrics.density)
     val found = reader.read(packageName, labels, now) { keyOf(it) in subs } ?: return
@@ -120,6 +121,16 @@ object NameTracking {
     val subId = subs[keyOf(found.name)] ?: other
     SubMarks.record(service, packageName, subId, now, auto = true)
     TimerOverlayService.instance?.onActiveSubChanged(packageName, subId)
+  }
+
+  /** Saves the number shown on a WhatsApp contact info page. Fields are found by id; nothing else is read. */
+  private fun readNumber(context: Context, root: AccessibilityNodeInfo, packageName: String, now: Long) {
+    val fields = NameReader.CONTACT_INFO_IDS.mapNotNull { id ->
+      val text = root.findAccessibilityNodeInfosByViewId("$packageName:id/$id").firstOrNull()?.text?.toString()
+      text?.let { id to it }
+    }.toMap()
+    val (name, phone) = reader.readContactInfo(fields) ?: return
+    WhatsAppNumbers.record(context, name, phone, now)
   }
 
   /** The same key as nameKey in src/utils/name-tracking-utils.ts. */

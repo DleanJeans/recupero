@@ -77,7 +77,8 @@ export function ChatsProjectsScreen() {
               ))}
             </View>
             <Text style={styles.note}>
-              Reads the name at the top of the screen, and a thread's ticket code. Skips messages and anything you type.
+              Reads the name at the top of the screen, a thread's ticket code, and the number on WhatsApp's contact info
+              page. Skips messages and anything you type.
             </Text>
           </>
         ) : null}
