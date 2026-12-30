@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { usePeopleStore } from '../../store/people-store';
 import { Colors } from '../../utils/colors';
+import { AppIcon } from '../app-icon';
 import { Button } from '../button';
 import { CheckboxRow } from '../checkbox-row';
 import { SegmentedControl } from '../segmented-control';
 import { SheetDialog } from '../sheet-dialog';
-import { TextInput } from '../text';
+import { Text, TextInput } from '../text';
 
 const KINDS = [
   { id: 'family', label: 'Family' },
@@ -17,7 +18,7 @@ const KIND_EMOJIS = { family: '👪', friends: '👥' };
 interface GroupEditorSheetProps {
   /** The group to change. Without it a new group is made. */
   groupId?: string;
-  /** Put this person in the new group. */
+  /** Start a new group with this person in it. */
   addPersonId?: string;
   onClose: () => void;
 }
@@ -28,6 +29,12 @@ export function GroupEditorSheet({ groupId, addPersonId, onClose }: GroupEditorS
   const addGroup = usePeopleStore(state => state.addGroup);
   const updateGroup = usePeopleStore(state => state.updateGroup);
   const removeGroup = usePeopleStore(state => state.removeGroup);
+  const people = usePeopleStore(state => state.people);
+  const [memberIds, setMemberIds] = useState<string[]>(group?.memberIds ?? (addPersonId ? [addPersonId] : []));
+  const toggleMember = (personId: string) => {
+    if (memberIds.includes(personId)) setMemberIds(memberIds.filter(id => id !== personId));
+    else setMemberIds([...memberIds, personId]);
+  };
   const [name, setName] = useState(group?.name ?? '');
   const [kind, setKind] = useState<'family' | 'friends'>(group?.kind ?? 'friends');
   const [mine, setMine] = useState(!!group?.mine);
@@ -35,9 +42,9 @@ export function GroupEditorSheet({ groupId, addPersonId, onClose }: GroupEditorS
 
   const save = () => {
     if (!name.trim()) return;
-    const draft = { name, kind, emoji: KIND_EMOJIS[kind], mine: kind === 'family' && mine };
+    const draft = { name, kind, emoji: KIND_EMOJIS[kind], mine: kind === 'family' && mine, memberIds };
     if (group) updateGroup(group.id, draft);
-    else addGroup({ ...draft, memberIds: addPersonId ? [addPersonId] : [] });
+    else addGroup(draft);
     onClose();
   };
 
@@ -77,6 +84,38 @@ export function GroupEditorSheet({ groupId, addPersonId, onClose }: GroupEditorS
           onToggle={() => setMine(!mine)}
         />
       ) : null}
+      {people.length ? (
+        <>
+          <Text style={styles.label}>{`PEOPLE · ${memberIds.length}`}</Text>
+          <View style={styles.chips}>
+            {people.map(person => {
+              const on = memberIds.includes(person.id);
+              return (
+                <Pressable
+                  key={person.id}
+                  onPress={() => toggleMember(person.id)}
+                  style={[styles.chip, on && styles.chipOn]}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: on }}
+                >
+                  <AppIcon
+                    value={person.emoji}
+                    size={14}
+                    boxSize={16}
+                    imageRadius={8}
+                  />
+                  <Text
+                    style={[styles.chipText, on && styles.chipTextOn]}
+                    numberOfLines={1}
+                  >
+                    {person.name}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </>
+      ) : null}
       <View style={styles.actions}>
         {group ? (
           <Button
@@ -107,6 +146,22 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
     fontSize: 16,
   },
+  label: { color: Colors.text.muted, fontSize: 11, fontWeight: '700', letterSpacing: 0.4 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    borderWidth: 1,
+    borderColor: Colors.border.default,
+    backgroundColor: Colors.bg.input,
+    borderRadius: 16,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+  },
+  chipOn: { backgroundColor: Colors.text.primary, borderColor: Colors.text.primary },
+  chipText: { color: Colors.text.secondary, fontSize: 13, fontWeight: '600' },
+  chipTextOn: { color: Colors.bg.black },
   actions: { flexDirection: 'row', alignItems: 'center', marginTop: 4 },
   spacer: { flex: 1 },
 });

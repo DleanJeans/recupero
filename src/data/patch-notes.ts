@@ -47,6 +47,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
         linkPhrase: 'Social',
       },
       'Profiles have Ties and Groups, so you can link people and put them with their family or friends.',
+      'Social Map: a New group button lets you name a group and tick its people in one place.',
       {
         text: 'Social: a progress bar on each profile and on the list shows what is still missing.',
         screen: 'Social',

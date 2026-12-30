@@ -3,6 +3,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useCallback, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Button } from '../../../components/button';
+import { GroupEditorSheet } from '../../../components/people/group-editor-sheet';
 import { TieEditorSheet } from '../../../components/people/tie-editor-sheet';
 import { SegmentedControl } from '../../../components/segmented-control';
 import { Text } from '../../../components/text';
@@ -42,7 +43,10 @@ const FILTERS = [
   { id: 'all', label: 'All' },
 ] as const;
 
-type Sheet = { kind: 'person'; personId: string } | { kind: 'tie'; tieId?: string; aId: string; bId?: string };
+type Sheet =
+  | { kind: 'person'; personId: string }
+  | { kind: 'tie'; tieId?: string; aId: string; bId?: string }
+  | { kind: 'group' };
 
 /**
  * Social's Map tab: your people as a family tree you are part of, or as a friend circle with you in the middle.
@@ -153,19 +157,30 @@ export function PeopleMap() {
           value={mode}
           onChange={changeMode}
         />
-        {mode === 'circle' ? (
-          <View style={styles.filterRow}>
-            <Text style={styles.filterLabel}>Lines</Text>
-            <View style={styles.filter}>
-              <SegmentedControl
-                options={FILTERS}
-                value={filter}
-                onChange={setFilter}
-                small
-              />
-            </View>
-          </View>
-        ) : null}
+        <View style={styles.filterRow}>
+          {mode === 'circle' ? (
+            <>
+              <Text style={styles.filterLabel}>Lines</Text>
+              <View style={styles.filter}>
+                <SegmentedControl
+                  options={FILTERS}
+                  value={filter}
+                  onChange={setFilter}
+                  small
+                />
+              </View>
+            </>
+          ) : (
+            <View style={styles.filter} />
+          )}
+          <Button
+            size="sm"
+            variant="secondary"
+            onPress={() => setSheet({ kind: 'group' })}
+          >
+            + New group
+          </Button>
+        </View>
       </View>
       <View style={styles.map}>
         <PeopleMapCanvas
@@ -219,6 +234,7 @@ export function PeopleMap() {
           onToggleFold={() => toggleFold(sheet.personId)}
         />
       ) : null}
+      {sheet?.kind === 'group' ? <GroupEditorSheet onClose={() => setSheet(null)} /> : null}
       {sheet?.kind === 'tie' ? (
         <TieEditorSheet
           tieId={sheet.tieId}
