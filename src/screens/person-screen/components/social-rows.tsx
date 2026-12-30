@@ -10,7 +10,7 @@ import type { Person, SocialApp, SocialName } from '../../../types/person';
 import { Colors } from '../../../utils/colors';
 import { formatDaysSince, getDaysSince } from '../../../utils/people-utils';
 import { getNameChoices } from '../../../utils/seen-name-utils';
-import { canReadChatNames } from '../../../utils/seen-names-sync';
+import { canReadChatNames, collectSeenNames } from '../../../utils/seen-names-sync';
 import {
   fromSocialRows,
   getSocialApp,
@@ -114,7 +114,10 @@ export function SocialRows({ value, onChange, onPickName, personId, ref }: Socia
           {hasList(row.app) ? (
             <Button
               variant="icon"
-              onPress={() => setListing(row.key)}
+              onPress={() => {
+                setListing(row.key);
+                collectSeenNames().catch(() => undefined);
+              }}
               accessibilityLabel={`Fill from ${getSocialApp(row.app).label}`}
             >
               <Ionicons

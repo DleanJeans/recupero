@@ -8,6 +8,8 @@ export const canReadChatNames = () => AppUsage?.getChatEvents != null;
 /** Saves the chat names and WhatsApp numbers the phone noted lately, which it only keeps for about a week. */
 export async function collectSeenNames(): Promise<void> {
   if (!AppUsage) return;
+  // Also takes in what is still in the notification shade
+  AppUsage.readShowingNotifications?.();
   const now = Date.now();
   const [marks, events, numbers] = await Promise.all([
     AppUsage.getNameMarks?.(0, now) ?? [],

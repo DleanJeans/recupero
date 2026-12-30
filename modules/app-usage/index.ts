@@ -45,6 +45,8 @@ interface AppUsageNativeModule {
   getNameMarks?(start: number, end: number): Promise<NameMark[]>;
   /** JSON array of { packageName, name } to take out of what was seen. */
   forgetNames?(json: string): void;
+  /** Notes the chat notifications showing right now. Missing in older builds. */
+  readShowingNotifications?(): void;
   /** Numbers read from WhatsApp contact info pages. Missing in builds made before profile autofill. */
   getWhatsAppNumbers?(): Promise<SeenNumber[]>;
   /** JSON array of AppOpenWatch. Missing in builds made before app-open reminders. */

@@ -27,6 +27,7 @@ class MediaWatchService : NotificationListenerService() {
     // Sender names that older versions kept for chat pics.
     deleteSharedPreferences("recupero_chat_pics")
     super.onListenerConnected()
+    connected = this
     val sessions = getSystemService(Context.MEDIA_SESSION_SERVICE) as MediaSessionManager
     manager = sessions
     val component = ComponentName(this, MediaWatchService::class.java)
@@ -39,6 +40,7 @@ class MediaWatchService : NotificationListenerService() {
   }
 
   override fun onListenerDisconnected() {
+    connected = null
     manager?.removeOnActiveSessionsChangedListener(listener)
     controllers.forEach { (pkg, controller) -> callbacks[pkg]?.let { controller.unregisterCallback(it) } }
     controllers.clear()
@@ -47,7 +49,18 @@ class MediaWatchService : NotificationListenerService() {
   }
 
   /** Notes who a chat app's notification is from (title only, never the message text). */
-  override fun onNotificationPosted(sbn: StatusBarNotification?) {
+  override fun onNotificationPosted(sbn: StatusBarNotification?) = note(sbn)
+
+  /** The notifications still in the shade, for ones that arrived while the listener wasn't running. */
+  fun noteShowing() {
+    try {
+      activeNotifications?.forEach { note(it) }
+    } catch (_: Exception) {
+      // Access was just revoked, or the system has too many to hand over.
+    }
+  }
+
+  private fun note(sbn: StatusBarNotification?) {
     val notification = sbn?.notification ?: return
     if (sbn.packageName !in ChatEvents.PACKAGES) return
     if (notification.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
@@ -82,6 +95,10 @@ class MediaWatchService : NotificationListenerService() {
   }
 
   companion object {
+    /** The running listener, if Android has connected it. */
+    var connected: MediaWatchService? = null
+      private set
+
     fun isEnabled(context: Context): Boolean {
       val enabled = Settings.Secure.getString(context.contentResolver, "enabled_notification_listeners")
         ?: return false
@@ -153,6 +170,12 @@ object ChatEvents {
     val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     val existing = JSONArray(prefs.getString(KEY, "[]"))
     val next = JSONArray()
+    // A notification still in the shade is read again and again
+    val known = (existing.length() - 1 downTo 0).any {
+      val event = existing.getJSONObject(it)
+      event.getLong("t") == time && event.getString("p") == packageName && event.getString("title") == title
+    }
+    if (known) return
     val start = maxOf(0, existing.length() - MAX_EVENTS + 1)
     for (i in start until existing.length()) {
       val event = existing.getJSONObject(i)

@@ -38,6 +38,12 @@ export interface PatchNotesDay {
  */
 export const PATCH_NOTES: PatchNotesDay[] = [
   {
+    date: '2026-12-31',
+    items: [
+      'Names lists on a person now include chat notifications still waiting in your notification shade (new APK).',
+    ],
+  },
+  {
     date: '2026-12-30',
     items: [
       "A person's nicknames are now rows with an app icon, and names read from chat apps can be picked from a list.",

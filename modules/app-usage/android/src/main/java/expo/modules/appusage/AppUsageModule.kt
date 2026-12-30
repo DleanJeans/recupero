@@ -146,6 +146,11 @@ class AppUsageModule : Module() {
       MediaEvents.read(context, start.toLong(), end.toLong())
     }
 
+    // Notes the chat notifications showing right now, so getChatEvents has them too.
+    Function("readShowingNotifications") {
+      MediaWatchService.connected?.noteShowing()
+    }
+
     // Senders of WhatsApp and Messenger notifications between start and end (epoch ms) as { timestamp, packageName, title }.
     AsyncFunction("getChatEvents") { start: Double, end: Double ->
       ChatEvents.read(context, start.toLong(), end.toLong())
