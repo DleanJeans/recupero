@@ -115,19 +115,18 @@ export const usePeopleStore = create<PeopleStore>()(
       groups: [],
       addGroup: draft => {
         const id = uuidv4();
+        // Only one group can be your own family
+        const notMine = (group: PersonGroup) => (draft.mine && group.mine ? { ...group, mine: false } : group);
         set(state => ({
-          groups: [
-            // Only one group can be your own family
-            ...(draft.mine ? state.groups.map(group => (group.mine ? { ...group, mine: false } : group)) : state.groups),
-            { ...draft, name: draft.name.trim(), id, createdAt: Date.now() },
-          ],
+          groups: [...state.groups.map(notMine), { ...draft, name: draft.name.trim(), id, createdAt: Date.now() }],
         }));
         return id;
       },
       updateGroup: (groupId, draft) =>
         set(state => ({
           groups: state.groups.map(group => {
-            if (group.id === groupId) return { ...group, ...draft, name: (draft.name ?? group.name).trim() || group.name };
+            const name = (draft.name ?? group.name).trim() || group.name;
+            if (group.id === groupId) return { ...group, ...draft, name };
             return draft.mine && group.mine ? { ...group, mine: false } : group;
           }),
         })),

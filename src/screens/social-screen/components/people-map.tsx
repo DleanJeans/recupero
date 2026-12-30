@@ -64,7 +64,8 @@ export function PeopleMap() {
   const [fit, setFit] = useState<{ key: string; ids?: string[] }>({ key: 'circle' });
 
   const peopleById = useMemo(() => new Map<string, Person>(people.map(person => [person.id, person])), [people]);
-  const mapGroups = useMemo(() => getMapGroups(groups, people.map(person => person.id)), [groups, people]);
+  const personIds = useMemo(() => people.map(person => person.id), [people]);
+  const mapGroups = useMemo(() => getMapGroups(groups, personIds), [groups, personIds]);
   const myLink = useCallback((personId: string) => getMyLink(personId, ties, contacts, now), [ties, contacts, now]);
   const myStrength = useCallback((personId: string) => myLink(personId).strength, [myLink]);
   const layout = useMemo(() => {
