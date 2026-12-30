@@ -12,7 +12,12 @@ import type {
 import { usePatchNotesStore } from '../../../store/patch-notes-store';
 import type { RootStackParamList } from '../../../types/navigation';
 import { Colors } from '../../../utils/colors';
-import { formatPatchNotesDate, patchNotesItemText, splitAtPhrase } from '../../../utils/patch-notes-utils';
+import {
+  formatPatchNotesDate,
+  formatPatchNotesTicket,
+  patchNotesItemText,
+  splitAtPhrase,
+} from '../../../utils/patch-notes-utils';
 
 export function PatchNotesDay({ day, newTexts }: { day: PatchNotesDayData; newTexts: string[] }) {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -61,6 +66,7 @@ export function PatchNotesDay({ day, newTexts }: { day: PatchNotesDayData; newTe
         const done = checked.includes(text);
         const isNew = newTexts.includes(text);
         const webOnly = typeof item !== 'string' && !!item.web;
+        const ticket = typeof item === 'string' ? undefined : item.ticket;
         return (
           <View
             key={text}
@@ -105,6 +111,9 @@ export function PatchNotesDay({ day, newTexts }: { day: PatchNotesDayData; newTe
                     </>
                   ) : null}
                   {renderText(item, text, done)}
+                  {ticket ? (
+                    <Text style={[styles.ticket, done && styles.itemDone]}> {formatPatchNotesTicket(ticket)}</Text>
+                  ) : null}
                 </Text>
               </View>
             </Pressable>
@@ -122,6 +131,7 @@ const styles = StyleSheet.create({
   checkRow: { flex: 1, flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   item: { color: Colors.text.white, fontSize: 14, lineHeight: 22 },
   itemDone: { opacity: 0.5, textDecorationLine: 'line-through' },
+  ticket: { color: Colors.text.muted, fontSize: 12 },
   itemBody: { flex: 1 },
   newPill: {
     borderRadius: 999,

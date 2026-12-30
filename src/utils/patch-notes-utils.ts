@@ -9,6 +9,11 @@ export function patchNotesItemText(item: PatchNotesItem): string {
   return typeof item === 'string' ? item : item.text;
 }
 
+/** Ticket code(s) that never wrap at their hyphen (a word joiner follows each one). */
+export function formatPatchNotesTicket(ticket: string): string {
+  return ticket.replace(/-/g, '-\u2060');
+}
+
 /** Splits text around the first occurrence of phrase. Returns null when the phrase is missing or empty. */
 export function splitAtPhrase(text: string, phrase?: string): { before: string; match: string; after: string } | null {
   if (!phrase) return null;

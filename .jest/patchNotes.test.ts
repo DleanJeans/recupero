@@ -2,6 +2,7 @@ import { PATCH_NOTES } from '../src/data/patch-notes';
 import {
   filterPatchNotesForPlatform,
   formatPatchNotesDate,
+  formatPatchNotesTicket,
   patchNotesItemText,
   splitAtPhrase,
 } from '../src/utils/patch-notes-utils';
@@ -15,6 +16,19 @@ describe('patch notes', () => {
     PATCH_NOTES.forEach(day => expect(day.items.length).toBeGreaterThan(0));
     const texts = PATCH_NOTES.flatMap(day => day.items.map(patchNotesItemText));
     expect(new Set(texts).size).toBe(texts.length);
+  });
+
+  it('gives every new note a ticket code', () => {
+    PATCH_NOTES.filter(day => day.date > '2026-12-30')
+      .flatMap(day => day.items)
+      .forEach(item => expect(typeof item === 'string' ? undefined : item.ticket).toBeTruthy());
+    PATCH_NOTES.flatMap(day => day.items).forEach(item => {
+      if (typeof item !== 'string' && item.ticket) expect(item.ticket).toMatch(/^REC-\d+( REC-\d+)*$/);
+    });
+  });
+
+  it('keeps a ticket code on one line', () => {
+    expect(formatPatchNotesTicket('REC-28 REC-32')).toBe('REC-\u206028 REC-\u206032');
   });
 
   it('formats dates in local calendar terms', () => {
