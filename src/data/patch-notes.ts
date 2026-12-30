@@ -40,6 +40,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-30',
     items: [
+      'Closing the app or restarting for an update now brings you back to the screen you were on.',
       'Tab names in the icon picker, like Emoji and Image, now stay on one line.',
       {
         text: "Tap a person's icon on the Social screen, then Image, to choose a photo from your phone.",

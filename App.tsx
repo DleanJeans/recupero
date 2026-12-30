@@ -33,6 +33,7 @@ import { useAppFonts } from './src/hooks/use-app-fonts';
 import { useAwayReportNavigation } from './src/hooks/use-away-report-navigation';
 import { useDeferredSidebarNavigation } from './src/hooks/use-deferred-sidebar-navigation';
 import { useNavLayout } from './src/hooks/use-nav-layout';
+import { useRestoredNavState } from './src/hooks/use-restored-nav-state';
 import { useSidebarWidth } from './src/hooks/use-sidebar-width';
 import { AdenosineScreen } from './src/screens/adenosine-screen';
 import { AwayReportScreen } from './src/screens/away-report-screen';
@@ -124,12 +125,13 @@ import { trackScreen } from './src/utils/analytics';
 import { startCloudSync } from './src/utils/cloud-sync';
 import { Colors } from './src/utils/colors';
 import { formatDocumentTitle } from './src/utils/document-title-utils';
+import { saveLastScreen } from './src/utils/last-screen-storage';
 import { SIDEBAR_DEFAULT_WIDTH, shouldShowSideNav, sideNavWidth } from './src/utils/nav-layout-utils';
 import { startAnalytics } from './src/utils/posthog-client';
 import { EDGE_SWIPE_SCREEN_OPTIONS, getSlideUpScreenOptions } from './src/utils/slide-up-screen-options';
 import { routesWithTabOnTop } from './src/utils/tab-stack-utils';
 import { consumeOpenPatchNotesFlag } from './src/utils/update-utils';
-import { loadWebNavState, saveWebNavState } from './src/utils/web-nav-state-utils';
+import { saveWebNavState } from './src/utils/web-nav-state-utils';
 import { registerOfflineCache } from './src/utils/web-offline';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -259,17 +261,13 @@ export default function App() {
     if (storesReady) startWakeIndexSync();
   }, [storesReady]);
 
-  // Web: a reload rebuilds the stack from the URL alone, so keep the saved stack for Back to work
-  const [initialNavState] = useState(() =>
-    Platform.OS === 'web' && typeof window !== 'undefined'
-      ? loadWebNavState(window.location.pathname + window.location.search)
-      : undefined,
-  );
+  const restoredNav = useRestoredNavState(linking, storesReady);
 
   const syncActiveRoute = useCallback(() => {
     const routeName = navigationRef.getCurrentRoute()?.name;
     setActiveRouteName(routeName);
     trackScreen(routeName);
+    void saveLastScreen(navigationRef.getRootState()?.routes);
     if (Platform.OS === 'web') saveWebNavState(navigationRef.getRootState(), linking.config);
     if (isSidebarRoute(routeName)) setLastSidebarRoute(routeName);
     completeNavigation(routeName);
@@ -326,7 +324,7 @@ export default function App() {
     />
   );
   // Both returns keep the hooks first in a fragment, so they stay mounted when the app finishes loading
-  if (!fontsReady || !storesReady) return <>{backgroundHooks}</>;
+  if (!fontsReady || !storesReady || !restoredNav.ready) return <>{backgroundHooks}</>;
 
   const onSidebarRoute = isSidebarRoute(activeRouteName);
   const onPhone = navLayout === 'phone';
@@ -353,7 +351,7 @@ export default function App() {
             <NavigationContainer
               ref={navigationRef}
               linking={linking}
-              initialState={initialNavState}
+              initialState={restoredNav.initialState}
               documentTitle={{ formatter: (_options, route) => formatDocumentTitle(route?.name, timerRunning) }}
               onReady={syncActiveRoute}
               onStateChange={syncActiveRoute}

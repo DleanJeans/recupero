@@ -18,6 +18,15 @@ export async function reloadIntoUpdate(): Promise<void> {
   }
 }
 
+/** Whether this launch is the restart from an update button. Leaves the flag for consumeOpenPatchNotesFlag. */
+export async function isRestartForUpdate(): Promise<boolean> {
+  try {
+    return (await AsyncStorage.getItem(OPEN_PATCH_NOTES_KEY)) != null;
+  } catch {
+    return false;
+  }
+}
+
 /** True once after a restart that was started from an update button. Clears the flag as it reads it. */
 export async function consumeOpenPatchNotesFlag(): Promise<boolean> {
   try {

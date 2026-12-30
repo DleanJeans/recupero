@@ -1,0 +1,40 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+import type { LastScreenRoute } from './last-screen-utils';
+
+const ROUTES_KEY = 'recupero.last-screen';
+/** Set while the app reopens on a saved screen; still there next launch means that screen crashed it. */
+const RESTORING_KEY = 'recupero.last-screen-restoring';
+
+export async function saveLastScreen(routes: readonly LastScreenRoute[] | undefined): Promise<void> {
+  if (!routes) return;
+  try {
+    await AsyncStorage.setItem(ROUTES_KEY, JSON.stringify(routes.map(({ name, params }) => ({ name, params }))));
+  } catch {
+    // Storage full or blocked: the app just opens on Routines next time
+  }
+}
+
+/** The saved stack, unless reopening it did not get through last time. */
+export async function loadLastScreen(): Promise<unknown> {
+  try {
+    if ((await AsyncStorage.getItem(RESTORING_KEY)) != null) {
+      await AsyncStorage.multiRemove([ROUTES_KEY, RESTORING_KEY]);
+      return undefined;
+    }
+    const raw = await AsyncStorage.getItem(ROUTES_KEY);
+    if (!raw) return undefined;
+    await AsyncStorage.setItem(RESTORING_KEY, '1');
+    return JSON.parse(raw);
+  } catch {
+    return undefined;
+  }
+}
+
+export async function markLastScreenRestored(): Promise<void> {
+  try {
+    await AsyncStorage.removeItem(RESTORING_KEY);
+  } catch {
+    // The next launch starts on Routines
+  }
+}
