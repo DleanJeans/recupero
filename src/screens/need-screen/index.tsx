@@ -39,6 +39,7 @@ import { kcalToPercent } from '../../utils/calorie-balance-utils';
 import { Colors } from '../../utils/colors';
 import { toDateString } from '../../utils/date-utils';
 import {
+  applyHoursTarget,
   findMetadataField,
   formatEmptyHours,
   formatRefill,
@@ -515,10 +516,10 @@ export function NeedScreen() {
       {shownRefillIds.map(id => {
         const behavior = behaviorById.get(id);
         if (!behavior) return null;
-        const refill = need.config.refills[id];
+        const refill = applyHoursTarget(need.config.refills[id], behavior);
         const viaCategory =
           !refill && !need.source && behavior.categoryId
-            ? need.config.categoryRefills?.[behavior.categoryId]
+            ? applyHoursTarget(need.config.categoryRefills?.[behavior.categoryId], behavior)
             : undefined;
         return (
           <RefillRow

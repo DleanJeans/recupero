@@ -54,7 +54,9 @@ export function LogRewardPreview({
     !isInline && money != null && moneyOriginal != null && moneyMultiplier != null && moneyMultiplier !== 1;
   const penaltyStyle = isInline ? styles.inlinePenalty : styles.penalty;
   const moneyStyle = money != null && money < 0 ? penaltyStyle : isInline ? styles.inlinePositive : styles.money;
-  const xpStyle = undesirable ? penaltyStyle : isInline ? styles.inlinePositive : styles.xp;
+  // A red log that earned nothing: its "+0 XP" is red too, at full strength.
+  const noXp = decayed && xp != null && Math.round(xp) === 0;
+  const xpStyle = undesirable || noXp ? penaltyStyle : isInline ? styles.inlinePositive : styles.xp;
   const wrapReward = (content: React.ReactNode, positive: boolean) => {
     if (variant === 'pill')
       return <View style={[styles.pill, positive ? styles.pillPositive : styles.pillPenalty]}>{content}</View>;
@@ -70,7 +72,7 @@ export function LogRewardPreview({
       {xp != null &&
         wrapReward(
           <Text
-            style={[styles.reward, xpStyle, decayed && styles.decayed]}
+            style={[styles.reward, xpStyle, decayed && !noXp && styles.decayed]}
             numberOfLines={1}
           >
             +{Math.round(xp)} XP

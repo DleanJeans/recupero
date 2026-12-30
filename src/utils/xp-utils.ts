@@ -359,6 +359,17 @@ function getPeriodHours(logs: LogEntry[], behaviorId: string, decay: Decay, dayC
   return result;
 }
 
+/** Logs of periods still short of the hours target, today's included (see `earnsByHoursTarget`). */
+export function getShortTargetLogs(behavior: BehaviorEntry, dayCutoffHour = 0): LogEntry[] {
+  if (!earnsByHoursTarget(behavior)) return [];
+  const { logs, id, xpDecay: decay } = behavior;
+  const periods = getPeriodHours(logs, id, decay, dayCutoffHour);
+  return logs.filter(log => {
+    const period = periods.logs.get(log.id)?.period;
+    return period != null && !periodMeetsTarget(periods.totals.get(period) ?? 0, decay);
+  });
+}
+
 /** A saved log's share of its period's XP. A log not saved yet (running timer, log form) gets what it would add,
  *  which includes the period's earlier hours once it reaches the target. */
 function getHoursTargetXp(log: LogEntry, behavior: HoursTargetBehavior): number {

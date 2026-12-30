@@ -41,6 +41,9 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2026-12-30',
     items: [
       'Sleep XP: days under your hours target earn nothing, and longer days earn more. Past days too.',
+      'Sleep logs of a day still under your hours target now show in red.',
+      "Brain Energy now fills by the hours set in Sleep's Edit Behavior, not 8h.",
+      "A Hide red switch next to Gaps leaves the red logs out of a behavior's log list.",
       {
         text: 'The screen reading test in Settings now picks up Claude project and Claude Duet channel names.',
         screen: 'Settings',

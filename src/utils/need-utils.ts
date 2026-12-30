@@ -382,19 +382,34 @@ export function applyLogAmount(event: NeedEvent | undefined, config: Pick<NeedCo
   return { ...event, kind: 'add', amount, startTs: event.kind === 'add' ? event.startTs : undefined } as NeedEvent;
 }
 
+/** The stock 8h of sleep that fills an Energy need from empty. */
+const DEFAULT_SLEEP_FULL_MINUTES = 8 * 60;
+
+type TargetBehavior = Partial<Pick<BehaviorEntry, 'xpEnabled' | 'xpDecay'>>;
+
+/** A stock 8h sleep refill goes by the daily hours set in Edit Behavior instead ("Decay if under 7 hours per 1
+ *  days", counting logged hours). Any other amount typed on the need's screen stays. */
+export function applyHoursTarget(refill: NeedRefill | undefined, behavior: TargetBehavior): NeedRefill | undefined {
+  if (refill?.mode !== 'duration' || refill.fullMinutes !== DEFAULT_SLEEP_FULL_MINUTES) return refill;
+  const decay = behavior.xpDecay;
+  const daily = decay?.countBy === 'duration' && decay.unit === 'days' && (decay.periodLength ?? 1) === 1;
+  if (!behavior.xpEnabled || !daily || !(decay.every > 0)) return refill;
+  return { mode: 'duration', fullMinutes: decay.every * 60 };
+}
+
 /**
  * How a behaviour refills a need: its own setting, else its category's. A category that has the
  * need's metadata field (e.g. Calorie) refills by that field only, so its 0 kcal behaviours don't count.
  */
 export function getBehaviorRefill(
   config: Pick<NeedConfig, 'refills' | 'categoryRefills'>,
-  behavior: Pick<BehaviorEntry, 'id' | 'categoryId'>,
+  behavior: Pick<BehaviorEntry, 'id' | 'categoryId'> & TargetBehavior,
   source?: NeedMetadataSource,
 ): NeedRefill | undefined {
   const own = config.refills[behavior.id];
-  if (own || !behavior.categoryId) return own;
+  if (own || !behavior.categoryId) return applyHoursTarget(own, behavior);
   if (source?.categoryIds?.includes(behavior.categoryId)) return undefined;
-  return config.categoryRefills?.[behavior.categoryId];
+  return applyHoursTarget(config.categoryRefills?.[behavior.categoryId], behavior);
 }
 
 /**

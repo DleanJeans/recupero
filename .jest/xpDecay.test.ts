@@ -1,4 +1,6 @@
 import type { BehaviorEntry, LogEntry } from '../src/types/behavior';
+import { getNewerLogIds, hideSectionLogs } from '../src/utils/behavior-utils';
+import { getBehaviorRefill } from '../src/utils/need-utils';
 import { setWakeIndex, type WakeIndex } from '../src/utils/wake-bonus-utils';
 import {
   decayEveryInDays,
@@ -12,6 +14,7 @@ import {
   getEffectiveXp,
   getHighestEffectiveXp,
   getLogXp,
+  getShortTargetLogs,
   getTimerXp,
   getTimeUntilNextDecay,
 } from '../src/utils/xp-utils';
@@ -1077,5 +1080,59 @@ describe('Sleep XP by hours target (REC-30)', () => {
   it('leaves other behaviors on flat XP per log', () => {
     const other = { ...sleep([sleepLog(18, 0, 3)]), id: 'b1' };
     expect(getLogXp(other.logs[0], other)).toBe(5);
+  });
+});
+
+describe('Sleep hours target (REC-30)', () => {
+  const at = (day: number, hour: number) => new Date(2026, 5, day, hour).getTime();
+  const behavior = makeBehavior({
+    id: 'sleep',
+    logs: [makeTimedLog(at(18, 0), 480), makeTimedLog(at(19, 0), 240), makeTimedLog(at(20, 0), 240)],
+    xpEnabled: true,
+    flatLogXp: 5,
+    xpDecay: { every: 7, unit: 'days', countBy: 'duration' },
+  });
+
+  beforeEach(() => {
+    setWakeIndex({
+      anchors: [],
+      sleepBehaviorIds: new Set(['sleep']),
+      settings: { enabled: true, plateauHours: 1, targetSleepHours: 8 },
+    });
+  });
+  afterEach(() => setWakeIndex(undefined));
+
+  it('lists the logs of days under the target, today included', () => {
+    expect(getShortTargetLogs(behavior)).toEqual(behavior.logs.slice(1));
+    expect(getShortTargetLogs({ ...behavior, flatLogXp: undefined })).toEqual([]);
+  });
+
+  it('fills Energy by those hours instead of the stock 8h', () => {
+    const config = { refills: { sleep: { mode: 'duration' as const, fullMinutes: 480 } } };
+    expect(getBehaviorRefill(config, behavior)).toEqual({ mode: 'duration', fullMinutes: 420 });
+    expect(getBehaviorRefill(config, { ...behavior, xpDecay: undefined })).toEqual(config.refills.sleep);
+    const typed = { refills: { sleep: { mode: 'duration' as const, fullMinutes: 450 } } };
+    expect(getBehaviorRefill(typed, behavior)).toEqual(typed.refills.sleep);
+  });
+});
+
+describe('hiding red logs', () => {
+  const logs = [makeLog(4), makeLog(3), makeLog(2), makeLog(1)];
+  const sections = [
+    { title: 'Today', data: logs.slice(0, 2) },
+    { title: 'Yesterday', data: logs.slice(2) },
+  ];
+
+  it('drops hidden logs and the sections they empty', () => {
+    expect(hideSectionLogs(sections, new Set([logs[0].id, logs[1].id]))).toEqual([sections[1]]);
+  });
+
+  it('keeps the first section header when every log is hidden', () => {
+    const all = new Set(logs.map(log => log.id));
+    expect(hideSectionLogs(sections, all)).toEqual([{ title: 'Today', data: [] }]);
+  });
+
+  it('knows which log comes right after each one, across sections', () => {
+    expect(getNewerLogIds(sections).get(logs[2].id)).toBe(logs[1].id);
   });
 });

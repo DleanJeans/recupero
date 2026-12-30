@@ -35,6 +35,9 @@ interface SettingsStore {
   /** Behaviour screen log list: show the time between logs. */
   showLogGaps: boolean;
   setShowLogGaps: (v: boolean) => void;
+  /** Leave the red log cards (lost to decay, or short of the hours target) out of a behavior's log list. */
+  hideRedLogs: boolean;
+  setHideRedLogs: (v: boolean) => void;
   /** Area (m) every place reminder watches. Android misses geofences much below 100 m, so lower is less reliable. */
   reminderRadiusM: number;
   setReminderRadiusM: (v: number) => void;
@@ -93,6 +96,7 @@ export const useSettingsStore = create<SettingsStore>()(
       groupRoutinesBehaviors: true,
       moneyRewardsEnabled: true,
       showLogGaps: true,
+      hideRedLogs: false,
       reminderRadiusM: GEOFENCE_MIN_RADIUS_M,
       placeDwellMin: DEFAULT_PLACE_DWELL_MIN,
       cookBatchCategoryIds: null,
@@ -115,6 +119,7 @@ export const useSettingsStore = create<SettingsStore>()(
       setGroupRoutinesBehaviors: v => set({ groupRoutinesBehaviors: v }),
       setMoneyRewardsEnabled: v => set({ moneyRewardsEnabled: v }),
       setShowLogGaps: v => set({ showLogGaps: v }),
+      setHideRedLogs: v => set({ hideRedLogs: v }),
       setReminderRadiusM: v => set({ reminderRadiusM: v }),
       setPlaceDwellMin: v => set({ placeDwellMin: v }),
       setCookBatchCategoryIds: v => set({ cookBatchCategoryIds: v }),

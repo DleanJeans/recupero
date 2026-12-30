@@ -273,3 +273,18 @@ export function groupLogsByRecency(logs: LogEntry[]): RecencySection<LogEntry>[]
     data: groups.get(title)!,
   }));
 }
+
+/** Log sections without the `hidden` logs. Sections left empty are dropped, but when every log is hidden the first
+ *  one stays (empty), so its header and the toggles on it are still there. */
+export function hideSectionLogs<T extends { data: LogEntry[] }>(sections: T[], hidden: ReadonlySet<string>): T[] {
+  const kept = sections
+    .map(section => ({ ...section, data: section.data.filter(log => !hidden.has(log.id)) }))
+    .filter(section => section.data.length > 0);
+  return kept.length > 0 || sections.length === 0 ? kept : [{ ...sections[0], data: [] }];
+}
+
+/** The log right after each one, by id, in sections sorted newest first. Gaps are only shown between such pairs. */
+export function getNewerLogIds(sections: { data: LogEntry[] }[]): Map<string, string> {
+  const logs = sections.flatMap(section => section.data);
+  return new Map(logs.slice(1).map((log, i) => [log.id, logs[i].id]));
+}

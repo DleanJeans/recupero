@@ -5,14 +5,15 @@ import { useBehaviorStore } from '../../../store/behavior-store';
 import { useNeedsStore } from '../../../store/needs-store';
 import { useSettingsStore } from '../../../store/settings-store';
 import type { BehaviorEntry } from '../../../types/behavior';
-import { groupLogsByRecency } from '../../../utils/behavior-utils';
+import { getNewerLogIds, groupLogsByRecency, hideSectionLogs } from '../../../utils/behavior-utils';
 import { Colors } from '../../../utils/colors';
 import { getLogGapBounds } from '../../../utils/log-utils';
 import { getBehaviorRefill } from '../../../utils/need-utils';
-import { getDecayedLogs, getDecayXpByGap } from '../../../utils/xp-utils';
+import { getDecayedLogs, getDecayXpByGap, getShortTargetLogs } from '../../../utils/xp-utils';
 import { BehaviorLogItem } from './behavior-log-item';
 import { BehaviorTimerRows } from './behavior-timer-rows';
 import { EnergyRuleCard } from './energy-rule-card';
+import { ListToggle } from './list-toggle';
 import { LogGap } from './log-gap';
 
 interface BehaviorLogListProps {
@@ -30,6 +31,8 @@ export function BehaviorLogList({ behavior, onEditLog, onTagLog, header, compact
   const dayCutoffHour = useSettingsStore(s => s.dayCutoffHour);
   const showGaps = useSettingsStore(s => s.showLogGaps);
   const setShowGaps = useSettingsStore(s => s.setShowLogGaps);
+  const hideRed = useSettingsStore(s => s.hideRedLogs);
+  const setHideRed = useSettingsStore(s => s.setHideRedLogs);
   const category = useBehaviorStore(
     useCallback(
       state => (behavior.categoryId ? state.categories.find(c => c.id === behavior.categoryId) : undefined),
@@ -47,11 +50,23 @@ export function BehaviorLogList({ behavior, onEditLog, onTagLog, header, compact
 
   const logs = behavior.logs ?? [];
   const now = useMemo(() => Date.now(), [elapsedTick]);
-  const sections = useMemo(() => groupLogsByRecency(logs), [logs]);
+  const allSections = useMemo(() => groupLogsByRecency(logs), [logs]);
+  const newerLogIds = useMemo(() => getNewerLogIds(allSections), [allSections]);
+  // Shown red: logs that lost their XP to decay, and Sleep days (today too) still short of the hours target.
   const decayedLogIds = useMemo(
-    () => new Set(getDecayedLogs(behavior, now, dayCutoffHour).map(log => log.id)),
+    () =>
+      new Set(
+        [...getDecayedLogs(behavior, now, dayCutoffHour), ...getShortTargetLogs(behavior, dayCutoffHour)].map(
+          log => log.id,
+        ),
+      ),
     [behavior, dayCutoffHour, now],
   );
+  const sections = useMemo(
+    () => (hideRed ? hideSectionLogs(allSections, decayedLogIds) : allSections),
+    [allSections, decayedLogIds, hideRed],
+  );
+  const allHidden = logs.length > 0 && sections.every(section => section.data.length === 0);
   const lostByGap = useMemo(() => getDecayXpByGap(behavior, now, dayCutoffHour), [behavior, dayCutoffHour, now]);
   const metadataFields = category?.metadataFields;
 
@@ -73,6 +88,7 @@ export function BehaviorLogList({ behavior, onEditLog, onTagLog, header, compact
       <>
         {showGaps &&
           index > 0 &&
+          newerLogIds.get(item.id) === section.data[index - 1].id &&
           (() => {
             const { earlierMs, laterMs } = getLogGapBounds(item, section.data[index - 1]);
             return (
@@ -105,6 +121,7 @@ export function BehaviorLogList({ behavior, onEditLog, onTagLog, header, compact
       energyRefill,
       lostByGap,
       metadataFields,
+      newerLogIds,
       onEditLog,
       onTagLog,
       showGaps,
@@ -115,7 +132,8 @@ export function BehaviorLogList({ behavior, onEditLog, onTagLog, header, compact
     ({ section }: { section: (typeof sections)[number] }) => {
       const sectionIdx = sections.indexOf(section);
       const prevLast = sectionIdx > 0 ? sections[sectionIdx - 1].data.at(-1) : undefined;
-      const showDistance = showGaps && prevLast != null && section.data.length > 0;
+      const showDistance =
+        showGaps && prevLast != null && section.data.length > 0 && newerLogIds.get(section.data[0].id) === prevLast.id;
 
       return (
         <View style={[styles.sectionHeader, showDistance && styles.sectionHeaderWithDistance]}>
@@ -134,25 +152,39 @@ export function BehaviorLogList({ behavior, onEditLog, onTagLog, header, compact
           <View style={styles.sectionTitleRow}>
             <Text style={styles.sectionHeaderText}>{section.title}</Text>
             {sectionIdx === 0 && (
-              <Pressable
-                style={styles.gapToggle}
-                onPress={() => setShowGaps(!showGaps)}
-                accessibilityRole="switch"
-                accessibilityState={{ checked: showGaps }}
-                accessibilityLabel="Show time between logs"
-                hitSlop={8}
-              >
-                <Text style={styles.gapToggleLabel}>Gaps</Text>
-                <View style={[styles.toggleTrack, showGaps && styles.toggleTrackOn]}>
-                  <View style={[styles.toggleKnob, showGaps && styles.toggleKnobOn]} />
-                </View>
-              </Pressable>
+              <View style={styles.toggles}>
+                {(hideRed || decayedLogIds.size > 0) && (
+                  <ListToggle
+                    label="Hide red"
+                    accessibilityLabel="Hide red logs"
+                    checked={hideRed}
+                    onPress={() => setHideRed(!hideRed)}
+                  />
+                )}
+                <ListToggle
+                  label="Gaps"
+                  accessibilityLabel="Show time between logs"
+                  checked={showGaps}
+                  onPress={() => setShowGaps(!showGaps)}
+                />
+              </View>
             )}
           </View>
         </View>
       );
     },
-    [behavior.xpDecay, dayCutoffHour, sections, setShowGaps, showGaps],
+    [
+      behavior.xpDecay,
+      dayCutoffHour,
+      decayedLogIds,
+      hideRed,
+      lostByGap,
+      newerLogIds,
+      sections,
+      setHideRed,
+      setShowGaps,
+      showGaps,
+    ],
   );
 
   const listEmptyComponent = useMemo(
@@ -169,6 +201,7 @@ export function BehaviorLogList({ behavior, onEditLog, onTagLog, header, compact
     ),
     [behavior.id, energyRefill, header, logs.length],
   );
+  const allHiddenNote = <Text style={styles.empty}>Every log here is red, so all are hidden.</Text>;
   const contentContainerStyle = useMemo(
     () => [styles.listContent, logs.length === 0 && styles.emptyContainer],
     [logs.length],
@@ -183,6 +216,7 @@ export function BehaviorLogList({ behavior, onEditLog, onTagLog, header, compact
       renderSectionHeader={renderSectionHeader}
       ListHeaderComponent={listHeaderComponent}
       ListEmptyComponent={listEmptyComponent}
+      ListFooterComponent={allHidden ? allHiddenNote : null}
       contentContainerStyle={contentContainerStyle}
       contentInsetAdjustmentBehavior="automatic"
     />
@@ -229,35 +263,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: 'auto',
   },
-  gapToggle: {
+  toggles: {
     marginLeft: 'auto',
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-  },
-  gapToggleLabel: {
-    color: Colors.text.muted,
-    fontSize: 12,
-  },
-  toggleTrack: {
-    width: 30,
-    height: 17,
-    borderRadius: 9,
-    padding: 2,
-    backgroundColor: Colors.border.default,
-  },
-  toggleTrackOn: {
-    backgroundColor: '#4ADE80',
-  },
-  toggleKnob: {
-    width: 13,
-    height: 13,
-    borderRadius: 7,
-    backgroundColor: Colors.text.muted,
-  },
-  toggleKnobOn: {
-    marginLeft: 'auto',
-    backgroundColor: '#000',
+    gap: 14,
   },
   sectionHeaderText: {
     color: Colors.text.faint,
