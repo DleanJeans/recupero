@@ -46,6 +46,8 @@ interface Props {
   onTag?: () => void;
   /** Wide windows: the sub tag sits on the time's line and the duration and XP sit side by side, so each log is one line. */
   compact?: boolean;
+  /** The list has a date line over each day, so the card doesn't repeat the date. */
+  hideDate?: boolean;
 }
 
 export const BehaviorLogItem = React.memo(function BehaviorLogItem({
@@ -59,6 +61,7 @@ export const BehaviorLogItem = React.memo(function BehaviorLogItem({
   style,
   onTag,
   compact = false,
+  hideDate = false,
 }: Props) {
   const amountField = useMemo(
     () => (categoryFields ? getBehaviorAmountField(behavior, categoryFields) : undefined),
@@ -86,7 +89,7 @@ export const BehaviorLogItem = React.memo(function BehaviorLogItem({
   );
   /** Deadlock matches show their date under the time, since matches of many days sit in one list. */
   const dateText = useMemo(() => {
-    if (!log.deadlock) return undefined;
+    if (!log.deadlock || hideDate) return undefined;
     const date = new Date(log.timestamp);
     const sameYear = date.getFullYear() === new Date().getFullYear();
     return date.toLocaleDateString('en-US', {
@@ -95,7 +98,7 @@ export const BehaviorLogItem = React.memo(function BehaviorLogItem({
       day: 'numeric',
       ...(sameYear ? {} : { year: 'numeric' }),
     });
-  }, [log.deadlock, log.timestamp]);
+  }, [hideDate, log.deadlock, log.timestamp]);
   const isRange = hasTimedLogRange(log);
   /** Auto-tracked behaviours: the odd hand-made log gets a small pencil. */
   const isManual =

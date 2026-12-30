@@ -1,6 +1,6 @@
 import type { BehaviorEntry, Category, LogEntry } from '../types/behavior';
 import { operationalDayDiff, toDateString, yesterday } from './date-utils';
-import { getLogEndTimestamp } from './log-utils';
+import { formatEndDateLabel, getLogEndTimestamp } from './log-utils';
 import { isLogFieldCounted } from './metadata-calculation-utils';
 import { roundTo2 } from './number-utils';
 import { Group } from './strings';
@@ -281,6 +281,28 @@ export function hideSectionLogs<T extends { data: LogEntry[] }>(sections: T[], h
     .map(section => ({ ...section, data: section.data.filter(log => !hidden.has(log.id)) }))
     .filter(section => section.data.length > 0);
   return kept.length > 0 || sections.length === 0 ? kept : [{ ...sections[0], data: [] }];
+}
+
+/**
+ * The date line over the first log of each day, by log id: "Sun, Dec 27", with the year when it isn't this one.
+ * Today and Yesterday need none, their section title already says the day.
+ */
+export function getDayLineLabels(sections: RecencySection<LogEntry>[], now = new Date()): Map<string, string> {
+  const labels = new Map<string, string>();
+  let lastDay = '';
+  for (const section of sections) {
+    if (section.title === Group.TODAY || section.title === Group.YESTERDAY) continue;
+    for (const log of section.data) {
+      const end = getLogEndTimestamp(log);
+      const date = new Date(end);
+      const day = toDateString(date, 0);
+      if (day === lastDay) continue;
+      lastDay = day;
+      const year = date.getFullYear();
+      labels.set(log.id, `${formatEndDateLabel(end)}${year === now.getFullYear() ? '' : `, ${year}`}`);
+    }
+  }
+  return labels;
 }
 
 /** The log right after each one, by id, in sections sorted newest first. Gaps are only shown between such pairs. */

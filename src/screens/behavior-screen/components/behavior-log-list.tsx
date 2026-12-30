@@ -5,13 +5,14 @@ import { useBehaviorStore } from '../../../store/behavior-store';
 import { useNeedsStore } from '../../../store/needs-store';
 import { useSettingsStore } from '../../../store/settings-store';
 import type { BehaviorEntry } from '../../../types/behavior';
-import { getNewerLogIds, groupLogsByRecency, hideSectionLogs } from '../../../utils/behavior-utils';
+import { getDayLineLabels, getNewerLogIds, groupLogsByRecency, hideSectionLogs } from '../../../utils/behavior-utils';
 import { Colors } from '../../../utils/colors';
 import { getLogGapBounds } from '../../../utils/log-utils';
 import { getBehaviorRefill } from '../../../utils/need-utils';
 import { getDecayedLogs, getDecayXpByGap, getShortTargetLogs } from '../../../utils/xp-utils';
 import { BehaviorLogItem } from './behavior-log-item';
 import { BehaviorTimerRows } from './behavior-timer-rows';
+import { DayLine } from './day-line';
 import { EnergyRuleCard } from './energy-rule-card';
 import { ListToggle } from './list-toggle';
 import { LogGap } from './log-gap';
@@ -66,6 +67,7 @@ export function BehaviorLogList({ behavior, onEditLog, onTagLog, header, compact
     () => (hideRed ? hideSectionLogs(allSections, decayedLogIds) : allSections),
     [allSections, decayedLogIds, hideRed],
   );
+  const dayLabels = useMemo(() => getDayLineLabels(sections), [sections]);
   const allHidden = logs.length > 0 && sections.every(section => section.data.length === 0);
   const lostByGap = useMemo(() => getDecayXpByGap(behavior, now, dayCutoffHour), [behavior, dayCutoffHour, now]);
   const metadataFields = category?.metadataFields;
@@ -84,38 +86,47 @@ export function BehaviorLogList({ behavior, onEditLog, onTagLog, header, compact
       item: BehaviorEntry['logs'][number];
       index: number;
       section: { data: BehaviorEntry['logs'] };
-    }) => (
-      <>
-        {showGaps &&
-          index > 0 &&
-          newerLogIds.get(item.id) === section.data[index - 1].id &&
-          (() => {
-            const { earlierMs, laterMs } = getLogGapBounds(item, section.data[index - 1]);
-            return (
-              <LogGap
-                earlierMs={earlierMs}
-                laterMs={laterMs}
-                lostXp={lostByGap.get(item.id)}
-              />
-            );
-          })()}
-        <BehaviorLogItem
-          behavior={behavior}
-          log={item}
-          metadataFields={metadataFields}
-          elapsedTick={elapsedTick}
-          isDecayed={decayedLogIds.has(item.id)}
-          energyRefill={energyRefill}
-          onEdit={() => onEditLog(item.id)}
-          onTag={onTagLog ? () => onTagLog(item.id) : undefined}
-          compact={compact}
-        />
-      </>
-    ),
+    }) => {
+      const dayLabel = dayLabels.get(item.id);
+      // The log shown just above, which for a day's first log may sit in the section before.
+      const newer =
+        index > 0 ? section.data[index - 1] : sections[sections.findIndex(s => s === section) - 1]?.data.at(-1);
+      const gap =
+        showGaps && newer && newerLogIds.get(item.id) === newer.id
+          ? { ...getLogGapBounds(item, newer), lostXp: lostByGap.get(item.id) }
+          : undefined;
+
+      return (
+        <>
+          {dayLabel ? (
+            <DayLine
+              label={dayLabel}
+              gap={gap}
+              first={index === 0}
+            />
+          ) : gap && index > 0 ? (
+            <LogGap {...gap} />
+          ) : null}
+          <BehaviorLogItem
+            behavior={behavior}
+            log={item}
+            metadataFields={metadataFields}
+            elapsedTick={elapsedTick}
+            isDecayed={decayedLogIds.has(item.id)}
+            energyRefill={energyRefill}
+            onEdit={() => onEditLog(item.id)}
+            onTag={onTagLog ? () => onTagLog(item.id) : undefined}
+            compact={compact}
+            hideDate
+          />
+        </>
+      );
+    },
     [
       behavior,
       compact,
       dayCutoffHour,
+      dayLabels,
       decayedLogIds,
       elapsedTick,
       energyRefill,
@@ -124,6 +135,7 @@ export function BehaviorLogList({ behavior, onEditLog, onTagLog, header, compact
       newerLogIds,
       onEditLog,
       onTagLog,
+      sections,
       showGaps,
     ],
   );
@@ -133,7 +145,11 @@ export function BehaviorLogList({ behavior, onEditLog, onTagLog, header, compact
       const sectionIdx = sections.indexOf(section);
       const prevLast = sectionIdx > 0 ? sections[sectionIdx - 1].data.at(-1) : undefined;
       const showDistance =
-        showGaps && prevLast != null && section.data.length > 0 && newerLogIds.get(section.data[0].id) === prevLast.id;
+        showGaps &&
+        prevLast != null &&
+        section.data.length > 0 &&
+        !dayLabels.has(section.data[0].id) &&
+        newerLogIds.get(section.data[0].id) === prevLast.id;
 
       return (
         <View style={[styles.sectionHeader, showDistance && styles.sectionHeaderWithDistance]}>
@@ -176,6 +192,7 @@ export function BehaviorLogList({ behavior, onEditLog, onTagLog, header, compact
     [
       behavior.xpDecay,
       dayCutoffHour,
+      dayLabels,
       decayedLogIds,
       hideRed,
       lostByGap,
