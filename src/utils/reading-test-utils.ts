@@ -70,14 +70,17 @@ function readClaudeProject(screen: ReadingTestScreen): string | undefined {
 
 /**
  * Claude Duet titles a channel "recupero channel". The channel's threads have no such button, but like the
- * channel they keep an untappable view named after it at the very top (a sheet's "Close sheet" can be tapped).
+ * channel they keep an untappable view named after it at the very top, a little in from the left (a sheet's
+ * "Close sheet" and status lines like "Thinking it through" sit flush left). The home screen's is "Everything".
  */
 function readDuetChannel(screen: ReadingTestScreen): string | undefined {
   const title = screen.labels
     .map(label => (label.heading && label.tap ? cleanName(label.desc) : undefined))
     .find(desc => desc?.endsWith(' channel'));
   if (title) return title.slice(0, -' channel'.length);
-  return cleanName(screen.labels.find(label => label.cls === 'View' && label.top === 0 && !label.tap)?.desc);
+  const view = screen.labels.find(label => label.cls === 'View' && label.top === 0 && label.left > 0 && !label.tap);
+  const name = cleanName(view?.desc);
+  return name === 'Everything' ? undefined : name;
 }
 
 /** The chat, project or channel a screen names, when a rule for its app finds one. */

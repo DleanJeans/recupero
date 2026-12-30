@@ -63,11 +63,13 @@ describe('readScreenName', () => {
   it('reads a Claude Duet channel from its title, and from its threads', () => {
     const read = (labels: ReadingTestLabel[]) => readScreenName(screen('com.anthropic.aibo', { labels }));
     const title = label({ cls: 'Button', desc: '\u2068garden\u2069 channel', heading: true, tap: true });
-    const top = label({ cls: 'View', desc: 'garden', top: 0 });
+    const top = label({ cls: 'View', desc: 'garden', top: 0, left: 6 });
     expect(read([title])).toBe('garden');
     expect(read([label({ text: 'Fix the gate', heading: true }), top])).toBe('garden');
     expect(read([label({ cls: 'View', desc: 'Close sheet', top: 0, tap: true })])).toBeUndefined();
     expect(read([label({ text: 'Claude Duet' })])).toBeUndefined();
+    expect(read([label({ cls: 'View', desc: 'Everything', top: 0, left: 6 })])).toBeUndefined();
+    expect(read([label({ cls: 'View', desc: 'Thinking it through', top: 0, left: 0 })])).toBeUndefined();
   });
 });
 

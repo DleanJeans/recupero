@@ -41,6 +41,12 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2026-12-30',
     items: [
       {
+        text: 'The screen reading test in Settings no longer takes Claude Duet’s home screen for a channel.',
+        screen: 'Settings',
+        params: { tab: 'tracking' },
+        linkPhrase: 'Settings',
+      },
+      {
         text: 'Adenosine graph no longer breaks apart: a dotted line crosses days with no sleep logged.',
         screen: 'Adenosine',
         linkPhrase: 'Adenosine graph',
