@@ -79,7 +79,7 @@ export interface AdenosineSleepResult extends AdenosineSleep {
 export interface AdenosinePoint {
   ts: number;
   hours: number;
-  /** The count restarted here after an unlogged stretch: the chart leaves a gap before it. */
+  /** The count restarted here after an unlogged stretch: the chart draws no solid line to it. */
   restart?: boolean;
 }
 

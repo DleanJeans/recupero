@@ -40,6 +40,11 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-30',
     items: [
+      {
+        text: 'Adenosine graph no longer breaks apart: a dotted line crosses days with no sleep logged.',
+        screen: 'Adenosine',
+        linkPhrase: 'Adenosine graph',
+      },
       'Logs older than yesterday now sit under a line with their date.',
       'Sleep XP: days under your hours target earn nothing, and longer days earn more. Past days too.',
       'Sleep logs of a day still under your hours target now show in red.',

@@ -132,3 +132,24 @@ export function dropCrowdedEnds<T extends { center: number }>(labels: readonly T
   if (out.length > 1 && out[out.length - 1].center - out[out.length - 2].center < minGap) out.pop();
   return out;
 }
+
+/** The two ends of each gap a `breakBefore` leaves, as separate two-point lines, so the gap can be drawn too. */
+export function getGapBridges<T extends { breakBefore?: boolean }>(points: readonly T[]): T[] {
+  return points.flatMap((point, i) =>
+    i > 0 && point.breakBefore
+      ? [
+          { ...points[i - 1], breakBefore: true },
+          { ...point, breakBefore: false },
+        ]
+      : [],
+  );
+}
+
+/** Evenly spaced spots every `step` pixels between `a` and `b`, the ends left out: the dots of a dotted line. */
+export function getDotsAlong(a: PixelPoint, b: PixelPoint, step: number): PixelPoint[] {
+  const count = Math.max(0, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / step) - 1);
+  return Array.from({ length: count }, (_, i) => {
+    const share = (i + 1) / (count + 1);
+    return { x: a.x + (b.x - a.x) * share, y: a.y + (b.y - a.y) * share };
+  });
+}

@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { type LayoutChangeEvent, Pressable, StyleSheet, View } from 'react-native';
-import { dropCrowdedEnds, simplifyPolyline, splitAtBreaks, thinPoints } from '../../../utils/chart-utils';
+import { dropCrowdedEnds, getDotsAlong, simplifyPolyline, splitAtBreaks, thinPoints } from '../../../utils/chart-utils';
 import { Colors } from '../../../utils/colors';
 import { Text } from '../../text';
 
@@ -18,6 +18,8 @@ export interface ChartSeries {
   points: readonly ChartPoint[];
   /** Line thickness. */
   width?: number;
+  /** Drawn as a row of dots, e.g. across days with no data. */
+  dotted?: boolean;
 }
 
 export interface ChartDot {
@@ -50,6 +52,8 @@ interface NeedLineChartProps {
 const MAX_POINTS = 360;
 const DASH = 5;
 const DOT = 9;
+/** Spacing of the dots of a dotted series. */
+const DOTTED_STEP = 6;
 /** Wide enough for a date like "Dec 20" on one line. */
 const LABEL_WIDTH = 44;
 /** Centres of two day names closer than this print on top of each other. */
@@ -103,6 +107,20 @@ export function NeedLineChart({
       for (let i = 0; i + 1 < points.length; i++) {
         const { x: x1, y: y1 } = points[i];
         const { x: x2, y: y2 } = points[i + 1];
+        if (line.dotted) {
+          getDotsAlong(points[i], points[i + 1], DOTTED_STEP).forEach((spot, n) => {
+            result.push({
+              key: `${line.key}-${i}-${n}`,
+              left: spot.x - w / 2,
+              top: spot.y - w / 2,
+              length: w,
+              angle: 0,
+              color: line.color,
+              w,
+            });
+          });
+          continue;
+        }
         const length = Math.hypot(x2 - x1, y2 - y1) + w;
         result.push({
           key: `${line.key}-${i}`,

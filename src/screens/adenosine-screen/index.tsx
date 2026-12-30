@@ -20,7 +20,7 @@ import {
   getChartStart,
   getDayStarts,
 } from '../../utils/adenosine-utils';
-import { movingAverageTrend, splitAtBreaks } from '../../utils/chart-utils';
+import { getGapBridges, movingAverageTrend, splitAtBreaks } from '../../utils/chart-utils';
 import { Colors } from '../../utils/colors';
 import { formatLookback } from '../../utils/lookback-ruler-utils';
 import { PANEL_EXTRA_ROWS } from '../../utils/need-utils';
@@ -74,15 +74,18 @@ export function AdenosineScreen() {
     const start = getChartStart(from, shown[0]?.ts);
     const top = Math.max(maxHours + 4, ...shown.map(point => point.hours));
     const linePoints = shown.map(point => ({ x: point.ts, y: point.hours, breakBefore: point.restart }));
+    // Each side of a gap is averaged on its own.
+    const trend = splitAtBreaks(linePoints).flatMap(part =>
+      movingAverageTrend(part, MS_PER_DAY).map((point, i) => ({ ...point, breakBefore: i === 0 })),
+    );
     // Label by what is shown: with little data in a long look-back, dates would repeat.
     const shownDays = (now - start) / MS_PER_DAY;
     return {
       start,
       points: linePoints,
-      // Each side of a gap is averaged on its own.
-      trend: splitAtBreaks(linePoints).flatMap(part =>
-        movingAverageTrend(part, MS_PER_DAY).map((point, i) => ({ ...point, breakBefore: i === 0 })),
-      ),
+      trend,
+      // Days with no sleep logged: dotted across, so the graph doesn't look broken.
+      unlogged: getGapBridges(trend),
       yMax: Math.ceil(top / 4) * 4,
       // Sleep bands only while they're wide enough to see.
       shade:
@@ -120,13 +123,17 @@ export function AdenosineScreen() {
               series={[
                 { key: 'buildup', color: RAW_LINE_COLOR, points: chart.points, width: 1.5 },
                 { key: 'trend', color: Colors.type.neutral, points: chart.trend, width: 3 },
+                { key: 'unlogged', color: Colors.type.neutral, points: chart.unlogged, width: 2, dotted: true },
               ]}
               guideY={maxHours}
               guideColor={Colors.type.undesirable}
               shade={chart.shade}
               xLabels={chart.xLabels}
             />
-            <Text style={styles.chartHint}>Shaded = asleep · dashed line = max · bright line = daily trend</Text>
+            <Text style={styles.chartHint}>
+              Shaded = asleep · dashed line = max · bright line = daily trend
+              {chart.unlogged.length > 0 && ' · dotted = no sleep logged'}
+            </Text>
           </View>
         </>
       )}

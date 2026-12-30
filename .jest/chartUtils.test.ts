@@ -1,4 +1,10 @@
-import { movingAverageTrend, simplifyPolyline } from '../src/utils/chart-utils';
+import {
+  getDotsAlong,
+  getGapBridges,
+  movingAverageTrend,
+  simplifyPolyline,
+  splitAtBreaks,
+} from '../src/utils/chart-utils';
 
 describe('simplifyPolyline', () => {
   it('keeps short lines as they are', () => {
@@ -75,5 +81,29 @@ describe('movingAverageTrend edges', () => {
     const last = trend[trend.length - 1].y;
     const before = trend[trend.length - 4].y;
     expect(Math.abs(last - before)).toBeLessThan(1);
+  });
+});
+
+describe('gaps in a line', () => {
+  const points = [
+    { x: 0, y: 1, breakBefore: true },
+    { x: 1, y: 2 },
+    { x: 5, y: 9, breakBefore: true },
+    { x: 6, y: 10 },
+  ];
+
+  it('bridges from the last point before a gap to the first one after it, and nothing else', () => {
+    expect(splitAtBreaks(getGapBridges(points))).toEqual([
+      [
+        { x: 1, y: 2, breakBefore: true },
+        { x: 5, y: 9, breakBefore: false },
+      ],
+    ]);
+    expect(getGapBridges(points.slice(0, 2))).toEqual([]);
+  });
+
+  it('spaces the dots evenly between the ends, even on an upright line', () => {
+    expect(getDotsAlong({ x: 0, y: 0 }, { x: 0, y: 24 }, 6).map(dot => dot.y)).toEqual([6, 12, 18]);
+    expect(getDotsAlong({ x: 0, y: 0 }, { x: 0, y: 4 }, 6)).toEqual([]);
   });
 });
