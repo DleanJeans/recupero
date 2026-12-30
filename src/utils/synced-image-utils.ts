@@ -1,9 +1,9 @@
 import { getClearedCacheName, type ImageClear, parseIcon } from './icon-utils';
 
 /**
- * Some icons are pictures that exist only on the phone: an installed app's launcher icon (a file:// PNG) and an
- * image link whose background was replaced (a processed PNG). Cloud sync carries a copy of each as a data: URI, so
- * the web version and the iPhone can draw them too. This file works out which pictures an icon needs and how they
+ * Some icons are pictures that exist only on the phone: an installed app's launcher icon (a file:// PNG), a photo
+ * chosen or shared there, and an image link whose background was replaced (a processed PNG). Cloud sync carries a
+ * copy of each as a data: URI, so other devices can draw them too. This file works out which pictures an icon needs and how they
  * are named.
  */
 
@@ -11,15 +11,16 @@ import { getClearedCacheName, type ImageClear, parseIcon } from './icon-utils';
 export const MAX_SYNCED_IMAGE_CHARS = 300_000;
 
 export interface SyncedImage {
-  /** "app:<package name>" or "clear:<processed file name>" */
+  /** "app:<package name>", "photo:<file name>" or "clear:<processed file name>" */
   id: string;
-  /** data:image/png;base64,... */
+  /** data:image/...;base64,... */
   data: string;
 }
 
 /** A picture an icon needs, and where the phone finds it. */
 export type ImageNeed =
   | { id: string; kind: 'app'; uri: string }
+  | { id: string; kind: 'photo'; uri: string }
   | { id: string; kind: 'clear'; url: string; clear: ImageClear };
 
 const APP_ICON_PATTERN = /^file:\/\/\S*\/app-icons\/([^/\s]+)\.png$/i;
@@ -29,6 +30,15 @@ export function appIconPackage(uri: string): string | null {
   return APP_ICON_PATTERN.exec(uri.trim())?.[1] ?? null;
 }
 
+/** Chosen and shared photos; "person-pics" holds the ones the old chat pics gave to people. */
+const PHOTO_PATTERN = /^file:\/\/\S*\/(?:photos|person-pics)\/([^/\s]+)$/i;
+
+/** File name of a photo saved on a phone, or null. */
+export function photoName(uri: string): string | null {
+  return PHOTO_PATTERN.exec(uri.trim())?.[1] ?? null;
+}
+
+export const photoImageId = (name: string) => `photo:${name}`;
 export const appIconImageId = (packageName: string) => `app:${packageName}`;
 export const clearedImageId = (url: string, clear: ImageClear) => `clear:${getClearedCacheName(url, clear)}`;
 
@@ -39,6 +49,8 @@ export function imageNeedsOf(value: string): ImageNeed[] {
   const needs: ImageNeed[] = [];
   const pkg = appIconPackage(parsed.uri);
   if (pkg) needs.push({ id: appIconImageId(pkg), kind: 'app', uri: parsed.uri });
+  const photo = photoName(parsed.uri);
+  if (photo) needs.push({ id: photoImageId(photo), kind: 'photo', uri: parsed.uri });
   if (parsed.clear)
     needs.push({ id: clearedImageId(parsed.uri, parsed.clear), kind: 'clear', url: parsed.uri, clear: parsed.clear });
   return needs;
@@ -78,14 +90,17 @@ export function syncedImageFor(images: SyncedImage[], id: string): string | null
   return images.find(image => image.id === id)?.data ?? null;
 }
 
-/** The synced copy of an installed app's icon, from its Android file:// address. Null for any other address. */
-export function syncedAppIconFor(images: SyncedImage[], uri: string): string | null {
+/** The synced copy of an app icon or photo, from its Android file:// address. Null for any other address. */
+export function syncedFileFor(images: SyncedImage[], uri: string): string | null {
   const pkg = appIconPackage(uri);
-  return pkg ? syncedImageFor(images, appIconImageId(pkg)) : null;
+  if (pkg) return syncedImageFor(images, appIconImageId(pkg));
+  const photo = photoName(uri);
+  return photo ? syncedImageFor(images, photoImageId(photo)) : null;
 }
 
-/** App icon copies that no icon on this device uses. Only an Android phone can read an app's icon again. */
-export function unusedAppIcons(images: SyncedImage[], needs: ImageNeed[]): SyncedImage[] {
+/** App icon and photo copies that no icon on this device uses. */
+export function unusedCopies(images: SyncedImage[], needs: ImageNeed[]): SyncedImage[] {
   const needed = new Set(needs.map(need => need.id));
-  return images.filter(image => image.id.startsWith(appIconImageId('')) && !needed.has(image.id));
+  const prefixes = [appIconImageId(''), photoImageId('')];
+  return images.filter(image => prefixes.some(prefix => image.id.startsWith(prefix)) && !needed.has(image.id));
 }

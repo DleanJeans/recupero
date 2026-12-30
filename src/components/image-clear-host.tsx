@@ -32,7 +32,13 @@ export function ImageClearHost() {
     }, CLEAR_TIMEOUT_MS);
     current.current = { job, timer };
     webView.current?.postMessage(
-      JSON.stringify({ id: job.id, base64: job.base64, tolerance: job.tolerance, fill: job.fill }),
+      JSON.stringify({
+        id: job.id,
+        base64: job.base64,
+        tolerance: job.tolerance,
+        fill: job.fill,
+        maxSide: job.maxSide,
+      }),
     );
   }, [finish]);
 

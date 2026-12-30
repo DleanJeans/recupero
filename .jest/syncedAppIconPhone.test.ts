@@ -91,4 +91,12 @@ describe("an Android app's icon on the phones (REC-128)", () => {
     await collectSyncedImages([usesWhatsApp]);
     expect(images()).toEqual([WHATSAPP]);
   });
+
+  it("draws a photo's synced copy where its file isn't", () => {
+    const photo = 'file:///data/user/0/com.dleanjeans.recupero/files/photos/ab-12.jpg';
+    platform.OS = 'android';
+    expect(getCachedIconUri(photo)).toBeNull();
+    useSyncedImagesStore.getState().setImages([{ id: 'photo:ab-12.jpg', data: 'data:image/webp;base64,CCC' }]);
+    expect(getCachedIconUri(photo)).toBe('data:image/webp;base64,CCC');
+  });
 });

@@ -16,6 +16,8 @@ export interface ClearJob {
   tolerance: number;
   /** [r, g, b], or null for transparent. */
   fill: [number, number, number] | null;
+  /** Only shrink to this longest side (no background work); answers with a whole data: URI. */
+  maxSide?: number;
   resolve: (png: string | null) => void;
 }
 
@@ -40,6 +42,29 @@ export function hasClearJobs(): boolean {
 
 export function takeClearJob(): ClearJob | undefined {
   return queue.shift();
+}
+
+function addJob(job: Omit<ClearJob, 'id'>): void {
+  queue.push({ ...job, id: nextId++ });
+  for (const listener of listeners) listener();
+}
+
+/** A smaller copy of a picture as a data: URI, made by the same hidden browser. Null when it can't be made. */
+export function shrinkImage(base64: string, maxSide: number): Promise<string | null> {
+  return new Promise(resolve => {
+    // Without the host mounted nothing would ever answer, and a sync waits on this
+    const timer = setTimeout(() => resolve(null), CLEAR_TIMEOUT_MS * 2);
+    addJob({
+      base64,
+      maxSide,
+      tolerance: 0,
+      fill: null,
+      resolve: data => {
+        clearTimeout(timer);
+        resolve(data);
+      },
+    });
+  });
 }
 
 function hexToRgb(hex: string): [number, number, number] {
@@ -92,15 +117,7 @@ export function clearImageBackground(url: string, sourceUri: string, clear: Imag
         ? sourceUri.slice(sourceUri.indexOf(',') + 1)
         : await new File(sourceUri).base64();
       const png = await new Promise<string | null>(resolve => {
-        const job: ClearJob = {
-          id: nextId++,
-          base64,
-          tolerance: clear.tolerance,
-          fill: clear.fill ? hexToRgb(clear.fill) : null,
-          resolve,
-        };
-        queue.push(job);
-        for (const listener of listeners) listener();
+        addJob({ base64, tolerance: clear.tolerance, fill: clear.fill ? hexToRgb(clear.fill) : null, resolve });
       });
       if (!png) {
         failed.add(key);

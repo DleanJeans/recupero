@@ -2,7 +2,7 @@ import { Directory, File, Paths } from 'expo-file-system';
 import { Platform } from 'react-native';
 import { useSyncedImagesStore } from '../store/synced-images-store';
 import { getIconCacheName } from './icon-utils';
-import { appIconPackage, syncedAppIconFor } from './synced-image-utils';
+import { appIconPackage, photoName, syncedFileFor } from './synced-image-utils';
 
 /**
  * Icon images (Emoji Kitchen mixes and pasted image links) are downloaded once into the app's documents folder,
@@ -23,12 +23,24 @@ function getIconDirectory(): Directory {
 }
 
 /**
- * What to draw for a file:// icon. An installed app's icon is a file on the Android phone, which an iPhone can't
- * open: it draws the copy cloud sync brought, or nothing until that arrives.
+ * What to draw for a file:// icon. An installed app's icon or a photo is a file on one Android phone, which other
+ * devices can't open: they draw the copy cloud sync brought, or nothing until that arrives.
  */
 function resolveFile(url: string): string | null {
+  if (photoName(url)) return isHere(url) ? url : syncedFileFor(useSyncedImagesStore.getState().images, url);
   if (Platform.OS === 'android' || !appIconPackage(url)) return url;
-  return syncedAppIconFor(useSyncedImagesStore.getState().images, url);
+  return syncedFileFor(useSyncedImagesStore.getState().images, url);
+}
+
+function isHere(url: string): boolean {
+  if (ready.has(url)) return true;
+  try {
+    if (!new File(url).exists) return false;
+    ready.set(url, url);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** Local URI if the image is already on the device, without downloading. */

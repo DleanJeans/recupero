@@ -127,7 +127,8 @@ function clearBackground(data, width, height, tolerance, fill) {
 const MAX_SIDE = 768;
 
 /** The page the hidden WebView loads. Jobs arrive as JSON messages {id, base64, tolerance, fill}; the answer is
- *  posted back as {id, png} (base64) or {id, error}. */
+ *  posted back as {id, png} (base64) or {id, error}. A job with maxSide is only shrunk, and png is a whole data: URI
+ *  (WebP keeps see-through parts). */
 export const CLEAR_PAGE_HTML = `<!doctype html><html><body><script>
 ${CLEAR_BACKGROUND_SOURCE}
 function mimeOf(base64) {
@@ -144,7 +145,7 @@ function run(job) {
   var image = new Image();
   image.onload = function () {
     try {
-      var scale = Math.min(1, ${MAX_SIDE} / Math.max(image.naturalWidth, image.naturalHeight));
+      var scale = Math.min(1, (job.maxSide || ${MAX_SIDE}) / Math.max(image.naturalWidth, image.naturalHeight));
       var w = Math.max(1, Math.round(image.naturalWidth * scale));
       var h = Math.max(1, Math.round(image.naturalHeight * scale));
       var canvas = document.createElement('canvas');
@@ -152,6 +153,7 @@ function run(job) {
       canvas.height = h;
       var context = canvas.getContext('2d');
       context.drawImage(image, 0, 0, w, h);
+      if (job.maxSide) return reply({ id: job.id, png: canvas.toDataURL('image/webp', 0.85) });
       var pixels = context.getImageData(0, 0, w, h);
       clearBackground(pixels.data, w, h, job.tolerance, job.fill);
       context.putImageData(pixels, 0, 0);

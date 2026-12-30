@@ -5,6 +5,7 @@ import {
   appIconPackage,
   findImageNeeds,
   imageNeedsOf,
+  photoName,
   syncedImageFor,
 } from '../src/utils/synced-image-utils';
 
@@ -72,5 +73,19 @@ describe('synced icon pictures (REC-15)', () => {
       'recupero-synced-images/images/app:com.youtube',
       'recupero-synced-images',
     ]);
+  });
+});
+
+describe('photos saved on a phone', () => {
+  const PHOTO = 'file:///data/user/0/com.dleanjeans.recupero/files/photos/ab-12.jpg';
+
+  it('asks for a copy of a chosen photo, cropped or not', () => {
+    expect(imageNeedsOf(PHOTO)).toEqual([{ id: 'photo:ab-12.jpg', kind: 'photo', uri: PHOTO }]);
+    expect(imageNeedsOf(`${PHOTO} crop:0.5,0.5,1.2`).map(n => n.id)).toEqual(['photo:ab-12.jpg']);
+  });
+
+  it('covers pictures the old chat pics gave to people', () => {
+    expect(photoName('file:///data/files/person-pics/abc-1.jpg')).toBe('abc-1.jpg');
+    expect(photoName('file:///data/files/icons/abc.png')).toBeNull();
   });
 });

@@ -82,6 +82,11 @@ export interface ClearJob {
   resolve: (png: string | null) => void;
 }
 
+/** The web never copies photos: it only draws what the phone synced. */
+export function shrinkImage(_base64: string, _maxSide: number): Promise<string | null> {
+  return Promise.resolve(null);
+}
+
 export function subscribeClearJobs(_listener: () => void): () => void {
   return () => {};
 }

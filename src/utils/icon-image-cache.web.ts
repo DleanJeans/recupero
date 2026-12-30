@@ -1,13 +1,13 @@
 import { useSyncedImagesStore } from '../store/synced-images-store';
-import { syncedAppIconFor } from './synced-image-utils';
+import { syncedFileFor } from './synced-image-utils';
 
 /**
  * Web: the browser loads and caches image links itself, so they are drawn straight from their URL. A phone file
- * (an installed app's icon) can't be opened here, so its synced copy is drawn instead once cloud sync brings it.
+ * (an app's icon, a photo) can't be opened here, so its synced copy is drawn instead once cloud sync brings it.
  */
 function resolve(url: string): string | null {
   if (!url.startsWith('file://')) return url;
-  return syncedAppIconFor(useSyncedImagesStore.getState().images, url);
+  return syncedFileFor(useSyncedImagesStore.getState().images, url);
 }
 
 export function getCachedIconUri(url: string): string | null {

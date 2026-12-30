@@ -49,6 +49,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
       },
       "Share a picture from another app to Recupero to make it someone's picture (new APK).",
       'After sharing a picture, pick the person, tap Use, then crop it before it is saved.',
+      'Photos you choose or share now show on your other devices too, after a cloud sync.',
       'Chat pics from WhatsApp, Messenger and Instagram is gone. Pictures you already gave people stay.',
       {
         text: 'Chats and projects logs time by person in Messenger and WhatsApp, and by project in Claude (new APK).',
