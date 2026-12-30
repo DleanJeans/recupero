@@ -2,6 +2,7 @@ import React from 'react';
 import { type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
 import { DailyGoalProgressBar } from '../../../components/daily-goal-progress-bar';
 import { Text, TextInput } from '../../../components/text';
+import { useAutoFocus } from '../../../hooks/use-auto-focus';
 import type { MetadataField } from '../../../types/behavior';
 import { Colors } from '../../../utils/colors';
 import type { DailyGoalProgress } from '../../../utils/metadata-calculation-utils';
@@ -28,6 +29,8 @@ interface MetadataInputRowProps {
   notes?: string;
   /** Values this field had in the latest logs, newest first. */
   recentValues?: RecentFieldValue[];
+  /** Open the keyboard on this field when it appears. */
+  autoFocus?: boolean;
 }
 
 export function MetadataInputRow({
@@ -42,7 +45,9 @@ export function MetadataInputRow({
   behaviorId,
   notes,
   recentValues,
+  autoFocus,
 }: MetadataInputRowProps) {
+  const inputRef = useAutoFocus(autoFocus);
   const linkType = getFieldLinkType(field);
   if (linkType) {
     return (
@@ -65,6 +70,7 @@ export function MetadataInputRow({
     >
       <Text style={styles.metadataFieldLabel}>{label}</Text>
       <TextInput
+        ref={inputRef}
         style={styles.metadataInput}
         value={value}
         onChangeText={v => onChange(prev => ({ ...prev, [field.key]: sanitizeDecimalInput(v) }))}

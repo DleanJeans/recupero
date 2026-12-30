@@ -6,6 +6,7 @@ import {
   getBehaviorAmountField,
   getDailyGoalProgress,
   getManualMetadataFields,
+  getMetadataFieldCalculation,
   isLinkMetadataField,
   NO_AMOUNT_FIELD_KEY,
   parseDecimalInput,
@@ -49,6 +50,33 @@ export function getVisibleMetadataFields(fields: MetadataField[], amountOptedOut
   return amountOptedOut
     ? fields.filter(field => isLinkMetadataField(field) || getManualMetadataFields([field]).length > 0)
     : fields;
+}
+
+/**
+ * The field whose input gets the keyboard when a new log opens: the first one, in form order, that is typed into.
+ * Link pickers and the Calculated table are skipped; a formula's inputs count at the formula's own row.
+ */
+export function getAutoFocusFieldKey(params: {
+  fields: MetadataField[];
+  amountField: MetadataField | undefined;
+  amountOptedOut: boolean;
+  typedFormulaKeys: readonly string[];
+}): string | undefined {
+  const { fields, amountField, amountOptedOut, typedFormulaKeys } = params;
+  const { formulaFields, inputKeys } = resolveFormulaState({
+    fields,
+    amountField,
+    amountOptedOut,
+    values: {},
+    typedKeys: typedFormulaKeys,
+  });
+  return getVisibleMetadataFields(fields, amountOptedOut).find(field => {
+    const calculation = getMetadataFieldCalculation(field);
+    if (calculation === 'amount' && field.key !== amountField?.key) return false;
+    if (inputKeys.has(field.key)) return false;
+    if (formulaFields.some(formulaField => formulaField.key === field.key)) return true;
+    return calculation !== 'per100' && !isLinkMetadataField(field);
+  })?.key;
 }
 
 /** Per-amount ("Calculated") values for the amount currently in the form. Empty until an amount is entered. */

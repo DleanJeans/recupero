@@ -261,6 +261,7 @@ export function BehaviorLogForm({ form }: Props) {
                   onFocus={handleCollapseTime}
                   onBlur={handleInputBlur}
                   notes={notes}
+                  autoFocus={!editLogId}
                 />
 
                 {!editLogId && (
@@ -404,6 +405,7 @@ export function BehaviorLogForm({ form }: Props) {
                 onFocus={handleCollapseTime}
                 onBlur={handleInputBlur}
                 notes={notes}
+                autoFocus={!editLogId}
               />
 
               {!editLogId && (

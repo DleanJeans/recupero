@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { Pressable, type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
 import { Text, TextInput } from '../../../components/text';
+import { useAutoFocus } from '../../../hooks/use-auto-focus';
 import type { MetadataField } from '../../../types/behavior';
 import { Colors } from '../../../utils/colors';
 import {
@@ -33,6 +34,8 @@ interface Props {
   style?: StyleProp<ViewStyle>;
   /** Values this field had in the latest logs, newest first. Shown in Manual mode. */
   recentValues?: RecentFieldValue[];
+  /** Open the keyboard on the typed input, or the formula's first one, when the row appears. */
+  autoFocus?: boolean;
 }
 
 /**
@@ -51,11 +54,14 @@ export function FormulaMetadataRow({
   progress,
   style,
   recentValues,
+  autoFocus,
 }: Props) {
+  const inputRef = useAutoFocus(autoFocus);
   const formula = getFieldFormula(field) ?? '';
   const tokens = useMemo(() => tokenizeStoredFormula(formula) ?? [], [formula]);
   const evaluation = useMemo(() => evaluateFormula(formula, values), [formula, values]);
   const unit = formatMetadataValueUnit(field);
+  const firstTermIndex = tokens.findIndex(token => token.type === 'field');
   const labelOf = (key: string) => fields.find(item => item.key === key)?.label.trim() || '?';
 
   const setValue = (key: string, text: string) => onChange(prev => ({ ...prev, [key]: sanitizeDecimalInput(text) }));
@@ -123,6 +129,7 @@ export function FormulaMetadataRow({
 
       {typed ? (
         <TextInput
+          ref={inputRef}
           style={styles.input}
           value={values[field.key] ?? ''}
           onChangeText={text => setValue(field.key, text)}
@@ -151,6 +158,7 @@ export function FormulaMetadataRow({
                     {labelOf(token.key)}
                   </Text>
                   <TextInput
+                    ref={index === firstTermIndex ? inputRef : undefined}
                     style={styles.termInput}
                     value={values[token.key] ?? ''}
                     onChangeText={text => setValue(token.key, text)}

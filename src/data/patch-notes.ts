@@ -40,6 +40,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-30',
     items: [
+      'A new log opens with the keyboard already up on its first number field.',
       'Log list: a short duration like 5m no longer drops onto its own line.',
       {
         text: 'Social has a Map tab: your family tree and friend circle, with lines for how people get along.',

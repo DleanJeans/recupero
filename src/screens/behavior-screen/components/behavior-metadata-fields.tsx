@@ -6,7 +6,7 @@ import {
   formatMetadataFieldLabel,
   getMetadataFieldCalculation,
 } from '../../../utils/metadata-calculation-utils';
-import { getVisibleMetadataFields } from '../../../utils/metadata-form-utils';
+import { getAutoFocusFieldKey, getVisibleMetadataFields } from '../../../utils/metadata-form-utils';
 import { resolveFormulaState } from '../../../utils/metadata-formula-utils';
 import { getRecentFieldValues, type RecentFieldValue } from '../../../utils/recent-metadata-values';
 import { CalculatedMetadataFields } from './calculated-metadata-fields';
@@ -33,6 +33,8 @@ interface Props {
   gap?: number;
   /** The log's notes: the Task picker suggests the task they name. */
   notes?: string;
+  /** Open the keyboard on the first typed field (a new log). */
+  autoFocus?: boolean;
 }
 
 const noop = () => {};
@@ -57,6 +59,7 @@ export function BehaviorMetadataFields({
   progressByField,
   gap = 10,
   notes,
+  autoFocus,
 }: Props) {
   const visibleFields = useMemo(() => getVisibleMetadataFields(fields, amountOptedOut), [amountOptedOut, fields]);
   const { formulaFields, inputKeys } = useMemo(
@@ -78,6 +81,13 @@ export function BehaviorMetadataFields({
           !formulaFields.some(formulaField => formulaField.key === field.key),
       ),
     [formulaFields, inputKeys, visibleFields],
+  );
+
+  // Picked once per behaviour: switching a formula to Manual later must not pull the keyboard to another row.
+  const autoFocusKey = useMemo(
+    () => (autoFocus ? getAutoFocusFieldKey({ fields, amountField, amountOptedOut, typedFormulaKeys }) : undefined),
+    // biome-ignore lint/correctness/useExhaustiveDependencies: see above
+    [autoFocus, behavior.id],
   );
 
   return (
@@ -102,6 +112,7 @@ export function BehaviorMetadataFields({
               progress={progressByField?.[field.key]}
               style={styles.fullWidth}
               recentValues={recentByField[field.key]}
+              autoFocus={field.key === autoFocusKey}
             />
           );
         }
@@ -136,6 +147,7 @@ export function BehaviorMetadataFields({
             notes={notes}
             recentValues={recentByField[field.key]}
             style={styles.fullWidth}
+            autoFocus={field.key === autoFocusKey}
           />
         );
       })}
