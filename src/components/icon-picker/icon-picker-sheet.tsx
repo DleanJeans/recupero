@@ -38,6 +38,8 @@ interface Props {
   nameHint?: string;
   /** See EmojiPicker. */
   forPhoto?: boolean;
+  /** No Remove button, where taking the icon away means nothing. */
+  hideRemove?: boolean;
   onChange: (value: string) => void;
   onClose: () => void;
 }
@@ -51,7 +53,7 @@ function initialTabs(value: string): { tab: Tab; mixMode: MixMode } {
 }
 
 /** Bottom sheet for any icon: a plain emoji, an Emoji Kitchen mix, stacked emoji, or an image link. */
-export function IconPickerSheet({ value, nameHint, forPhoto, onChange, onClose }: Props) {
+export function IconPickerSheet({ value, nameHint, forPhoto, hideRemove, onChange, onClose }: Props) {
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [{ tab, mixMode }, setTabs] = useState(() => initialTabs(value));
@@ -96,7 +98,7 @@ export function IconPickerSheet({ value, nameHint, forPhoto, onChange, onClose }
                 onChange={next => setTabs(current => ({ ...current, tab: next }))}
               />
             </View>
-            {value !== '' && (
+            {value !== '' && !hideRemove && (
               <Pressable
                 style={({ pressed }) => [styles.remove, pressed && styles.pressed]}
                 onPress={() => use('')}

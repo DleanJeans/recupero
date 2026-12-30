@@ -5,6 +5,8 @@ import React, { useMemo, useRef, useState } from 'react';
 import { Alert, Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackButton } from '../../components/back-button';
+import { Button } from '../../components/button';
+import { IconPickerSheet } from '../../components/icon-picker/icon-picker-sheet';
 import { IconTile } from '../../components/icon-tile';
 import { SafeAreaView } from '../../components/safe-area-view';
 import { SidebarMenuButton } from '../../components/sidebar/sidebar-menu-button';
@@ -13,14 +15,13 @@ import { wideContentStyle } from '../../components/wide-container';
 import { useIsLandscape, useIsWide } from '../../hooks/use-wide-layout';
 import { usePeopleStore } from '../../store/people-store';
 import type { RootStackParamList } from '../../types/navigation';
-import type { Person } from '../../types/person';
 import { Colors } from '../../utils/colors';
 import { savePhoto } from '../../utils/photos';
 import { NARROW_CONTENT_MAX } from '../../utils/wide-layout-utils';
 
 type SharedPhotoRoute = NativeStackScreenProps<RootStackParamList, 'SharedPhoto'>['route'];
 
-/** A picture shared from another app: tap who it is, and it becomes their picture. */
+/** A picture shared from another app: pick who it is, confirm, then fit it in the icon editor's Image tab. */
 export function SharedPhotoScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { uri } = useRoute<SharedPhotoRoute>().params;
@@ -31,26 +32,30 @@ export function SharedPhotoScreen() {
   const people = usePeopleStore(state => state.people);
   const updatePerson = usePeopleStore(state => state.updatePerson);
   const sorted = useMemo(() => [...people].sort((a, b) => a.name.localeCompare(b.name)), [people]);
-  const [chosen, setChosen] = useState<{ id: string; previous: string }>();
+  const [chosenId, setChosenId] = useState<string>();
+  /** The saved picture, while the editor is open on it. */
+  const [editing, setEditing] = useState<string>();
   const saved = useRef<string | null>(null);
   const close = () => (navigation.canGoBack() ? navigation.goBack() : navigation.replace('Social'));
+  const chosen = people.find(person => person.id === chosenId);
 
   const keep = async () => {
     saved.current ??= await savePhoto(uri);
     return saved.current;
   };
 
-  const give = async (person: Person) => {
+  const confirm = async () => {
     try {
-      const photo = await keep();
-      // Picking someone else moves the picture, so a wrong tap is undone
-      const before = chosen && usePeopleStore.getState().people.find(item => item.id === chosen.id);
-      if (before && before.id !== person.id) updatePerson(before.id, { ...before, emoji: chosen.previous });
-      if (chosen?.id !== person.id) setChosen({ id: person.id, previous: person.emoji });
-      updatePerson(person.id, { ...person, emoji: photo });
+      setEditing(await keep());
     } catch {
       Alert.alert('Could not save the picture', 'Try sharing it again.');
     }
+  };
+
+  const give = (icon: string) => {
+    if (!chosen) return;
+    updatePerson(chosen.id, { ...chosen, emoji: icon });
+    navigation.replace('Person', { personId: chosen.id });
   };
 
   const addSomeone = async () => {
@@ -60,8 +65,6 @@ export function SharedPhotoScreen() {
       Alert.alert('Could not save the picture', 'Try sharing it again.');
     }
   };
-
-  const chosenName = people.find(person => person.id === chosen?.id)?.name;
 
   return (
     <SafeAreaView
@@ -78,22 +81,20 @@ export function SharedPhotoScreen() {
         </Text>
         <SidebarMenuButton spot="end" />
       </View>
-      <ScrollView contentContainerStyle={[styles.content, column, { paddingBottom: 16 + insets.bottom }]}>
+      <ScrollView
+        contentContainerStyle={[styles.content, column, { paddingBottom: 16 + (chosen ? 0 : insets.bottom) }]}
+      >
         <Image
           source={{ uri }}
           style={styles.photo}
           resizeMode="cover"
         />
-        <Text style={styles.done}>{chosenName ? `Saved as ${chosenName}'s picture` : ''}</Text>
         {sorted.map(person => (
           <Pressable
             key={person.id}
-            style={({ pressed }) => [
-              styles.person,
-              chosen?.id === person.id && styles.chosen,
-              pressed && styles.pressed,
-            ]}
-            onPress={() => give(person)}
+            style={({ pressed }) => [styles.person, chosenId === person.id && styles.chosen, pressed && styles.pressed]}
+            onPress={() => setChosenId(person.id)}
+            accessibilityState={{ selected: chosenId === person.id }}
             accessibilityRole="button"
           >
             <IconTile
@@ -124,6 +125,26 @@ export function SharedPhotoScreen() {
           <Text style={styles.addLabel}>New person</Text>
         </Pressable>
       </ScrollView>
+      {chosen ? (
+        <View style={[styles.footer, column, { paddingBottom: 12 + insets.bottom }]}>
+          <Button
+            variant="primary"
+            onPress={confirm}
+          >
+            {`Use for ${chosen.name}`}
+          </Button>
+        </View>
+      ) : null}
+      {editing && chosen ? (
+        <IconPickerSheet
+          value={editing}
+          nameHint={chosen.name}
+          forPhoto
+          hideRemove
+          onChange={give}
+          onClose={() => setEditing(undefined)}
+        />
+      ) : null}
     </SafeAreaView>
   );
 }
@@ -133,8 +154,8 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 8 },
   title: { flex: 1, color: Colors.text.primary, fontSize: 20, fontWeight: '700' },
   content: { paddingHorizontal: 16, gap: 8 },
+  footer: { paddingHorizontal: 16, paddingTop: 12, borderTopWidth: 1, borderTopColor: Colors.border.default },
   photo: { width: 96, height: 96, borderRadius: 24, alignSelf: 'center', backgroundColor: Colors.bg.input },
-  done: { color: Colors.type.desirable, fontSize: 13, textAlign: 'center', minHeight: 18 },
   person: {
     flexDirection: 'row',
     alignItems: 'center',
