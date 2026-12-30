@@ -38,7 +38,7 @@ const MODES = [
 ] as const;
 const FILTERS = [
   { id: 'mine', label: 'Mine' },
-  { id: 'group', label: 'In groups' },
+  { id: 'group', label: 'Groups' },
   { id: 'all', label: 'All' },
 ] as const;
 
@@ -236,7 +236,7 @@ const styles = StyleSheet.create({
   controls: { gap: 8, paddingHorizontal: 16, paddingBottom: 8 },
   filterRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   filterLabel: { color: Colors.text.muted, fontSize: 12 },
-  filter: { flexShrink: 1 },
+  filter: { flex: 1 },
   map: { flex: 1, borderTopWidth: 1, borderTopColor: Colors.bg.card },
   legend: {
     position: 'absolute',

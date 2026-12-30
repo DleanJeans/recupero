@@ -1,8 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { type LayoutChangeEvent, Pressable, StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { runOnJS, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { Button } from '../../../components/button';
 import { CircleGuide, MapLineView, PlainSegment, SectorEdge } from '../../../components/people/map-line';
 import { MapBoxView, MapBubbleView, MapFoldView, MapNode, SectorLabel } from '../../../components/people/map-node';
@@ -69,15 +69,22 @@ export function PeopleMapCanvas({
   const ty = useSharedValue(0);
   const saved = useSharedValue({ scale: 1, tx: 0, ty: 0 });
 
+  // Where the map was last put, so the zoom buttons never read a value that is still changing
+  const target = useRef({ scale: 1, tx: 0, ty: 0 });
   const moveTo = useCallback(
     (next: { scale: number; tx: number; ty: number }) => {
-      scale.value = withTiming(next.scale, { duration: 250 });
-      tx.value = withTiming(next.tx, { duration: 250 });
-      ty.value = withTiming(next.ty, { duration: 250 });
+      target.current = next;
+      scale.value = next.scale;
+      tx.value = next.tx;
+      ty.value = next.ty;
       setZoom(next.scale);
     },
     [scale, tx, ty],
   );
+  const settle = useCallback((next: { scale: number; tx: number; ty: number }) => {
+    target.current = next;
+    setZoom(next.scale);
+  }, []);
 
   const fit = useCallback(
     (points: Point[]) => moveTo(fitPoints(points, view, { padding: 40, minScale: MIN_SCALE, maxScale: 1.6 })),
@@ -94,10 +101,11 @@ export function PeopleMapCanvas({
   }, [fitKey, view.width, view.height]);
 
   const zoomBy = (factor: number) => {
-    const next = Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale.value * factor));
+    const now = target.current;
+    const next = Math.min(MAX_SCALE, Math.max(MIN_SCALE, now.scale * factor));
     // Zoom around the middle of the window
-    const cx = (view.width / 2 - tx.value) / scale.value;
-    const cy = (view.height / 2 - ty.value) / scale.value;
+    const cx = (view.width / 2 - now.tx) / now.scale;
+    const cy = (view.height / 2 - now.ty) / now.scale;
     moveTo({ scale: next, tx: view.width / 2 - cx * next, ty: view.height / 2 - cy * next });
   };
 
@@ -109,6 +117,9 @@ export function PeopleMapCanvas({
     .onUpdate(event => {
       tx.value = saved.value.tx + event.translationX;
       ty.value = saved.value.ty + event.translationY;
+    })
+    .onEnd(() => {
+      runOnJS(settle)({ scale: scale.value, tx: tx.value, ty: ty.value });
     });
   const pinch = Gesture.Pinch()
     .onStart(() => {
@@ -123,7 +134,7 @@ export function PeopleMapCanvas({
       ty.value = event.focalY - (event.focalY - saved.value.ty) * ratio;
     })
     .onEnd(() => {
-      runOnJS(setZoom)(scale.value);
+      runOnJS(settle)({ scale: scale.value, tx: tx.value, ty: ty.value });
     });
   const gesture = Gesture.Simultaneous(pan, pinch);
 
