@@ -24,6 +24,8 @@ class MediaWatchService : NotificationListenerService() {
   private val listener = MediaSessionManager.OnActiveSessionsChangedListener { list -> watch(list ?: emptyList()) }
 
   override fun onListenerConnected() {
+    // Sender names that older versions kept for chat pics.
+    deleteSharedPreferences("recupero_chat_pics")
     super.onListenerConnected()
     val sessions = getSystemService(Context.MEDIA_SESSION_SERVICE) as MediaSessionManager
     manager = sessions
@@ -47,13 +49,6 @@ class MediaWatchService : NotificationListenerService() {
   /** Notes who a WhatsApp or Messenger notification is from (title only, never the message text). */
   override fun onNotificationPosted(sbn: StatusBarNotification?) {
     val notification = sbn?.notification ?: return
-    if (sbn.packageName in ChatPics.PACKAGES) {
-      try {
-        ChatPics.onNotification(this, sbn)
-      } catch (e: Exception) {
-        // A bad avatar must never stop chat auto-log.
-      }
-    }
     if (sbn.packageName !in ChatEvents.PACKAGES) return
     if (notification.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
     val title = notification.extras?.getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: return

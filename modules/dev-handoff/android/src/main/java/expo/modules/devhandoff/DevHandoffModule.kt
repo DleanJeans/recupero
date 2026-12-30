@@ -4,6 +4,7 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.webkit.MimeTypeMap
 import androidx.core.content.FileProvider
 import androidx.core.content.IntentCompat
 import expo.modules.kotlin.exception.Exceptions
@@ -48,7 +49,7 @@ class DevHandoffModule : Module() {
     }
 
     // Copies a file this app was opened with (VIEW or SEND intent) into the cache dir and returns
-    // its file:// URI, or null. Each intent is handed out once, so a relaunch doesn't re-import.
+    // its file:// URI, or null. A picture is named "shared-<time>.<ext>". Each intent is handed out once, so a relaunch doesn't re-import.
     AsyncFunction("takePendingFile") {
       val intent = newIntent ?: appContext.currentActivity?.intent
       newIntent = null
@@ -65,6 +66,8 @@ class DevHandoffModule : Module() {
 
   private fun incomingUri(intent: Intent): Uri? {
     if (intent.getBooleanExtra(CONSUMED_EXTRA, false)) return null
+    // Reopening from recents hands over the old intent again.
+    if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return null
     return when (intent.action) {
       Intent.ACTION_VIEW -> intent.data
       Intent.ACTION_SEND -> IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
@@ -75,7 +78,14 @@ class DevHandoffModule : Module() {
   private fun takeFile(intent: Intent): String? {
     val uri = incomingUri(intent) ?: return null
     intent.putExtra(CONSUMED_EXTRA, true)
-    val target = File(context.cacheDir, INCOMING_FILE_NAME)
+    val mimeType = context.contentResolver.getType(uri) ?: intent.type
+    val name = if (mimeType?.startsWith("image/") == true) {
+      val extension = MimeTypeMap.getSingleton().getExtensionFromMimeType(mimeType) ?: "jpg"
+      "shared-${System.currentTimeMillis()}.$extension"
+    } else {
+      INCOMING_FILE_NAME
+    }
+    val target = File(context.cacheDir, name)
     val input = context.contentResolver.openInputStream(uri) ?: return null
     input.use { source -> target.outputStream().use { source.copyTo(it) } }
     return Uri.fromFile(target).toString()

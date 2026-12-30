@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
+import * as DocumentPicker from 'expo-document-picker';
 import React, { useEffect, useRef, useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Colors } from '../../utils/colors';
 import {
   DEFAULT_CROP,
@@ -12,6 +13,7 @@ import {
   parseIcon,
 } from '../../utils/icon-utils';
 import { getImageSearchUrl } from '../../utils/image-search-utils';
+import { savePhoto } from '../../utils/photos';
 import { Button } from '../button';
 import { Text, TextInput } from '../text';
 import { ImageCropEditor } from './image-crop-editor';
@@ -21,6 +23,8 @@ interface Props {
   value: string;
   /** Starting search for Google Images, usually the item's name. */
   nameHint?: string;
+  /** False: don't open Google Images by itself on an empty tab. */
+  autoSearch?: boolean;
   onUse: (value: string) => void;
 }
 
@@ -40,8 +44,8 @@ async function readClipboardText(): Promise<string> {
   }
 }
 
-/** An image as the icon: search Google Images or paste a link, then crop. Downloaded once and kept on the phone. */
-export function ImagePanel({ value, nameHint, onUse }: Props) {
+/** An image as the icon: a photo from the phone, Google Images or a pasted link, then crop. Kept on the phone. */
+export function ImagePanel({ value, nameHint, autoSearch = true, onUse }: Props) {
   const [initial] = useState(() => {
     const parsed = parseIcon(value);
     return parsed.kind === 'image' ? { url: parsed.uri, crop: parsed.crop ?? DEFAULT_CROP, clear: parsed.clear } : null;
@@ -68,7 +72,7 @@ export function ImagePanel({ value, nameHint, onUse }: Props) {
       if (isImageUrl(text)) {
         setUrl(text);
         setPreview(text);
-      } else {
+      } else if (autoSearch) {
         // A Modal opened while the picker is still sliding in comes up as a blank gray screen.
         timer = setTimeout(() => setSearching(true), OPEN_SEARCH_DELAY_MS);
       }
@@ -77,7 +81,7 @@ export function ImagePanel({ value, nameHint, onUse }: Props) {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [initial]);
+  }, [initial, autoSearch]);
 
   // Web: coming back from the Google Images tab, use the image link copied there.
   useEffect(() => {
@@ -109,6 +113,21 @@ export function ImagePanel({ value, nameHint, onUse }: Props) {
     }
   };
 
+  const choosePhoto = async () => {
+    try {
+      const picked = await DocumentPicker.getDocumentAsync({ type: 'image/*', copyToCacheDirectory: true });
+      const asset = picked.assets?.[0];
+      if (!asset) return;
+      const saved = await savePhoto(asset.uri, asset.name);
+      setUrl(saved);
+      setPreview(saved);
+      setCrop(DEFAULT_CROP);
+      setClear(undefined);
+    } catch {
+      Alert.alert('Could not open the photo', 'Try another one.');
+    }
+  };
+
   const valid = isImageUrl(url) || isLocalImageUri(url);
 
   return (
@@ -118,6 +137,20 @@ export function ImagePanel({ value, nameHint, onUse }: Props) {
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
       >
+        {Platform.OS === 'android' ? (
+          <Pressable
+            style={({ pressed }) => [styles.searchButton, pressed && styles.pressed]}
+            onPress={choosePhoto}
+            accessibilityRole="button"
+          >
+            <Ionicons
+              name="image-outline"
+              size={18}
+              color={Colors.text.primary}
+            />
+            <Text style={styles.searchLabel}>Choose photo</Text>
+          </Pressable>
+        ) : null}
         <Pressable
           style={({ pressed }) => [styles.searchButton, pressed && styles.pressed]}
           onPress={() => (Platform.OS === 'web' ? openWebSearch() : setSearching(true))}
@@ -134,7 +167,8 @@ export function ImagePanel({ value, nameHint, onUse }: Props) {
         <Text style={styles.label}>Paste an image link</Text>
         <TextInput
           style={styles.input}
-          value={url}
+          // A photo's file path means nothing to read
+          value={isLocalImageUri(url) ? '' : url}
           onChangeText={changeUrl}
           placeholder="https://…/picture.png"
           placeholderTextColor={Colors.text.faint}

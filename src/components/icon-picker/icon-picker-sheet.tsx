@@ -36,6 +36,8 @@ interface Props {
   value: string;
   /** The item's name, used as the starting image search. */
   nameHint?: string;
+  /** See EmojiPicker. */
+  forPhoto?: boolean;
   onChange: (value: string) => void;
   onClose: () => void;
 }
@@ -49,7 +51,7 @@ function initialTabs(value: string): { tab: Tab; mixMode: MixMode } {
 }
 
 /** Bottom sheet for any icon: a plain emoji, an Emoji Kitchen mix, stacked emoji, or an image link. */
-export function IconPickerSheet({ value, nameHint, onChange, onClose }: Props) {
+export function IconPickerSheet({ value, nameHint, forPhoto, onChange, onClose }: Props) {
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [{ tab, mixMode }, setTabs] = useState(() => initialTabs(value));
@@ -144,6 +146,7 @@ export function IconPickerSheet({ value, nameHint, onChange, onClose }: Props) {
               <ImagePanel
                 value={value}
                 nameHint={nameHint}
+                autoSearch={!forPhoto}
                 onUse={use}
               />
             )}

@@ -117,6 +117,8 @@ const config: ExpoConfig = {
       ...(googleHealthScheme
         ? [{ action: 'VIEW', data: [{ scheme: googleHealthScheme }], category: ['BROWSABLE', 'DEFAULT'] }]
         : []),
+      // A picture shared from another app, to use as someone's picture.
+      { action: 'SEND', data: [{ mimeType: 'image/*' }], category: ['DEFAULT'] },
       // Dev build only: receive JSON backups from prod/preview ("Send to dev") or the share sheet.
       ...(isDev
         ? [

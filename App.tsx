@@ -81,6 +81,7 @@ import { ProjectsScreen } from './src/screens/projects-screen';
 import { RemindersScreen } from './src/screens/reminders-screen';
 import { RideItOutScreen } from './src/screens/ride-it-out-screen';
 import { SettingsScreen } from './src/screens/settings-screen';
+import { SharedPhotoScreen } from './src/screens/shared-photo-screen';
 import { ShopScreen } from './src/screens/shop-screen';
 import { SocialScreen } from './src/screens/social-screen';
 import { SunlightScreen } from './src/screens/sunlight-screen';
@@ -566,6 +567,12 @@ export default function App() {
                         name="Person"
                         component={PersonScreen}
                         options={EDGE_SWIPE_SCREEN_OPTIONS}
+                      />
+                      <Stack.Screen
+                        name="SharedPhoto"
+                        component={SharedPhotoScreen}
+                        // Each shared picture gets its own page, also when one is already open
+                        getId={({ params }) => params.uri}
                       />
                       <Stack.Screen
                         name="ChatsProjects"

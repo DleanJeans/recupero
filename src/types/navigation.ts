@@ -64,8 +64,16 @@ export type RootStackParamList = {
   Social: undefined;
   /** One person you keep in touch with. Without a personId, adds a new one. */
   Person:
-    | { personId?: string /** Adds someone for this chat name, and matches it to them. */; chatName?: string }
+    | {
+        personId?: string;
+        /** Adds someone for this chat name, and matches it to them. */
+        chatName?: string;
+        /** Picture a new person starts with. */
+        photo?: string;
+      }
     | undefined;
+  /** A picture shared from another app: pick whose it is. */
+  SharedPhoto: { uri: string };
   /** Which apps Recupero reads chat and project names in (REC-102). */
   ChatsProjects: undefined;
   /** The names it read, and what each is matched to. */

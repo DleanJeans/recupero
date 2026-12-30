@@ -41,6 +41,13 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2026-12-30',
     items: [
       {
+        text: "Tap a person's icon on the Social screen, then Image, to choose a photo from your phone.",
+        screen: 'Social',
+        linkPhrase: 'Social screen',
+      },
+      "Share a picture from another app to Recupero to make it someone's picture (new APK).",
+      'Chat pics from WhatsApp, Messenger and Instagram is gone. Pictures you already gave people stay.',
+      {
         text: 'Chats and projects logs time by person in Messenger and WhatsApp, and by project in Claude (new APK).',
         screen: 'ChatsProjects',
         linkPhrase: 'Chats and projects',

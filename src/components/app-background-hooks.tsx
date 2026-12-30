@@ -1,4 +1,5 @@
 import type { NavigationContainerRefWithCurrent } from '@react-navigation/native';
+import { useEffect } from 'react';
 import { Platform } from 'react-native';
 import { useAppTimerAutoStop } from '../hooks/use-app-timer-auto-stop';
 import { useAppUsageSync } from '../hooks/use-app-usage-sync';
@@ -10,8 +11,8 @@ import { useCooldownAlerts } from '../hooks/use-cooldown-alerts';
 import { useCravingAutoEnd } from '../hooks/use-craving-auto-end';
 import { useDeadlockAccountSync } from '../hooks/use-deadlock-account-sync';
 import { useDeadlockSync } from '../hooks/use-deadlock-sync';
-import { useDevHandoffImport } from '../hooks/use-dev-handoff-import';
 import { useGoogleHealthSync } from '../hooks/use-google-health-sync';
+import { useIncomingFiles } from '../hooks/use-incoming-files';
 import { useInventoryBuyTasks } from '../hooks/use-inventory-buy-tasks';
 import { useLevelUpWatch } from '../hooks/use-level-up-watch';
 import { useNameTracking } from '../hooks/use-name-tracking';
@@ -28,6 +29,7 @@ import { useTimerOverlay } from '../hooks/use-timer-overlay';
 import { useUpNextQueue } from '../hooks/use-up-next-queue';
 import { useWebEscapeBack } from '../hooks/use-web-escape-back';
 import type { RootStackParamList } from '../types/navigation';
+import { deleteChatPicsCache } from '../utils/photos';
 
 interface Props {
   storesReady: boolean;
@@ -62,7 +64,10 @@ export function AppBackgroundHooks({ storesReady, navigationRef }: Props) {
   useTimerNotification(phoneReady, navigationRef);
   useSunlightTracking(phoneReady);
   useSunlightDailyTotals(phoneReady);
-  useDevHandoffImport(phoneReady);
+  useIncomingFiles(phoneReady, navigationRef);
+  useEffect(() => {
+    if (phoneReady) deleteChatPicsCache();
+  }, [phoneReady]);
   useProjectUnlocks(storesReady);
   useInventoryBuyTasks(storesReady);
   useAwayReport(storesReady);

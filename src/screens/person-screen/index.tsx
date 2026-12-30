@@ -5,12 +5,10 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, type TextInput as RNTextInput, StyleSheet, View } from 'react-native';
 import { KeyboardAwareScrollView, KeyboardStickyView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AppUsage } from '../../../modules/app-usage';
 import { BackButton } from '../../components/back-button';
 import { Button } from '../../components/button';
 import { EmojiPicker, type EmojiPickerHandle } from '../../components/emoji-picker';
 import { PersonJournalMentions } from '../../components/journal/person-journal-mentions';
-import { ChatPicsGallery } from '../../components/needs/chat-pics-gallery';
 import { ContactLogDialog } from '../../components/needs/contact-log-dialog';
 import { ContactTimerBar } from '../../components/needs/contact-timer-bar';
 import { SafeAreaView } from '../../components/safe-area-view';
@@ -86,7 +84,10 @@ export function PersonScreen() {
   const clearContactTimer = usePeopleStore(state => state.clearContactTimer);
   const [timerEndTs, setTimerEndTs] = useState<number>();
   const contacts = usePeopleStore(state => state.contacts);
-  const [draft, setDraft] = useState<PersonDraft>(person ? { ...person } : { ...EMPTY_PERSON, name: chatName ?? '' });
+  const photo = route.params?.photo;
+  const [draft, setDraft] = useState<PersonDraft>(
+    person ? { ...person } : { ...EMPTY_PERSON, name: chatName ?? '', ...(photo ? { emoji: photo } : {}) },
+  );
   const [nudgeText, setNudgeText] = useState(String(draft.nudgeDays));
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [pendingKind, setPendingKind] = useState<ContactKind>();
@@ -97,7 +98,6 @@ export function PersonScreen() {
   const birthdayText =
     typedBirthday?.format === dateFormat ? typedBirthday.text : formatBirthdayInput(draft.birthday, dateLocale);
   const birthdayValid = parseBirthdayInput(birthdayText, dateLocale) != null;
-  const [pickingPic, setPickingPic] = useState(false);
   const leave = useDiscardGuard(useFormChanged([draft, nudgeText, birthdayValid ? '' : birthdayText]));
   const set = (patch: Partial<PersonDraft>) => setDraft(current => ({ ...current, ...patch }));
 
@@ -283,6 +283,7 @@ export function PersonScreen() {
             onChangeText={emoji => set({ emoji: emoji || '🧑' })}
             nameHint={draft.name}
             style={styles.emojiInput}
+            forPhoto
           />
           <TextInput
             style={[styles.input, styles.flex]}
@@ -293,14 +294,6 @@ export function PersonScreen() {
             autoFocus={!person}
           />
         </View>
-        {AppUsage?.getChatPics ? (
-          <Pressable
-            onPress={() => setPickingPic(true)}
-            accessibilityRole="button"
-          >
-            <Text style={styles.chatPicLink}>📷 Use a chat pic</Text>
-          </Pressable>
-        ) : null}
         <Field
           inputRef={nicknameInput}
           label="Also known as (nicknames, chat names)"
@@ -422,17 +415,6 @@ export function PersonScreen() {
           }}
         />
       ) : null}
-      {pickingPic ? (
-        <ChatPicsGallery
-          forPerson={draft}
-          onPick={pic => {
-            const uri = AppUsage?.copyChatPicForPerson?.(pic.id);
-            if (uri) set({ emoji: uri });
-            setPickingPic(false);
-          }}
-          onClose={() => setPickingPic(false)}
-        />
-      ) : null}
     </SafeAreaView>
   );
 }
@@ -493,7 +475,6 @@ const styles = StyleSheet.create({
   },
   invalidInput: { borderWidth: 1, borderColor: Colors.type.undesirable },
   nameRow: { flexDirection: 'row', gap: 8 },
-  chatPicLink: { color: Colors.type.desirable, fontSize: 13, fontWeight: '600' },
   emojiInput: { height: 46, borderRadius: 10 },
   addressRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   kinds: { flexDirection: 'row', gap: 8 },

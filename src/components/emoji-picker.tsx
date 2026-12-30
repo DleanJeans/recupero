@@ -18,6 +18,8 @@ interface Props {
   /** Called when the picker opens or closes. */
   onOpenChange?: (open: boolean) => void;
   style?: StyleProp<ViewStyle>;
+  /** A picture of someone: the Image tab waits for a tap instead of opening Google Images. */
+  forPhoto?: boolean;
   /** To open the picker from somewhere else. */
   ref?: React.Ref<EmojiPickerHandle>;
 }
@@ -27,7 +29,7 @@ export interface EmojiPickerHandle {
 }
 
 /** Icon field used by every form. Opens the Emoji / Mix / Image picker sheet. */
-export function EmojiPicker({ value, onChangeText, nameHint, onPick, onOpenChange, style, ref }: Props) {
+export function EmojiPicker({ value, onChangeText, nameHint, onPick, onOpenChange, style, forPhoto, ref }: Props) {
   const [open, setOpen] = useState(false);
 
   const suggestedEmoji = useMemo(() => {
@@ -98,6 +100,7 @@ export function EmojiPicker({ value, onChangeText, nameHint, onPick, onOpenChang
         <IconPickerSheet
           value={value || suggestedEmoji || ''}
           nameHint={nameHint}
+          forPhoto={forPhoto}
           onChange={handleChange}
           onClose={handleClose}
         />

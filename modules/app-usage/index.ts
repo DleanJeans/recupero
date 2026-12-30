@@ -8,14 +8,6 @@ export interface LaunchableApp {
   label: string;
 }
 
-export interface ChatPic {
-  id: string;
-  packageName: string;
-  name: string;
-  updatedAt: number;
-  uri: string;
-}
-
 interface AppUsageNativeModule {
   hasPermission(): boolean;
   openPermissionSettings(): void;
@@ -46,12 +38,6 @@ interface AppUsageNativeModule {
   getMediaEvents?(start: number, end: number): Promise<MediaEvent[]>;
   /** Who messaged you in WhatsApp or Messenger (notification titles). Missing in builds made before People auto-log. */
   getChatEvents?(start: number, end: number): Promise<{ timestamp: number; packageName: string; title: string }[]>;
-  /** Cached sender pics from chat notifications, newest first. Missing in builds made before chat pics. */
-  getChatPics?(): Promise<ChatPic[]>;
-  /** Deletes one cached pic, or all when id is null. */
-  deleteChatPic?(id: string | null): void;
-  /** Copies a cached pic for a person and returns its file uri. */
-  copyChatPicForPerson?(id: string): string | null;
   /** JSON of NameTrackingConfig: the apps to read chat and project names in (REC-102). Missing in older builds. */
   setNameTracking?(json: string): void;
   /** Names seen at the top of those apps, kept for about a week. */
