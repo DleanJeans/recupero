@@ -40,6 +40,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-30',
     items: [
+      'iPhone: fixed the app closing as soon as you opened it.',
       {
         text: 'The screen reading test in Settings no longer takes Claude Duet’s home screen for a channel.',
         screen: 'Settings',
