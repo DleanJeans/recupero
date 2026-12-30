@@ -78,6 +78,8 @@ export type RootStackParamList = {
   ChatsProjects: undefined;
   /** The names it read, and what each is matched to. */
   Names: { kind?: 'chat' | 'project' } | undefined;
+  /** Who was detected in which chat app. */
+  DetectedNames: undefined;
   /** Today's time by project and by person. */
   NamesTime: undefined;
   NeedsHistory: undefined;

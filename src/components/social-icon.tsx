@@ -1,8 +1,8 @@
 import { FontAwesome6 } from '@expo/vector-icons';
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Text } from '../../../components/text';
-import { getSocialApp, type SocialRowApp } from '../../../utils/social-name-utils';
+import { getSocialApp, type SocialRowApp } from '../utils/social-name-utils';
+import { Text } from './text';
 
 /** An app's logo, or its first letter for one the icon set doesn't have. */
 export function SocialIcon({ app, size = 20 }: { app: SocialRowApp; size?: number }) {

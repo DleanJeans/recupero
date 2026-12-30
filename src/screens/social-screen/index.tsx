@@ -19,6 +19,7 @@ import type { RootStackParamList } from '../../types/navigation';
 import { Colors } from '../../utils/colors';
 import { getSocialSummary, type PersonStatus } from '../../utils/social-utils';
 import { NARROW_CONTENT_MAX } from '../../utils/wide-layout-utils';
+import { DetectedNamesLink } from './components/detected-names-link';
 import { JournalPeopleMentions } from './components/journal-people-mentions';
 import { PeopleMap } from './components/people-map';
 import { PersonRow } from './components/person-row';
@@ -104,6 +105,7 @@ export function SocialScreen() {
           {list('Reach out', reachOut)}
           {list('In touch', inTouch)}
           <JournalPeopleMentions />
+          <DetectedNamesLink />
           <PeopleAutoLog />
         </ScrollView>
       )}

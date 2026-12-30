@@ -44,6 +44,12 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2026-12-31',
     items: [
       {
+        text: 'The bottom of People now links to a list of who was detected in which chat app.',
+        screen: 'DetectedNames',
+        linkPhrase: 'detected in which chat app',
+        ticket: 'REC-149',
+      },
+      {
         text: 'Ticket codes on Patch notes now show only on your account, and tapping one opens its ticket.',
         ticket: 'REC-150',
       },

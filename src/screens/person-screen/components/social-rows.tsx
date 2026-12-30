@@ -3,6 +3,7 @@ import React, { useImperativeHandle, useRef, useState } from 'react';
 import { Pressable, type TextInput as RNTextInput, StyleSheet, View } from 'react-native';
 import { Button } from '../../../components/button';
 import { SheetDialog } from '../../../components/sheet-dialog';
+import { SocialIcon } from '../../../components/social-icon';
 import { Text, TextInput } from '../../../components/text';
 import { usePeopleStore } from '../../../store/people-store';
 import { useSeenNamesStore } from '../../../store/seen-names-store';
@@ -20,7 +21,6 @@ import {
   toSocialRows,
 } from '../../../utils/social-name-utils';
 import { SeenNameSheet } from './seen-name-sheet';
-import { SocialIcon } from './social-icon';
 
 interface SocialRowsProps {
   /** The person's names when the page opened. */

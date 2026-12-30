@@ -52,6 +52,7 @@ import { CueLogsScreen } from './src/screens/cue-logs-screen';
 import { CuesScreen } from './src/screens/cues-screen';
 import { DashboardScreen } from './src/screens/dashboard-screen';
 import { DayScreen } from './src/screens/day-screen';
+import { DetectedNamesScreen } from './src/screens/detected-names-screen';
 import { FridgeScreen } from './src/screens/fridge-screen';
 import { HealthBarsSettingsScreen } from './src/screens/health-bars-settings-screen';
 import { HealthScreen } from './src/screens/health-screen';
@@ -208,6 +209,7 @@ const linking: LinkingOptions<RootStackParamList> = {
       Needs: 'needs',
       Social: 'social',
       Person: 'social/person/:personId?',
+      DetectedNames: 'social/detected',
       ChatsProjects: 'chats-projects',
       Names: 'chats-projects/names',
       NamesTime: 'chats-projects/today',
@@ -579,6 +581,10 @@ export default function App() {
                       <Stack.Screen
                         name="Names"
                         component={NamesScreen}
+                      />
+                      <Stack.Screen
+                        name="DetectedNames"
+                        component={DetectedNamesScreen}
                       />
                       <Stack.Screen
                         name="NamesTime"
