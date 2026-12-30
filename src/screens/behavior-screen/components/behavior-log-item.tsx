@@ -378,7 +378,8 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   timeContent: {
-    flexShrink: 1,
+    // Takes all the room beside the XP. Sized to its own content, pixel rounding can wrap the duration.
+    flex: 1,
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',

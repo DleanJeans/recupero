@@ -40,6 +40,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-30',
     items: [
+      'Log list: a short duration like 5m no longer drops onto its own line.',
       {
         text: 'Social: a progress bar on each profile and on the list shows what is still missing.',
         screen: 'Social',
