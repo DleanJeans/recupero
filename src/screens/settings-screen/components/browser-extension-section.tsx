@@ -14,7 +14,8 @@ export function BrowserExtensionSection() {
       <Text style={styles.sectionTitle}>BROWSER EXTENSION</Text>
       <View style={styles.card}>
         <Text style={styles.body}>
-          Track time on websites from this computer. Behaviors with "Auto-track website" get logs for it.
+          Track time on websites from this computer. Behaviors with the Website tile on under "Auto-track" get logs for
+          it.
         </Text>
         <View style={styles.buttons}>
           <Button

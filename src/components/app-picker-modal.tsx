@@ -4,6 +4,7 @@ import { ActivityIndicator, FlatList, Image, Pressable, StyleSheet, View } from 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppUsage, type LaunchableApp } from '../../modules/app-usage';
 import { useBehaviorStore } from '../store/behavior-store';
+import { useSyncedAppsStore } from '../store/synced-apps-store';
 import { getAppUsageTotals } from '../utils/app-usage-totals';
 import { findAutoTrackedBehavior } from '../utils/app-usage-utils';
 import { Colors } from '../utils/colors';
@@ -24,9 +25,14 @@ const iconCache = new Map<string, string | null>();
 
 type Row = { kind: 'header'; title: string } | { kind: 'app'; app: LaunchableApp; usageMs?: number; key: string };
 
-/** The app's icon, loaded when its row scrolls into view. Blank until the icon arrives (or on older builds). */
+/**
+ * The app's icon, loaded when its row scrolls into view. Blank until the icon arrives (or on older builds). The web
+ * and the iPhone can't read installed apps, so they draw the copy cloud sync brought from the Android phone.
+ */
 export function AppRowIcon({ packageName }: { packageName: string }) {
   const [uri, setUri] = useState<string | null>(iconCache.get(packageName) ?? null);
+  const synced = useSyncedAppsStore(s => (AppUsage ? undefined : s.apps.find(app => app.id === packageName)?.icon));
+  const source = uri ?? synced;
 
   useEffect(() => {
     if (iconCache.has(packageName) || !AppUsage?.getAppIcon) return;
@@ -42,9 +48,9 @@ export function AppRowIcon({ packageName }: { packageName: string }) {
     };
   }, [packageName]);
 
-  return uri ? (
+  return source ? (
     <Image
-      source={{ uri }}
+      source={{ uri: source }}
       style={styles.icon}
     />
   ) : (
@@ -70,10 +76,12 @@ function AppPickerScreen({ onClose, onPick, markNew }: Omit<AppPickerModalProps,
   const [apps, setApps] = useState<LaunchableApp[] | null>(null);
   const [usage, setUsage] = useState<Map<string, number>>(new Map());
   const [query, setQuery] = useState('');
+  // Where installed apps can't be read (web, iPhone): the Android phone's list
+  const syncedApps = useSyncedAppsStore(s => s.apps);
 
   useEffect(() => {
     if (!AppUsage) {
-      setApps([]);
+      setApps(syncedApps.map(app => ({ packageName: app.id, label: app.label })));
       return;
     }
     AppUsage.getLaunchableApps()
@@ -82,7 +90,7 @@ function AppPickerScreen({ onClose, onPick, markNew }: Omit<AppPickerModalProps,
     getAppUsageTotals()
       .then(setUsage)
       .catch(() => undefined);
-  }, []);
+  }, [syncedApps]);
 
   const rows = useMemo<Row[]>(() => {
     if (!apps) return [];
@@ -184,7 +192,13 @@ function AppPickerScreen({ onClose, onPick, markNew }: Omit<AppPickerModalProps,
               </Pressable>
             );
           }}
-          ListEmptyComponent={<Text style={styles.empty}>No apps found</Text>}
+          ListEmptyComponent={
+            <Text style={styles.empty}>
+              {!AppUsage && syncedApps.length === 0
+                ? 'Open Recupero on your Android phone to sync its apps'
+                : 'No apps found'}
+            </Text>
+          }
         />
       )}
     </FullScreenModal>

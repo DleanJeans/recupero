@@ -45,6 +45,10 @@ export const PATCH_NOTES: PatchNotesDay[] = [
         screen: 'Adenosine',
         linkPhrase: 'Adenosine',
       },
+      'Edit Behavior: one Auto-track box now holds an app and its website, on every device, even iPhone.',
+      'Logs show where their time was counted: an Android robot or a globe for the website, after the duration.',
+      'The app on your phone and its website on a computer at the same time now count once.',
+      'Picking an app or site another behavior already counts offers to bring its logs into this one.',
       'iPhone: fixed the app closing as soon as you opened it.',
       {
         text: 'The screen reading test in Settings no longer takes Claude Duet’s home screen for a channel.',

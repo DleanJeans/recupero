@@ -10,7 +10,7 @@ interface SitePickerListProps {
   onPick: (domain: string) => void;
 }
 
-/** Sites the browser extension saw this week, tap one to fill the Auto-track website box. */
+/** Sites the browser extension saw this week, tap one to fill the website box. */
 export function SitePickerList({ sites, onPick }: SitePickerListProps) {
   return (
     <ScrollView

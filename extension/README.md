@@ -1,7 +1,7 @@
 # Recupero Website Tracker (Chrome and Firefox)
 
 Counts time on the site in the active tab of the focused browser window and logs it to the Recupero
-behaviors that auto-track that site (the "Auto-track website" field), the same behaviors the phone's
+behaviors that auto-track that site (the Website tile under "Auto-track"), the same behaviors the phone's
 Firefox watcher fills. Logs then reach the phone through cloud sync.
 
 - Counting pauses when the browser isn't focused, and after 2 minutes with no mouse or keys unless the tab plays sound.

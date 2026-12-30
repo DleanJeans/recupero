@@ -33,6 +33,7 @@ import {
   nextSyncedMark,
   siteMatchesDomain,
 } from '../utils/app-usage-utils';
+import { moveTracking } from '../utils/auto-track-utils';
 import { getGroupKey } from '../utils/behavior-group-utils';
 import { addMatchLogs, fillMatchDetails, getLastLogTimestamp } from '../utils/deadlock-utils';
 import { mergeSleepIntoLogs } from '../utils/google-health-utils';
@@ -42,6 +43,7 @@ import {
   withJournalLog,
   withSkippedJournalLog,
 } from '../utils/journal-log-utils';
+import { countOverlapsOnce } from '../utils/log-overlap-utils';
 import { getLogEndTimestamp } from '../utils/log-utils';
 import { syncBatchIngredientLogs } from '../utils/meal-batch-utils';
 import { addMealLog, moveMealIngredientLogs, removeMealIngredientLogs } from '../utils/meal-utils';
@@ -57,6 +59,7 @@ import { buildTaskLogMetadata } from '../utils/metadata-link-utils';
 import type { SharedFieldTargets } from '../utils/metadata-share-utils';
 import { applySharedMetadataFields } from '../utils/metadata-share-utils';
 import { DEFAULT_MONEY_REWARD } from '../utils/money-utils';
+import { getProtectedLogIds } from '../utils/protected-logs';
 import type { SubMark } from '../utils/sub-behavior-utils';
 import { applySubMarksToLogs, OTHER_SUB_ID, splitLogAt } from '../utils/sub-behavior-utils';
 import { resolveChains } from '../utils/task-chain-utils';
@@ -205,6 +208,10 @@ interface BehaviorStore {
   ) => void;
   /** One-time (and repeatable) clean-up: joins back-to-back auto logs closer than `gapMs`. */
   mergeCloseAppUsageLogs: (gapMs: number, protectedIds?: ReadonlySet<string>) => void;
+  /** Phone and computer time logged at once counts once. Run after cloud sync brings another device's logs. */
+  countOverlapsOnce: () => void;
+  /** Moves another behavior's logs and auto-tracking into this one and archives it. */
+  bringInTracker: (fromId: string, toId: string) => void;
   /** Replaces a behaviour's sub-behaviors; logs tagged with a removed sub become untagged. */
   setSubBehaviors: (behaviorId: string, subs: SubBehavior[]) => void;
   /** Links tasks to logs in a Task field (one-time "Match notes to tasks"); optionally clears notes. */
@@ -629,6 +636,7 @@ export const useBehaviorStore = create<BehaviorStore>()(
       setJournalWordsGoal: goal => set(state => ({ categories: withJournalGoal(state.categories, goal) })),
       applyAppUsageSessions: (appSessions, siteSessions, syncedUntil, mediaSessions = []) => {
         const mergeGapMs = useSettingsStore.getState().appLogMergeGapMin * 60_000;
+        const protectedIds = getProtectedLogIds();
         set(state => ({
           behaviors: state.behaviors.map(b => {
             const { autoTrackApp: app, autoTrackSite: site } = b;
@@ -655,6 +663,7 @@ export const useBehaviorStore = create<BehaviorStore>()(
               }).logs;
               siteMark = nextSyncedMark(site.syncedUntil, syncedUntil, logs !== before);
             }
+            logs = countOverlapsOnce({ ...b, logs }, { protectedIds });
             // Nothing new: keep the same object, so lists don't redraw and nothing is saved or uploaded
             if (logs === b.logs && appMark === app?.syncedUntil && siteMark === site?.syncedUntil) return b;
             return {
@@ -673,6 +682,7 @@ export const useBehaviorStore = create<BehaviorStore>()(
       },
       applyBrowserSiteSessions: (siteSessions, syncedUntil, fallbackStart, browserId) => {
         const mergeGapMs = useSettingsStore.getState().appLogMergeGapMin * 60_000;
+        const protectedIds = getProtectedLogIds();
         set(state => ({
           behaviors: state.behaviors.map(b => {
             const site = b.autoTrackSite;
@@ -691,11 +701,12 @@ export const useBehaviorStore = create<BehaviorStore>()(
               const id = `visit-${b.id}-${session.start}`;
               return b.logs.some(log => log.id === id) ? uuidv4() : id;
             };
-            const { logs } = mergeTrackedSessionsIntoLogs(b.logs, sessions, from, createId, {
+            const { logs: visited } = mergeTrackedSessionsIntoLogs(b.logs, sessions, from, createId, {
               source: 'browser-visit',
               gapMs: mergeGapMs,
             });
-            const until = nextSyncedMark(from, syncedUntil, logs !== b.logs);
+            const until = nextSyncedMark(from, syncedUntil, visited !== b.logs);
+            const logs = countOverlapsOnce({ ...b, logs: visited }, { protectedIds });
             if (logs === b.logs && until === mark) return b;
             return {
               ...b,
@@ -712,6 +723,20 @@ export const useBehaviorStore = create<BehaviorStore>()(
             };
           }),
         }));
+      },
+      countOverlapsOnce: () => {
+        const protectedIds = getProtectedLogIds();
+        set(state => {
+          let changed = false;
+          const behaviors = state.behaviors.map(b => {
+            if (!b.autoTrackApp && !b.autoTrackSite) return b;
+            const logs = countOverlapsOnce(b, { protectedIds });
+            if (logs === b.logs) return b;
+            changed = true;
+            return { ...b, logs };
+          });
+          return changed ? { behaviors } : state;
+        });
       },
       setSubBehaviors: (behaviorId, subs) =>
         set(state => ({
@@ -869,6 +894,17 @@ export const useBehaviorStore = create<BehaviorStore>()(
           behaviors: mergeBehaviorLogsInto(state.behaviors, state.categories, fromId, toId, archiveSource, Date.now()),
           tasks: (state.tasks ?? []).map(task => (task.behaviorId === fromId ? { ...task, behaviorId: toId } : task)),
         })),
+      bringInTracker: (fromId, toId) =>
+        set(state => {
+          const from = state.behaviors.find(b => b.id === fromId);
+          if (!from || fromId === toId || !state.behaviors.some(b => b.id === toId)) return state;
+          const now = Date.now();
+          const merged = mergeBehaviorLogsInto(state.behaviors, state.categories, fromId, toId, true, now);
+          return {
+            behaviors: moveTracking(merged, from, toId, getProtectedLogIds(), now),
+            tasks: (state.tasks ?? []).map(task => (task.behaviorId === fromId ? { ...task, behaviorId: toId } : task)),
+          };
+        }),
       removeLog: (behaviorId, logId) =>
         set(state => ({
           behaviors: removeMealIngredientLogs(state.behaviors, logId).map(b =>

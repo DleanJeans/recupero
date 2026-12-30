@@ -402,7 +402,11 @@ async function syncOnce(): Promise<SyncResult | null> {
     const pulled = await pull(user.uid, state.cursor);
     await collectImages();
     const plan = planSync(readLocalRecords(), pulled.records, state.hashes);
-    if (plan.apply.length > 0) await applyRecords(plan.apply);
+    if (plan.apply.length > 0) {
+      await applyRecords(plan.apply);
+      // Another device's logs can overlap this one's. What this changes goes up with the next sync.
+      useBehaviorStore.getState().countOverlapsOnce();
+    }
     const sent = await push(user.uid, plan.push);
     const now = Date.now();
     const next: SyncState = { uid: user.uid, cursor: pulled.cursor, hashes: plan.hashes, lastSyncAt: now };

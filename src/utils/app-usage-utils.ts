@@ -1,6 +1,7 @@
 import type { AppUsageEvent, AppUsageSession, MediaEvent, SiteMark, SiteSession } from '../types/app-usage';
 import type { AutoTrackApp, AutoTrackSite, LogEntry, LogSource } from '../types/behavior';
 import { getDayStartTimestamp, toDateString } from './date-utils';
+import { getLogSources, isUntouchedUsageLog, sharesLogSource, withLogSourcesOf } from './log-overlap-utils';
 
 /** Same-app sessions closer than this are one session (switching activities, a quick glance at a notification). */
 export const APP_SESSION_MERGE_GAP_MS = 60_000;
@@ -116,7 +117,7 @@ export function mergeTrackedSessionsIntoLogs(
 
     const index = nextLogs.findIndex(
       log =>
-        log.source === source &&
+        getLogSources(log).includes(source) &&
         log.endTimestamp != null &&
         session.start - log.endTimestamp < gapMs &&
         log.timestamp - session.end < gapMs,
@@ -369,14 +370,7 @@ export function mergeCloseAutoLogs(
   gapMs: number,
   protectedIds: ReadonlySet<string> = new Set(),
 ): { logs: LogEntry[]; changed: boolean } {
-  const isMergeable = (log: LogEntry) =>
-    (log.source === 'app-usage' || log.source === 'site-visit' || log.source === 'browser-visit') &&
-    log.endTimestamp != null &&
-    log.editedAt == null &&
-    !log.cues?.length &&
-    !log.stackId &&
-    Object.keys(log.metadata ?? {}).length === 0 &&
-    !protectedIds.has(log.id);
+  const isMergeable = (log: LogEntry) => isUntouchedUsageLog(log, protectedIds);
 
   const sorted = [...logs].sort((a, b) => a.timestamp - b.timestamp);
   const result: LogEntry[] = [];
@@ -388,11 +382,14 @@ export function mergeCloseAutoLogs(
       prev &&
       isMergeable(prev) &&
       isMergeable(log) &&
-      prev.source === log.source &&
+      sharesLogSource(prev, log) &&
       prev.subId === log.subId &&
       log.timestamp - (prev.endTimestamp ?? 0) < gapMs
     ) {
-      result[result.length - 1] = { ...prev, endTimestamp: Math.max(prev.endTimestamp ?? 0, log.endTimestamp ?? 0) };
+      result[result.length - 1] = withLogSourcesOf(
+        { ...prev, endTimestamp: Math.max(prev.endTimestamp ?? 0, log.endTimestamp ?? 0) },
+        log,
+      );
       changed = true;
     } else {
       result.push(log);

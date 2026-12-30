@@ -72,6 +72,9 @@ export interface LogEntry {
   metadata?: Record<string, string | number>;
   /** Set on logs created by automatic tracking. Undefined for manual logs. */
   source?: LogSource;
+  /** Set when the log holds time from more than one source at once (app on the phone, website on a computer): all of
+   *  them, `source` included. Undefined = only `source`. */
+  sources?: LogSource[];
   /** Set when the user edited this log by hand, so automatic clean-ups leave it alone. */
   editedAt?: number;
   /** Cues (place, mood, body sensation) that led to this log. Undefined when none were picked. */
@@ -198,8 +201,16 @@ export interface LogSleepDetails {
   remMinutes?: number;
 }
 
-/** 'place': time at a saved place, see `AutoLogPlaces`. 'browser-visit': time on a site counted by the Recupero browser extension on a computer. */
-export type LogSource = 'app-usage' | 'site-visit' | 'browser-visit' | 'google-health' | 'deadlock' | 'place';
+/** 'place': time at a saved place, see `AutoLogPlaces`. 'browser-visit': time on a site counted by the Recupero browser extension on a computer.
+ *  'mac-app': time in an app counted by the Recupero Mac app. */
+export type LogSource =
+  | 'app-usage'
+  | 'site-visit'
+  | 'browser-visit'
+  | 'mac-app'
+  | 'google-health'
+  | 'deadlock'
+  | 'place';
 
 /** What logging a behaviour lines up in Up next (up-next-store). */
 export interface QueueNext {

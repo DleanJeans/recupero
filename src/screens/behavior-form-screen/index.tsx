@@ -16,6 +16,7 @@ import { EmojiPicker } from '../../components/emoji-picker';
 import { SafeAreaView } from '../../components/safe-area-view';
 import { ScreenTitle } from '../../components/screen-title';
 import { Text, TextInput } from '../../components/text';
+import { useAutoTrackForm } from '../../hooks/use-auto-track-form';
 import { useBehaviorAutomationForm } from '../../hooks/use-behavior-automation-form';
 import { useDiscardGuard } from '../../hooks/use-discard-guard';
 import { resyncReminders } from '../../hooks/use-reminder-engine';
@@ -29,15 +30,7 @@ import { useSettingsStore } from '../../store/settings-store';
 import type { BehaviorEntry, BehaviorRestTimer, BehaviorType } from '../../types/behavior';
 import type { RootStackParamList } from '../../types/navigation';
 import { syncAppUsage } from '../../utils/app-usage-sync';
-import {
-  getAppFormFill,
-  getAutoTrackApp,
-  getAutoTrackSite,
-  getAutoTrackStopped,
-  getSiteFallbackName,
-  getSiteFaviconUri,
-  normalizeSiteDomain,
-} from '../../utils/app-usage-utils';
+import { getAppFormFill, getSiteFallbackName, getSiteFaviconUri } from '../../utils/app-usage-utils';
 import { getBehaviorFormKey } from '../../utils/behavior-form-sync-utils';
 import { getGroupKey, normalizeGroupName } from '../../utils/behavior-group-utils';
 import { Colors } from '../../utils/colors';
@@ -55,11 +48,11 @@ import {
 import { getMoneyRewardAmount, parseVndInput, sanitizeVndInput } from '../../utils/money-utils';
 import { requestNotificationPermission } from '../../utils/reminder-notifications';
 import { requestPlaceTaskPermissions } from '../../utils/reminder-permissions';
+import { takeSyncedAppIcon } from '../../utils/synced-app-icon';
 import { FORM_CONTENT_MAX } from '../../utils/wide-layout-utils';
 import { earnsByHoursTarget } from '../../utils/xp-utils';
 import { AutoLogPlacesField } from './components/auto-log-places-field';
-import { AutoTrackAppField } from './components/auto-track-app-field';
-import { AutoTrackSiteField } from './components/auto-track-site-field';
+import { AutoTrackField } from './components/auto-track-field';
 import { BehaviorGroupField } from './components/behavior-group-field';
 import { BehaviorMetadataEditor } from './components/behavior-metadata-editor';
 import { BehaviorMusclesField } from './components/behavior-muscles-field';
@@ -188,16 +181,7 @@ export function BehaviorFormScreen() {
     () => behavior?.metadataAmountFieldKey,
   );
   const [rateBasisInput, setRateBasisInput] = useState(() => String(getMetadataRateBasis(behavior)));
-  const [autoTrackEnabled, setAutoTrackEnabled] = useState(() => behavior?.autoTrackApp != null);
-  const [autoTrackPick, setAutoTrackPick] = useState<{ packageName: string; label: string } | undefined>(
-    () => behavior?.autoTrackApp,
-  );
-  const [siteTrackEnabled, setSiteTrackEnabled] = useState(
-    () => behavior?.autoTrackSite != null || (!behavior && Boolean(defaultSiteDomain)),
-  );
-  const [siteDomain, setSiteDomain] = useState(
-    () => behavior?.autoTrackSite?.domain ?? (behavior ? '' : (defaultSiteDomain ?? '')),
-  );
+  const autoTrack = useAutoTrackForm(behavior, defaultSiteDomain);
   const appFilled = useRef<{ name?: string; icon?: string }>({});
   const enableDurationXp = () => {
     // Auto-tracked logs are timed sessions, so turn on both Track duration and Track XP (each can be switched off).
@@ -205,20 +189,20 @@ export function BehaviorFormScreen() {
     setDurationXpEnabled(true);
   };
   const handleAutoTrackAppChange = async (app: { packageName: string; label: string }) => {
-    setAutoTrackPick(app);
+    autoTrack.pickApp(app);
     enableDurationXp();
-    const iconUri = await AppUsage?.getAppIcon?.(app.packageName).catch(() => null);
+    const iconUri = AppUsage
+      ? await AppUsage.getAppIcon?.(app.packageName).catch(() => null)
+      : takeSyncedAppIcon(app.packageName);
     const fill = getAppFormFill(app, { name: nameNow.current, icon: iconNow.current }, iconUri, appFilled.current);
     appFilled.current = { ...appFilled.current, ...fill };
     if (fill.name) setName(fill.name);
     if (fill.icon) setIcon(fill.icon);
   };
   const handleSiteTrackToggle = () => {
-    if (!siteTrackEnabled) enableDurationXp();
-    setSiteTrackEnabled(v => !v);
+    if (!autoTrack.siteOn) enableDurationXp();
+    autoTrack.toggleSite();
   };
-  const normalizedSiteDomain = siteTrackEnabled ? normalizeSiteDomain(siteDomain) : '';
-  const siteDomainInvalid = siteTrackEnabled && !normalizedSiteDomain;
   const [isKeyboardOpen, setIsKeyboardOpen] = useState(false);
   const wide = useIsWide();
   const landscape = useIsLandscape();
@@ -358,10 +342,7 @@ export function BehaviorFormScreen() {
     );
     setMetadataAmountFieldKey(behavior.metadataAmountFieldKey);
     setRateBasisInput(String(getMetadataRateBasis(behavior)));
-    setAutoTrackEnabled(behavior.autoTrackApp != null);
-    setAutoTrackPick(behavior.autoTrackApp);
-    setSiteTrackEnabled(behavior.autoTrackSite != null);
-    setSiteDomain(behavior.autoTrackSite?.domain ?? '');
+    autoTrack.reset(behavior);
     // Re-run only when a saved setting changes: new logs must not wipe what is being edited (e.g. the type).
   }, [behaviorFormKey]);
 
@@ -447,9 +428,7 @@ export function BehaviorFormScreen() {
       starPeriodChanged ||
       xpDecayChanged ||
       automation.changed ||
-      (autoTrackEnabled && autoTrackPick ? autoTrackPick.packageName : undefined) !==
-        behavior.autoTrackApp?.packageName ||
-      (normalizedSiteDomain || undefined) !== behavior.autoTrackSite?.domain ||
+      autoTrack.changed ||
       alternativeIds.join() !== (savedAlternativeIds ?? []).join());
 
   // A new behavior can open with a name or icon filled in (a search, a tracked site): that alone is nothing to lose.
@@ -467,7 +446,7 @@ export function BehaviorFormScreen() {
       return;
     }
     setStarValidationError(null);
-    if (moneyRewardInputInvalid || siteDomainInvalid) return;
+    if (moneyRewardInputInvalid || autoTrack.invalid) return;
     // Both only show while Track XP is on; an empty box would otherwise save as a number nobody typed.
     if (xpEnabled && xpDecayEnabled && xpDecayEvery <= 0) return;
     if (xpEnabled && (durationXpEnabled || flatXpEnabled) && flatXpInvalid) return;
@@ -484,20 +463,7 @@ export function BehaviorFormScreen() {
         .map(([k, v]) => [k, parseDecimalInput(v)] as const)
         .filter((entry): entry is readonly [string, number] => entry[1] != null && entry[1] !== 0),
     );
-    const autoTrackApp = getAutoTrackApp(
-      autoTrackEnabled ? autoTrackPick : undefined,
-      behavior?.autoTrackApp,
-      useSettingsStore.getState().dayCutoffHour,
-      Date.now(),
-      behavior?.autoTrackStopped,
-    );
-    const autoTrackSite = getAutoTrackSite(
-      normalizedSiteDomain || undefined,
-      behavior?.autoTrackSite,
-      useSettingsStore.getState().dayCutoffHour,
-      Date.now(),
-      behavior?.autoTrackStopped,
-    );
+    const { autoTrackApp, autoTrackSite, autoTrackStopped } = autoTrack.getValues();
     const notifySettings = {
       cooldownNotify,
       timerLevelBarOff: timerLevelBar ? undefined : (true as const),
@@ -531,7 +497,7 @@ export function BehaviorFormScreen() {
         moneyReward: moneyRewardConfig,
         autoTrackApp,
         autoTrackSite,
-        autoTrackStopped: getAutoTrackStopped(behavior.autoTrackStopped, behavior, { autoTrackApp, autoTrackSite }),
+        autoTrackStopped,
         group: normalizeGroupName(group),
         restTimer,
         muscles,
@@ -582,6 +548,8 @@ export function BehaviorFormScreen() {
     if (groupName && groupEmoji.trim() !== savedGroupEmoji) {
       useBehaviorStore.getState().setGroupEmoji(groupName, groupEmoji.trim() || undefined);
     }
+    const savedId = behavior?.id ?? useBehaviorStore.getState().behaviors.at(-1)?.id;
+    if (savedId) for (const id of autoTrack.bringInIds) useBehaviorStore.getState().bringInTracker(id, savedId);
     if (autoTrackApp || autoTrackSite) syncAppUsage();
     if (automation.values.autoLogPlaces && automation.changed && !IS_WEB) {
       requestPlaceTaskPermissions('Auto-log needs to know when you arrive or leave while Recupero is closed.')
@@ -732,18 +700,11 @@ export function BehaviorFormScreen() {
         onChange={automation.setQueueNext}
       />
 
-      <AutoTrackAppField
-        enabled={autoTrackEnabled}
-        app={autoTrackPick}
-        onToggle={() => setAutoTrackEnabled(v => !v)}
-        onAppChange={handleAutoTrackAppChange}
-      />
-
-      <AutoTrackSiteField
-        enabled={siteTrackEnabled}
-        domain={siteDomain}
-        onToggle={handleSiteTrackToggle}
-        onDomainChange={setSiteDomain}
+      <AutoTrackField
+        form={autoTrack}
+        categoryId={categoryId || undefined}
+        onAppPick={handleAutoTrackAppChange}
+        onSiteToggle={handleSiteTrackToggle}
       />
 
       <AutoLogPlacesField
@@ -944,12 +905,12 @@ export function BehaviorFormScreen() {
               onPress={handleSave}
               disabled={
                 isEdit
-                  ? !hasChanges || moneyRewardInputInvalid || starMoneyMultipliersInvalid || siteDomainInvalid
+                  ? !hasChanges || moneyRewardInputInvalid || starMoneyMultipliersInvalid || autoTrack.invalid
                   : !name.trim() ||
                     !icon.trim() ||
                     moneyRewardInputInvalid ||
                     starMoneyMultipliersInvalid ||
-                    siteDomainInvalid
+                    autoTrack.invalid
               }
             >
               {isEdit ? 'Save' : 'Add'}

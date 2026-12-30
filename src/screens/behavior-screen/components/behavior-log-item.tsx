@@ -3,12 +3,14 @@ import React, { useCallback, useMemo } from 'react';
 import { Pressable, type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
 import { AppIcon } from '../../../components/app-icon';
 import { LogRewardPreview } from '../../../components/log-reward-preview';
+import { PlatformIcon } from '../../../components/platform-icon';
 import { Text } from '../../../components/text';
 import { WakeBonusChip } from '../../../components/wake-bonus-chip';
 import { useSettingsStore } from '../../../store/settings-store';
 import type { BehaviorEntry, LogEntry, MetadataField } from '../../../types/behavior';
 import type { NeedRefill } from '../../../types/need';
 import { Colors } from '../../../utils/colors';
+import { getLogPlatforms, PLATFORM_LABELS } from '../../../utils/log-platform-utils';
 import { getLogDurationMs, hasTimedLogRange } from '../../../utils/log-utils';
 import {
   formatMetadataValueUnit,
@@ -100,6 +102,7 @@ export const BehaviorLogItem = React.memo(function BehaviorLogItem({
     });
   }, [hideDate, log.deadlock, log.timestamp]);
   const isRange = hasTimedLogRange(log);
+  const platforms = getLogPlatforms(log);
   /** Auto-tracked behaviours: the odd hand-made log gets a small pencil. */
   const isManual =
     (behavior.autoTrackApp != null || behavior.autoTrackSite != null || behavior.autoLogPlaces != null) &&
@@ -174,14 +177,15 @@ export const BehaviorLogItem = React.memo(function BehaviorLogItem({
                 accessibilityLabel="Logged from being at a saved place"
               />
             ) : null}
-            {log.source === 'browser-visit' ? (
-              <Ionicons
-                name="laptop-outline"
-                size={12}
-                color={Colors.text.faint}
-                accessibilityLabel="Counted by the browser extension on a computer"
+            {platforms.map(platform => (
+              <PlatformIcon
+                key={platform}
+                platform={platform}
+                size={13}
+                color={Colors.text.light}
+                accessibilityLabel={PLATFORM_LABELS[platform]}
               />
-            ) : null}
+            ))}
             {dateText ? <View style={styles.lineBreak} /> : null}
             {dateText ? <Text style={styles.dateLine}>{dateText}</Text> : null}
             {hasSubs && !compact ? <View style={styles.lineBreak} /> : null}

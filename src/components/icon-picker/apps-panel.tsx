@@ -4,10 +4,9 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Image, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { AppUsage, type LaunchableApp } from '../../../modules/app-usage';
 import { useSyncedAppsStore } from '../../store/synced-apps-store';
-import { useSyncedImagesStore } from '../../store/synced-images-store';
 import { Colors } from '../../utils/colors';
+import { takeSyncedAppIcon } from '../../utils/synced-app-icon';
 import { filterSyncedApps, type SyncedApp } from '../../utils/synced-apps-utils';
-import { appIconImageId } from '../../utils/synced-image-utils';
 import { AppRowIcon } from '../app-picker-modal';
 import { Text, TextInput } from '../text';
 
@@ -28,12 +27,8 @@ function SyncedAppsPanel({ onUse }: Props) {
   const rows = useMemo(() => filterSyncedApps(apps, query), [apps, query]);
 
   const pick = (app: SyncedApp) => {
-    // The icon keeps the phone's file uri; its picture comes from the synced copies, so keep this one there too.
-    const images = useSyncedImagesStore.getState().images;
-    const id = appIconImageId(app.id);
-    if (!images.some(image => image.id === id))
-      useSyncedImagesStore.getState().setImages([...images, { id, data: app.icon }]);
-    onUse(app.iconUri);
+    const uri = takeSyncedAppIcon(app.id);
+    if (uri) onUse(uri);
   };
 
   return (

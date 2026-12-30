@@ -34,6 +34,7 @@ import {
   registerCustomNeeds,
   simulateNeed,
 } from '../utils/need-utils';
+import { registerProtectedLogIds } from '../utils/protected-logs';
 import { useBehaviorStore } from './behavior-store';
 import { useEffectPromptStore } from './effect-prompt-store';
 
@@ -457,4 +458,9 @@ export const useNeedsStore = create<NeedsStore>()(
       },
     },
   ),
+);
+
+// A log with an amount set by hand must keep its id
+registerProtectedLogIds(
+  () => new Set(Object.values(useNeedsStore.getState().needs).flatMap(need => Object.keys(need.logAmounts ?? {}))),
 );
