@@ -9,6 +9,7 @@ import {
 } from '../utils/wake-bonus-utils';
 import { useBehaviorStore } from './behavior-store';
 import { useNeedsStore } from './needs-store';
+import { useSettingsStore } from './settings-store';
 
 export interface WakeBonusStore extends WakeBonusSettings {
   update: (patch: Partial<WakeBonusSettings>) => void;
@@ -38,11 +39,12 @@ export function getWakeBonusRuleKey(): string {
 function rebuild() {
   const { enabled, plateauHours, targetSleepHours } = useWakeBonusStore.getState();
   setWakeIndex(
-    buildWakeIndex(useBehaviorStore.getState().behaviors, useNeedsStore.getState().needs.energy, {
-      enabled,
-      plateauHours,
-      targetSleepHours,
-    }),
+    buildWakeIndex(
+      useBehaviorStore.getState().behaviors,
+      useNeedsStore.getState().needs.energy,
+      { enabled, plateauHours, targetSleepHours },
+      useSettingsStore.getState().dayCutoffHour,
+    ),
   );
 }
 
@@ -61,4 +63,7 @@ export function startWakeIndexSync(): void {
     if (state.needs.energy !== prev.needs.energy) rebuild();
   });
   useWakeBonusStore.subscribe(rebuild);
+  useSettingsStore.subscribe((state, prev) => {
+    if (state.dayCutoffHour !== prev.dayCutoffHour) rebuild();
+  });
 }

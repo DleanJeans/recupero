@@ -56,6 +56,7 @@ import { getMoneyRewardAmount, parseVndInput, sanitizeVndInput } from '../../uti
 import { requestNotificationPermission } from '../../utils/reminder-notifications';
 import { requestPlaceTaskPermissions } from '../../utils/reminder-permissions';
 import { FORM_CONTENT_MAX } from '../../utils/wide-layout-utils';
+import { earnsByHoursTarget } from '../../utils/xp-utils';
 import { AutoLogPlacesField } from './components/auto-log-places-field';
 import { AutoTrackAppField } from './components/auto-track-app-field';
 import { AutoTrackSiteField } from './components/auto-track-site-field';
@@ -301,6 +302,14 @@ export function BehaviorFormScreen() {
     handleUnitChange: handleXpDecayUnitChange,
     serialized: xpDecaySerialized,
   } = useXPDecayForm(behavior, isEdit);
+
+  // Sleep with an hours target earns by the day's total hours, so the flat XP fields say so (REC-30).
+  const xpByHoursTarget =
+    xpEnabled &&
+    xpDecayEnabled &&
+    earnsByHoursTarget(
+      behavior && { ...behavior, xpEnabled: true, flatLogXp: flatLogXpToSave, xpDecay: xpDecaySerialized },
+    );
 
   const automation = useBehaviorAutomationForm(behavior, behaviorFormKey);
 
@@ -759,9 +768,11 @@ export function BehaviorFormScreen() {
             <CheckboxRow
               label="Don't count duration for XP"
               hint={
-                durationXpEnabled
-                  ? 'Duration is still tracked; each log earns flat XP'
-                  : 'Each log earns flat XP, older timed logs too'
+                xpByHoursTarget
+                  ? `Under ${xpDecaySerialized?.every}h earns nothing; more hours earn more`
+                  : durationXpEnabled
+                    ? 'Duration is still tracked; each log earns flat XP'
+                    : 'Each log earns flat XP, older timed logs too'
               }
               checked={flatXpEnabled}
               onToggle={() => setFlatXpEnabled(v => !v)}
@@ -773,7 +784,7 @@ export function BehaviorFormScreen() {
                   style={styles.flatXpLabel}
                   numberOfLines={1}
                 >
-                  XP per log
+                  {xpByHoursTarget ? `XP per ${xpDecaySerialized?.every}h` : 'XP per log'}
                 </Text>
                 <TextInput
                   style={styles.flatXpInput}

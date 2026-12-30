@@ -1024,3 +1024,58 @@ describe('then decay every (REC-95)', () => {
     expect(getTimeUntilNextDecay(b, day(4))).toMatchObject({ daysLeft: 0.5, everyDays: 1 });
   });
 });
+
+describe('Sleep XP by hours target (REC-30)', () => {
+  const at = (day: number, hour: number, minute = 0) => new Date(2026, 5, day, hour, minute).getTime();
+  const sleepLog = (day: number, hour: number, hours: number) => makeTimedLog(at(day, hour), hours * 60);
+  const sleep = (logs: LogEntry[]) =>
+    makeBehavior({
+      id: 'sleep',
+      logs,
+      xpEnabled: true,
+      flatLogXp: 5,
+      xpDecay: { every: 7, unit: 'days', countBy: 'duration' },
+    });
+
+  beforeEach(() => {
+    setWakeIndex({
+      anchors: [],
+      sleepBehaviorIds: new Set(['sleep']),
+      settings: { enabled: true, plateauHours: 1, targetSleepHours: 8 },
+    });
+  });
+  afterEach(() => setWakeIndex(undefined));
+
+  it('earns nothing on a day under the target', () => {
+    const behavior = sleep([sleepLog(18, 0, 4), sleepLog(18, 14, 2)]);
+    expect(getEffectiveXp(behavior, NOW_TS)).toBe(0);
+    expect(getDecayedLogs(behavior, NOW_TS).reduce((sum, log) => sum + getLogXp(log, behavior), 0)).toBe(0);
+  });
+
+  it('earns total hours / target x flat XP, over one or more logs', () => {
+    expect(getEffectiveXp(sleep([sleepLog(18, 0, 7)]), NOW_TS)).toBe(5);
+    expect(getEffectiveXp(sleep([sleepLog(18, 0, 3.5), sleepLog(18, 14, 3.5)]), NOW_TS)).toBe(5);
+    expect(getEffectiveXp(sleep([sleepLog(18, 0, 10)]), NOW_TS)).toBe(7.1);
+    expect(getEffectiveXp(sleep([sleepLog(18, 0, 10.5), sleepLog(18, 18, 3.5)]), NOW_TS)).toBe(10);
+  });
+
+  it('counts today once it reaches the target, and shows a new log as what it adds', () => {
+    const night = sleepLog(20, 0, 5);
+    expect(getEffectiveXp(sleep([night]), NOW_TS)).toBe(0);
+    const nap = sleepLog(20, 9, 2);
+    // The nap takes the day to 7h, so it brings the night's share with it.
+    expect(getLogXp(nap, sleep([night]))).toBe(5);
+    expect(getTimerXp(2 * 3_600_000, sleep([night]), at(20, 9))).toBe(5);
+    expect(getEffectiveXp(sleep([night, nap]), NOW_TS)).toBe(5);
+  });
+
+  it('has no decay countdown, since short days have no XP to lose', () => {
+    const behavior = { ...sleep([sleepLog(20, 0, 5)]), lastTimestamp: at(20, 0) };
+    expect(getTimeUntilNextDecay(behavior, NOW_TS)).toBeNull();
+  });
+
+  it('leaves other behaviors on flat XP per log', () => {
+    const other = { ...sleep([sleepLog(18, 0, 3)]), id: 'b1' };
+    expect(getLogXp(other.logs[0], other)).toBe(5);
+  });
+});

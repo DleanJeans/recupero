@@ -17,7 +17,7 @@ import {
 } from '../utils/level-up-utils';
 import { presentRankUps } from '../utils/timer-live-notification';
 import { getWakeIndexVersion } from '../utils/wake-bonus-utils';
-import { getEffectiveXp } from '../utils/xp-utils';
+import { getEffectiveXp, XP_DECAY_RULE } from '../utils/xp-utils';
 
 /** Wake index version at the last check. */
 let checkedWakeVersion = 0;
@@ -27,9 +27,9 @@ function check(previous?: BehaviorEntry[], rebase = false) {
   // XP depends on the wake-up bonus, so its index must be built before levels are compared
   startWakeIndexSync();
   const store = useLevelUpStore.getState();
-  // Turning the bonus on (or changing it) moves every behavior's XP at once: start the saved levels over
-  // instead of celebrating (or missing) a jump that no log made.
-  const ruleKey = getWakeBonusRuleKey();
+  // Turning the bonus on (or changing it), or an update to the XP rules, moves XP at once: start the saved levels
+  // over instead of celebrating (or missing) a jump that no log made.
+  const ruleKey = `${getWakeBonusRuleKey()}|xp${XP_DECAY_RULE}`;
   const sameRule = store.wakeRuleKey === ruleKey;
   // Levels synced from other devices count as seen, so a rank up shown there isn't shown here again
   const seen = sameRule ? withSyncedLevels(store.seen, store.levels) : {};

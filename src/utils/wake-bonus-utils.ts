@@ -103,6 +103,8 @@ export interface WakeIndex {
   /** Behaviours whose logs are sleep: they never get the bonus. */
   sleepBehaviorIds: ReadonlySet<string>;
   settings: WakeBonusSettings;
+  /** Day cut-off hour, for XP that goes by a day's total hours (see `earnsByHoursTarget`). */
+  dayCutoffHour?: number;
 }
 
 /** Time awake between two sleeps counted as one night. */
@@ -176,12 +178,14 @@ export function buildWakeIndex(
   behaviors: readonly BehaviorEntry[],
   energy: Pick<NeedConfig, 'refills' | 'categoryRefills'>,
   settings: WakeBonusSettings,
+  dayCutoffHour = 0,
 ): WakeIndex {
   const sleeps = getAdenosineSleeps(behaviors as BehaviorEntry[], energy, Number.NEGATIVE_INFINITY, true);
   return {
     anchors: buildWakeAnchors(sleeps, settings),
     sleepBehaviorIds: new Set(sleeps.map(sleep => sleep.behaviorId)),
     settings,
+    dayCutoffHour,
   };
 }
 
@@ -292,7 +296,8 @@ function wakeIndexKey(index: WakeIndex | undefined): string {
         `${a.kind}${a.start}-${a.end}:${a.clock.toFixed(4)}${a.gaps?.map(g => `/${g.start}-${g.end}`).join('') ?? ''}`,
     )
     .join(',');
-  return `${enabled}|${plateauHours}|${targetSleepHours}|${[...index.sleepBehaviorIds].sort().join(',')}|${anchors}`;
+  const sleepIds = [...index.sleepBehaviorIds].sort().join(',');
+  return `${index.dayCutoffHour}|${enabled}|${plateauHours}|${targetSleepHours}|${sleepIds}|${anchors}`;
 }
 
 /** Sets the current index. Saving an ordinary log rebuilds it unchanged, which keeps every XP cache valid. */

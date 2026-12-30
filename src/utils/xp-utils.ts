@@ -16,8 +16,9 @@ export const XP_PER_LOG = LEGACY_LOG_XP;
  *  3 (REC-70): those days start when you wake from the Sleep log, else at the day cut-off.
  *  4: misses only take days logged before them; the day of a log is never a missed one; logged hours count toward
  *  the day they end.
- *  5: weekly periods start on Sunday; a day starts at the wake-up near the cut-off, not one later in the day. */
-export const XP_DECAY_RULE = 5;
+ *  5: weekly periods start on Sunday; a day starts at the wake-up near the cut-off, not one later in the day.
+ *  6 (REC-30): Sleep with flat XP and an hours target earns by the period's total hours, nothing under the target. */
+export const XP_DECAY_RULE = 6;
 const MS_PER_HOUR = 60 * 60 * 1000;
 const MS_PER_MINUTE = 60 * 1000;
 const behaviorXpCache = new WeakMap<LogEntry[], { version: number; xp: number }>();
@@ -310,10 +311,78 @@ export function getFlatLogXp(behavior?: Pick<BehaviorEntry, 'flatLogXp'>): numbe
   return flat != null && Number.isFinite(flat) && flat >= 0 ? flat : undefined;
 }
 
-type XpBehavior = Pick<BehaviorEntry, 'flatLogXp'> & Partial<Pick<BehaviorEntry, 'id' | 'type' | 'wakeBonusOff'>>;
+type XpBehavior = Pick<BehaviorEntry, 'flatLogXp'> &
+  Partial<Pick<BehaviorEntry, 'id' | 'type' | 'wakeBonusOff' | 'logs' | 'xpEnabled' | 'xpDecay'>>;
 
-/** XP of one log before the wake-up bonus: its minutes, or the behavior's flat XP when set. */
-export function getBaseLogXp(log: BehaviorEntry['logs'][number], behavior?: Pick<BehaviorEntry, 'flatLogXp'>): number {
+type HoursTargetBehavior = XpBehavior & { id: string; logs: LogEntry[]; xpDecay: Decay };
+
+/** True when XP goes by hours per period instead of per log (REC-30): a Sleep behavior with flat XP whose decay
+ *  counts logged hours. A period under the target earns nothing; one that reaches it earns flat XP x hours / target,
+ *  however many logs it is made of. */
+export function earnsByHoursTarget(behavior: XpBehavior | undefined): behavior is HoursTargetBehavior {
+  return (
+    !!behavior?.xpEnabled &&
+    !!behavior.id &&
+    !!behavior.logs &&
+    getFlatLogXp(behavior) != null &&
+    isDurationDecay(behavior.xpDecay) &&
+    isValidDecay(behavior.xpDecay) &&
+    getWakeIndex()?.sleepBehaviorIds.has(behavior.id) === true
+  );
+}
+
+interface PeriodHours {
+  key: string;
+  /** Each saved log by id, with the period its hours count toward. */
+  logs: Map<string, { log: LogEntry; period: number }>;
+  /** Logged hours of each period. */
+  totals: Map<number, number>;
+}
+
+const periodHoursCache = new WeakMap<LogEntry[], PeriodHours>();
+
+/** Periods of the hours-target rule, split the same way as logged-hours decay. */
+function getPeriodHours(logs: LogEntry[], behaviorId: string, decay: Decay, dayCutoffHour: number): PeriodHours {
+  const everyDays = getDecayPeriodDays(decay);
+  const offset = getPeriodOffset(decay, dayCutoffHour);
+  const key = `${getWakeIndexVersion()}|${dayCutoffHour}|${everyDays}|${offset}`;
+  const cached = periodHoursCache.get(logs);
+  if (cached?.key === key) return cached;
+  const sorted = getChronologicalLogs(logs);
+  const periods = getDurationPeriods(sorted, behaviorId, everyDays, dayCutoffHour, offset);
+  const result: PeriodHours = { key, logs: new Map(), totals: new Map() };
+  sorted.forEach((log, i) => {
+    result.logs.set(log.id, { log, period: periods[i] });
+    result.totals.set(periods[i], (result.totals.get(periods[i]) ?? 0) + logPeriodValue(log, decay));
+  });
+  periodHoursCache.set(logs, result);
+  return result;
+}
+
+/** A saved log's share of its period's XP. A log not saved yet (running timer, log form) gets what it would add,
+ *  which includes the period's earlier hours once it reaches the target. */
+function getHoursTargetXp(log: LogEntry, behavior: HoursTargetBehavior): number {
+  const { logs, id, xpDecay: decay } = behavior;
+  const dayCutoffHour = getWakeIndex()?.dayCutoffHour ?? 0;
+  const flat = getFlatLogXp(behavior) as number;
+  const hours = logPeriodValue(log, decay);
+  const xpFor = (total: number) => (periodMeetsTarget(total, decay) ? (total / decay.every) * flat : 0);
+  const periods = getPeriodHours(logs, id, decay, dayCutoffHour);
+  const saved = periods.logs.get(log.id);
+  if (saved && saved.log.timestamp === log.timestamp && saved.log.endTimestamp === log.endTimestamp) {
+    const total = periods.totals.get(saved.period) ?? 0;
+    return periodMeetsTarget(total, decay) ? Number(((hours / decay.every) * flat).toFixed(1)) : 0;
+  }
+  const others = saved ? logs.filter(other => other.id !== log.id) : logs;
+  const draft = getPeriodHours([...others, log], id, decay, dayCutoffHour);
+  const total = draft.totals.get(draft.logs.get(log.id)?.period as number) ?? 0;
+  return Number((xpFor(total) - xpFor(total - hours)).toFixed(1));
+}
+
+/** XP of one log before the wake-up bonus: its minutes, or the behavior's flat XP when set. Sleep with an hours
+ *  target goes by hours instead (see `earnsByHoursTarget`). */
+export function getBaseLogXp(log: BehaviorEntry['logs'][number], behavior?: XpBehavior): number {
+  if (earnsByHoursTarget(behavior)) return getHoursTargetXp(log, behavior);
   return getFlatLogXp(behavior) ?? getLogDurationMinutes(log);
 }
 
@@ -453,7 +522,7 @@ function getDayStartAfter(now: number, day: number, dayCutoffHour: number): numb
 }
 
 /** Time remaining in the current decay cycle (until the next decay event).
- *  Returns null when XP is off, no decay config, or invalid config.
+ *  Returns null when XP is off, no decay config, invalid config, or XP goes by an hours target (nothing to lose).
  *  When the behavior has no logs yet, returns a full cycle (no decay has accrued).
  *
  *  Uses fractional ms diff so the bar shows continuous progress (e.g. 16h after
@@ -470,7 +539,7 @@ export function getTimeUntilNextDecay(
   every: number;
   unit: XpDecayUnit;
 } | null {
-  if (behavior.xpEnabled !== true) return null;
+  if (behavior.xpEnabled !== true || earnsByHoursTarget(behavior)) return null;
   const decay = behavior.xpDecay;
   if (!isValidDecay(decay)) return null;
   const everyDays =
