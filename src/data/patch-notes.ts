@@ -43,7 +43,10 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-31',
     items: [
-      'Names lists on a person now include chat notifications still waiting in your notification shade (new APK).',
+      {
+        text: 'Names lists on a person now include chat notifications still waiting in your notification shade (new APK).',
+        ticket: 'REC-149',
+      },
     ],
   },
   {
