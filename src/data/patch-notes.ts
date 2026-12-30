@@ -42,6 +42,12 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     items: [
       'Log list: a short duration like 5m no longer drops onto its own line.',
       {
+        text: 'Social has a Map tab: your family tree and friend circle, with lines for how people get along.',
+        screen: 'Social',
+        linkPhrase: 'Social',
+      },
+      'Profiles have Ties and Groups, so you can link people and put them with their family or friends.',
+      {
         text: 'Social: a progress bar on each profile and on the list shows what is still missing.',
         screen: 'Social',
         linkPhrase: 'Social',

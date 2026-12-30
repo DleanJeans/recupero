@@ -40,3 +40,35 @@ export interface ContactTimer {
   kind: ContactKind;
   startTs: number;
 }
+
+/** How two people are linked. "parent" means personA is personB's parent. */
+export type TieKind = 'parent' | 'partner' | 'sibling' | 'relative' | 'friend' | 'other';
+
+/** How two people get along, drawn as a line on the people map. Either side can be "me" (you). */
+export interface PersonTie {
+  id: string;
+  aId: string;
+  bId: string;
+  kind: TieKind;
+  /** How A feels about B, from -2 (bad) to 2 (great). */
+  feeling: number;
+  /** How B feels about A, only when it differs (the line is split in two colours). */
+  feelingBack?: number;
+  /** 1 weak, 2 medium, 3 strong. */
+  strength: number;
+  /** For a tie with you: the strength was set by hand instead of following how often you talk. */
+  strengthByHand?: boolean;
+  createdAt: number;
+}
+
+/** A named group of people: a family or a circle of friends. */
+export interface PersonGroup {
+  id: string;
+  name: string;
+  emoji: string;
+  kind: 'family' | 'friends';
+  /** Your own family: drawn as the family tree you are part of. */
+  mine?: boolean;
+  memberIds: string[];
+  createdAt: number;
+}

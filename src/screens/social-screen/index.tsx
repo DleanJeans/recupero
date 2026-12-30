@@ -14,14 +14,18 @@ import { wideContentStyle } from '../../components/wide-container';
 import { useNeedLevels } from '../../hooks/use-need-levels';
 import { useIsLandscape, useIsWide } from '../../hooks/use-wide-layout';
 import { usePeopleStore } from '../../store/people-store';
+import { useScreenUiStore } from '../../store/screen-ui-store';
 import type { RootStackParamList } from '../../types/navigation';
 import { Colors } from '../../utils/colors';
 import { getSocialSummary, type PersonStatus } from '../../utils/social-utils';
 import { NARROW_CONTENT_MAX } from '../../utils/wide-layout-utils';
 import { JournalPeopleMentions } from './components/journal-people-mentions';
+import { PeopleMap } from './components/people-map';
 import { PersonRow } from './components/person-row';
+import { SocialTabs } from './components/social-tabs';
 
-/** The Social need, who to reach out to, who you are in touch with, and where they come up in the journal. */
+/** The Social need, who to reach out to, who you are in touch with, and where they come up in the journal. The Map
+ *  tab shows the same people as a family tree and a friend circle. */
 export function SocialScreen() {
   const people = usePeopleStore(state => state.people);
   const contacts = usePeopleStore(state => state.contacts);
@@ -29,6 +33,8 @@ export function SocialScreen() {
   const wide = useIsWide();
   const landscape = useIsLandscape();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const tab = useScreenUiStore(state => state.socialTab);
+  const setTab = useScreenUiStore(state => state.setSocialTab);
   const addPerson = () => navigation.navigate('Person');
   const { reachOut, inTouch } = useMemo(() => getSocialSummary(people, contacts, now), [people, contacts, now]);
 
@@ -53,6 +59,12 @@ export function SocialScreen() {
     >
       <TabHeader
         title="Social"
+        titleContent={
+          <SocialTabs
+            active={tab}
+            onChange={setTab}
+          />
+        }
         actions={
           <Button
             variant="icon"
@@ -67,30 +79,34 @@ export function SocialScreen() {
           </Button>
         }
       />
-      <ScrollView contentContainerStyle={[styles.content, wideContentStyle(wide, NARROW_CONTENT_MAX, landscape)]}>
-        {needs.some(need => need.id === 'social') && (
-          <View style={styles.card}>
-            <NeedsPanel onlyIds={['social']} />
-          </View>
-        )}
-        {people.length === 0 && (
-          <View style={styles.empty}>
-            <Text style={styles.hint}>
-              Add people to see how long since you last talked, and to keep their birthday, phone, address and likes.
-            </Text>
-            <Button
-              size="sm"
-              onPress={addPerson}
-            >
-              Add a person
-            </Button>
-          </View>
-        )}
-        {list('Reach out', reachOut)}
-        {list('In touch', inTouch)}
-        <JournalPeopleMentions />
-        <PeopleAutoLog />
-      </ScrollView>
+      {tab === 'map' ? (
+        <PeopleMap />
+      ) : (
+        <ScrollView contentContainerStyle={[styles.content, wideContentStyle(wide, NARROW_CONTENT_MAX, landscape)]}>
+          {needs.some(need => need.id === 'social') && (
+            <View style={styles.card}>
+              <NeedsPanel onlyIds={['social']} />
+            </View>
+          )}
+          {people.length === 0 && (
+            <View style={styles.empty}>
+              <Text style={styles.hint}>
+                Add people to see how long since you last talked, and to keep their birthday, phone, address and likes.
+              </Text>
+              <Button
+                size="sm"
+                onPress={addPerson}
+              >
+                Add a person
+              </Button>
+            </View>
+          )}
+          {list('Reach out', reachOut)}
+          {list('In touch', inTouch)}
+          <JournalPeopleMentions />
+          <PeopleAutoLog />
+        </ScrollView>
+      )}
     </SafeAreaView>
   );
 }

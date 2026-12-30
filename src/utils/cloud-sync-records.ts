@@ -66,7 +66,7 @@ export const SYNCED_STORES: Record<string, readonly string[]> = {
   ],
   'recupero-cravings': ['cravings', 'urgeCheckIns'],
   'recupero-needs': ['checkIns', 'customNeeds'],
-  'recupero-people': ['people', 'contacts'],
+  'recupero-people': ['people', 'contacts', 'ties', 'groups'],
   'recupero-tidiness': ['rooms', 'spots', 'marks'],
   'recupero-shop': ['items', 'purchases'],
   'recupero-inventory': ['items', 'changes'],

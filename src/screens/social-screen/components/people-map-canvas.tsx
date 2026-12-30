@@ -1,0 +1,309 @@
+import { Ionicons } from '@expo/vector-icons';
+import React, { useCallback, useEffect, useState } from 'react';
+import { type LayoutChangeEvent, Pressable, StyleSheet, View } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { Button } from '../../../components/button';
+import { CircleGuide, MapLineView, PlainSegment, SectorEdge } from '../../../components/people/map-line';
+import { MapBoxView, MapBubbleView, MapFoldView, MapNode, SectorLabel } from '../../../components/people/map-node';
+import type { Person } from '../../../types/person';
+import { Colors } from '../../../utils/colors';
+import {
+  CIRCLE_RADII,
+  fitPoints,
+  getSectorLabel,
+  type MapLayout,
+  type MapLine,
+  ME_ID,
+  type Point,
+  type Segment,
+} from '../../../utils/people-map-utils';
+
+const MIN_SCALE = 0.35;
+const MAX_SCALE = 3;
+/** Names of people you rarely talk to show from this zoom up when the map is crowded. */
+const LABEL_ZOOM = 1.4;
+
+interface PeopleMapCanvasProps {
+  mode: 'tree' | 'circle';
+  layout: MapLayout;
+  lines: MapLine[];
+  plain: Segment[];
+  people: Map<string, Person>;
+  focusId?: string;
+  /** People the tapped person is linked to: they stay bright. */
+  nearIds: ReadonlySet<string>;
+  myStrength: (personId: string) => number;
+  /** The map fits these points whenever fitKey changes. */
+  fitTo: Point[];
+  fitKey: string;
+  onPressPerson: (personId: string) => void;
+  onPressLine: (line: MapLine) => void;
+  onPressBubble: (groupId: string) => void;
+  onPressFold: (personId: string) => void;
+  onPressBackground: () => void;
+}
+
+/** The people map itself: drag to move, pinch or the buttons to zoom, tap people, lines and bubbles. */
+export function PeopleMapCanvas({
+  mode,
+  layout,
+  lines,
+  plain,
+  people,
+  focusId,
+  nearIds,
+  myStrength,
+  fitTo,
+  fitKey,
+  onPressPerson,
+  onPressLine,
+  onPressBubble,
+  onPressFold,
+  onPressBackground,
+}: PeopleMapCanvasProps) {
+  const [view, setView] = useState({ width: 0, height: 0 });
+  const [zoom, setZoom] = useState(1);
+  const scale = useSharedValue(1);
+  const tx = useSharedValue(0);
+  const ty = useSharedValue(0);
+  const saved = useSharedValue({ scale: 1, tx: 0, ty: 0 });
+
+  const moveTo = useCallback(
+    (next: { scale: number; tx: number; ty: number }) => {
+      scale.value = withTiming(next.scale, { duration: 250 });
+      tx.value = withTiming(next.tx, { duration: 250 });
+      ty.value = withTiming(next.ty, { duration: 250 });
+      setZoom(next.scale);
+    },
+    [scale, tx, ty],
+  );
+
+  const fit = useCallback(
+    (points: Point[]) => moveTo(fitPoints(points, view, { padding: 40, minScale: MIN_SCALE, maxScale: 1.6 })),
+    [moveTo, view],
+  );
+
+  const corners: Point[] = [
+    { x: 0, y: 0 },
+    { x: layout.width, y: layout.height },
+  ];
+  // Refit only when asked (fitKey) or when the window changes size
+  useEffect(() => {
+    if (view.width > 0) fit(fitTo.length ? fitTo : corners);
+  }, [fitKey, view.width, view.height]);
+
+  const zoomBy = (factor: number) => {
+    const next = Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale.value * factor));
+    // Zoom around the middle of the window
+    const cx = (view.width / 2 - tx.value) / scale.value;
+    const cy = (view.height / 2 - ty.value) / scale.value;
+    moveTo({ scale: next, tx: view.width / 2 - cx * next, ty: view.height / 2 - cy * next });
+  };
+
+  const pan = Gesture.Pan()
+    .averageTouches(true)
+    .onStart(() => {
+      saved.value = { scale: scale.value, tx: tx.value, ty: ty.value };
+    })
+    .onUpdate(event => {
+      tx.value = saved.value.tx + event.translationX;
+      ty.value = saved.value.ty + event.translationY;
+    });
+  const pinch = Gesture.Pinch()
+    .onStart(() => {
+      saved.value = { scale: scale.value, tx: tx.value, ty: ty.value };
+    })
+    .onUpdate(event => {
+      const next = Math.min(MAX_SCALE, Math.max(MIN_SCALE, saved.value.scale * event.scale));
+      const ratio = next / saved.value.scale;
+      // Keep the point between the fingers still
+      scale.value = next;
+      tx.value = event.focalX - (event.focalX - saved.value.tx) * ratio;
+      ty.value = event.focalY - (event.focalY - saved.value.ty) * ratio;
+    })
+    .onEnd(() => {
+      runOnJS(setZoom)(scale.value);
+    });
+  const gesture = Gesture.Simultaneous(pan, pinch);
+
+  const contentStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: tx.value }, { translateY: ty.value }, { scale: scale.value }],
+  }));
+
+  const onLayout = (event: LayoutChangeEvent) => {
+    const { width, height } = event.nativeEvent.layout;
+    setView(current => (current.width === width && current.height === height ? current : { width, height }));
+  };
+
+  const crowded = layout.positions.size > 30;
+  const center = layout.center;
+  return (
+    <View
+      style={styles.viewport}
+      onLayout={onLayout}
+    >
+      <GestureDetector gesture={gesture}>
+        <View
+          style={styles.viewport}
+          collapsable={false}
+        >
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            onPress={onPressBackground}
+            accessible={false}
+          />
+          <Animated.View style={[styles.content, { width: layout.width, height: layout.height }, contentStyle]}>
+            <Pressable
+              style={StyleSheet.absoluteFill}
+              onPress={onPressBackground}
+              accessible={false}
+            />
+            {center
+              ? Object.values(CIRCLE_RADII).map(radius => (
+                  <CircleGuide
+                    key={radius}
+                    center={center}
+                    radius={radius}
+                  />
+                ))
+              : null}
+            {center
+              ? layout.sectors.map(sector => (
+                  <React.Fragment key={sector.groupId}>
+                    <SectorEdge
+                      center={center}
+                      angle={sector.start}
+                    />
+                    <SectorLabel
+                      point={getSectorLabel(sector, center)}
+                      name={sector.name}
+                    />
+                  </React.Fragment>
+                ))
+              : null}
+            {layout.boxes.map(box => (
+              <MapBoxView
+                key={box.groupId}
+                box={box}
+                note={mode === 'tree' ? 'friends of the family' : undefined}
+              />
+            ))}
+            <View
+              pointerEvents="none"
+              style={[StyleSheet.absoluteFill, { opacity: focusId ? 0.3 : 1 }]}
+            >
+              {plain.map(segment => (
+                <PlainSegment
+                  key={`${segment.x1},${segment.y1},${segment.x2},${segment.y2}`}
+                  segment={segment}
+                />
+              ))}
+            </View>
+            {lines.map(line => {
+              const from = layout.positions.get(line.fromId);
+              const to = layout.positions.get(line.toId);
+              if (!from || !to) return null;
+              return (
+                <MapLineView
+                  key={line.key}
+                  line={line}
+                  from={from}
+                  to={to}
+                  onPress={onPressLine}
+                />
+              );
+            })}
+            {[...layout.positions].map(([id, point]) => {
+              const me = id === ME_ID;
+              const person = people.get(id);
+              if (!me && !person) return null;
+              const showLabel =
+                mode === 'tree' || !crowded || zoom >= LABEL_ZOOM || me || id === focusId || myStrength(id) >= 2;
+              return (
+                <MapNode
+                  key={id}
+                  point={point}
+                  name={me ? 'You' : (person?.name ?? '')}
+                  emoji={me ? '🙂' : (person?.emoji ?? '🧑')}
+                  me={me}
+                  focused={id === focusId}
+                  dim={!!focusId && !nearIds.has(id)}
+                  showLabel={showLabel}
+                  onPress={() => onPressPerson(id)}
+                />
+              );
+            })}
+            {layout.bubbles.map(bubble => (
+              <MapBubbleView
+                key={bubble.groupId}
+                bubble={bubble}
+                onPress={() => onPressBubble(bubble.groupId)}
+              />
+            ))}
+            {layout.folds.map(fold => (
+              <MapFoldView
+                key={fold.personId}
+                fold={fold}
+                onPress={() => onPressFold(fold.personId)}
+              />
+            ))}
+          </Animated.View>
+        </View>
+      </GestureDetector>
+      <View style={styles.zoom}>
+        <Button
+          variant="icon"
+          onPress={() => zoomBy(1.3)}
+          style={styles.zoomButton}
+          accessibilityLabel="Zoom in"
+        >
+          <Ionicons
+            name="add"
+            size={20}
+            color={Colors.text.secondary}
+          />
+        </Button>
+        <Button
+          variant="icon"
+          onPress={() => zoomBy(1 / 1.3)}
+          style={styles.zoomButton}
+          accessibilityLabel="Zoom out"
+        >
+          <Ionicons
+            name="remove"
+            size={20}
+            color={Colors.text.secondary}
+          />
+        </Button>
+        <Button
+          variant="icon"
+          onPress={() => fit([...layout.positions.values()])}
+          style={styles.zoomButton}
+          accessibilityLabel="Fit everyone"
+        >
+          <Ionicons
+            name="scan-outline"
+            size={18}
+            color={Colors.text.secondary}
+          />
+        </Button>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  viewport: { flex: 1, overflow: 'hidden' },
+  content: { position: 'absolute', left: 0, top: 0, transformOrigin: 'top left' },
+  // Above the timer pills that float at the bottom
+  zoom: { position: 'absolute', right: 10, bottom: 72, gap: 6 },
+  zoomButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: Colors.border.default,
+    backgroundColor: Colors.bg.card,
+  },
+});

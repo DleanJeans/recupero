@@ -2,13 +2,15 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { v4 as uuidv4 } from 'uuid';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import type { ContactKind, ContactTimer, Person, PersonContact } from '../types/person';
+import type { ContactKind, ContactTimer, Person, PersonContact, PersonGroup, PersonTie } from '../types/person';
 import { CONTACT_AMOUNTS, DEFAULT_NUDGE_DAYS } from '../utils/people-utils';
 import { useNeedsStore } from './needs-store';
 
 const MAX_CONTACTS = 3000;
 
 export type PersonDraft = Omit<Person, 'id' | 'createdAt'>;
+export type TieDraft = Omit<PersonTie, 'id' | 'createdAt'>;
+export type GroupDraft = Omit<PersonGroup, 'id' | 'createdAt'>;
 
 export const EMPTY_PERSON: PersonDraft = {
   name: '',
@@ -43,6 +45,18 @@ interface PeopleStore {
     startTs?: number,
   ) => void;
   removeContact: (contactId: string) => void;
+  /** Lines between people on the people map (and between you and them). */
+  ties: PersonTie[];
+  addTie: (draft: TieDraft) => string;
+  updateTie: (tieId: string, draft: TieDraft) => void;
+  removeTie: (tieId: string) => void;
+  /** Families and friend circles. */
+  groups: PersonGroup[];
+  addGroup: (draft: GroupDraft) => string;
+  updateGroup: (groupId: string, draft: Partial<GroupDraft>) => void;
+  removeGroup: (groupId: string) => void;
+  /** Adds the person to the group, or takes them out. */
+  toggleGroupMember: (groupId: string, personId: string) => void;
 }
 
 export const usePeopleStore = create<PeopleStore>()(
@@ -71,6 +85,12 @@ export const usePeopleStore = create<PeopleStore>()(
         set(state => ({
           people: state.people.filter(person => person.id !== personId),
           contacts: state.contacts.filter(contact => contact.personId !== personId),
+          ties: state.ties.filter(tie => tie.aId !== personId && tie.bId !== personId),
+          groups: state.groups.map(group =>
+            group.memberIds.includes(personId)
+              ? { ...group, memberIds: group.memberIds.filter(id => id !== personId) }
+              : group,
+          ),
         })),
       logContact: (personId, kind, ts = Date.now(), source = 'manual', startTs) => {
         set(state => ({
@@ -83,6 +103,48 @@ export const usePeopleStore = create<PeopleStore>()(
       },
       removeContact: contactId =>
         set(state => ({ contacts: state.contacts.filter(contact => contact.id !== contactId) })),
+      ties: [],
+      addTie: draft => {
+        const id = uuidv4();
+        set(state => ({ ties: [...state.ties, { ...draft, id, createdAt: Date.now() }] }));
+        return id;
+      },
+      updateTie: (tieId, draft) =>
+        set(state => ({ ties: state.ties.map(tie => (tie.id === tieId ? { ...tie, ...draft } : tie)) })),
+      removeTie: tieId => set(state => ({ ties: state.ties.filter(tie => tie.id !== tieId) })),
+      groups: [],
+      addGroup: draft => {
+        const id = uuidv4();
+        set(state => ({
+          groups: [
+            // Only one group can be your own family
+            ...(draft.mine ? state.groups.map(group => (group.mine ? { ...group, mine: false } : group)) : state.groups),
+            { ...draft, name: draft.name.trim(), id, createdAt: Date.now() },
+          ],
+        }));
+        return id;
+      },
+      updateGroup: (groupId, draft) =>
+        set(state => ({
+          groups: state.groups.map(group => {
+            if (group.id === groupId) return { ...group, ...draft, name: (draft.name ?? group.name).trim() || group.name };
+            return draft.mine && group.mine ? { ...group, mine: false } : group;
+          }),
+        })),
+      removeGroup: groupId => set(state => ({ groups: state.groups.filter(group => group.id !== groupId) })),
+      toggleGroupMember: (groupId, personId) =>
+        set(state => ({
+          groups: state.groups.map(group =>
+            group.id !== groupId
+              ? group
+              : {
+                  ...group,
+                  memberIds: group.memberIds.includes(personId)
+                    ? group.memberIds.filter(id => id !== personId)
+                    : [...group.memberIds, personId],
+                },
+          ),
+        })),
     }),
     {
       name: 'recupero-people',

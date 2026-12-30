@@ -48,6 +48,8 @@ import {
 import { getProfileProgress, type ProfileItem } from '../../utils/profile-progress';
 import { NARROW_CONTENT_MAX } from '../../utils/wide-layout-utils';
 import { LivesAtField } from './components/lives-at-field';
+import { PersonGroups } from './components/person-groups';
+import { PersonTies } from './components/person-ties';
 import { PhoneField } from './components/phone-field';
 import { PreferenceRows, type PreferenceRowsHandle } from './components/preference-rows';
 import { ProfileProgress } from './components/profile-progress';
@@ -263,6 +265,8 @@ export function PersonScreen() {
         ) : null}
 
         {person ? <PersonJournalMentions personId={person.id} /> : null}
+        {person ? <PersonTies personId={person.id} /> : null}
+        {person ? <PersonGroups personId={person.id} /> : null}
 
         <View style={styles.nameRow}>
           <EmojiPicker

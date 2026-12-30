@@ -6,6 +6,8 @@ import type { SortPlaceChoice } from '../utils/place-sort-utils';
 export type TaskSort = 'oldest' | 'heat';
 /** Routines screen tabs: the behaviour list or today's log timeline. */
 export type HomeTab = 'behaviors' | 'timeline';
+/** Social screen tabs: the list of people or the people map. */
+export type SocialTab = 'people' | 'map';
 /** Cues screen tabs: the cues themselves or the reminders. */
 export type TaskTab = 'today' | 'shopping' | 'later' | 'done';
 /** Metadata tab scope: totals for the selected day, or the last 7 or 30 days against each daily goal. */
@@ -17,6 +19,8 @@ interface ScreenUiStore {
   setChecklistStripExpanded: (expanded: boolean) => void;
   homeTab: HomeTab;
   setHomeTab: (tab: HomeTab) => void;
+  socialTab: SocialTab;
+  setSocialTab: (tab: SocialTab) => void;
   homeSelectedCategoryId: string | null;
   /** Routines > Behaviors order and the decay used to work out XP for it. Resets on app start. */
   homeBehaviorSort: BehaviorSort;
@@ -54,6 +58,8 @@ export const useScreenUiStore = create<ScreenUiStore>()(set => ({
   setChecklistStripExpanded: expanded => set({ checklistStripExpanded: expanded }),
   homeTab: 'behaviors',
   setHomeTab: tab => set({ homeTab: tab }),
+  socialTab: 'people',
+  setSocialTab: tab => set({ socialTab: tab }),
   homeSelectedCategoryId: null,
   homeBehaviorSort: 'recent',
   setHomeBehaviorSort: sort => set({ homeBehaviorSort: sort }),

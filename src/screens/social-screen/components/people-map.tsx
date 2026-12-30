@@ -1,0 +1,259 @@
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import React, { useCallback, useMemo, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { Button } from '../../../components/button';
+import { TieEditorSheet } from '../../../components/people/tie-editor-sheet';
+import { SegmentedControl } from '../../../components/segmented-control';
+import { Text } from '../../../components/text';
+import { useMinuteTick } from '../../../hooks/use-minute-tick';
+import { usePeopleStore } from '../../../store/people-store';
+import type { RootStackParamList } from '../../../types/navigation';
+import type { Person } from '../../../types/person';
+import { Colors } from '../../../utils/colors';
+import {
+  buildCircleLayout,
+  buildTreeLayout,
+  FEELING_COLORS,
+  getClassicSegments,
+  getDescendants,
+  getMapGroups,
+  getMapLines,
+  getMyFamilyIds,
+  getMyLink,
+  getPrimaryGroups,
+  isOtherFamily,
+  type LinesFilter,
+  type MapLine,
+  ME_ID,
+} from '../../../utils/people-map-utils';
+import { PeopleMapCanvas } from './people-map-canvas';
+import { PersonMapSheet } from './person-map-sheet';
+
+type MapMode = 'tree' | 'circle';
+
+const MODES = [
+  { id: 'tree', label: '🌳 Family tree' },
+  { id: 'circle', label: '⭕ Friend circle' },
+] as const;
+const FILTERS = [
+  { id: 'mine', label: 'Mine' },
+  { id: 'group', label: 'In groups' },
+  { id: 'all', label: 'All' },
+] as const;
+
+type Sheet = { kind: 'person'; personId: string } | { kind: 'tie'; tieId?: string; aId: string; bId?: string };
+
+/**
+ * Social's Map tab: your people as a family tree you are part of, or as a friend circle with you in the middle.
+ * Lines show how people get along (red to green) and how strong the tie is (thin to thick).
+ */
+export function PeopleMap() {
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const people = usePeopleStore(state => state.people);
+  const contacts = usePeopleStore(state => state.contacts);
+  const ties = usePeopleStore(state => state.ties);
+  const groups = usePeopleStore(state => state.groups);
+  const now = useMinuteTick();
+  const [mode, setMode] = useState<MapMode>('circle');
+  const [filter, setFilter] = useState<LinesFilter>('group');
+  const [focusId, setFocusId] = useState<string>();
+  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
+  const [folded, setFolded] = useState<ReadonlySet<string>>(new Set());
+  const [sheet, setSheet] = useState<Sheet | null>(null);
+  const [fit, setFit] = useState<{ key: string; ids?: string[] }>({ key: 'circle' });
+
+  const peopleById = useMemo(() => new Map<string, Person>(people.map(person => [person.id, person])), [people]);
+  const mapGroups = useMemo(() => getMapGroups(groups, people.map(person => person.id)), [groups, people]);
+  const myLink = useCallback((personId: string) => getMyLink(personId, ties, contacts, now), [ties, contacts, now]);
+  const myStrength = useCallback((personId: string) => myLink(personId).strength, [myLink]);
+  const layout = useMemo(() => {
+    if (mode === 'tree') return buildTreeLayout(mapGroups, ties, folded);
+    return buildCircleLayout(mapGroups, ties, myStrength, opened);
+  }, [mode, mapGroups, ties, folded, myStrength, opened]);
+  const plain = useMemo(() => {
+    if (mode === 'tree') return getClassicSegments(layout.positions, ties, () => true);
+    const primary = getPrimaryGroups(mapGroups);
+    const byId = new Map(mapGroups.map(group => [group.id, group]));
+    return getClassicSegments(layout.positions, ties, id => isOtherFamily(byId.get(primary.get(id) ?? '')));
+  }, [mode, layout, ties, mapGroups]);
+  const lines = useMemo(
+    () => getMapLines({ mode, filter, focusId, positions: layout.positions, ties, mapGroups, myLink }),
+    [mode, filter, focusId, layout, ties, mapGroups, myLink],
+  );
+  const nearIds = useMemo(() => {
+    const near = new Set<string>(focusId ? [focusId] : []);
+    for (const line of lines) {
+      if (line.fromId === focusId) near.add(line.toId);
+      if (line.toId === focusId) near.add(line.fromId);
+    }
+    return near;
+  }, [lines, focusId]);
+  const fitTo = useMemo(() => {
+    const ids = fit.ids ?? (mode === 'tree' ? getMyFamilyIds(mapGroups, ties) : undefined);
+    return ids ? ids.map(id => layout.positions.get(id)).filter(point => point != null) : [];
+  }, [fit, mode, mapGroups, ties, layout]);
+
+  const changeMode = (next: MapMode) => {
+    setMode(next);
+    setFocusId(undefined);
+    setFit({ key: next });
+  };
+
+  const openPerson = (personId: string) => {
+    setFocusId(personId);
+    setSheet({ kind: 'person', personId });
+  };
+
+  const openLine = (line: MapLine) => {
+    setSheet({ kind: 'tie', tieId: line.tieId, aId: line.fromId, bId: line.toId });
+  };
+
+  const openGroup = (groupId: string) => {
+    setOpened(current => new Set([...current, groupId]));
+    const group = mapGroups.find(item => item.id === groupId);
+    setFit({ key: `group-${groupId}-${Date.now()}`, ids: [ME_ID, ...(group?.memberIds ?? [])] });
+  };
+
+  const toggleFold = (personId: string) => {
+    setFolded(current => {
+      const next = new Set(current);
+      if (next.has(personId)) next.delete(personId);
+      else next.add(personId);
+      return next;
+    });
+  };
+
+  const closeAll = () => {
+    setSheet(null);
+    setFocusId(undefined);
+  };
+
+  if (people.length === 0) {
+    return (
+      <View style={styles.empty}>
+        <Text style={styles.hint}>Add people to see them as a family tree and a friend circle.</Text>
+        <Button
+          size="sm"
+          onPress={() => navigation.navigate('Person')}
+        >
+          Add a person
+        </Button>
+      </View>
+    );
+  }
+
+  const hasKids = (personId: string) => getDescendants([personId], ties).size > 0;
+  return (
+    <View style={styles.container}>
+      <View style={styles.controls}>
+        <SegmentedControl
+          options={MODES}
+          value={mode}
+          onChange={changeMode}
+        />
+        {mode === 'circle' ? (
+          <View style={styles.filterRow}>
+            <Text style={styles.filterLabel}>Lines</Text>
+            <View style={styles.filter}>
+              <SegmentedControl
+                options={FILTERS}
+                value={filter}
+                onChange={setFilter}
+                small
+              />
+            </View>
+          </View>
+        ) : null}
+      </View>
+      <View style={styles.map}>
+        <PeopleMapCanvas
+          mode={mode}
+          layout={layout}
+          lines={lines}
+          plain={plain}
+          people={peopleById}
+          focusId={focusId}
+          nearIds={nearIds}
+          myStrength={myStrength}
+          fitTo={fitTo}
+          fitKey={fit.key}
+          onPressPerson={openPerson}
+          onPressLine={openLine}
+          onPressBubble={openGroup}
+          onPressFold={toggleFold}
+          onPressBackground={() => setFocusId(undefined)}
+        />
+        <View
+          pointerEvents="none"
+          style={styles.legend}
+        >
+          {mode === 'tree' ? (
+            <Text style={styles.legendText}>Tap a person to see how they get along</Text>
+          ) : (
+            <>
+              <View style={[styles.swatch, { backgroundColor: FEELING_COLORS[2] }]} />
+              <Text style={styles.legendText}>Good</Text>
+              <View style={[styles.swatch, { backgroundColor: FEELING_COLORS[-2] }]} />
+              <Text style={styles.legendText}>Bad</Text>
+              <View style={[styles.swatch, styles.thin]} />
+              <Text style={styles.legendText}>Weak</Text>
+              <View style={[styles.swatch, styles.thick]} />
+              <Text style={styles.legendText}>Strong</Text>
+            </>
+          )}
+        </View>
+      </View>
+      {sheet?.kind === 'person' ? (
+        <PersonMapSheet
+          personId={sheet.personId}
+          folded={mode === 'tree' && hasKids(sheet.personId) ? folded.has(sheet.personId) : undefined}
+          onClose={closeAll}
+          onEditTie={(tieId, otherId) => setSheet({ kind: 'tie', tieId, aId: sheet.personId, bId: otherId })}
+          onAddTie={() => setSheet({ kind: 'tie', aId: sheet.personId })}
+          onOpenProfile={() => {
+            closeAll();
+            navigation.navigate('Person', { personId: sheet.personId });
+          }}
+          onToggleFold={() => toggleFold(sheet.personId)}
+        />
+      ) : null}
+      {sheet?.kind === 'tie' ? (
+        <TieEditorSheet
+          tieId={sheet.tieId}
+          aId={sheet.aId}
+          bId={sheet.bId}
+          onClose={() => setSheet(focusId ? { kind: 'person', personId: focusId } : null)}
+        />
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1 },
+  controls: { gap: 8, paddingHorizontal: 16, paddingBottom: 8 },
+  filterRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  filterLabel: { color: Colors.text.muted, fontSize: 12 },
+  filter: { flexShrink: 1 },
+  map: { flex: 1, borderTopWidth: 1, borderTopColor: Colors.bg.card },
+  legend: {
+    position: 'absolute',
+    left: 10,
+    // Above the timer pills that float at the bottom
+    bottom: 72,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: 'rgba(26,26,26,0.85)',
+    borderRadius: 8,
+    paddingHorizontal: 9,
+    paddingVertical: 6,
+  },
+  legendText: { color: Colors.text.light, fontSize: 11, marginRight: 4 },
+  swatch: { width: 16, height: 3, borderRadius: 2 },
+  thin: { height: 1.5, backgroundColor: Colors.text.light },
+  thick: { height: 6, backgroundColor: Colors.text.light },
+  empty: { gap: 10, alignItems: 'flex-start', padding: 16 },
+  hint: { color: Colors.text.muted, fontSize: 13, lineHeight: 19 },
+});
