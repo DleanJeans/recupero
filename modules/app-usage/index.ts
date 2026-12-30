@@ -1,5 +1,7 @@
 import { requireOptionalNativeModule } from 'expo';
 import type { AppUsageEvent, MediaEvent, SiteMark } from '../../src/types/app-usage';
+import type { NameMark } from '../../src/types/name-tracking';
+import type { SubMark } from '../../src/utils/sub-behavior-utils';
 
 export interface LaunchableApp {
   packageName: string;
@@ -50,19 +52,18 @@ interface AppUsageNativeModule {
   deleteChatPic?(id: string | null): void;
   /** Copies a cached pic for a person and returns its file uri. */
   copyChatPicForPerson?(id: string): string | null;
-  /** Ten-minute test of which chat and project names can be read (REC-102). Returns when it ends. Missing in older builds. */
-  startReadingTest?(): number;
-  stopReadingTest?(): void;
-  /** Stops the test and deletes what it read. */
-  clearReadingTest?(): void;
-  /** JSON of ReadingTestResult. */
-  getReadingTest?(): string;
+  /** JSON of NameTrackingConfig: the apps to read chat and project names in (REC-102). Missing in older builds. */
+  setNameTracking?(json: string): void;
+  /** Names seen at the top of those apps, kept for about a week. */
+  getNameMarks?(start: number, end: number): Promise<NameMark[]>;
+  /** JSON array of { packageName, name } to take out of what was seen. */
+  forgetNames?(json: string): void;
   /** JSON array of AppOpenWatch. Missing in builds made before app-open reminders. */
   setAppOpenWatches?(json: string): void;
   /** JSON array of NeedAppOverlayWatch: apps that show the timer overlay when opened. Missing in older builds. */
   setNeedAppOverlayWatches?(json: string): void;
   /** Sub-behavior picks made on the overlay (app, sub, from when). Missing in builds made before sub-behaviors. */
-  getSubMarks?(start: number, end: number): Promise<{ timestamp: number; packageName: string; subId: string }[]>;
+  getSubMarks?(start: number, end: number): Promise<SubMark[]>;
   /** From now on the app's time goes to this sub (also updates a showing overlay). */
   setActiveSub?(packageName: string, subId: string): void;
   /** The sub last picked for the app, or null. */

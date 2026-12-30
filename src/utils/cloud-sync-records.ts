@@ -67,6 +67,8 @@ export const SYNCED_STORES: Record<string, readonly string[]> = {
   'recupero-cravings': ['cravings', 'urgeCheckIns'],
   'recupero-needs': ['checkIns', 'customNeeds'],
   'recupero-people': ['people', 'contacts', 'ties', 'groups'],
+  // Matched chat and project names, and the time in chats with matched people (REC-102)
+  'recupero-name-tracking': ['links', 'chatTimes'],
   'recupero-tidiness': ['rooms', 'spots', 'marks'],
   'recupero-shop': ['items', 'purchases'],
   'recupero-inventory': ['items', 'changes'],
@@ -105,6 +107,8 @@ export const DEVICE_ONLY_FIELDS: Record<string, readonly string[]> = {
   'recupero-settings': ['timelineNewestFirst'],
   // Whether the sidebar is slid in, and which size ☰ opens on a phone
   'recupero-sidebar': ['open', 'phoneView'],
+  // Which apps this phone reads, and names not to log: only matched names leave the phone
+  'recupero-name-tracking': ['apps', 'ignored', 'syncedUntil'],
   // The dashboard on screen
   'recupero-dashboards': ['activeId'],
   // Only the levels sync: the XP, the dialogs waiting and the wake-up bonus key are this device's

@@ -307,7 +307,7 @@ class TimerOverlayService : Service() {
     activeSubId = pick
     segments.clear()
     segments.add(pick to start)
-    SubMarks.record(this, packageName, pick, start)
+    SubMarks.record(this, packageName, pick, start, auto = pick == saved && SubMarks.activeIsAuto(this, packageName))
   }
 
   /** Switches the app's time to another sub from now on (a chip tap, a tab ring tap, or Recupero). */

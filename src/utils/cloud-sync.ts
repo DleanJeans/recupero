@@ -30,6 +30,7 @@ import { INVENTORY_STORAGE_KEY, useInventoryStore } from '../store/inventory-sto
 import { useJournalStore } from '../store/journal-store';
 import { useLevelUpStore } from '../store/level-up-store';
 import { useMeasurementsStore } from '../store/measurements-store';
+import { NAME_TRACKING_STORAGE_KEY, useNameTrackingStore } from '../store/name-tracking-store';
 import { useNeedsStore } from '../store/needs-store';
 import { usePeopleStore } from '../store/people-store';
 import { useProjectsStore } from '../store/projects-store';
@@ -109,6 +110,7 @@ const STORES: Record<string, PersistedStore> = {
   'recupero-cravings': useCravingsStore,
   'recupero-needs': useNeedsStore,
   'recupero-people': usePeopleStore,
+  [NAME_TRACKING_STORAGE_KEY]: useNameTrackingStore,
   'recupero-tidiness': useTidinessStore,
   'recupero-shop': useShopStore,
   [INVENTORY_STORAGE_KEY]: useInventoryStore,

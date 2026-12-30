@@ -11,6 +11,8 @@ export interface SubMark {
   timestamp: number;
   packageName: string;
   subId: string;
+  /** Switched by the project on screen, not by a tap: which sub it means follows the project's match (REC-102). */
+  auto?: boolean;
 }
 
 export function getSubBehaviors(behavior: Pick<BehaviorEntry, 'subBehaviors'> | undefined): SubBehavior[] {
@@ -79,6 +81,11 @@ export function splitLogAt(log: LogEntry, at: number, newId: string): [LogEntry,
 /** The built-in overlay chip for time that belongs to none of the behavior's sub-behaviors; it leaves the log untagged. */
 export const OTHER_SUB_ID = '__other';
 const OTHER_NAMES = new Set(['other', 'others', 'misc']);
+
+/** The sub that time outside every other sub goes to: the behaviour's own "Other" when it has one, else the built-in. */
+export function getOtherSubId(behavior: Pick<BehaviorEntry, 'subBehaviors'>): string {
+  return getSubBehaviors(behavior).find(sub => OTHER_NAMES.has(sub.name.trim().toLowerCase()))?.id ?? OTHER_SUB_ID;
+}
 
 /** The sub active at `time` for one app's sorted marks (latest mark at or before it), or undefined. */
 function subAt(marks: SubMark[], time: number): string | undefined {

@@ -63,7 +63,15 @@ export type RootStackParamList = {
   /** The Social need and who to get in touch with. */
   Social: undefined;
   /** One person you keep in touch with. Without a personId, adds a new one. */
-  Person: { personId?: string } | undefined;
+  Person:
+    | { personId?: string /** Adds someone for this chat name, and matches it to them. */; chatName?: string }
+    | undefined;
+  /** Which apps Recupero reads chat and project names in (REC-102). */
+  ChatsProjects: undefined;
+  /** The names it read, and what each is matched to. */
+  Names: { kind?: 'chat' | 'project' } | undefined;
+  /** Today's time by project and by person. */
+  NamesTime: undefined;
   NeedsHistory: undefined;
   NeedsSettings: { needId?: NeedId } | undefined;
   /** One need (Hunger, Thirst...): refills, check-ins, history. */

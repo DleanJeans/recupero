@@ -31,7 +31,8 @@ export interface PersonContact {
   /** When it started, when it was logged with a start time. */
   startTs?: number;
   kind: ContactKind;
-  source: 'manual' | 'notification';
+  /** `screen`: a minute or more with their chat open (REC-102). */
+  source: 'manual' | 'notification' | 'screen';
 }
 
 /** A running "we are talking" timer, started from a person's dialog. Logged as a contact when stopped. */

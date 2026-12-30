@@ -28,6 +28,7 @@ import type { RootStackParamList } from '../../types/navigation';
 import type { ContactKind, Person } from '../../types/person';
 import { Colors } from '../../utils/colors';
 import { openDateTimePicker } from '../../utils/date-time-picker';
+import { matchName } from '../../utils/name-tracking-sync';
 import {
   CONTACT_AMOUNTS,
   CONTACT_EMOJIS,
@@ -48,6 +49,7 @@ import {
 import { getProfileProgress, type ProfileItem } from '../../utils/profile-progress';
 import { NARROW_CONTENT_MAX } from '../../utils/wide-layout-utils';
 import { LivesAtField } from './components/lives-at-field';
+import { PersonChatTime } from './components/person-chat-time';
 import { PersonGroups } from './components/person-groups';
 import { PersonTies } from './components/person-ties';
 import { PhoneField } from './components/phone-field';
@@ -63,6 +65,7 @@ export function PersonScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const route = useRoute<PersonRoute>();
   const personId = route.params?.personId;
+  const chatName = route.params?.chatName;
   const stored = usePeopleStore(state => state.people.find(item => item.id === personId));
   // Kept so the page doesn't change while it slides away after Delete
   const [opened] = useState(stored);
@@ -83,7 +86,7 @@ export function PersonScreen() {
   const clearContactTimer = usePeopleStore(state => state.clearContactTimer);
   const [timerEndTs, setTimerEndTs] = useState<number>();
   const contacts = usePeopleStore(state => state.contacts);
-  const [draft, setDraft] = useState<PersonDraft>(person ? { ...person } : EMPTY_PERSON);
+  const [draft, setDraft] = useState<PersonDraft>(person ? { ...person } : { ...EMPTY_PERSON, name: chatName ?? '' });
   const [nudgeText, setNudgeText] = useState(String(draft.nudgeDays));
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [pendingKind, setPendingKind] = useState<ContactKind>();
@@ -159,7 +162,11 @@ export function PersonScreen() {
     if (nudgeDays == null) return;
     const finished = { ...draft, birthday: draft.birthday.trim(), address: draft.address.trim(), nudgeDays };
     if (person) updatePerson(person.id, finished);
-    else addPerson(finished);
+    else {
+      const id = addPerson(finished);
+      if (id && chatName)
+        matchName({ kind: 'chat', name: chatName }, { type: 'person', personId: id }).catch(() => undefined);
+    }
     leave();
     close();
   };
@@ -264,6 +271,7 @@ export function PersonScreen() {
           </>
         ) : null}
 
+        {person ? <PersonChatTime personId={person.id} /> : null}
         {person ? <PersonJournalMentions personId={person.id} /> : null}
         {person ? <PersonTies personId={person.id} /> : null}
         {person ? <PersonGroups personId={person.id} /> : null}

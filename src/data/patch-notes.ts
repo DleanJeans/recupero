@@ -40,6 +40,22 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-30',
     items: [
+      {
+        text: 'Chats and projects logs time by person in Messenger and WhatsApp, and by project in Claude (new APK).',
+        screen: 'ChatsProjects',
+        linkPhrase: 'Chats and projects',
+      },
+      {
+        text: 'Names lists new chats, projects and thread codes, so you can match each one once.',
+        screen: 'Names',
+        linkPhrase: 'Names',
+      },
+      {
+        text: "Today's time shows how long you spent on each project and chatting with each person.",
+        screen: 'NamesTime',
+        linkPhrase: "Today's time",
+      },
+      'The floating timer over Claude and Claude Duet switches to the project you open. A chip you tap still wins.',
       'A new log opens with the keyboard already up on its first number field.',
       'Log list: a short duration like 5m no longer drops onto its own line.',
       {
@@ -65,12 +81,6 @@ export const PATCH_NOTES: PatchNotesDay[] = [
       'Picking an app or site another behavior already counts offers to bring its logs into this one.',
       'iPhone: fixed the app closing as soon as you opened it.',
       {
-        text: 'The screen reading test in Settings no longer takes Claude Duet’s home screen for a channel.',
-        screen: 'Settings',
-        params: { tab: 'tracking' },
-        linkPhrase: 'Settings',
-      },
-      {
         text: 'Adenosine graph no longer breaks apart: a dotted line crosses days with no sleep logged.',
         screen: 'Adenosine',
         linkPhrase: 'Adenosine graph',
@@ -80,12 +90,6 @@ export const PATCH_NOTES: PatchNotesDay[] = [
       'Sleep logs of a day still under your hours target now show in red.',
       "Brain Energy now fills by the hours set in Sleep's Edit Behavior, not 8h.",
       "A Hide red switch next to Gaps leaves the red logs out of a behavior's log list.",
-      {
-        text: 'The screen reading test in Settings now picks up Claude project and Claude Duet channel names.',
-        screen: 'Settings',
-        params: { tab: 'tracking' },
-        linkPhrase: 'Settings',
-      },
       'Adding a category while creating or editing a behavior brings you back to it, with what you typed.',
       {
         text: 'A new APK now puts a red dot on the sidebar Settings button, the App tab and the download button.',

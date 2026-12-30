@@ -13,6 +13,7 @@ object SubMarks {
   private const val PREFS = "recupero_sub_marks"
   private const val KEY = "marks"
   private const val ACTIVE = "active:"
+  private const val AUTO = "auto:"
   private const val MAX_AGE_MS = 8L * 24 * 60 * 60 * 1000
   private const val MAX_MARKS = 3000
 
@@ -21,9 +22,14 @@ object SubMarks {
   fun active(context: Context, packageName: String): String? =
     context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(ACTIVE + packageName, null)
 
+  /** Whether the active sub came from the project on screen ([NameTracking]), not from a tap. */
+  @Synchronized
+  fun activeIsAuto(context: Context, packageName: String): Boolean =
+    context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(AUTO + packageName, false)
+
   /** Saves "from `timestamp` on, this app's time goes to `subId`" and makes it the active sub. */
   @Synchronized
-  fun record(context: Context, packageName: String, subId: String, timestamp: Long) {
+  fun record(context: Context, packageName: String, subId: String, timestamp: Long, auto: Boolean = false) {
     val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     val existing = try { JSONArray(prefs.getString(KEY, "[]")) } catch (error: Exception) { JSONArray() }
     val next = JSONArray()
@@ -33,11 +39,13 @@ object SubMarks {
       val mark = existing.getJSONObject(i)
       if (mark.getLong("t") >= cutoff) next.put(mark)
     }
-    next.put(JSONObject().put("t", timestamp).put("p", packageName).put("s", subId))
-    prefs.edit().putString(KEY, next.toString()).putString(ACTIVE + packageName, subId).apply()
+    val added = JSONObject().put("t", timestamp).put("p", packageName).put("s", subId)
+    if (auto) added.put("a", true)
+    next.put(added)
+    prefs.edit().putString(KEY, next.toString()).putString(ACTIVE + packageName, subId).putBoolean(AUTO + packageName, auto).apply()
   }
 
-  /** Marks between start and end (epoch ms) as { timestamp, packageName, subId }. */
+  /** Marks between start and end (epoch ms) as { timestamp, packageName, subId, auto }. */
   @Synchronized
   fun read(context: Context, start: Long, end: Long): List<Map<String, Any>> {
     val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -46,7 +54,7 @@ object SubMarks {
     for (i in 0 until marks.length()) {
       val mark = marks.getJSONObject(i)
       val t = mark.getLong("t")
-      if (t in start..end) result.add(mapOf("timestamp" to t.toDouble(), "packageName" to mark.getString("p"), "subId" to mark.getString("s")))
+      if (t in start..end) result.add(mapOf("timestamp" to t.toDouble(), "packageName" to mark.getString("p"), "subId" to mark.getString("s"), "auto" to mark.optBoolean("a")))
     }
     return result
   }

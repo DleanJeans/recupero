@@ -11,6 +11,7 @@ import {
   getSiteFaviconUri,
 } from './app-usage-utils';
 import { MS_PER_DAY } from './date-utils';
+import { pointAutoSubMarks } from './name-tracking-sync';
 
 const PLACEHOLDER_ICON = '⏱️';
 
@@ -110,7 +111,7 @@ async function runSync(): Promise<void> {
       .applyAppUsageSessions(appSessions, buildSiteSessions(appSessions, marks), now, buildMediaSessions(mediaEvents));
     // Sub-behavior switches made on the overlay cut and tag the new app logs (e.g. Claude -> Recupero).
     if (behaviors.some(b => b.autoTrackApp && b.subBehaviors?.length) && AppUsage.getSubMarks) {
-      const subMarks = await AppUsage.getSubMarks(0, now);
+      const subMarks = await pointAutoSubMarks(await AppUsage.getSubMarks(0, now));
       useBehaviorStore.getState().applySubMarks(subMarks, start - MS_PER_DAY);
     }
   } catch (error) {

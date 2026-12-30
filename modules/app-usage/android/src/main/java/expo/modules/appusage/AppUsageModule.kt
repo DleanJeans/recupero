@@ -90,7 +90,8 @@ class AppUsageModule : Module() {
       SiteMarks.read(context, start.toLong(), end.toLong())
     }
 
-    // Sub-behavior picks made on the overlay between start and end (epoch ms) as { timestamp, packageName, subId }.
+    // Sub-behavior picks made on the overlay between start and end (epoch ms) as
+    // { timestamp, packageName, subId, auto }; auto = switched by the project on screen.
     AsyncFunction("getSubMarks") { start: Double, end: Double ->
       SubMarks.read(context, start.toLong(), end.toLong())
     }
@@ -110,27 +111,20 @@ class AppUsageModule : Module() {
       SiteDebug.read(context)
     }
 
-    // Ten-minute test of which chat and project names can be read in WhatsApp, Messenger, Claude and Claude Duet.
-    Function("startReadingTest") {
-      val until = ReadingTest.start(context)
-      SiteTrackingService.refreshPackageFilter()
-      until.toDouble()
-    }
-
-    Function("stopReadingTest") {
-      ReadingTest.stop(context)
+    // Which apps to read chat and project names in, and which sub-behavior each project name means (NameTracking.kt).
+    Function("setNameTracking") { json: String ->
+      NameTracking.configure(context, json)
       SiteTrackingService.refreshPackageFilter()
     }
 
-    // Stops the test and deletes what it read.
-    Function("clearReadingTest") {
-      ReadingTest.clear(context)
-      SiteTrackingService.refreshPackageFilter()
+    // Names seen between start and end (epoch ms) as { timestamp, packageName, name, group, code }.
+    AsyncFunction("getNameMarks") { start: Double, end: Double ->
+      NameTracking.read(context, start.toLong(), end.toLong())
     }
 
-    // JSON of { until, screens } (ReadingTestResult in JS).
-    Function("getReadingTest") {
-      ReadingTest.read(context)
+    // JSON array of { packageName, name } to take out of the notes.
+    Function("forgetNames") { json: String ->
+      NameTracking.forget(context, json)
     }
 
     Function("isMediaWatchEnabled") {

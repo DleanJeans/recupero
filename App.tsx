@@ -40,6 +40,7 @@ import { BehaviorFormScreen } from './src/screens/behavior-form-screen';
 import { BehaviorScreen } from './src/screens/behavior-screen';
 import { BodyLogScreen } from './src/screens/body-log-screen';
 import { CategoryFormScreen } from './src/screens/category-form-screen';
+import { ChatsProjectsScreen } from './src/screens/chats-projects-screen';
 import { CheckInScreen } from './src/screens/check-in-screen';
 import { ChecklistFormScreen } from './src/screens/checklist-form-screen';
 import { ChecklistRunScreen } from './src/screens/checklist-run-screen';
@@ -64,6 +65,8 @@ import { MeasurementScreen } from './src/screens/measurement-screen';
 import { MeasurementsScreen } from './src/screens/measurements-screen';
 import { MoneyLogScreen } from './src/screens/money-log-screen';
 import { MoodScreen } from './src/screens/mood-screen';
+import { NamesScreen } from './src/screens/names-screen';
+import { NamesTimeScreen } from './src/screens/names-time-screen';
 import { NeedScreen } from './src/screens/need-screen';
 import { NeedsHistoryScreen } from './src/screens/needs-history-screen';
 import { NeedsScreen } from './src/screens/needs-screen';
@@ -100,6 +103,7 @@ import { useInventoryStore } from './src/store/inventory-store';
 import { useJournalStore } from './src/store/journal-store';
 import { useLevelUpStore } from './src/store/level-up-store';
 import { useMeasurementsStore } from './src/store/measurements-store';
+import { useNameTrackingStore } from './src/store/name-tracking-store';
 import { useNeedsStore } from './src/store/needs-store';
 import { usePeopleStore } from './src/store/people-store';
 import { usePlaceVisitsStore } from './src/store/place-visits-store';
@@ -157,6 +161,7 @@ const PERSISTED_STORES = [
   useJournalStore,
   useNeedsStore,
   usePeopleStore,
+  useNameTrackingStore,
   useProjectsStore,
   useSettingsStore,
   useShopStore,
@@ -200,6 +205,9 @@ const linking: LinkingOptions<RootStackParamList> = {
       Needs: 'needs',
       Social: 'social',
       Person: 'social/person/:personId?',
+      ChatsProjects: 'chats-projects',
+      Names: 'chats-projects/names',
+      NamesTime: 'chats-projects/today',
       RideItOut: 'cravings/ride/:behaviorId',
       Urge: 'cravings/urge/:behaviorId',
       Fridge: 'fridge',
@@ -558,6 +566,18 @@ export default function App() {
                         name="Person"
                         component={PersonScreen}
                         options={EDGE_SWIPE_SCREEN_OPTIONS}
+                      />
+                      <Stack.Screen
+                        name="ChatsProjects"
+                        component={ChatsProjectsScreen}
+                      />
+                      <Stack.Screen
+                        name="Names"
+                        component={NamesScreen}
+                      />
+                      <Stack.Screen
+                        name="NamesTime"
+                        component={NamesTimeScreen}
                       />
                       <Stack.Screen
                         name="RideItOut"

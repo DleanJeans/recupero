@@ -14,6 +14,7 @@ import { useDevHandoffImport } from '../hooks/use-dev-handoff-import';
 import { useGoogleHealthSync } from '../hooks/use-google-health-sync';
 import { useInventoryBuyTasks } from '../hooks/use-inventory-buy-tasks';
 import { useLevelUpWatch } from '../hooks/use-level-up-watch';
+import { useNameTracking } from '../hooks/use-name-tracking';
 import { useNeedAppOverlayWatches } from '../hooks/use-need-app-overlay-watches';
 import { useNeedNudges } from '../hooks/use-need-nudges';
 import { usePlaceVisits } from '../hooks/use-place-visits';
@@ -55,6 +56,7 @@ export function AppBackgroundHooks({ storesReady, navigationRef }: Props) {
   useNeedNudges(storesReady, navigationRef);
   useBrowserExtension(storesReady, navigationRef);
   useChatAutoLog(phoneReady);
+  useNameTracking(phoneReady);
   useCheckInNudges(storesReady, navigationRef);
   useCooldownAlerts(phoneReady, navigationRef);
   useTimerNotification(phoneReady, navigationRef);

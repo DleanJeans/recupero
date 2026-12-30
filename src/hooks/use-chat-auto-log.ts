@@ -10,7 +10,9 @@ async function syncChatContacts() {
   const store = usePeopleStore.getState();
   const now = Date.now();
   const events = await AppUsage.getChatEvents(store.chatSyncedTs, now);
-  const plan = planChatContacts(events, store.people, store.chatSyncedTs, store.contacts);
+  // Read again: a contact for time in the same chat may have been logged meanwhile (REC-102)
+  const { people, contacts } = usePeopleStore.getState();
+  const plan = planChatContacts(events, people, store.chatSyncedTs, contacts);
   for (const { personId, ts } of plan) usePeopleStore.getState().logContact(personId, 'message', ts, 'notification');
   store.setChatSyncedTs(now);
 }

@@ -24,7 +24,7 @@ const IN_SETTINGS = [
   'AppLogMergeGap',
   'BrowserExtensionSection',
   'DeadlockSection',
-  'ReadingTestSection',
+  'ChatsProjectsLink',
   'DataTransferSection',
   'UpdatesSection',
   'AppVersionSection',

@@ -16,6 +16,7 @@ import { AnimationsSection } from './components/animations-section';
 import { AppLogMergeGap } from './components/app-log-merge-gap';
 import { AppVersionSection } from './components/app-version-section';
 import { BrowserExtensionSection } from './components/browser-extension-section';
+import { ChatsProjectsLink } from './components/chats-projects-link';
 import { CloudSyncSection } from './components/cloud-sync-section';
 import { DataTransferSection } from './components/data-transfer-section';
 import { DateFormatPicker } from './components/date-format-picker';
@@ -24,7 +25,6 @@ import { DeadlockSection } from './components/deadlock-section';
 import { MoneyRewardsSection } from './components/money-rewards-section';
 import { PatchNotesButton } from './components/patch-notes-button';
 import { PrivateBehaviorSection } from './components/private-behavior-section';
-import { ReadingTestSection } from './components/reading-test-section';
 import { ScreenSettingsLinks } from './components/screen-settings-links';
 import { SettingsTabs } from './components/settings-tabs';
 import { TimeFormatPicker } from './components/time-format-picker';
@@ -68,7 +68,7 @@ const TAB_SECTIONS: Record<SettingsTab, { left: React.ReactNode; right: React.Re
     right: (
       <>
         <DeadlockSection />
-        <ReadingTestSection />
+        <ChatsProjectsLink />
       </>
     ),
   },
@@ -99,11 +99,6 @@ export function SettingsScreen() {
   useLayoutEffect(() => {
     if (SETTINGS_TABS.some(item => item.id === params?.tab)) setTab(params?.tab as SettingsTab);
   }, [params, setTab]);
-
-  // Reading the screen reading test deletes what is older than a day, also when its tab is never opened
-  useEffect(() => {
-    AppUsage?.getReadingTest?.();
-  }, []);
 
   const { left, right } = TAB_SECTIONS[tab];
 
