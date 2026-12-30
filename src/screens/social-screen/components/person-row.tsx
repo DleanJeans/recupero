@@ -5,10 +5,12 @@ import { AppIcon } from '../../../components/app-icon';
 import { Button } from '../../../components/button';
 import { CONTACT_TONE_COLORS } from '../../../components/needs/contact-tone-colors';
 import { Text } from '../../../components/text';
+import { useCuesStore } from '../../../store/cues-store';
 import { usePeopleStore } from '../../../store/people-store';
 import type { ContactKind } from '../../../types/person';
 import { Colors } from '../../../utils/colors';
 import { CONTACT_EMOJIS, CONTACT_LABELS } from '../../../utils/people-utils';
+import { getProfileProgress } from '../../../utils/profile-progress';
 import { describeLastContact, getContactWaitPercent, type PersonStatus } from '../../../utils/social-utils';
 
 const KINDS: ContactKind[] = ['message', 'call', 'in-person'];
@@ -26,6 +28,10 @@ export function PersonRow({ status, onOpen }: PersonRowProps) {
   const logContact = usePeopleStore(state => state.logContact);
   const [logging, setLogging] = useState(false);
   const color = CONTACT_TONE_COLORS[tone];
+  const hasPlace = useCuesStore(state => state.places.some(place => place.id === person.placeId));
+  const profile = getProfileProgress(person, hasPlace);
+  const profileCount = `${profile.done}/${profile.total}`;
+  const full = profile.done === profile.total;
   return (
     <View style={styles.card}>
       <View style={styles.main}>
@@ -33,7 +39,7 @@ export function PersonRow({ status, onOpen }: PersonRowProps) {
           style={({ pressed }) => [styles.person, pressed && styles.pressed]}
           onPress={onOpen}
           accessibilityRole="button"
-          accessibilityLabel={`${person.name}, ${describeLastContact(status)}`}
+          accessibilityLabel={`${person.name}, ${describeLastContact(status)}, profile ${profileCount} filled`}
         >
           <AppIcon
             value={person.emoji}
@@ -56,6 +62,29 @@ export function PersonRow({ status, onOpen }: PersonRowProps) {
             </Text>
             <View style={styles.track}>
               <View style={[styles.fill, { width: `${getContactWaitPercent(status)}%`, backgroundColor: color }]} />
+            </View>
+            <View style={styles.profileRow}>
+              <Text
+                style={styles.profileText}
+                numberOfLines={1}
+              >
+                Profile
+              </Text>
+              <View style={styles.profileTrack}>
+                <View
+                  style={[
+                    styles.fill,
+                    { width: `${(profile.done / profile.total) * 100}%` },
+                    full ? styles.profileFull : styles.profileFill,
+                  ]}
+                />
+              </View>
+              <Text
+                style={styles.profileText}
+                numberOfLines={1}
+              >
+                {profileCount}
+              </Text>
             </View>
           </View>
         </Pressable>
@@ -119,6 +148,11 @@ const styles = StyleSheet.create({
   detail: { color: Colors.text.muted, fontSize: 12 },
   track: { height: 5, borderRadius: 3, marginTop: 3, backgroundColor: Colors.bg.input, overflow: 'hidden' },
   fill: { height: 5, borderRadius: 3 },
+  profileRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 },
+  profileText: { color: Colors.text.muted, fontSize: 11 },
+  profileTrack: { flex: 1, height: 5, borderRadius: 3, backgroundColor: Colors.bg.input, overflow: 'hidden' },
+  profileFill: { backgroundColor: Colors.type.neutral },
+  profileFull: { backgroundColor: Colors.type.desirable },
   kinds: { flexDirection: 'row', gap: 6, paddingRight: 8 },
   kind: {
     flex: 1,

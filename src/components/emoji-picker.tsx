@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useMemo, useState } from 'react';
+import React, { useImperativeHandle, useMemo, useState } from 'react';
 import { Pressable, type StyleProp, StyleSheet, type ViewStyle } from 'react-native';
 import { Colors } from '../utils/colors';
 import { findEmojiByKeyword, findEmojisForWords } from '../utils/emoji-data';
@@ -18,10 +18,16 @@ interface Props {
   /** Called when the picker opens or closes. */
   onOpenChange?: (open: boolean) => void;
   style?: StyleProp<ViewStyle>;
+  /** To open the picker from somewhere else. */
+  ref?: React.Ref<EmojiPickerHandle>;
+}
+
+export interface EmojiPickerHandle {
+  open: () => void;
 }
 
 /** Icon field used by every form. Opens the Emoji / Mix / Image picker sheet. */
-export function EmojiPicker({ value, onChangeText, nameHint, onPick, onOpenChange, style }: Props) {
+export function EmojiPicker({ value, onChangeText, nameHint, onPick, onOpenChange, style, ref }: Props) {
   const [open, setOpen] = useState(false);
 
   const suggestedEmoji = useMemo(() => {
@@ -38,6 +44,13 @@ export function EmojiPicker({ value, onChangeText, nameHint, onPick, onOpenChang
     setOpen(true);
     onOpenChange?.(true);
   };
+
+  useImperativeHandle(ref, () => ({
+    open: () => {
+      setOpen(true);
+      onOpenChange?.(true);
+    },
+  }));
 
   // Square button: the side follows the height callers give it (their name inputs set the row height).
   const flat = StyleSheet.flatten([styles.input, style]);

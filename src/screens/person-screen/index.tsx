@@ -1,14 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp, NativeStackScreenProps } from '@react-navigation/native-stack';
-import React, { useEffect, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Pressable, type TextInput as RNTextInput, StyleSheet, View } from 'react-native';
 import { KeyboardAwareScrollView, KeyboardStickyView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppUsage } from '../../../modules/app-usage';
 import { BackButton } from '../../components/back-button';
 import { Button } from '../../components/button';
-import { EmojiPicker } from '../../components/emoji-picker';
+import { EmojiPicker, type EmojiPickerHandle } from '../../components/emoji-picker';
 import { PersonJournalMentions } from '../../components/journal/person-journal-mentions';
 import { ChatPicsGallery } from '../../components/needs/chat-pics-gallery';
 import { ContactLogDialog } from '../../components/needs/contact-log-dialog';
@@ -45,10 +45,12 @@ import {
   parseBirthdayInput,
   toBirthday,
 } from '../../utils/people-utils';
+import { getProfileProgress, type ProfileItem } from '../../utils/profile-progress';
 import { NARROW_CONTENT_MAX } from '../../utils/wide-layout-utils';
 import { LivesAtField } from './components/lives-at-field';
 import { PhoneField } from './components/phone-field';
-import { PreferenceRows } from './components/preference-rows';
+import { PreferenceRows, type PreferenceRowsHandle } from './components/preference-rows';
+import { ProfileProgress } from './components/profile-progress';
 
 const KINDS: ContactKind[] = ['in-person', 'call', 'message'];
 
@@ -105,6 +107,28 @@ export function PersonScreen() {
   const openPlaces = (request: Omit<PlacePickRequest, 'personName' | 'token'>) => {
     usePlacePickStore.getState().ask({ ...request, personName: draft.name.trim(), token: route.key });
     navigation.push('SavedPlaces');
+  };
+
+  const saveAddressAsPlace = () =>
+    openPlaces({
+      mode: 'add',
+      address: draft.address.trim(),
+      point: draft.lat != null && draft.lng != null ? { lat: draft.lat, lng: draft.lng } : undefined,
+    });
+
+  const photoPicker = useRef<EmojiPickerHandle>(null);
+  const nicknameInput = useRef<RNTextInput>(null);
+  const phoneInput = useRef<RNTextInput>(null);
+  const birthdayInput = useRef<RNTextInput>(null);
+  const preferenceRows = useRef<PreferenceRowsHandle>(null);
+  const fillIn = (item: ProfileItem) => {
+    if (item === 'photo') photoPicker.current?.open();
+    else if (item === 'nickname') nicknameInput.current?.focus();
+    else if (item === 'phone') phoneInput.current?.focus();
+    else if (item === 'birthday') birthdayInput.current?.focus();
+    else if (item === 'preferences') preferenceRows.current?.fill();
+    else if (draft.address) saveAddressAsPlace();
+    else openPlaces({ mode: 'add' });
   };
 
   const pickBirthday = () => {
@@ -173,6 +197,10 @@ export function PersonScreen() {
         // Keeps the focused field above the Save bar that rides on the keyboard
         bottomOffset={FOOTER_HEIGHT + 16}
       >
+        <ProfileProgress
+          progress={getProfileProgress(draft, place != null)}
+          onFill={fillIn}
+        />
         {person ? (
           <>
             <Text style={styles.label}>
@@ -238,6 +266,7 @@ export function PersonScreen() {
 
         <View style={styles.nameRow}>
           <EmojiPicker
+            ref={photoPicker}
             value={draft.emoji}
             onChangeText={emoji => set({ emoji: emoji || '🧑' })}
             nameHint={draft.name}
@@ -261,12 +290,14 @@ export function PersonScreen() {
           </Pressable>
         ) : null}
         <Field
+          inputRef={nicknameInput}
           label="Also known as (nicknames, chat names)"
           value={draft.nicknames}
           onChange={nicknames => set({ nicknames })}
           placeholder="Lex, Alexander"
         />
         <PhoneField
+          inputRef={phoneInput}
           value={draft.phone}
           onChange={phone => set({ phone })}
         />
@@ -276,6 +307,7 @@ export function PersonScreen() {
           </Text>
           <View style={styles.addressRow}>
             <TextInput
+              ref={birthdayInput}
               style={[styles.input, styles.flex, !birthdayValid && styles.invalidInput]}
               value={birthdayText}
               onChangeText={typed => {
@@ -306,13 +338,7 @@ export function PersonScreen() {
           address={draft.address}
           onAdd={() => openPlaces({ mode: 'add' })}
           onChoose={() => openPlaces({ mode: 'choose' })}
-          onSaveAddress={() =>
-            openPlaces({
-              mode: 'add',
-              address: draft.address.trim(),
-              point: draft.lat != null && draft.lng != null ? { lat: draft.lat, lng: draft.lng } : undefined,
-            })
-          }
+          onSaveAddress={saveAddressAsPlace}
           onRemoveAddress={() => set({ address: '', lat: undefined, lng: undefined })}
           onOpen={() => openPlaces({ mode: 'view', placeId: draft.placeId })}
           onUnlink={() => set({ placeId: undefined })}
@@ -404,13 +430,15 @@ interface FieldProps {
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
+  inputRef?: React.Ref<RNTextInput>;
 }
 
-function Field({ label, value, onChange, placeholder }: FieldProps) {
+function Field({ label, value, onChange, placeholder, inputRef }: FieldProps) {
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
       <TextInput
+        ref={inputRef}
         style={styles.input}
         value={value}
         onChangeText={onChange}

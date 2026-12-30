@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
+import type { TextInput as RNTextInput } from 'react-native';
 import { Alert, Linking, Pressable, StyleSheet, View } from 'react-native';
 import { Button } from '../../../components/button';
 import { SheetDialog } from '../../../components/sheet-dialog';
@@ -10,10 +11,11 @@ import { canPickContact, type PickedContact, pickContact } from '../../../utils/
 interface PhoneFieldProps {
   value: string;
   onChange: (phone: string) => void;
+  inputRef?: React.Ref<RNTextInput>;
 }
 
 /** A phone number: typed, or taken from the phone's contacts. */
-export function PhoneField({ value, onChange }: PhoneFieldProps) {
+export function PhoneField({ value, onChange, inputRef }: PhoneFieldProps) {
   const [choosing, setChoosing] = useState<PickedContact>();
 
   const pick = async () => {
@@ -42,6 +44,7 @@ export function PhoneField({ value, onChange }: PhoneFieldProps) {
       <Text style={styles.label}>Phone</Text>
       <View style={styles.row}>
         <TextInput
+          ref={inputRef}
           style={styles.input}
           value={value}
           onChangeText={onChange}

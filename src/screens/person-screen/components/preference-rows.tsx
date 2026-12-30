@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useRef, useState } from 'react';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import React, { useImperativeHandle, useRef, useState } from 'react';
+import { Platform, Pressable, type TextInput as RNTextInput, StyleSheet, View } from 'react-native';
 import { Button } from '../../../components/button';
 import { SheetDialog } from '../../../components/sheet-dialog';
 import { Text, TextInput } from '../../../components/text';
@@ -28,12 +28,19 @@ interface PreferenceRowsProps {
   /** The person's preferences text when the page opened. */
   value: string;
   onChange: (preferences: string) => void;
+  ref?: React.Ref<PreferenceRowsHandle>;
+}
+
+export interface PreferenceRowsHandle {
+  /** Puts the keyboard in an empty row, adding one if there is none. */
+  fill: () => void;
 }
 
 type KeyedRow = PreferenceRow & { key: number };
 
 /** Likes, gift ideas and so on, one labelled row each. */
-export function PreferenceRows({ value, onChange }: PreferenceRowsProps) {
+export function PreferenceRows({ value, onChange, ref }: PreferenceRowsProps) {
+  const inputs = useRef(new Map<number, RNTextInput | null>());
   const nextKey = useRef(0);
   const [rows, setRows] = useState<KeyedRow[]>(() =>
     parsePreferences(value).map(row => ({ ...row, key: nextKey.current++ })),
@@ -53,6 +60,13 @@ export function PreferenceRows({ value, onChange }: PreferenceRowsProps) {
     setAdded(key);
     update([...rows, { tag, text: '', key }]);
   };
+  useImperativeHandle(ref, () => ({
+    fill: () => {
+      const empty = rows.find(row => !row.text.trim());
+      if (empty) inputs.current.get(empty.key)?.focus();
+      else add('Note');
+    },
+  }));
 
   return (
     <View style={styles.field}>
@@ -76,6 +90,9 @@ export function PreferenceRows({ value, onChange }: PreferenceRowsProps) {
             </Text>
           </Pressable>
           <TextInput
+            ref={input => {
+              inputs.current.set(row.key, input);
+            }}
             style={[styles.input, WEB_GROWS]}
             value={row.text}
             onChangeText={text => patch(row.key, { text })}
