@@ -20,7 +20,14 @@ export function CueSegmentedControl<T extends string>({ value, options, onChange
             style={({ pressed }) => [styles.option, selected && styles.selectedOption, pressed && styles.pressed]}
             onPress={() => onChange(option.value)}
           >
-            <Text style={[styles.label, selected && styles.selectedLabel]}>{option.label}</Text>
+            <Text
+              style={[styles.label, selected && styles.selectedLabel]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.75}
+            >
+              {option.label}
+            </Text>
           </Pressable>
         );
       })}
@@ -36,7 +43,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     padding: 4,
   },
-  option: { flex: 1, alignItems: 'center', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 9 },
+  option: { flex: 1, alignItems: 'center', borderRadius: 8, paddingHorizontal: 4, paddingVertical: 9 },
   selectedOption: { backgroundColor: Colors.bg.elevated },
   label: { color: Colors.text.faint, fontSize: 13, fontWeight: '700' },
   selectedLabel: { color: Colors.text.primary },
