@@ -40,6 +40,11 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-30',
     items: [
+      {
+        text: 'Adenosine no longer restarts at max after days with no sleep logged: it adds 48h and carries on.',
+        screen: 'Adenosine',
+        linkPhrase: 'Adenosine',
+      },
       'iPhone: fixed the app closing as soon as you opened it.',
       {
         text: 'The screen reading test in Settings no longer takes Claude Duet’s home screen for a channel.',

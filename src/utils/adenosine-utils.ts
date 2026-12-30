@@ -55,8 +55,8 @@ export const ADENOSINE_LOOKBACK_CHOICES: ReadonlyArray<{ days: number; label: st
   { days: 365, label: '1y', title: 'Last year' },
 ];
 /**
- * Longer than this between logged sleeps means sleep went unlogged, not that you were awake:
- * the next sleep starts at the max again instead of piling up the gap.
+ * The most time awake counted between two logged sleeps. A longer stretch (most likely sleep that didn't get
+ * logged) adds just this much to what had built up.
  */
 export const MAX_AWAKE_GAP_HOURS = 48;
 /** Share of the max where the bar turns amber. */
@@ -79,8 +79,8 @@ export interface AdenosineSleepResult extends AdenosineSleep {
 export interface AdenosinePoint {
   ts: number;
   hours: number;
-  /** The count restarted here after an unlogged stretch: the chart draws no solid line to it. */
-  restart?: boolean;
+  /** First point after an unlogged stretch: the chart draws no solid line to it. */
+  afterGap?: boolean;
 }
 
 export interface AdenosineState {
@@ -101,9 +101,7 @@ export interface AdenosineState {
   sleeps: AdenosineSleepResult[];
   /** Start of the oldest sleep read in the look-back window. */
   oldestSleepAt?: number;
-  /** Where today's count began: the oldest sleep, or the sleep after the latest unlogged gap (at the max). */
-  countingFrom?: number;
-  /** The latest stretch over MAX_AWAKE_GAP_HOURS with no sleep logged, which restarted the count. */
+  /** The latest stretch over MAX_AWAKE_GAP_HOURS with no sleep logged. */
   lastGap?: { from: number; to: number };
 }
 
@@ -240,10 +238,9 @@ export function simulateAdenosine(
   };
   const results: AdenosineSleepResult[] = [];
   const oldestSleepAt = sleeps[0].start;
-  let countingFrom = oldestSleepAt;
   let lastGap: AdenosineState['lastGap'];
   // When buildup last went over the max and hasn't dropped below it since (sleep can leave it above).
-  // A count that starts at the max (oldest sleep, after a gap) is over it from that start.
+  // A count that starts at the max (the oldest sleep) is over it from that start.
   let redSince: number | undefined = cursor;
   const trackAwake = (from: number, start: number, end: number) => {
     if (from >= settings.maxHours) return;
@@ -251,20 +248,17 @@ export function simulateAdenosine(
     redSince = start + toMax <= end ? start + toMax : undefined;
   };
   for (const sleep of sleeps) {
-    let restarted = false;
-    if (sleep.start - cursor > MAX_AWAKE_GAP_HOURS * MS_PER_HOUR) {
-      restarted = true;
+    const afterGap = sleep.start - cursor > MAX_AWAKE_GAP_HOURS * MS_PER_HOUR;
+    if (afterGap) {
       lastGap = { from: cursor, to: sleep.start };
-      countingFrom = sleep.start;
-      value = settings.maxHours;
-      cursor = sleep.start;
-      redSince = sleep.start;
+      cursor = sleep.start - MAX_AWAKE_GAP_HOURS * MS_PER_HOUR;
     }
     const awakeFrom = value;
     trackAwake(awakeFrom, cursor, sleep.start);
-    addCurvePoints(cursor, sleep.start, ts => riseAwake(awakeFrom, (ts - cursor) / MS_PER_HOUR, settings));
+    if (!afterGap)
+      addCurvePoints(cursor, sleep.start, ts => riseAwake(awakeFrom, (ts - cursor) / MS_PER_HOUR, settings));
     value = riseAwake(value, (sleep.start - cursor) / MS_PER_HOUR, settings);
-    points.push({ ts: sleep.start, hours: value, ...(restarted ? { restart: true } : {}) });
+    points.push({ ts: sleep.start, hours: value, ...(afterGap ? { afterGap } : {}) });
     const before = value;
     const span = sleep.end - sleep.start;
     // Time asleep is spread evenly over the log (time in bed).
@@ -289,8 +283,7 @@ export function simulateAdenosine(
       points: firstShown <= 0 ? points : points.slice(firstShown - 1),
       sleeps: results.reverse(),
       oldestSleepAt,
-      countingFrom,
-      lastGap: { from: cursor, to: now },
+      lastGap,
     };
   }
   trackAwake(leftover, cursor, now);
@@ -311,7 +304,6 @@ export function simulateAdenosine(
     points: shownPoints,
     sleeps: results.reverse(),
     oldestSleepAt,
-    countingFrom,
     lastGap,
   };
 }
@@ -344,15 +336,16 @@ export function getDayStarts(from: number, to: number): number[] {
   return midnights;
 }
 
-/** What the look-back read, e.g. "Read 84 sleeps since 12 Sep. Count restarts 3 Oct, after no sleep logged 29 Sep – 3 Oct." */
+/** What the look-back read, e.g. "Read 84 sleeps since 12 Sep. ... No sleep logged 29 Sep – 3 Oct: counted as 48h awake." */
 export function describeAdenosineData(
-  state: Pick<AdenosineState, 'sleeps' | 'oldestSleepAt' | 'countingFrom' | 'lastGap'>,
+  state: Pick<AdenosineState, 'sleeps' | 'oldestSleepAt' | 'lastGap'>,
   formatDate: (ts: number) => string,
 ): string {
   if (state.oldestSleepAt == null) return 'No sleep logged in this window.';
   const read = `Read ${state.sleeps.length} sleep${state.sleeps.length === 1 ? '' : 's'} since ${formatDate(state.oldestSleepAt)}.`;
-  if (!state.lastGap) return `${read} Counting from the oldest one (starts at the max).`;
-  return `${read} Count restarts ${formatDate(state.countingFrom ?? state.lastGap.to)}, after no sleep logged ${formatDate(state.lastGap.from)} – ${formatDate(state.lastGap.to)}.`;
+  const counting = `${read} Counting from the oldest one (starts at the max).`;
+  if (!state.lastGap) return counting;
+  return `${counting} No sleep logged ${formatDate(state.lastGap.from)} – ${formatDate(state.lastGap.to)}: counted as ${MAX_AWAKE_GAP_HOURS}h awake.`;
 }
 
 /** "Oct 3". */

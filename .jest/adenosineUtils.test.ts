@@ -92,12 +92,16 @@ describe('red since', () => {
 });
 
 describe('unlogged sleep', () => {
-  it('a gap over 2 days restarts at the max instead of piling up', () => {
-    for (const model of ['linear', 'curve'] as const) {
-      const state = simulateAdenosine([sleep(0, 8), sleep(200, 208)], { ...settings, model }, T0 + 210 * H);
-      expect(state.sleeps[0].before).toBeCloseTo(16);
-      expect(state.hours).toBeLessThan(5);
-    }
+  it('a gap over 2 days adds 48h awake to what had built up, not the whole gap or a restart', () => {
+    // 4h of sleep leaves 8h; 192h unlogged counts as 48h.
+    const state = simulateAdenosine([sleep(0, 4), sleep(196, 204)], settings, T0 + 204 * H);
+    expect(state.sleeps[0].before).toBeCloseTo(56);
+    expect(state.hours).toBeCloseTo(40);
+    expect(state.hitMaxAt).toBe(T0 + 156 * H);
+    const onCurve = simulateAdenosine([sleep(0, 4), sleep(196, 204)], curve, T0 + 204 * H);
+    expect(onCurve.sleeps[0].before).toBeCloseTo(riseAwake(fallAsleep(16, 4, curve), 48, curve));
+    // No curve points are drawn inside the gap.
+    expect(onCurve.points.filter(point => point.ts > T0 + 4 * H && point.ts < T0 + 196 * H)).toEqual([]);
   });
 
   it('has no level when the last sleep is over 2 days old', () => {
@@ -180,10 +184,10 @@ describe('display', () => {
 
 describe('describeAdenosineData', () => {
   const fmt = (ts: number) => `${(ts - T0) / H}`;
-  it('says what was read and where the count restarts', () => {
+  it('says what was read and how the latest gap was counted', () => {
     const state = simulateAdenosine([sleep(0, 8), sleep(100, 108)], settings, T0 + 110 * H);
     expect(describeAdenosineData(state, fmt)).toBe(
-      'Read 2 sleeps since 0. Count restarts 100, after no sleep logged 8 – 100.',
+      'Read 2 sleeps since 0. Counting from the oldest one (starts at the max). No sleep logged 8 – 100: counted as 48h awake.',
     );
     const plain = simulateAdenosine([sleep(0, 8)], settings, T0 + 10 * H);
     expect(describeAdenosineData(plain, fmt)).toBe(

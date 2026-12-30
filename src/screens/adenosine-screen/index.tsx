@@ -66,14 +66,14 @@ export function AdenosineScreen() {
     const before = [...points].reverse().find(point => point.ts < from);
     const next = points.find(point => point.ts >= from);
     // Start the line at the left edge, part-way along the segment that crosses it.
-    if (before && next && !next.restart) {
+    if (before && next && !next.afterGap) {
       const share = (from - before.ts) / (next.ts - before.ts);
       shown.unshift({ ts: from, hours: before.hours + (next.hours - before.hours) * share });
     }
     // No sleep logged before the first point, so the chart starts where the data does (no empty gap at the left).
     const start = getChartStart(from, shown[0]?.ts);
     const top = Math.max(maxHours + 4, ...shown.map(point => point.hours));
-    const linePoints = shown.map(point => ({ x: point.ts, y: point.hours, breakBefore: point.restart }));
+    const linePoints = shown.map(point => ({ x: point.ts, y: point.hours, breakBefore: point.afterGap }));
     // Each side of a gap is averaged on its own.
     const trend = splitAtBreaks(linePoints).flatMap(part =>
       movingAverageTrend(part, MS_PER_DAY).map((point, i) => ({ ...point, breakBefore: i === 0 })),

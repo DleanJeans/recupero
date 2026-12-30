@@ -181,13 +181,13 @@ describe('adenosine', () => {
     expect(state.sleeps[0].end).toBe(at(10, 7));
   });
 
-  it('marks where the count restarts after an unlogged stretch', () => {
+  it('marks the first point after an unlogged stretch', () => {
     const state = simulateAdenosine(
       [sleep(at(1, 23), at(2, 7), 'a'), sleep(at(6, 23), at(7, 7), 'b')],
       settings,
       at(7, 12),
     );
-    expect(state.points.filter(point => point.restart).map(point => point.ts)).toEqual([at(6, 23)]);
+    expect(state.points.filter(point => point.afterGap).map(point => point.ts)).toEqual([at(6, 23)]);
   });
 });
 
