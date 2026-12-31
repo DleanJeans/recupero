@@ -18,6 +18,7 @@ import { Colors } from '../../utils/colors';
 import { confirmDiscard } from '../../utils/discard-guard-utils';
 import {
   findTie,
+  findTies,
   ME_ID,
   RELATION_CHOICES,
   RELATION_LABELS,
@@ -76,8 +77,8 @@ export function AddTiesScreen({ anchorId: startId, onClose }: AddTiesScreenProps
   const anchorName = nameOf(anchorId);
   const anchors = anchorName === 'You' ? 'your' : `${anchorName}'s`;
   const linkOf = (id: string) => {
-    const tie = findTie(ties, anchorId, id);
-    return tie ? RELATION_LABELS[relationTo(tie, anchorId)] : undefined;
+    const labels = findTies(ties, anchorId, id).map(tie => RELATION_LABELS[relationTo(tie, anchorId)]);
+    return labels.length ? labels.join(', ') : undefined;
   };
 
   const linked = picked.map(one => (one.id ? findTie(ties, anchorId, one.id) : undefined));

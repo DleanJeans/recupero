@@ -193,11 +193,12 @@ export function PersonScreen() {
   const birthdayHint = formatBirthdayHint(draft.birthday, now);
 
   const saveMyTie = (id: string) => {
-    const { ties, people, addTie, updateTie } = usePeopleStore.getState();
+    const { ties, people, addTie, updateTie, removeTie } = usePeopleStore.getState();
     const nameOf = (other: string) => people.find(item => item.id === other)?.name ?? 'Someone';
-    const { adds, updates } = planMyTie(id, myTie, ties, contacts, now, nameOf);
+    const { adds, updates, removes } = planMyTie(id, myTie, ties, contacts, now, nameOf);
     for (const tie of adds) addTie(tie);
     for (const change of updates) updateTie(change.id, change.draft);
+    for (const tieId of removes) removeTie(tieId);
   };
 
   const save = () => {

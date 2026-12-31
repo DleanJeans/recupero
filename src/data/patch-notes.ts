@@ -44,6 +44,12 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2026-12-31',
     items: [
       {
+        text: 'Fixed: adding a tie no longer replaces the one already there, so two people can be cousins and friends.',
+        screen: 'Social',
+        linkPhrase: 'adding a tie',
+        ticket: 'REC-159',
+      },
+      {
         text: 'Messenger notices like “Missed call” no longer show as names detected in your apps.',
         screen: 'DetectedNames',
         linkPhrase: 'detected in your apps',

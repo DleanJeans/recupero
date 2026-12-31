@@ -3,6 +3,7 @@ import type { PersonContact, PersonTie, TieKind } from '../types/person';
 import {
   countRecentTalks,
   findTie,
+  findTies,
   getTalkStrength,
   INVERSE_RELATIONS,
   ME_ID,
@@ -184,13 +185,19 @@ interface PlanInput {
   now: number;
 }
 
-/** The ties to add and change so that everyone picked is `relation` to the anchor, plus the implied ones ticked. */
+/**
+ * The ties to add and change so that everyone picked is `relation` to the anchor, plus the implied ones ticked. A
+ * tie already there stays: a new relation goes beside it.
+ */
 export function planTies({ anchorId, otherIds, relation, choices, implied, ties, contacts, now }: PlanInput) {
   const adds: TieDraft[] = [];
   const updates: { id: string; draft: TieDraft }[] = [];
   for (const otherId of otherIds) {
-    const existing = findTie(ties, anchorId, otherId);
-    const base = existing ? formFromTie(existing, anchorId) : NEW_TIE;
+    const linked = findTies(ties, anchorId, otherId);
+    const existing = linked.find(tie => relationTo(tie, anchorId) === relation);
+    // How they get along is already known from their other tie
+    const known = existing ?? linked[0];
+    const base = known ? formFromTie(known, anchorId) : NEW_TIE;
     const draft = buildTie(anchorId, otherId, applyChoices(base, relation, choices), contacts, now);
     if (existing) updates.push({ id: existing.id, draft });
     else adds.push(draft);
@@ -260,19 +267,32 @@ export function searchPeople(candidates: SearchPerson[], query: string, isLinked
     .sort((a, b) => Number(starts(b)) - Number(starts(a)) || Number(isLinked(a.id)) - Number(isLinked(b.id)));
 }
 
-// ── Your own tie, set from someone's form ──
+// ── Your own ties, set from someone's form ──
 
 /** What was picked on the form and not saved yet. */
 export interface MyTieEdit {
-  /** What they are to you. Left out while it stays as it was. */
-  relation?: RelationChoice;
+  /** Everything they are to you. Left out while it stays as it was. */
+  relations?: RelationChoice[];
   choices: TieChoices;
   implied: Record<string, boolean>;
 }
 
 export const NO_TIE_EDIT: MyTieEdit = { choices: {}, implied: {} };
 
-/** The ties to add and change when the form is saved. Nothing when nothing about the tie was touched. */
+/** What they are to you now. */
+export function getMyRelations(personId: string, ties: PersonTie[]): RelationChoice[] {
+  return findTies(ties, ME_ID, personId).map(tie => relationTo(tie, ME_ID));
+}
+
+/** Picks or unpicks one relation. Back to how it was counts as untouched. */
+export function toggleRelation(edit: MyTieEdit, current: RelationChoice[], relation: RelationChoice): MyTieEdit {
+  const wanted = edit.relations ?? current;
+  const next = wanted.includes(relation) ? wanted.filter(item => item !== relation) : [...wanted, relation];
+  const same = next.length === current.length && next.every(item => current.includes(item));
+  return { ...edit, relations: same ? undefined : next, implied: {} };
+}
+
+/** The ties to add, change and remove when the form is saved. Nothing when nothing about them was touched. */
 export function planMyTie(
   personId: string,
   edit: MyTieEdit,
@@ -280,25 +300,45 @@ export function planMyTie(
   contacts: PersonContact[],
   now: number,
   nameOf: (id: string) => string,
-): ReturnType<typeof planTies> {
-  const existing = findTie(ties, ME_ID, personId);
-  const current = existing ? relationTo(existing, ME_ID) : undefined;
-  const relation = edit.relation ?? current;
-  if (!relation) return { adds: [], updates: [] };
-  const implied = edit.relation
-    ? getImpliedTies(ME_ID, relation, ties, nameOf).filter(item => isImpliedOn(item, edit.implied, !!existing))
-    : [];
-  const changed = relation !== current || Object.keys(edit.choices).length > 0;
-  if (!changed && !implied.length) return { adds: [], updates: [] };
-  const plan = planTies({
-    anchorId: ME_ID,
-    otherIds: [personId],
-    relation,
-    choices: edit.choices,
-    implied,
-    ties,
-    contacts,
-    now,
-  });
-  return changed ? plan : { adds: plan.adds, updates: [] };
+) {
+  const linked = findTies(ties, ME_ID, personId);
+  const current = getMyRelations(personId, ties);
+  const wanted = edit.relations ?? current;
+  const removes = linked.filter(tie => !wanted.includes(relationTo(tie, ME_ID))).map(tie => tie.id);
+  const adds: TieDraft[] = [];
+  const updates: { id: string; draft: TieDraft }[] = [];
+  let all = ties;
+  for (const relation of wanted.filter(item => !current.includes(item))) {
+    const implied = getImpliedTies(ME_ID, relation, all, nameOf).filter(item =>
+      isImpliedOn(item, edit.implied, linked.length > 0),
+    );
+    const plan = planTies({
+      anchorId: ME_ID,
+      otherIds: [personId],
+      relation,
+      choices: edit.choices,
+      implied,
+      ties: all,
+      contacts,
+      now,
+    });
+    adds.push(...plan.adds);
+    all = [...all, ...plan.adds.map((draft, i) => ({ ...draft, id: `${relation}-${i}`, createdAt: now }))];
+  }
+  // How you get along belongs to the pair, so changing one kept tie changes them all
+  const kept = linked.find(tie => !removes.includes(tie.id));
+  if (kept && Object.keys(edit.choices).length) {
+    const plan = planTies({
+      anchorId: ME_ID,
+      otherIds: [personId],
+      relation: relationTo(kept, ME_ID),
+      choices: edit.choices,
+      implied: [],
+      ties,
+      contacts,
+      now,
+    });
+    updates.push(...plan.updates);
+  }
+  return { adds, updates, removes };
 }

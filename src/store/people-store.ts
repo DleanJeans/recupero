@@ -3,7 +3,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import type { ContactKind, ContactTimer, Person, PersonContact, PersonGroup, PersonTie } from '../types/person';
-import { ME_ID } from '../utils/people-map-utils';
+import { ME_ID, withSharedFeeling } from '../utils/people-map-utils';
 import { CONTACT_AMOUNTS, DEFAULT_NUDGE_DAYS } from '../utils/people-utils';
 import { useNeedsStore } from './needs-store';
 
@@ -120,11 +120,18 @@ export const usePeopleStore = create<PeopleStore>()(
       ties: [],
       addTie: draft => {
         const id = uuidv4();
-        set(state => ({ ties: [...state.ties, { ...draft, id, createdAt: Date.now() }] }));
+        set(state => {
+          const tie = { ...draft, id, createdAt: Date.now() };
+          return { ties: withSharedFeeling([...state.ties, tie], tie) };
+        });
         return id;
       },
       updateTie: (tieId, draft) =>
-        set(state => ({ ties: state.ties.map(tie => (tie.id === tieId ? { ...tie, ...draft } : tie)) })),
+        set(state => {
+          const ties = state.ties.map(tie => (tie.id === tieId ? { ...tie, ...draft } : tie));
+          const saved = ties.find(tie => tie.id === tieId);
+          return { ties: saved ? withSharedFeeling(ties, saved) : ties };
+        }),
       removeTie: tieId => set(state => ({ ties: state.ties.filter(tie => tie.id !== tieId) })),
       groups: [],
       addGroup: draft => {

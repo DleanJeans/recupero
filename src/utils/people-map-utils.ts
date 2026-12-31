@@ -105,6 +105,33 @@ export function findTie(ties: PersonTie[], x: string, y: string): PersonTie | un
   return ties.find(tie => (tie.aId === x && tie.bId === y) || (tie.aId === y && tie.bId === x));
 }
 
+/** Every tie between the two: two people can be more than one thing to each other, like cousins and friends. */
+export function findTies(ties: PersonTie[], x: string, y: string): PersonTie[] {
+  return ties.filter(tie => (tie.aId === x && tie.bId === y) || (tie.aId === y && tie.bId === x));
+}
+
+/**
+ * The ties after `saved` was added or changed. How two people get along and how strong that is belong to the pair,
+ * so their other ties take them on, and one that now says the same thing as `saved` goes.
+ */
+export function withSharedFeeling(ties: PersonTie[], saved: PersonTie): PersonTie[] {
+  const pair = new Set(findTies(ties, saved.aId, saved.bId).map(tie => tie.id));
+  return ties.flatMap(tie => {
+    if (tie.id === saved.id || !pair.has(tie.id)) return [tie];
+    if (relationTo(tie, saved.aId) === relationTo(saved, saved.aId)) return [];
+    const flipped = tie.aId !== saved.aId && saved.feelingBack != null;
+    return [
+      {
+        ...tie,
+        feeling: flipped ? (saved.feelingBack as number) : saved.feeling,
+        feelingBack: flipped ? saved.feeling : saved.feelingBack,
+        strength: saved.strength,
+        strengthByHand: saved.strengthByHand,
+      },
+    ];
+  });
+}
+
 /** A line between two people as seen from `fromId`: how they feel about the other, and the other way back. */
 export interface MapLink {
   fromId: string;
@@ -745,9 +772,14 @@ export function getMapLines({ mode, filter, focusId, positions, ties, mapGroups,
       });
     }
   }
+  const drawn = new Set<string>();
   for (const tie of ties) {
     if (!positions.has(tie.aId) || !positions.has(tie.bId)) continue;
     if (mode === 'circle' && (tie.aId === ME_ID || tie.bId === ME_ID)) continue;
+    // One line per pair, however many things they are to each other
+    const pair = [tie.aId, tie.bId].sort().join(' ');
+    if (drawn.has(pair)) continue;
+    drawn.add(pair);
     const hit = touches(tie.aId, tie.bId);
     const link = orientTie(tie, tie.aId);
     const line: MapLine = {
@@ -761,7 +793,7 @@ export function getMapLines({ mode, filter, focusId, positions, ties, mapGroups,
       dashed: false,
       dim: !!focus && !hit,
     };
-    const family = FAMILY_KINDS.includes(tie.kind);
+    const family = findTies(ties, tie.aId, tie.bId).some(other => FAMILY_KINDS.includes(other.kind));
     if (mode === 'tree') {
       if (hit) lines.push(line);
       else if (!family) lines.push({ ...line, dashed: true });

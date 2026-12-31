@@ -6,9 +6,17 @@ import { AddTieDetails } from '../../../components/people/add-tie-details';
 import { TieChip } from '../../../components/people/tie-chip';
 import { Text } from '../../../components/text';
 import { usePeopleStore } from '../../../store/people-store';
-import { formFromTie, getImpliedTies, isImpliedOn, type MyTieEdit, NEW_TIE } from '../../../utils/add-ties-utils';
+import {
+  formFromTie,
+  getImpliedTies,
+  getMyRelations,
+  isImpliedOn,
+  type MyTieEdit,
+  NEW_TIE,
+  toggleRelation,
+} from '../../../utils/add-ties-utils';
 import { Colors } from '../../../utils/colors';
-import { findTie, ME_ID, RELATION_CHOICES, RELATION_LABELS, relationTo } from '../../../utils/people-map-utils';
+import { findTie, findTies, ME_ID, RELATION_CHOICES, RELATION_LABELS } from '../../../utils/people-map-utils';
 
 interface MyTieFieldProps {
   /** Left out for someone not saved yet. */
@@ -18,19 +26,22 @@ interface MyTieFieldProps {
   onChange: (value: MyTieEdit) => void;
 }
 
-/** How they are related to you, saved with the rest of the form. Open for someone new, folded for someone saved. */
+/** How they are related to you (more than one can be), saved with the form. Open for someone new, folded once saved. */
 export function MyTieField({ personId, name, value, onChange }: MyTieFieldProps) {
   const ties = usePeopleStore(state => state.ties);
   const people = usePeopleStore(state => state.people);
   const [open, setOpen] = useState(!personId);
-  const tie = personId ? findTie(ties, ME_ID, personId) : undefined;
-  const shown = value.relation ?? (tie ? relationTo(tie, ME_ID) : undefined);
+  const tie = personId ? findTies(ties, ME_ID, personId)[0] : undefined;
+  const current = personId ? getMyRelations(personId, ties) : [];
+  const shown = value.relations ?? current;
   const nameOf = (id: string) => people.find(person => person.id === id)?.name ?? 'Someone';
-  const implied = value.relation
-    ? getImpliedTies(ME_ID, value.relation, ties, nameOf).filter(item =>
-        item.pairs(personId ?? '').some(pair => pair.aId !== pair.bId && !findTie(ties, pair.aId, pair.bId)),
-      )
-    : [];
+  const implied = shown
+    .filter(relation => !current.includes(relation))
+    .flatMap(relation => getImpliedTies(ME_ID, relation, ties, nameOf))
+    .filter(item =>
+      item.pairs(personId ?? '').some(pair => pair.aId !== pair.bId && !findTie(ties, pair.aId, pair.bId)),
+    );
+  const summary = shown.map(relation => RELATION_LABELS[relation].toUpperCase()).join(', ');
 
   return (
     <View style={styles.field}>
@@ -44,7 +55,7 @@ export function MyTieField({ personId, name, value, onChange }: MyTieFieldProps)
           style={styles.label}
           numberOfLines={1}
         >
-          {`RELATED TO YOU${shown ? ` · ${RELATION_LABELS[shown].toUpperCase()}` : ''}`}
+          {`RELATED TO YOU${summary ? ` · ${summary}` : ''}`}
         </Text>
         <Ionicons
           name={open ? 'chevron-up' : 'chevron-down'}
@@ -59,12 +70,10 @@ export function MyTieField({ personId, name, value, onChange }: MyTieFieldProps)
               <TieChip
                 key={relation}
                 label={RELATION_LABELS[relation]}
-                on={relation === shown}
+                on={shown.includes(relation)}
                 onPress={() => {
                   Keyboard.dismiss();
-                  // Tapping the new pick again takes it back
-                  const next = relation === value.relation ? undefined : relation;
-                  onChange({ ...value, relation: next, implied: {} });
+                  onChange(toggleRelation(value, current, relation));
                 }}
               />
             ))}
@@ -80,7 +89,7 @@ export function MyTieField({ personId, name, value, onChange }: MyTieFieldProps)
               />
             );
           })}
-          {shown ? (
+          {shown.length ? (
             <AddTieDetails
               choices={value.choices}
               onChange={patch => onChange({ ...value, choices: { ...value.choices, ...patch } })}

@@ -11,8 +11,16 @@ import {
   planMyTie,
   planTies,
   searchPeople,
+  toggleRelation,
 } from '../src/utils/add-ties-utils';
-import { buildTreeLayout, describeTieKind, getMapGroups, ME_ID, RELATION_CHOICES } from '../src/utils/people-map-utils';
+import {
+  buildTreeLayout,
+  describeTieKind,
+  getMapGroups,
+  ME_ID,
+  RELATION_CHOICES,
+  withSharedFeeling,
+} from '../src/utils/people-map-utils';
 
 const tie = (aId: string, bId: string, kind: TieKind, feeling = 1, feelingBack?: number): PersonTie => ({
   id: `${aId}-${bId}`,
@@ -88,7 +96,7 @@ describe('implied ties', () => {
     expect(plan('child', ties, ['kid'])).toEqual(['me parent kid']);
   });
 
-  it('keeps how you get along when someone already linked gets a new relation', () => {
+  it('adds a new relation beside the one already there, with how you get along', () => {
     const { adds, updates } = planTies({
       anchorId: ME_ID,
       otherIds: ['minh'],
@@ -99,8 +107,37 @@ describe('implied ties', () => {
       contacts: [],
       now: 0,
     });
+    expect(updates).toEqual([]);
+    expect(adds).toMatchObject([{ kind: 'cousin', feeling: -2 }]);
+  });
+
+  it('only changes a tie that says the same thing', () => {
+    const { adds, updates } = planTies({
+      anchorId: ME_ID,
+      otherIds: ['minh'],
+      relation: 'friend',
+      choices: { feeling: 2 },
+      implied: [],
+      ties: [tie(ME_ID, 'minh', 'cousin'), { ...tie(ME_ID, 'minh', 'friend'), id: 'friends' }],
+      contacts: [],
+      now: 0,
+    });
     expect(adds).toEqual([]);
-    expect(updates[0].draft).toMatchObject({ kind: 'cousin', feeling: -2 });
+    expect(updates).toMatchObject([{ id: 'friends', draft: { kind: 'friend', feeling: 2 } }]);
+  });
+});
+
+describe('a pair with more than one tie', () => {
+  it('shares how they get along, from either side', () => {
+    const saved = { ...tie('lan', ME_ID, 'aunt-uncle', 2, -1), strength: 3 };
+    const ties = withSharedFeeling([tie(ME_ID, 'lan', 'friend'), saved, tie(ME_ID, 'minh', 'friend')], saved);
+    expect(ties[0]).toMatchObject({ kind: 'friend', feeling: -1, feelingBack: 2, strength: 3 });
+    expect(ties[2]).toMatchObject({ feeling: 1, strength: 2 });
+  });
+
+  it('drops a second tie that says the same thing', () => {
+    const saved = { ...tie(ME_ID, 'lan', 'friend'), id: 'new' };
+    expect(withSharedFeeling([tie('lan', ME_ID, 'friend'), saved], saved)).toEqual([saved]);
   });
 });
 
@@ -153,20 +190,21 @@ describe('finding people', () => {
   });
 });
 
-describe('your tie from the person form', () => {
+describe('your ties from the person form', () => {
   const save = (edit: Parameters<typeof planMyTie>[1], ties: PersonTie[]) =>
     planMyTie('lan', edit, ties, [], 0, nameOf);
+  const none = { adds: [], updates: [], removes: [] };
 
   it('adds nothing when no relation was picked', () => {
-    expect(save(NO_TIE_EDIT, [])).toEqual({ adds: [], updates: [] });
+    expect(save(NO_TIE_EDIT, [])).toEqual(none);
   });
 
   it('leaves a tie alone when it was not touched', () => {
-    expect(save(NO_TIE_EDIT, [tie(ME_ID, 'lan', 'friend')])).toEqual({ adds: [], updates: [] });
+    expect(save(NO_TIE_EDIT, [tie(ME_ID, 'lan', 'friend')])).toEqual(none);
   });
 
   it('adds the picked relation and what follows from it', () => {
-    const { adds } = save({ ...NO_TIE_EDIT, relation: 'sibling' }, parents);
+    const { adds } = save({ ...NO_TIE_EDIT, relations: ['sibling'] }, parents);
     expect(adds.map(added => `${added.aId} ${added.kind} ${added.bId}`)).toEqual([
       'me sibling lan',
       'mom parent lan',
@@ -174,9 +212,20 @@ describe('your tie from the person form', () => {
     ]);
   });
 
-  it('changes a saved tie and keeps how you get along', () => {
-    const { adds, updates } = save({ ...NO_TIE_EDIT, relation: 'cousin' }, [tie(ME_ID, 'lan', 'friend', -1)]);
-    expect(adds).toEqual([]);
-    expect(updates[0].draft).toMatchObject({ kind: 'cousin', feeling: -1 });
+  it('keeps the tie already there when another is picked', () => {
+    const ties = [tie(ME_ID, 'lan', 'friend', -1)];
+    const edit = toggleRelation(NO_TIE_EDIT, ['friend'], 'cousin');
+    expect(edit.relations).toEqual(['friend', 'cousin']);
+    const plan = save(edit, ties);
+    expect(plan.removes).toEqual([]);
+    expect(plan.updates).toEqual([]);
+    expect(plan.adds).toMatchObject([{ kind: 'cousin', feeling: -1 }]);
+  });
+
+  it('removes only what was unpicked, and unpicking a new pick changes nothing', () => {
+    const ties = [tie(ME_ID, 'lan', 'friend')];
+    expect(save(toggleRelation(NO_TIE_EDIT, ['friend'], 'friend'), ties).removes).toEqual(['me-lan']);
+    const back = toggleRelation(toggleRelation(NO_TIE_EDIT, ['friend'], 'cousin'), ['friend'], 'cousin');
+    expect(back.relations).toBeUndefined();
   });
 });
