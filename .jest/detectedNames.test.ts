@@ -1,6 +1,7 @@
 import type { Person } from '../src/types/person';
 import type { SeenName } from '../src/types/seen-name';
 import { assignSocialName, buildDetectedNames } from '../src/utils/detected-name-utils';
+import { mergeSeenNames } from '../src/utils/seen-name-utils';
 
 const people = [
   { id: 'a', name: 'Alex', nicknames: '', phone: '', socials: [{ app: 'instagram', name: 'alex.s' }] },
@@ -45,5 +46,21 @@ describe('detected names', () => {
       [],
     ]);
     expect(assignSocialName(two, 'a', 'alex', ['zalo'])).toEqual([]);
+  });
+});
+
+describe('Instagram notification titles', () => {
+  const event = (title: string, packageName: string) => ({ title, packageName, timestamp: 5 });
+
+  it('cuts your own username off the sender', () => {
+    const names = mergeSeenNames([], [], [event('my.account: Sam Demo (2 messages)', 'com.instagram.android')]);
+    expect(names.map(seen => seen.name)).toEqual(['Sam Demo']);
+  });
+
+  it('cleans names kept from before', () => {
+    const kept = [{ app: 'instagram' as const, name: 'my.account: Sam Demo', at: 5, source: 'notification' as const }];
+    expect(mergeSeenNames(kept, [], []).map(seen => seen.name)).toEqual(['Sam Demo']);
+    const clean = [{ ...kept[0], name: 'Sam Demo' }];
+    expect(mergeSeenNames(clean, [], [])).toBe(clean);
   });
 });

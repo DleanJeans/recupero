@@ -16,6 +16,10 @@ export function cleanNotificationTitle(title: string): string {
   return title.replace(/\s*\(\d+[^()]*\)\s*(:.*)?$/, '').trim();
 }
 
+/** Instagram titles a notification "your.username: Sender": your own account is no part of the sender's name. */
+const dropOwnAccount = (app: SocialApp, name: string) =>
+  app === 'instagram' ? name.replace(/^[a-z0-9._]{1,30}:\s+/, '') : name;
+
 /** Adds what was just read to the kept list: one entry per app and name, the latest first. */
 export function mergeSeenNames(kept: SeenName[], marks: NameMark[], events: ChatEvent[]): SeenName[] {
   const read: SeenName[] = [];
@@ -26,19 +30,22 @@ export function mergeSeenNames(kept: SeenName[], marks: NameMark[], events: Chat
   }
   for (const event of events) {
     const app = getAppByPackage(event.packageName);
-    const name = cleanNotificationTitle(event.title);
+    const name = app && dropOwnAccount(app, cleanNotificationTitle(event.title));
     // Apps also post notices under their own name
     if (!app || !name || key(name) === app) continue;
     read.push({ app, name, at: event.timestamp, source: 'notification' });
   }
-  const byId = new Map(kept.map(seen => [`${seen.app}:${key(seen.name)}`, seen]));
+  const byId = new Map<string, SeenName>();
   let changed = false;
-  for (const seen of read) {
-    const id = `${seen.app}:${key(seen.name)}`;
+  // What was kept before the account was cut off is cleaned here too
+  for (const seen of [...kept, ...read]) {
+    const name = dropOwnAccount(seen.app, seen.name);
+    const id = `${seen.app}:${key(name)}`;
     const old = byId.get(id);
     if (old && old.at >= seen.at) continue;
-    byId.set(id, seen);
-    changed = true;
+    byId.set(id, name === seen.name ? seen : { ...seen, name });
+    // A kept entry that was read before and needs no cleaning changes nothing
+    if (!kept.includes(seen) || name !== seen.name) changed = true;
   }
   if (!changed) return kept;
   const counts = new Map<SocialApp, number>();
