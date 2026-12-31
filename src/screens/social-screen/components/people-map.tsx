@@ -28,6 +28,7 @@ import {
   type MapLine,
   ME_ID,
 } from '../../../utils/people-map-utils';
+import { getSelfEmoji } from '../../../utils/self-utils';
 import { PeopleMapCanvas } from './people-map-canvas';
 import { PersonMapSheet } from './person-map-sheet';
 
@@ -58,6 +59,7 @@ export function PeopleMap() {
   const contacts = usePeopleStore(state => state.contacts);
   const ties = usePeopleStore(state => state.ties);
   const groups = usePeopleStore(state => state.groups);
+  const myEmoji = usePeopleStore(state => getSelfEmoji(state.selfProfile[0]));
   const now = useMinuteTick();
   const [mode, setMode] = useState<MapMode>('circle');
   const [filter, setFilter] = useState<LinesFilter>('group');
@@ -189,6 +191,7 @@ export function PeopleMap() {
           lines={lines}
           plain={plain}
           people={peopleById}
+          myEmoji={myEmoji}
           focusId={focusId}
           nearIds={nearIds}
           myStrength={myStrength}

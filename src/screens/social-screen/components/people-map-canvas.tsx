@@ -30,6 +30,8 @@ interface PeopleMapCanvasProps {
   lines: MapLine[];
   plain: Segment[];
   people: Map<string, Person>;
+  /** Your own photo or emoji, for the "You" node. */
+  myEmoji: string;
   focusId?: string;
   /** People the tapped person is linked to: they stay bright. */
   nearIds: ReadonlySet<string>;
@@ -51,6 +53,7 @@ export function PeopleMapCanvas({
   lines,
   plain,
   people,
+  myEmoji,
   focusId,
   nearIds,
   myStrength,
@@ -236,7 +239,7 @@ export function PeopleMapCanvas({
                   key={id}
                   point={point}
                   name={me ? 'You' : (person?.name ?? '')}
-                  emoji={me ? '🙂' : (person?.emoji ?? '🧑')}
+                  emoji={me ? myEmoji : (person?.emoji ?? '🧑')}
                   me={me}
                   focused={id === focusId}
                   dim={!!focusId && !nearIds.has(id)}

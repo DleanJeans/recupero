@@ -6,6 +6,8 @@ export interface PlacePickRequest {
   /** 'add' a new place or 'choose' a saved one for this person; 'view' just shows their place. */
   mode: 'add' | 'choose' | 'view';
   personName: string;
+  /** The page is your own profile, so Places says "you". */
+  me?: boolean;
   /** The place to show ('view'). */
   placeId?: string;
   /** The person page that asked (its route key), so only that page takes the pick. */

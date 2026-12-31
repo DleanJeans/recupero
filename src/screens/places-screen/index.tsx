@@ -81,7 +81,9 @@ export function PlacesScreen() {
   /** Set when a person's page opened this screen, to show or choose where they live. */
   const [asked] = useState(() => usePlacePickStore.getState().request);
   const picking = asked && asked.mode !== 'view' ? asked : null;
-  const personName = picking?.personName || 'They';
+  const personName = picking?.me ? 'You' : picking?.personName || 'They';
+  const theyLive = picking?.personName ? `${picking.personName} lives` : 'they live';
+  const whereLives = picking?.me ? 'you live' : theyLive;
 
   const selected = draft ? undefined : places.find(place => place.id === selectedId);
   const mode = draft ? 'edit' : selected ? 'place' : 'list';
@@ -207,7 +209,7 @@ export function PlacesScreen() {
       touched.current = true;
       closeSearch();
       setSelectedId(undefined);
-      const owner = picking?.personName ? `${picking.personName}'s` : 'Their';
+      const owner = picking?.me ? 'Your' : picking?.personName ? `${picking.personName}'s` : 'Their';
       startNew(point, name || (picking ? `${owner} place` : ''), address);
       if (picking) change({ emoji: '🏡' });
       map.current?.focus(point, 160);
@@ -391,7 +393,7 @@ export function PlacesScreen() {
         onLogs={() => navigation.navigate('CueLogs', { cueRef: placeCueRef(selected.id) })}
         onEdit={editSelected}
         onDirections={() => openDirectionsInMaps(undefined, selected)}
-        useLabel={`${personName} ${picking?.personName ? 'lives' : 'live'} here`}
+        useLabel={`${personName} ${picking?.personName && !picking.me ? 'lives' : 'live'} here`}
         onUse={picking ? () => linkToPerson(selected.id) : undefined}
       />
     ) : (
@@ -423,11 +425,7 @@ export function PlacesScreen() {
         onSubmit={() => findAddresses()}
         onAdd={addPlace}
       />
-      {picking && (
-        <Text style={styles.picking}>
-          {`Where ${picking.personName ? `${picking.personName} lives` : 'they live'}: tap a saved place, or add one.`}
-        </Text>
-      )}
+      {picking && <Text style={styles.picking}>{`Where ${whereLives}: tap a saved place, or add one.`}</Text>}
       <View
         style={[styles.area, wide && styles.row]}
         onLayout={(event: LayoutChangeEvent) => setArea(event.nativeEvent.layout)}

@@ -66,7 +66,7 @@ export const SYNCED_STORES: Record<string, readonly string[]> = {
   ],
   'recupero-cravings': ['cravings', 'urgeCheckIns'],
   'recupero-needs': ['checkIns', 'customNeeds'],
-  'recupero-people': ['people', 'contacts', 'ties', 'groups'],
+  'recupero-people': ['people', 'selfProfile', 'contacts', 'ties', 'groups'],
   // Matched chat and project names, and the time in chats with matched people (REC-102)
   'recupero-name-tracking': ['links', 'chatTimes'],
   'recupero-tidiness': ['rooms', 'spots', 'marks'],

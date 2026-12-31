@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { usePeopleStore } from '../../store/people-store';
 import { Colors } from '../../utils/colors';
+import { ME_ID } from '../../utils/people-map-utils';
+import { getSelfEmoji } from '../../utils/self-utils';
 import { AppIcon } from '../app-icon';
 import { Button } from '../button';
 import { CheckboxRow } from '../checkbox-row';
@@ -30,6 +32,8 @@ export function GroupEditorSheet({ groupId, addPersonId, onClose }: GroupEditorS
   const updateGroup = usePeopleStore(state => state.updateGroup);
   const removeGroup = usePeopleStore(state => state.removeGroup);
   const people = usePeopleStore(state => state.people);
+  const myEmoji = usePeopleStore(state => getSelfEmoji(state.selfProfile[0]));
+  const choices = [{ id: ME_ID, name: 'You', emoji: myEmoji }, ...people];
   const [memberIds, setMemberIds] = useState<string[]>(group?.memberIds ?? (addPersonId ? [addPersonId] : []));
   const toggleMember = (personId: string) => {
     if (memberIds.includes(personId)) setMemberIds(memberIds.filter(id => id !== personId));
@@ -88,7 +92,7 @@ export function GroupEditorSheet({ groupId, addPersonId, onClose }: GroupEditorS
         <>
           <Text style={styles.label}>{`PEOPLE · ${memberIds.length}`}</Text>
           <View style={styles.chips}>
-            {people.map(person => {
+            {choices.map(person => {
               const on = memberIds.includes(person.id);
               return (
                 <Pressable

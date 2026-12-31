@@ -12,6 +12,7 @@ import {
   ME_ID,
   orientTie,
 } from '../../utils/people-map-utils';
+import { getSelfEmoji } from '../../utils/self-utils';
 import { AppIcon } from '../app-icon';
 import { Text } from '../text';
 
@@ -35,6 +36,7 @@ interface PersonTieRowsProps {
 export function PersonTieRows({ personId, onEdit }: PersonTieRowsProps) {
   const ties = usePeopleStore(state => state.ties);
   const people = usePeopleStore(state => state.people);
+  const myEmoji = usePeopleStore(state => getSelfEmoji(state.selfProfile[0]));
   const contacts = usePeopleStore(state => state.contacts);
   const now = useMinuteTick();
   const rows = useMemo(() => {
@@ -75,7 +77,7 @@ export function PersonTieRows({ personId, onEdit }: PersonTieRowsProps) {
             accessibilityLabel={`${name}, ${row.kind}, ${FEELING_LABELS[row.feeling]}`}
           >
             <AppIcon
-              value={row.otherId === ME_ID ? '🙂' : (other?.emoji ?? '🧑')}
+              value={row.otherId === ME_ID ? myEmoji : (other?.emoji ?? '🧑')}
               size={18}
               boxSize={22}
               imageRadius={11}

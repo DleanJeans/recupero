@@ -44,6 +44,13 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2026-12-31',
     items: [
       {
+        text: 'New: you are in Social too, with your own photo and preferences, and your photo is on the map.',
+        screen: 'Person',
+        params: { personId: 'me' },
+        linkPhrase: 'your own photo and preferences',
+        ticket: 'REC-158',
+      },
+      {
         text: 'Running timers now sit at the top of the sidebar, so ☰ shows them from any main screen.',
         ticket: 'REC-157',
       },

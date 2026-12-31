@@ -17,12 +17,14 @@ import { usePeopleStore } from '../../store/people-store';
 import { useScreenUiStore } from '../../store/screen-ui-store';
 import type { RootStackParamList } from '../../types/navigation';
 import { Colors } from '../../utils/colors';
+import { ME_ID } from '../../utils/people-map-utils';
 import { getSocialSummary, type PersonStatus } from '../../utils/social-utils';
 import { NARROW_CONTENT_MAX } from '../../utils/wide-layout-utils';
 import { DetectedNamesLink } from './components/detected-names-link';
 import { JournalPeopleMentions } from './components/journal-people-mentions';
 import { PeopleMap } from './components/people-map';
 import { PersonRow } from './components/person-row';
+import { SelfRow } from './components/self-row';
 import { SocialTabs } from './components/social-tabs';
 
 /** The Social need, who to reach out to, who you are in touch with, and where they come up in the journal. The Map
@@ -89,6 +91,7 @@ export function SocialScreen() {
               <NeedsPanel onlyIds={['social']} />
             </View>
           )}
+          <SelfRow onOpen={() => navigation.navigate('Person', { personId: ME_ID })} />
           {people.length === 0 && (
             <View style={styles.empty}>
               <Text style={styles.hint}>

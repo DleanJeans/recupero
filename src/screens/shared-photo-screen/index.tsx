@@ -13,9 +13,10 @@ import { SidebarMenuButton } from '../../components/sidebar/sidebar-menu-button'
 import { Text } from '../../components/text';
 import { wideContentStyle } from '../../components/wide-container';
 import { useIsLandscape, useIsWide } from '../../hooks/use-wide-layout';
-import { usePeopleStore } from '../../store/people-store';
+import { EMPTY_PERSON, usePeopleStore } from '../../store/people-store';
 import type { RootStackParamList } from '../../types/navigation';
 import { Colors } from '../../utils/colors';
+import { ME_ID } from '../../utils/people-map-utils';
 import { savePhoto } from '../../utils/photos';
 import { NARROW_CONTENT_MAX } from '../../utils/wide-layout-utils';
 
@@ -31,13 +32,17 @@ export function SharedPhotoScreen() {
   const column = wideContentStyle(wide, NARROW_CONTENT_MAX, landscape);
   const people = usePeopleStore(state => state.people);
   const updatePerson = usePeopleStore(state => state.updatePerson);
-  const sorted = useMemo(() => [...people].sort((a, b) => a.name.localeCompare(b.name)), [people]);
+  const self = usePeopleStore(state => state.selfProfile[0]);
+  const saveSelf = usePeopleStore(state => state.saveSelf);
+  const me = useMemo(() => ({ ...(self ?? { ...EMPTY_PERSON, createdAt: 0 }), id: ME_ID, name: 'You' }), [self]);
+  // You first, then everyone else by name
+  const choices = useMemo(() => [me, ...[...people].sort((a, b) => a.name.localeCompare(b.name))], [me, people]);
   const [chosenId, setChosenId] = useState<string>();
   /** The saved picture, while the editor is open on it. */
   const [editing, setEditing] = useState<string>();
   const saved = useRef<string | null>(null);
   const close = () => (navigation.canGoBack() ? navigation.goBack() : navigation.replace('Social'));
-  const chosen = people.find(person => person.id === chosenId);
+  const chosen = choices.find(person => person.id === chosenId);
 
   const keep = async () => {
     saved.current ??= await savePhoto(uri);
@@ -54,7 +59,9 @@ export function SharedPhotoScreen() {
 
   const give = (icon: string) => {
     if (!chosen) return;
-    updatePerson(chosen.id, { ...chosen, emoji: icon });
+    // "You" is only how the list shows your profile: the name you saved stays
+    if (chosen.id === ME_ID) saveSelf({ ...chosen, name: self?.name ?? '', emoji: icon });
+    else updatePerson(chosen.id, { ...chosen, emoji: icon });
     navigation.replace('Person', { personId: chosen.id });
   };
 
@@ -89,7 +96,7 @@ export function SharedPhotoScreen() {
           style={styles.photo}
           resizeMode="cover"
         />
-        {sorted.map(person => (
+        {choices.map(person => (
           <Pressable
             key={person.id}
             style={({ pressed }) => [styles.person, chosenId === person.id && styles.chosen, pressed && styles.pressed]}
@@ -131,14 +138,14 @@ export function SharedPhotoScreen() {
             variant="primary"
             onPress={confirm}
           >
-            {`Use for ${chosen.name}`}
+            {`Use for ${chosen.id === ME_ID ? 'you' : chosen.name}`}
           </Button>
         </View>
       ) : null}
       {editing && chosen ? (
         <IconPickerSheet
           value={editing}
-          nameHint={chosen.name}
+          nameHint={chosen.id === ME_ID ? self?.name : chosen.name}
           forPhoto
           hideRemove
           onChange={give}

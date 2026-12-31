@@ -34,7 +34,7 @@ export function PersonMapSheet({
   return (
     <SheetDialog
       title={me ? 'You' : (person?.name ?? 'Someone')}
-      hint={me ? undefined : groupNames.length ? groupNames.join(', ') : 'In no group yet: add one from their profile.'}
+      hint={groupNames.length ? groupNames.join(', ') : me ? undefined : 'In no group yet: add one from their profile.'}
       onClose={onClose}
     >
       <PersonTieRows
@@ -42,15 +42,13 @@ export function PersonMapSheet({
         onEdit={onEditTie}
       />
       <View style={styles.actions}>
-        {me ? null : (
-          <Button
-            variant="secondary"
-            style={styles.grow}
-            onPress={onOpenProfile}
-          >
-            Open profile
-          </Button>
-        )}
+        <Button
+          variant="secondary"
+          style={styles.grow}
+          onPress={onOpenProfile}
+        >
+          Open profile
+        </Button>
         <Button
           variant="secondary"
           style={styles.grow}

@@ -28,6 +28,7 @@ import type { ContactKind, Person, SocialApp } from '../../types/person';
 import { Colors } from '../../utils/colors';
 import { openDateTimePicker } from '../../utils/date-time-picker';
 import { matchName } from '../../utils/name-tracking-sync';
+import { ME_ID } from '../../utils/people-map-utils';
 import {
   CONTACT_AMOUNTS,
   CONTACT_EMOJIS,
@@ -62,16 +63,28 @@ const KINDS: ContactKind[] = ['in-person', 'call', 'message'];
 
 type PersonRoute = NativeStackScreenProps<RootStackParamList, 'Person'>['route'];
 
-/** Add or edit one person: contact details, matching names and a quick "we talked" log. */
+/**
+ * Add or edit one person: contact details, matching names and a quick "we talked" log. The id "me" is you: a
+ * person like the others, but without the parts about keeping in touch, and you can't be deleted.
+ */
 export function PersonScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const route = useRoute<PersonRoute>();
   const personId = route.params?.personId;
   const chatName = route.params?.chatName;
-  const stored = usePeopleStore(state => state.people.find(item => item.id === personId));
+  const isMe = personId === ME_ID;
+  const stored = usePeopleStore(state =>
+    isMe ? state.selfProfile[0] : state.people.find(item => item.id === personId),
+  );
   // Kept so the page doesn't change while it slides away after Delete
   const [opened] = useState(stored);
   const person = stored ?? opened;
+  // Someone you keep in touch with, as opposed to yourself or a person not saved yet
+  const contact = isMe ? undefined : person;
+  // Ties and groups save by themselves, so your own are there before your profile is
+  const linkId = isMe ? ME_ID : person?.id;
+  const saveSelf = usePeopleStore(state => state.saveSelf);
+  const hasPeople = usePeopleStore(state => state.people.length > 0);
   const now = useMinuteTick();
   const insets = useSafeAreaInsets();
   const wide = useIsWide();
@@ -114,7 +127,7 @@ export function PersonScreen() {
   }, [picked, route.key]);
 
   const openPlaces = (request: Omit<PlacePickRequest, 'personName' | 'token'>) => {
-    usePlacePickStore.getState().ask({ ...request, personName: draft.name.trim(), token: route.key });
+    usePlacePickStore.getState().ask({ ...request, me: isMe, personName: draft.name.trim(), token: route.key });
     navigation.push('SavedPlaces');
   };
 
@@ -171,14 +184,16 @@ export function PersonScreen() {
   };
 
   const nudgeDays = getNudgeDays(nudgeText);
-  const valid = draft.name.trim().length > 0 && birthdayValid && nudgeDays != null;
+  // Your own profile needs no name: it shows as "You"
+  const valid = (isMe || draft.name.trim().length > 0) && birthdayValid && nudgeDays != null;
   const last = person ? getLastContactTs(person.id, contacts) : undefined;
   const birthdayHint = formatBirthdayHint(draft.birthday, now);
 
   const save = () => {
     if (nudgeDays == null) return;
     const finished = { ...draft, birthday: draft.birthday.trim(), address: draft.address.trim(), nudgeDays };
-    if (person) updatePerson(person.id, finished);
+    if (isMe) saveSelf(finished);
+    else if (person) updatePerson(person.id, finished);
     else {
       const id = addPerson(finished);
       if (id && chatName)
@@ -195,13 +210,13 @@ export function PersonScreen() {
         style={styles.title}
         numberOfLines={1}
       >
-        {person ? person.name : personId ? 'Person' : 'Add a person'}
+        {isMe ? 'You' : person ? person.name : personId ? 'Person' : 'Add a person'}
       </Text>
       <SidebarMenuButton spot="end" />
     </View>
   );
 
-  if (personId && !person) {
+  if (personId && !person && !isMe) {
     return (
       <SafeAreaView style={styles.container}>
         {header}
@@ -227,7 +242,7 @@ export function PersonScreen() {
           progress={getProfileProgress(draft, place != null)}
           onFill={fillIn}
         />
-        {person ? (
+        {contact ? (
           <>
             <Text style={styles.label}>
               {`LAST CONTACT · ${last == null ? 'never' : formatDaysSince(getDaysSince(last, now))}`}
@@ -258,7 +273,7 @@ export function PersonScreen() {
                   {contactTimer == null ? (
                     <Pressable
                       style={({ pressed }) => [styles.timerStart, pressed && styles.pressed]}
-                      onPress={() => startContactTimer(person.id, kind)}
+                      onPress={() => startContactTimer(contact.id, kind)}
                       accessibilityRole="button"
                       accessibilityLabel={`Start ${CONTACT_LABELS[kind]} timer`}
                     >
@@ -278,7 +293,7 @@ export function PersonScreen() {
                 </View>
               ))}
             </View>
-            {contactTimer?.personId === person.id ? (
+            {contactTimer?.personId === contact.id ? (
               <ContactTimerBar
                 timer={contactTimer}
                 onStop={setTimerEndTs}
@@ -288,10 +303,10 @@ export function PersonScreen() {
           </>
         ) : null}
 
-        {person ? <PersonChatTime personId={person.id} /> : null}
-        {person ? <PersonJournalMentions personId={person.id} /> : null}
-        {person ? <PersonTies personId={person.id} /> : null}
-        {person ? <PersonGroups personId={person.id} /> : null}
+        {contact ? <PersonChatTime personId={contact.id} /> : null}
+        {contact ? <PersonJournalMentions personId={contact.id} /> : null}
+        {linkId && (contact || hasPeople) ? <PersonTies personId={linkId} /> : null}
+        {linkId ? <PersonGroups personId={linkId} /> : null}
 
         <View style={styles.nameRow}>
           <EmojiPicker
@@ -306,16 +321,16 @@ export function PersonScreen() {
             style={[styles.input, styles.flex]}
             value={draft.name}
             onChangeText={name => set({ name })}
-            placeholder="Name"
+            placeholder={isMe ? 'Your name' : 'Name'}
             placeholderTextColor={Colors.text.faint}
-            autoFocus={!person}
+            autoFocus={!person && !isMe}
           />
         </View>
         <SocialRows
           ref={socialRows}
           value={draft}
           onChange={set}
-          personId={person?.id}
+          personId={linkId}
           onPickName={fillPhone}
         />
         <PhoneField
@@ -370,25 +385,27 @@ export function PersonScreen() {
           value={draft.preferences}
           onChange={preferences => set({ preferences })}
         />
-        <View style={styles.nudgeRow}>
-          <Text style={styles.nudgeLabel}>Turns red after</Text>
-          <TextInput
-            style={[styles.input, styles.nudgeInput]}
-            value={nudgeText}
-            onChangeText={setNudgeText}
-            keyboardType="number-pad"
-          />
-          <Text style={styles.nudgeLabel}>days</Text>
-        </View>
+        {isMe ? null : (
+          <View style={styles.nudgeRow}>
+            <Text style={styles.nudgeLabel}>Turns red after</Text>
+            <TextInput
+              style={[styles.input, styles.nudgeInput]}
+              value={nudgeText}
+              onChangeText={setNudgeText}
+              keyboardType="number-pad"
+            />
+            <Text style={styles.nudgeLabel}>days</Text>
+          </View>
+        )}
       </KeyboardAwareScrollView>
       <KeyboardStickyView offset={{ opened: insets.bottom }}>
         <View style={[styles.footer, { paddingBottom: 12 + insets.bottom }]}>
           <View style={[styles.actions, column]}>
-            {person ? (
+            {contact ? (
               <Button
                 onPress={() => {
                   if (!confirmDelete) return setConfirmDelete(true);
-                  removePerson(person.id);
+                  removePerson(contact.id);
                   leave();
                   close();
                 }}
@@ -408,27 +425,27 @@ export function PersonScreen() {
           </View>
         </View>
       </KeyboardStickyView>
-      {person && contactTimer?.personId === person.id && timerEndTs != null ? (
+      {contact && contactTimer?.personId === contact.id && timerEndTs != null ? (
         <ContactLogDialog
-          personName={person.name}
+          personName={contact.name}
           kind={contactTimer.kind}
           initialStartTs={contactTimer.startTs}
           initialEndTs={timerEndTs}
           onClose={() => setTimerEndTs(undefined)}
           onConfirm={(startTs, endTs) => {
-            logContact(person.id, contactTimer.kind, endTs, 'manual', startTs);
+            logContact(contact.id, contactTimer.kind, endTs, 'manual', startTs);
             clearContactTimer();
             setTimerEndTs(undefined);
           }}
         />
       ) : null}
-      {person && pendingKind ? (
+      {contact && pendingKind ? (
         <ContactLogDialog
-          personName={person.name}
+          personName={contact.name}
           kind={pendingKind}
           onClose={() => setPendingKind(undefined)}
           onConfirm={(startTs, endTs) => {
-            logContact(person.id, pendingKind, endTs, 'manual', startTs);
+            logContact(contact.id, pendingKind, endTs, 'manual', startTs);
             setPendingKind(undefined);
           }}
         />

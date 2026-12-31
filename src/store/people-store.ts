@@ -3,6 +3,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import type { ContactKind, ContactTimer, Person, PersonContact, PersonGroup, PersonTie } from '../types/person';
+import { ME_ID } from '../utils/people-map-utils';
 import { CONTACT_AMOUNTS, DEFAULT_NUDGE_DAYS } from '../utils/people-utils';
 import { useNeedsStore } from './needs-store';
 
@@ -25,6 +26,12 @@ export const EMPTY_PERSON: PersonDraft = {
 
 interface PeopleStore {
   people: Person[];
+  /**
+   * Your own profile: empty until you save it, then one person with the id "me". Kept out of `people`, so you are
+   * never someone to get in touch with. A list, so it syncs as a record of its own.
+   */
+  selfProfile: Person[];
+  saveSelf: (draft: PersonDraft) => void;
   contacts: PersonContact[];
   /** The contact timer that is running, if any. Only one at a time. */
   contactTimer?: ContactTimer;
@@ -63,6 +70,13 @@ export const usePeopleStore = create<PeopleStore>()(
   persist(
     set => ({
       people: [],
+      selfProfile: [],
+      saveSelf: draft =>
+        set(state => ({
+          selfProfile: [
+            { ...draft, name: draft.name.trim(), id: ME_ID, createdAt: state.selfProfile[0]?.createdAt ?? Date.now() },
+          ],
+        })),
       contacts: [],
       contactTimer: undefined,
       startContactTimer: (personId, kind, startTs = Date.now()) => set({ contactTimer: { personId, kind, startTs } }),
