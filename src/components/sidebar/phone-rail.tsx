@@ -7,6 +7,7 @@ import { useSidebarLayout } from '../../hooks/use-sidebar-layout';
 import { useSidebarStore } from '../../store/sidebar-store';
 import { useSidebarUiStore } from '../../store/sidebar-ui-store';
 import { Colors } from '../../utils/colors';
+import { RunningTimerPill } from '../running-timer-pill';
 import { AllScreensButton } from './all-screens-button';
 import { PhoneRailItem } from './phone-rail-item';
 
@@ -16,12 +17,14 @@ interface PhoneRailProps {
   activeId: string | undefined;
   width: number;
   onOpen: (screen: SidebarScreen) => void;
+  /** The running timers at the top open the Timer. */
+  onOpenTimer: () => void;
   /** Slid in over the page with ☰: icons only, and opening the full list is remembered. */
   popOut?: boolean;
 }
 
 /** A slim rail of the user's screens with All screens at the bottom: beside the page with Always show on, else what ☰ opens. */
-export function PhoneRail({ activeId, width, onOpen, popOut = false }: PhoneRailProps) {
+export function PhoneRail({ activeId, width, onOpen, onOpenTimer, popOut = false }: PhoneRailProps) {
   const insets = useSafeAreaInsets();
   const { sections } = useSidebarLayout();
   const side = useSidebarStore(state => state.side);
@@ -57,6 +60,10 @@ export function PhoneRail({ activeId, width, onOpen, popOut = false }: PhoneRail
       ]}
       {...swipe.panHandlers}
     >
+      <RunningTimerPill
+        sidebar="rail"
+        onPress={onOpenTimer}
+      />
       <ScrollView
         {...keptScroll}
         style={styles.scroll}

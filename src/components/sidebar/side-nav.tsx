@@ -120,6 +120,10 @@ export function SideNav({ activeId, onOpen, width, onResize, onOpenSettings, onO
           </Text>
         </View>
       )}
+      <RunningTimerPill
+        sidebar={labels ? 'full' : 'rail'}
+        onPress={onOpenTimer}
+      />
       <ScrollView
         {...keptScroll}
         style={styles.scroll}
@@ -162,10 +166,6 @@ export function SideNav({ activeId, onOpen, width, onResize, onOpenSettings, onO
       <View style={styles.bottomGroup}>
         {Platform.OS === 'web' && (
           <>
-            <RunningTimerPill
-              sidebar={labels ? 'full' : 'rail'}
-              onPress={onOpenTimer}
-            />
             <UpdateReadyPill sidebar={labels ? 'full' : 'rail'} />
             <ExtensionOutdatedNotice
               labels={labels}

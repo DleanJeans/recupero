@@ -14,6 +14,7 @@ import { PHONE_RAIL_WIDTH } from '../../utils/nav-layout-utils';
 import { allScreensTiles } from '../../utils/sidebar-layout-utils';
 import { Button } from '../button';
 import { CornerDot } from '../corner-dot';
+import { RunningTimerPill } from '../running-timer-pill';
 import { Text } from '../text';
 import { CheckUpdateRoundButton } from './check-update-round-button';
 import { PhoneRail } from './phone-rail';
@@ -27,10 +28,12 @@ const SWIPE_PX = 14;
 interface SidebarPanelProps {
   activeId: string | undefined;
   onOpen: (screen: SidebarScreen) => void;
+  /** The running timers at the top open the Timer. */
+  onOpenTimer: () => void;
 }
 
 /** Slides over the page from the sidebar's side: the phone's icon strip, every screen with its live value, or Customize. */
-export function SidebarPanel({ activeId, onOpen }: SidebarPanelProps) {
+export function SidebarPanel({ activeId, onOpen, onOpenTimer }: SidebarPanelProps) {
   const insets = useSafeAreaInsets();
   const newApk = useNewApk();
   const wide = useIsWide();
@@ -237,6 +240,7 @@ export function SidebarPanel({ activeId, onOpen }: SidebarPanelProps) {
               activeId={activeId}
               width={width}
               onOpen={onOpen}
+              onOpenTimer={onOpenTimer}
             />
           ) : editing ? (
             <SidebarEditor
@@ -249,6 +253,10 @@ export function SidebarPanel({ activeId, onOpen }: SidebarPanelProps) {
               contentContainerStyle={padding}
               showsVerticalScrollIndicator={false}
             >
+              <RunningTimerPill
+                sidebar="full"
+                onPress={onOpenTimer}
+              />
               {sections.map(section => (
                 <View key={section.id}>
                   <Text style={styles.section}>{section.name}</Text>

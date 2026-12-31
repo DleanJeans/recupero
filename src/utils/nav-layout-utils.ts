@@ -65,7 +65,7 @@ export function sideNavWidth(layout: NavLayout, shown: boolean, sidebarWidth: nu
   return layout === 'sidebar' ? sidebarWidth : RAIL_WIDTH;
 }
 
-/** On the web, running timers sit in the sidebar while it is open, instead of floating over the page. */
+/** On the web, the Update ready pill sits in the sidebar while it is open, instead of floating over the page. */
 export function timerPillInSidebar(layout: NavLayout, isWeb: boolean, open: boolean): boolean {
   return isWeb && open && layout !== 'phone';
 }

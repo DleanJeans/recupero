@@ -1,10 +1,8 @@
-import React from 'react';
-import { Platform, type StyleProp, StyleSheet, type ViewStyle } from 'react-native';
+import React, { useContext } from 'react';
+import { type StyleProp, StyleSheet, type ViewStyle } from 'react-native';
 import Animated from 'react-native-reanimated';
-import { useNavLayout } from '../hooks/use-nav-layout';
-import { useSidebarStore } from '../store/sidebar-store';
 import { isTimerSessionActive, useTimerStore } from '../store/timer-store';
-import { timerPillInSidebar } from '../utils/nav-layout-utils';
+import { SideNavShownContext } from './sidebar/side-nav-shown-context';
 import { TimerPill } from './timer-pill';
 
 interface RunningTimerPillProps {
@@ -12,19 +10,18 @@ interface RunningTimerPillProps {
   style?: StyleProp<ViewStyle>;
   /** Small chips side by side instead of full pills (Routines while scrolled down). */
   compact?: boolean;
-  /** Rendered inside the web side rail/sidebar: false there hides the floating copy. */
+  /** Rendered at the top of the rail or sidebar. */
   sidebar?: 'rail' | 'full';
 }
 
 /**
  * One pill per timer (the open one first, the others stacked below), floating over the bottom of the page while a timer
- * is running or waiting to be logged. Tapping another timer's pill opens it.
+ * is running or waiting to be logged. Tapping another timer's pill opens it. They also sit at the top of the sidebar.
  * On Routines it sits above the Add behavior button instead (see DockingPills), and shrinks to small chips while the
  * list is scrolled down.
  */
 export function RunningTimerPill({ onPress, style, compact = false, sidebar }: RunningTimerPillProps) {
-  const sidebarOpen = useSidebarStore(state => state.open);
-  const inSidebar = timerPillInSidebar(useNavLayout(), Platform.OS === 'web', sidebarOpen);
+  const sideNavShown = useContext(SideNavShownContext);
   const lockedBehaviorId = useTimerStore(s => s.lockedBehaviorId);
   const startTimestamp = useTimerStore(s => s.startTimestamp);
   const stopTimestamp = useTimerStore(s => s.stopTimestamp);
@@ -38,8 +35,8 @@ export function RunningTimerPill({ onPress, style, compact = false, sidebar }: R
       ? { lockedBehaviorId, startTimestamp, stopTimestamp, pendingLogBehaviorLogCount, pausedAt, initialNotes }
       : undefined;
   if (!current && parked.length === 0) return null;
-  // On wide web windows the pills live in the sidebar (see SideNav), not floating over the page.
-  if (inSidebar && !sidebar) return null;
+  // With the rail or sidebar beside the page the pills live at its top (see SideNav and PhoneRail), not floating.
+  if (sideNavShown && !sidebar) return null;
   return (
     <Animated.View
       style={sidebar ? styles.sideColumn : compact ? styles.row : styles.column}
@@ -75,6 +72,6 @@ export function RunningTimerPill({ onPress, style, compact = false, sidebar }: R
 
 const styles = StyleSheet.create({
   column: { gap: 8 },
-  sideColumn: { gap: 6, alignSelf: 'stretch' },
+  sideColumn: { gap: 6, alignSelf: 'stretch', marginBottom: 6 },
   row: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
 });

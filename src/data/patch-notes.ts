@@ -44,6 +44,10 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2026-12-31',
     items: [
       {
+        text: 'Running timers now sit at the top of the sidebar, so ☰ shows them from any main screen.',
+        ticket: 'REC-157',
+      },
+      {
         text: 'The app now opens on Dashboard instead of Behaviors, and still returns to the screen you left.',
         screen: 'Dashboard',
         linkPhrase: 'Dashboard',
