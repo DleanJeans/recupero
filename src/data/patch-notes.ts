@@ -44,6 +44,12 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2026-12-31',
     items: [
       {
+        text: 'Names on the Detected in apps screen can now be assigned to someone in People, or ignored.',
+        screen: 'DetectedNames',
+        linkPhrase: 'Detected in apps screen',
+        ticket: 'REC-149',
+      },
+      {
         text: 'The bottom of People now links to a list of who was detected in which chat app.',
         screen: 'DetectedNames',
         linkPhrase: 'detected in which chat app',

@@ -13,7 +13,9 @@ interface DetectedNameRowProps {
   row: DetectedName;
   now: number;
   onOpen: () => void;
-  onAdd: () => void;
+  /** Picks who the name is. */
+  onAssign: () => void;
+  onIgnore: () => void;
 }
 
 const seenAgo = (at: number, now: number) => {
@@ -21,13 +23,14 @@ const seenAgo = (at: number, now: number) => {
   return days === 0 ? 'today' : `${formatDaysSince(days)} ago`;
 };
 
-/** A detected name, its apps and who it is. Someone not in People gets an Add button. */
-export function DetectedNameRow({ row, now, onOpen, onAdd }: DetectedNameRowProps) {
+/** A detected name, its apps and who it is. Someone not in People gets Ignore and Assign buttons; holding a row reassigns. */
+export function DetectedNameRow({ row, now, onOpen, onAssign, onIgnore }: DetectedNameRowProps) {
   const { name, apps, person, at } = row;
   return (
     <Pressable
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
-      onPress={person ? onOpen : onAdd}
+      onPress={person ? onOpen : onAssign}
+      onLongPress={onAssign}
       accessibilityRole="button"
     >
       <AppIcon
@@ -66,12 +69,25 @@ export function DetectedNameRow({ row, now, onOpen, onAdd }: DetectedNameRowProp
           color={Colors.text.faint}
         />
       ) : (
-        <Button
-          size="sm"
-          onPress={onAdd}
-        >
-          + Add
-        </Button>
+        <>
+          <Button
+            variant="icon"
+            onPress={onIgnore}
+            accessibilityLabel={`Ignore ${name}`}
+          >
+            <Ionicons
+              name="eye-off-outline"
+              size={20}
+              color={Colors.text.muted}
+            />
+          </Button>
+          <Button
+            size="sm"
+            onPress={onAssign}
+          >
+            Assign
+          </Button>
+        </>
       )}
     </Pressable>
   );

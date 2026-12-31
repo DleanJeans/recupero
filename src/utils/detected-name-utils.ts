@@ -1,5 +1,5 @@
 import type { NameLink } from '../types/name-tracking';
-import type { Person, SocialApp } from '../types/person';
+import type { Person, SocialApp, SocialName } from '../types/person';
 import type { SeenName } from '../types/seen-name';
 import { resolveChat } from './name-tracking-utils';
 
@@ -29,4 +29,25 @@ export function buildDetectedNames(seen: SeenName[], links: NameLink[], people: 
     rows.set(key, { name: item.name, apps: [item.app], at: item.at, person });
   }
   return [...rows.values()];
+}
+
+/**
+ * Writes an assigned name into the person's social rows, so their page shows it and its notifications count, and
+ * takes it off anyone it was assigned to before. Returns only the people who changed.
+ */
+export function assignSocialName(people: Person[], personId: string, name: string, apps: SocialApp[]): Person[] {
+  const key = name.trim().toLowerCase();
+  const same = (social: SocialName) => social.name.trim().toLowerCase() === key;
+  return people.flatMap(person => {
+    const socials = person.socials ?? [];
+    if (person.id !== personId) {
+      const kept = socials.filter(social => !same(social));
+      return kept.length === socials.length ? [] : [{ ...person, socials: kept }];
+    }
+    // Their own name or a nickname needs no row
+    if ([person.name, ...person.nicknames.split(',')].some(other => other.trim().toLowerCase() === key)) return [];
+    const added = apps.filter(app => !socials.some(social => social.app === app && same(social)));
+    if (added.length === 0) return [];
+    return [{ ...person, socials: [...socials, ...added.map(app => ({ app, name: name.trim() }))] }];
+  });
 }

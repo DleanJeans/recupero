@@ -1,6 +1,6 @@
 import type { Person } from '../src/types/person';
 import type { SeenName } from '../src/types/seen-name';
-import { buildDetectedNames } from '../src/utils/detected-name-utils';
+import { assignSocialName, buildDetectedNames } from '../src/utils/detected-name-utils';
 
 const people = [
   { id: 'a', name: 'Alex', nicknames: '', phone: '', socials: [{ app: 'instagram', name: 'alex.s' }] },
@@ -30,5 +30,20 @@ describe('detected names', () => {
       people,
     );
     expect(rows.map(row => [row.name, row.person?.id])).toEqual([['Lexi', 'a']]);
+  });
+
+  it('moves an assigned name onto the person, once per app', () => {
+    const two = [
+      { id: 'a', name: 'Alex', nicknames: '', socials: [] },
+      { id: 'b', name: 'Bo', nicknames: '', socials: [{ app: 'zalo', name: 'Kim' }] },
+    ] as unknown as Person[];
+    expect(assignSocialName(two, 'a', 'Kim', ['zalo', 'whatsapp']).map(person => person.socials)).toEqual([
+      [
+        { app: 'zalo', name: 'Kim' },
+        { app: 'whatsapp', name: 'Kim' },
+      ],
+      [],
+    ]);
+    expect(assignSocialName(two, 'a', 'alex', ['zalo'])).toEqual([]);
   });
 });

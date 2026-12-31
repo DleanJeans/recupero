@@ -16,12 +16,14 @@ import { getSubBehaviors } from '../../../utils/sub-behavior-utils';
 import { MatchOption } from './match-option';
 
 interface MatchNameSheetProps {
-  row: MatchedNameRow;
+  row: Pick<MatchedNameRow, 'id' | 'kind' | 'name' | 'target'>;
   onClose: () => void;
+  /** Also told what was picked, before the sheet closes. */
+  onPicked?: (target: NameTarget | undefined) => void;
 }
 
 /** Picks what a name stands for: someone in People or a group for a chat, a sub-behavior of Claude for a project. */
-export function MatchNameSheet({ row, onClose }: MatchNameSheetProps) {
+export function MatchNameSheet({ row, onClose, onPicked }: MatchNameSheetProps) {
   const navigation = useNavigation<NavigationProp<RootStackParamList>>();
   const people = usePeopleStore(state => state.people);
   const behaviors = useBehaviorStore(state => state.behaviors);
@@ -29,6 +31,7 @@ export function MatchNameSheet({ row, onClose }: MatchNameSheetProps) {
 
   const pick = (target: NameTarget | undefined) => {
     matchName(row, target).catch(error => console.warn('Matching a name failed', error));
+    onPicked?.(target);
     onClose();
   };
   const pickSub = (name: string) => pick({ type: 'sub', subIds: ensureProjectSub(name) });
