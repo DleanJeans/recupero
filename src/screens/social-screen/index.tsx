@@ -1,12 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Button } from '../../components/button';
 import { CueSectionLabel } from '../../components/cues/cue-section-label';
 import { NeedsPanel } from '../../components/needs/needs-panel';
 import { PeopleAutoLog } from '../../components/needs/people-auto-log';
+import { AddTiesScreen } from '../../components/people/add-ties-screen';
+import { GroupEditorSheet } from '../../components/people/group-editor-sheet';
 import { SafeAreaView } from '../../components/safe-area-view';
 import { TabHeader } from '../../components/tab-header';
 import { Text } from '../../components/text';
@@ -39,6 +41,9 @@ export function SocialScreen() {
   const tab = useScreenUiStore(state => state.socialTab);
   const setTab = useScreenUiStore(state => state.setSocialTab);
   const addPerson = () => navigation.navigate('Person');
+  // What the Map tab's top buttons open
+  const [mapDialog, setMapDialog] = useState<'add' | 'group'>();
+  const closeMapDialog = () => setMapDialog(undefined);
   const { reachOut, inTouch } = useMemo(() => getSocialSummary(people, contacts, now), [people, contacts, now]);
 
   const list = (label: string, statuses: PersonStatus[]) =>
@@ -69,17 +74,32 @@ export function SocialScreen() {
           />
         }
         actions={
-          <Button
-            variant="icon"
-            onPress={addPerson}
-            accessibilityLabel="Add a person"
-          >
-            <Ionicons
-              name="person-add-outline"
-              size={21}
-              color={Colors.text.secondary}
-            />
-          </Button>
+          <>
+            {tab === 'map' ? (
+              <Button
+                variant="icon"
+                onPress={() => setMapDialog('group')}
+                accessibilityLabel="New group"
+              >
+                <Ionicons
+                  name="people-circle-outline"
+                  size={24}
+                  color={Colors.text.secondary}
+                />
+              </Button>
+            ) : null}
+            <Button
+              variant="icon"
+              onPress={tab === 'map' ? () => setMapDialog('add') : addPerson}
+              accessibilityLabel={tab === 'map' ? 'Add people' : 'Add a person'}
+            >
+              <Ionicons
+                name="person-add-outline"
+                size={21}
+                color={Colors.text.secondary}
+              />
+            </Button>
+          </>
         }
       />
       {tab === 'map' ? (
@@ -112,6 +132,8 @@ export function SocialScreen() {
           <PeopleAutoLog />
         </ScrollView>
       )}
+      {mapDialog === 'add' ? <AddTiesScreen onClose={closeMapDialog} /> : null}
+      {mapDialog === 'group' ? <GroupEditorSheet onClose={closeMapDialog} /> : null}
     </SafeAreaView>
   );
 }

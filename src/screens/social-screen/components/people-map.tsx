@@ -4,7 +4,6 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Button } from '../../../components/button';
 import { AddTiesScreen } from '../../../components/people/add-ties-screen';
-import { GroupEditorSheet } from '../../../components/people/group-editor-sheet';
 import { TieEditorSheet } from '../../../components/people/tie-editor-sheet';
 import { SegmentedControl } from '../../../components/segmented-control';
 import { Text } from '../../../components/text';
@@ -142,46 +141,24 @@ export function PeopleMap() {
   const map = (
     <>
       <View style={styles.controls}>
-        <View style={styles.modeRow}>
-          <View style={styles.filter}>
-            <SegmentedControl
-              options={MODES}
-              value={mode}
-              onChange={changeMode}
-            />
+        <SegmentedControl
+          options={MODES}
+          value={mode}
+          onChange={changeMode}
+        />
+        {mode === 'circle' ? (
+          <View style={styles.filterRow}>
+            <Text style={styles.filterLabel}>Lines</Text>
+            <View style={styles.filter}>
+              <SegmentedControl
+                options={FILTERS}
+                value={filter}
+                onChange={setFilter}
+                small
+              />
+            </View>
           </View>
-          <Button
-            size="sm"
-            variant="primary"
-            onPress={() => setSheet({ kind: 'add' })}
-          >
-            + Add people
-          </Button>
-        </View>
-        <View style={styles.filterRow}>
-          {mode === 'circle' ? (
-            <>
-              <Text style={styles.filterLabel}>Lines</Text>
-              <View style={styles.filter}>
-                <SegmentedControl
-                  options={FILTERS}
-                  value={filter}
-                  onChange={setFilter}
-                  small
-                />
-              </View>
-            </>
-          ) : (
-            <View style={styles.filter} />
-          )}
-          <Button
-            size="sm"
-            variant="secondary"
-            onPress={() => setSheet({ kind: 'group' })}
-          >
-            + New group
-          </Button>
-        </View>
+        ) : null}
       </View>
       <View style={styles.map}>
         <PeopleMapCanvas
@@ -254,7 +231,6 @@ export function PeopleMap() {
           onToggleFold={() => toggleFold(sheet.personId)}
         />
       ) : null}
-      {sheet?.kind === 'group' ? <GroupEditorSheet onClose={() => setSheet(null)} /> : null}
       {sheet?.kind === 'add' ? (
         <AddTiesScreen
           anchorId={sheet.anchorId}
@@ -276,7 +252,6 @@ export function PeopleMap() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   controls: { gap: 8, paddingHorizontal: 16, paddingBottom: 8 },
-  modeRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   filterRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   filterLabel: { color: Colors.text.muted, fontSize: 12 },
   filter: { flex: 1 },

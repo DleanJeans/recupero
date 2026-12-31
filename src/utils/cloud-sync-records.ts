@@ -381,6 +381,35 @@ export function mergeRecord(local: SyncRecord, remote: SyncRecord, preferRemote 
   }
 }
 
+/**
+ * A build older than a list (people ties before the map) doesn't cut it into records: it keeps the whole list in its
+ * rest record and sends a delete for every item it got from the cloud. Those deletes are dropped, and the whole list
+ * is taken out so it can't replace the items here.
+ */
+export function withoutOlderBuildDeletes(cloud: SyncRecord[]): SyncRecord[] {
+  const keptWhole = new Set<string>();
+  const cleaned = cloud.map(r => {
+    if (r.kind !== 'rest' || r.data === null) return r;
+    try {
+      const rest = JSON.parse(r.data) as RestData;
+      const state = { ...rest.state };
+      let found = false;
+      for (const list of SYNCED_STORES[r.id] ?? []) {
+        const items = state[list];
+        // A list with an item without an id stays whole in any build
+        if (!Array.isArray(items) || !items.every(isItem)) continue;
+        for (const item of items) keptWhole.add(docId('item', itemId(r.id, list, item.id)));
+        delete state[list];
+        found = true;
+      }
+      return found ? { ...r, data: JSON.stringify({ ...rest, state }), hash: undefined } : r;
+    } catch {
+      return r;
+    }
+  });
+  return cleaned.filter(r => r.data !== null || !keptWhole.has(recordDocId(r)));
+}
+
 export interface SyncPlan {
   /** Records to change on this device, to the cloud's or a merge */
   apply: SyncRecord[];
@@ -396,7 +425,7 @@ export interface SyncPlan {
  * here, so whatever both sides have is merged and nothing is lost. (Lyricsionary's planSync.)
  */
 export function planSync(local: SyncRecord[], cloud: SyncRecord[], lastHashes: Record<string, string>): SyncPlan {
-  const remote = cloud.map(withoutDeviceOnly);
+  const remote = withoutOlderBuildDeletes(cloud).map(withoutDeviceOnly);
   const localById = new Map(local.map(r => [recordDocId(r), r]));
   const hashes: Record<string, string> = { ...lastHashes };
   const apply: SyncRecord[] = [];

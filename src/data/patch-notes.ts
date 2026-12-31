@@ -44,6 +44,16 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2026-12-31',
     items: [
       {
+        text: 'Fixed: an older copy of the app signed in elsewhere could delete your ties through Cloud sync.',
+        ticket: 'REC-159',
+      },
+      {
+        text: 'Social’s Map has one add button now, and New group is an icon beside it at the top.',
+        screen: 'Social',
+        linkPhrase: 'Social',
+        ticket: 'REC-159',
+      },
+      {
         text: 'Fixed: in the family tree on Social’s Map, parents of the same child are now joined by a line.',
         screen: 'Social',
         linkPhrase: 'Social',
@@ -74,7 +84,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
         ticket: 'REC-159',
       },
       {
-        text: 'Social’s Map has + Add people: search or type several names, pick one relation and save them together.',
+        text: 'On Social’s Map, the top add button takes several names with one relation and saves them together.',
         screen: 'Social',
         linkPhrase: 'Social',
         ticket: 'REC-159',
