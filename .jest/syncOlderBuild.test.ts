@@ -2,6 +2,7 @@ import {
   applyToStore,
   planSync,
   recordDocId,
+  removedRecordIds,
   SYNCED_STORES,
   type SyncRecord,
   splitState,
@@ -19,6 +20,7 @@ interface Device {
   hashes: Record<string, string>;
   lists: readonly string[];
   seen: number;
+  deleted: Set<string>;
 }
 
 const device = (own: readonly string[]): Device => ({
@@ -26,6 +28,7 @@ const device = (own: readonly string[]): Device => ({
   hashes: {},
   lists: own,
   seen: 0,
+  deleted: new Set(),
 });
 
 function cloudOf() {
@@ -36,17 +39,24 @@ function cloudOf() {
     lists[KEY] = d.lists;
     const pulled = [...records.values()].filter(v => v.at > d.seen).map(v => v.record);
     d.seen = clock;
-    const plan = planSync(splitState(KEY, d.state, 0), pulled, d.hashes);
+    const plan = planSync(splitState(KEY, d.state, 0), pulled, d.hashes, d.deleted);
     const next = applyToStore(KEY, JSON.stringify({ state: d.state, version: 0 }), plan.apply);
     if (next) d.state = (JSON.parse(next) as { state: Record<string, unknown> }).state;
     for (const record of plan.push) records.set(recordDocId(record), { record, at: ++clock });
     d.hashes = plan.hashes;
+    d.deleted = new Set();
+    if (plan.lost) d.seen = 0;
     lists[KEY] = current;
   };
 }
 
 const add = (d: Device, list: string, id: string) => {
   d.state = { ...d.state, [list]: [...(d.state[list] as unknown[]), item(id)] };
+};
+const remove = (d: Device, list: string, id: string) => {
+  const next = { ...d.state, [list]: (d.state[list] as { id: string }[]).filter(i => i.id !== id) };
+  for (const record of removedRecordIds(KEY, next, d.state)) d.deleted.add(record);
+  d.state = next;
 };
 const ids = (d: Device, list: string) => (d.state[list] as { id: string }[]).map(i => i.id).sort();
 
@@ -81,9 +91,43 @@ describe('syncing beside an older build', () => {
     add(phone, 'ties', 'b');
     sync(phone);
     sync(web);
-    web.state = { ...web.state, ties: [item('b')] };
+    remove(web, 'ties', 'a');
     sync(web);
     sync(phone);
     expect(ids(phone, 'ties')).toEqual(['b']);
+  });
+});
+
+describe('a copy that is behind what it last synced', () => {
+  it('deletes nothing, and gets the missing items back', () => {
+    const sync = cloudOf();
+    const phone = device(current);
+    const web = device(current);
+    add(phone, 'ties', 'a');
+    add(phone, 'people', 'p');
+    sync(phone);
+    sync(web);
+    // A web tab left open writes its old people over the newer ones, keeping the newer sync state
+    web.state = device(current).state;
+    sync(web);
+    sync(phone);
+    sync(web);
+    expect(ids(phone, 'ties')).toEqual(['a']);
+    expect(ids(phone, 'people')).toEqual(['p']);
+    expect(ids(web, 'ties')).toEqual(['a']);
+    expect(ids(web, 'people')).toEqual(['p']);
+  });
+
+  it('cannot delete from another device without saying it was on purpose', () => {
+    const phone = device(current);
+    add(phone, 'ties', 'a');
+    const records = splitState(KEY, phone.state, 0);
+    const first = planSync(records, [], {});
+    const tie = records.find(r => r.kind === 'item') as SyncRecord;
+    const plan = planSync(records, [{ ...tie, data: null }], first.hashes);
+    expect(plan.apply).toEqual([]);
+    expect(plan.push.map(recordDocId)).toEqual([recordDocId(tie)]);
+    const meant = planSync(records, [{ ...tie, data: null, intent: true }], first.hashes);
+    expect(meant.apply.map(recordDocId)).toEqual([recordDocId(tie)]);
   });
 });

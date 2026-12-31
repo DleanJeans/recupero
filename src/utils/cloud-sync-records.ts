@@ -24,6 +24,8 @@ export interface SyncRecord {
   data: string | null;
   /** `hashText(data)`, when already worked out (an unchanged item keeps it from sync to sync) */
   hash?: string;
+  /** On a delete: someone removed the item, so it isn't just missing from a copy that is behind */
+  intent?: boolean;
 }
 
 /** The record's hash, worked out only when it isn't already known */
@@ -382,32 +384,50 @@ export function mergeRecord(local: SyncRecord, remote: SyncRecord, preferRemote 
 }
 
 /**
- * A build older than a list (people ties before the map) doesn't cut it into records: it keeps the whole list in its
- * rest record and sends a delete for every item it got from the cloud. Those deletes are dropped, and the whole list
- * is taken out so it can't replace the items here.
+ * A build older than a list (people ties before the map) keeps the whole list in its rest record. It's taken out,
+ * so it can't replace the items here.
  */
-export function withoutOlderBuildDeletes(cloud: SyncRecord[]): SyncRecord[] {
-  const keptWhole = new Set<string>();
-  const cleaned = cloud.map(r => {
-    if (r.kind !== 'rest' || r.data === null) return r;
-    try {
-      const rest = JSON.parse(r.data) as RestData;
-      const state = { ...rest.state };
-      let found = false;
-      for (const list of SYNCED_STORES[r.id] ?? []) {
-        const items = state[list];
-        // A list with an item without an id stays whole in any build
-        if (!Array.isArray(items) || !items.every(isItem)) continue;
-        for (const item of items) keptWhole.add(docId('item', itemId(r.id, list, item.id)));
-        delete state[list];
-        found = true;
-      }
-      return found ? { ...r, data: JSON.stringify({ ...rest, state }), hash: undefined } : r;
-    } catch {
-      return r;
+export function withoutWholeLists(r: SyncRecord): SyncRecord {
+  if (r.kind !== 'rest' || r.data === null) return r;
+  try {
+    const rest = JSON.parse(r.data) as RestData;
+    const state = { ...rest.state };
+    let found = false;
+    for (const list of SYNCED_STORES[r.id] ?? []) {
+      const items = state[list];
+      // A list with an item without an id stays whole in any build
+      if (!Array.isArray(items) || !items.every(isItem)) continue;
+      delete state[list];
+      found = true;
     }
-  });
-  return cleaned.filter(r => r.data !== null || !keptWhole.has(recordDocId(r)));
+    return found ? { ...r, data: JSON.stringify({ ...rest, state }), hash: undefined } : r;
+  } catch {
+    return r;
+  }
+}
+
+/**
+ * Stores whose items are only deleted when someone deleted them (REC-159). Elsewhere an item missing here counts as
+ * deleted here, but a web tab left open, or an older build, can be behind what it last synced, and that took people
+ * and ties off every device.
+ */
+export const DELETE_ONLY_ON_PURPOSE = new Set(['recupero-people']);
+
+const isProtected = (kind: RecordKind, id: string) => kind === 'item' && DELETE_ONLY_ON_PURPOSE.has(id.split('/')[0]);
+
+/** The records of the items a change to a protected store removed, by document id */
+export function removedRecordIds(key: string, state: object, prev: object): string[] {
+  if (!DELETE_ONLY_ON_PURPOSE.has(key)) return [];
+  const removed: string[] = [];
+  for (const list of SYNCED_STORES[key] ?? []) {
+    const items = (state as Record<string, unknown>)[list];
+    const before = (prev as Record<string, unknown>)[list];
+    if (items === before || !Array.isArray(items) || !Array.isArray(before)) continue;
+    const kept = new Set(items.filter(isItem).map(item => item.id));
+    for (const item of before.filter(isItem))
+      if (!kept.has(item.id)) removed.push(docId('item', itemId(key, list, item.id)));
+  }
+  return removed;
 }
 
 export interface SyncPlan {
@@ -417,6 +437,8 @@ export interface SyncPlan {
   push: SyncRecord[];
   /** The hash of every record once the sync is done, by document id */
   hashes: Record<string, string>;
+  /** Protected items went missing here without being deleted: a full pull brings them back */
+  lost: boolean;
 }
 
 /**
@@ -424,8 +446,13 @@ export interface SyncPlan {
  * hashes the last sync saw. With no hashes (the first sync on a device) every record counts as changed
  * here, so whatever both sides have is merged and nothing is lost. (Lyricsionary's planSync.)
  */
-export function planSync(local: SyncRecord[], cloud: SyncRecord[], lastHashes: Record<string, string>): SyncPlan {
-  const remote = withoutOlderBuildDeletes(cloud).map(withoutDeviceOnly);
+export function planSync(
+  local: SyncRecord[],
+  cloud: SyncRecord[],
+  lastHashes: Record<string, string>,
+  deletedHere: ReadonlySet<string> = new Set(),
+): SyncPlan {
+  const remote = cloud.map(withoutWholeLists).map(withoutDeviceOnly);
   const localById = new Map(local.map(r => [recordDocId(r), r]));
   const hashes: Record<string, string> = { ...lastHashes };
   const apply: SyncRecord[] = [];
@@ -442,6 +469,11 @@ export function planSync(local: SyncRecord[], cloud: SyncRecord[], lastHashes: R
     const myHash = recordHash(mine);
     if (myHash === remoteHash) {
       settled.add(id);
+      hashes[id] = remoteHash;
+      continue;
+    }
+    // A delete nobody asked for, from a copy that is behind: keep the item and send it back
+    if (r.data === null && mine.data !== null && !r.intent && isProtected(r.kind, r.id)) {
       hashes[id] = remoteHash;
       continue;
     }
@@ -469,12 +501,20 @@ export function planSync(local: SyncRecord[], cloud: SyncRecord[], lastHashes: R
     hashes[id] = hash;
   }
   // Deleted here since the last sync
+  let lost = false;
   for (const id of Object.keys(lastHashes)) {
     if (final.has(id) || settled.has(id) || lastHashes[id] === 'deleted') continue;
-    push.push({ ...parseDocId(id), data: null });
+    const record = parseDocId(id);
+    const guarded = isProtected(record.kind, record.id);
+    if (guarded && !deletedHere.has(id)) {
+      delete hashes[id];
+      lost = true;
+      continue;
+    }
+    push.push({ ...record, data: null, ...(guarded ? { intent: true } : {}) });
     hashes[id] = 'deleted';
   }
-  return { apply, push, hashes };
+  return { apply, push, hashes, lost };
 }
 
 /**

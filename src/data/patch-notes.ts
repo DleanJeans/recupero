@@ -48,7 +48,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
         ticket: 'REC-159',
       },
       {
-        text: 'Fixed: an older copy of the app signed in elsewhere could delete your ties through Cloud sync.',
+        text: 'Fixed: the web or an older copy of the app could delete your people and ties through Cloud sync.',
         ticket: 'REC-159',
       },
       {

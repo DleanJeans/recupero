@@ -56,6 +56,7 @@ import {
   type RemoteRecord,
   recordDocId,
   recordHash,
+  removedRecordIds,
   SYNCED_KEYS,
   type SyncRecord,
   splitState,
@@ -202,7 +203,13 @@ async function pull(uid: string, cursor: number): Promise<{ records: RemoteRecor
       const serverAt = v.serverAt instanceof Timestamp ? v.serverAt.toMillis() : 0;
       newest = Math.max(newest, serverAt);
       if (v.kind !== 'item' && v.kind !== 'rest') continue;
-      records.push({ kind: v.kind, id: String(v.id), data: v.deleted ? null : String(v.data), serverAt });
+      records.push({
+        kind: v.kind,
+        id: String(v.id),
+        data: v.deleted ? null : String(v.data),
+        serverAt,
+        intent: v.intent === true,
+      });
     }
     fetched += page.docs.length;
     if (total > 0) setProgress({ phase: 'downloading', done: Math.min(fetched, total), total });
@@ -251,6 +258,7 @@ async function push(uid: string, records: SyncRecord[]): Promise<number> {
       id: r.id,
       data: r.data,
       deleted: r.data === null,
+      intent: r.intent === true,
       updatedAt: Date.now(),
       serverAt: serverTimestamp(),
     });
@@ -261,6 +269,22 @@ async function push(uid: string, records: SyncRecord[]): Promise<number> {
   await commit();
   return sent;
 }
+
+/** Items deleted here that the cloud hasn't heard of yet, by document id (planSync's delete guard) */
+export const DELETED_KEY = 'recupero-cloud-sync-deleted';
+const deletedHere = new Set<string>();
+let deletedLoaded: Promise<void> | null = null;
+
+function loadDeleted(): Promise<void> {
+  deletedLoaded ??= AsyncStorage.getItem(DELETED_KEY)
+    .then(json => {
+      for (const id of json ? (JSON.parse(json) as string[]) : []) deletedHere.add(id);
+    })
+    .catch(() => {});
+  return deletedLoaded;
+}
+
+const saveDeleted = () => AsyncStorage.setItem(DELETED_KEY, JSON.stringify([...deletedHere])).catch(() => {});
 
 let applying = false;
 
@@ -400,10 +424,13 @@ async function syncOnce(): Promise<SyncResult | null> {
     dirty = false;
     if (changeTimer) clearTimeout(changeTimer);
     changeTimer = null;
+    await loadDeleted();
     const state = await readState(user.uid);
     const pulled = await pull(user.uid, state.cursor);
     await collectImages();
-    const plan = planSync(readLocalRecords(), pulled.records, state.hashes);
+    // Taken with the records: a delete made while this sync runs goes with the next one
+    const deleted = new Set(deletedHere);
+    const plan = planSync(readLocalRecords(), pulled.records, state.hashes, deleted);
     if (plan.apply.length > 0) {
       await applyRecords(plan.apply);
       // Another device's logs can overlap this one's. What this changes goes up with the next sync.
@@ -411,8 +438,15 @@ async function syncOnce(): Promise<SyncResult | null> {
     }
     const sent = await push(user.uid, plan.push);
     const now = Date.now();
-    const next: SyncState = { uid: user.uid, cursor: pulled.cursor, hashes: plan.hashes, lastSyncAt: now };
+    // Items went missing here: pull everything next, which brings them back
+    const cursor = plan.lost ? 0 : pulled.cursor;
+    const next: SyncState = { uid: user.uid, cursor, hashes: plan.hashes, lastSyncAt: now };
     await AsyncStorage.setItem(SYNC_STATE_KEY, JSON.stringify(next));
+    if (deleted.size > 0) {
+      for (const id of deleted) deletedHere.delete(id);
+      await saveDeleted();
+    }
+    if (plan.lost) again = true;
     const result = { received: plan.apply.length, sent };
     useCloudSyncStore.setState({ syncing: false, progress: null, lastSyncAt: now, lastResult: result });
     return result;
@@ -529,6 +563,15 @@ export function startCloudSync(): void {
     { subscribe: (listener: (state: object, prev: object) => void) => void },
   ][]) {
     store.subscribe((state, prev) => {
+      if (!applying) {
+        const removed = removedRecordIds(key, state, prev);
+        if (removed.length > 0) {
+          void loadDeleted().then(() => {
+            for (const id of removed) deletedHere.add(id);
+            return saveDeleted();
+          });
+        }
+      }
       // A device-only setting (the Timeline's order) has nothing to send
       if (!applying && !onlyDeviceOnlyChange(key, state, prev)) syncSoon(BACKGROUND_STORES.has(key));
     });
