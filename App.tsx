@@ -176,6 +176,7 @@ const PERSISTED_STORES = [
   usePeopleStore,
   useNameTrackingStore,
   useProjectsStore,
+  useScreenUiStore,
   useSettingsStore,
   useShopStore,
   useSidebarStore,

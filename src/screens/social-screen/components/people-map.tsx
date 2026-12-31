@@ -11,6 +11,7 @@ import { Text } from '../../../components/text';
 import { useMinuteTick } from '../../../hooks/use-minute-tick';
 import { useSideBySide } from '../../../hooks/use-side-by-side';
 import { usePeopleStore } from '../../../store/people-store';
+import { useScreenUiStore } from '../../../store/screen-ui-store';
 import type { RootStackParamList } from '../../../types/navigation';
 import type { Person } from '../../../types/person';
 import { Colors } from '../../../utils/colors';
@@ -65,13 +66,14 @@ export function PeopleMap() {
   const myEmoji = usePeopleStore(state => getSelfEmoji(state.selfProfile[0]));
   const now = useMinuteTick();
   const sidePanel = useSideBySide(PANEL_MIN_WIDTH);
-  const [mode, setMode] = useState<MapMode>('circle');
+  const mode = useScreenUiStore(state => state.socialMapMode);
+  const setMode = useScreenUiStore(state => state.setSocialMapMode);
   const [filter, setFilter] = useState<LinesFilter>('group');
   const [focusId, setFocusId] = useState<string>();
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
   const [folded, setFolded] = useState<ReadonlySet<string>>(new Set());
   const [sheet, setSheet] = useState<Sheet | null>(null);
-  const [fit, setFit] = useState<{ key: string; ids?: string[] }>({ key: 'circle' });
+  const [fit, setFit] = useState<{ key: string; ids?: string[] }>({ key: mode });
 
   const peopleById = useMemo(() => new Map<string, Person>(people.map(person => [person.id, person])), [people]);
   const personIds = useMemo(() => people.map(person => person.id), [people]);

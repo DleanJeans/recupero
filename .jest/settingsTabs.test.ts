@@ -8,6 +8,11 @@ import { getCookSettingsCategory } from '../src/utils/cook-batch-utils';
 const fs = require('fs');
 const path = require('path');
 
+// The screen UI store saves the open tab
+vi.mock('@react-native-async-storage/async-storage', () => ({
+  default: { getItem: async () => null, setItem: async () => {}, removeItem: async () => {} },
+}));
+
 const SRC = path.join(__dirname, '..', 'src');
 const read = file => fs.readFileSync(path.join(SRC, file), 'utf8');
 const count = (source, name) => source.split(`<${name} />`).length - 1;

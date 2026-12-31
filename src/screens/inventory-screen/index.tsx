@@ -17,6 +17,7 @@ import { Text } from '../../components/text';
 import { UndoToast } from '../../components/undo-toast';
 import { useInventoryStock } from '../../hooks/use-inventory-stock';
 import { useMeasuredWidth } from '../../hooks/use-wide-layout';
+import { useScreenUiStore } from '../../store/screen-ui-store';
 import type { RootStackParamList } from '../../types/navigation';
 import { Colors } from '../../utils/colors';
 import { ALL_PLACES, getInventoryPlaces, groupStocks } from '../../utils/inventory-utils';
@@ -33,7 +34,8 @@ export function InventoryScreen() {
   const insets = useSafeAreaInsets();
   const stocks = useInventoryStock();
   const [width, onLayout] = useMeasuredWidth();
-  const [place, setPlace] = useState(ALL_PLACES);
+  const place = useScreenUiStore(state => state.inventoryPlace);
+  const setPlace = useScreenUiStore(state => state.setInventoryPlace);
   const [openId, setOpenId] = useState<string>();
   const [sheet, setSheet] = useState<Sheet>();
   const twoPane = width >= TWO_PANE_MIN;

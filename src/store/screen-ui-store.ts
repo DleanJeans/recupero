@@ -1,4 +1,6 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
+import { createJSONStorage, persist } from 'zustand/middleware';
 import type { SettingsTab } from '../types/navigation';
 import type { BehaviorSort, DecayOverride } from '../utils/behavior-sort-utils';
 import type { SortPlaceChoice } from '../utils/place-sort-utils';
@@ -9,6 +11,8 @@ export type TaskSort = 'oldest' | 'heat';
 export type HomeTab = 'behaviors' | 'timeline';
 /** Social screen tabs: the list of people or the people map. */
 export type SocialTab = 'people' | 'map';
+/** Social > Map views: the family tree or the friend circle. */
+export type SocialMapMode = 'tree' | 'circle';
 /** Cues screen tabs: the cues themselves or the reminders. */
 export type TaskTab = 'today' | 'shopping' | 'later' | 'done';
 /** Metadata tab scope: totals for the selected day, or the last 7 or 30 days against each daily goal. */
@@ -22,6 +26,11 @@ interface ScreenUiStore {
   setHomeTab: (tab: HomeTab) => void;
   socialTab: SocialTab;
   setSocialTab: (tab: SocialTab) => void;
+  socialMapMode: SocialMapMode;
+  setSocialMapMode: (mode: SocialMapMode) => void;
+  /** Inventory place filter open last. */
+  inventoryPlace: string;
+  setInventoryPlace: (place: string) => void;
   homeSelectedCategoryId: string | null;
   /** Routines > Behaviors order and the decay used to work out XP for it. Resets on app start. */
   homeBehaviorSort: BehaviorSort;
@@ -49,7 +58,7 @@ interface ScreenUiStore {
   setPendingTaskFinish: (finish: { taskId: string; date: string } | null) => void;
   taskScreenSort: TaskSort;
   setTaskScreenSort: (sort: TaskSort) => void;
-  /** Settings tab open last. Resets to General on app start. */
+  /** Settings tab open last. */
   settingsTab: SettingsTab;
   setSettingsTab: (tab: SettingsTab) => void;
   /** Dates on the Project time screens, and how many ranges back (0 = now). Resets on app start. */
@@ -58,39 +67,72 @@ interface ScreenUiStore {
   setProjectTimeRange: (range: ProjectTimeRange, offset: number) => void;
 }
 
-export const useScreenUiStore = create<ScreenUiStore>()(set => ({
-  checklistStripExpanded: false,
-  setChecklistStripExpanded: expanded => set({ checklistStripExpanded: expanded }),
-  homeTab: 'behaviors',
-  setHomeTab: tab => set({ homeTab: tab }),
-  socialTab: 'people',
-  setSocialTab: tab => set({ socialTab: tab }),
-  homeSelectedCategoryId: null,
-  homeBehaviorSort: 'recent',
-  setHomeBehaviorSort: sort => set({ homeBehaviorSort: sort }),
-  homeDecayOverride: 'default',
-  setHomeDecayOverride: override => set({ homeDecayOverride: override }),
-  resetHomeBehaviorSort: () => set({ homeBehaviorSort: 'recent', homeDecayOverride: 'default' }),
-  homeSortPlace: 'auto',
-  setHomeSortPlace: place => set({ homeSortPlace: place }),
-  homeDetectedPlaceId: null,
-  setHomeDetectedPlaceId: placeId => set({ homeDetectedPlaceId: placeId }),
-  dayScreenSelectedDate: null,
-  dayScreenMetadataRange: 'day',
-  taskScreenSelectedDate: null,
-  taskScreenTab: 'today',
-  setTaskScreenTab: tab => set({ taskScreenTab: tab }),
-  pendingTaskFinish: null,
-  setPendingTaskFinish: finish => set({ pendingTaskFinish: finish }),
-  taskScreenSort: 'oldest',
-  setTaskScreenSort: sort => set({ taskScreenSort: sort }),
-  settingsTab: 'general',
-  setSettingsTab: tab => set({ settingsTab: tab }),
-  projectTimeRange: 'all',
-  projectTimeOffset: 0,
-  setProjectTimeRange: (range, offset) => set({ projectTimeRange: range, projectTimeOffset: offset }),
-  setHomeSelectedCategoryId: id => set({ homeSelectedCategoryId: id }),
-  setDayScreenSelectedDate: date => set({ dayScreenSelectedDate: date }),
-  setDayScreenMetadataRange: range => set({ dayScreenMetadataRange: range }),
-  setTaskScreenSelectedDate: date => set({ taskScreenSelectedDate: date }),
-}));
+/**
+ * View state of the screens. The tab each screen was left on is saved on this device, so a reload comes back to
+ * it; the rest starts over.
+ */
+export const useScreenUiStore = create<ScreenUiStore>()(
+  persist(
+    set => ({
+      checklistStripExpanded: false,
+      setChecklistStripExpanded: expanded => set({ checklistStripExpanded: expanded }),
+      homeTab: 'behaviors',
+      setHomeTab: tab => set({ homeTab: tab }),
+      socialTab: 'people',
+      setSocialTab: tab => set({ socialTab: tab }),
+      socialMapMode: 'tree',
+      setSocialMapMode: mode => set({ socialMapMode: mode }),
+      inventoryPlace: '',
+      setInventoryPlace: place => set({ inventoryPlace: place }),
+      homeSelectedCategoryId: null,
+      homeBehaviorSort: 'recent',
+      setHomeBehaviorSort: sort => set({ homeBehaviorSort: sort }),
+      homeDecayOverride: 'default',
+      setHomeDecayOverride: override => set({ homeDecayOverride: override }),
+      resetHomeBehaviorSort: () => set({ homeBehaviorSort: 'recent', homeDecayOverride: 'default' }),
+      homeSortPlace: 'auto',
+      setHomeSortPlace: place => set({ homeSortPlace: place }),
+      homeDetectedPlaceId: null,
+      setHomeDetectedPlaceId: placeId => set({ homeDetectedPlaceId: placeId }),
+      dayScreenSelectedDate: null,
+      dayScreenMetadataRange: 'day',
+      taskScreenSelectedDate: null,
+      taskScreenTab: 'today',
+      setTaskScreenTab: tab => set({ taskScreenTab: tab }),
+      pendingTaskFinish: null,
+      setPendingTaskFinish: finish => set({ pendingTaskFinish: finish }),
+      taskScreenSort: 'oldest',
+      setTaskScreenSort: sort => set({ taskScreenSort: sort }),
+      settingsTab: 'general',
+      setSettingsTab: tab => set({ settingsTab: tab }),
+      projectTimeRange: 'all',
+      projectTimeOffset: 0,
+      setProjectTimeRange: (range, offset) => set({ projectTimeRange: range, projectTimeOffset: offset }),
+      setHomeSelectedCategoryId: id => set({ homeSelectedCategoryId: id }),
+      setDayScreenSelectedDate: date => set({ dayScreenSelectedDate: date }),
+      setDayScreenMetadataRange: range => set({ dayScreenMetadataRange: range }),
+      setTaskScreenSelectedDate: date => set({ taskScreenSelectedDate: date }),
+    }),
+    {
+      name: 'screen-ui',
+      storage: createJSONStorage(() => AsyncStorage),
+      partialize: ({
+        homeTab,
+        socialTab,
+        socialMapMode,
+        taskScreenTab,
+        settingsTab,
+        dayScreenMetadataRange,
+        inventoryPlace,
+      }) => ({
+        homeTab,
+        socialTab,
+        socialMapMode,
+        taskScreenTab,
+        settingsTab,
+        dayScreenMetadataRange,
+        inventoryPlace,
+      }),
+    },
+  ),
+);

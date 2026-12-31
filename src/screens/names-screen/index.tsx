@@ -46,7 +46,11 @@ export function NamesScreen() {
             { id: 'project', label: 'Projects' },
           ]}
           value={kind}
-          onChange={setKind}
+          onChange={next => {
+            setKind(next);
+            // Kept in the screen's params, so a reload comes back to this tab
+            navigation.setParams({ kind: next });
+          }}
         />
         {rows.length > 0 ? (
           <View style={styles.card}>

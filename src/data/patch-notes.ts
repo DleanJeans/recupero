@@ -44,6 +44,12 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2026-12-31',
     items: [
       {
+        text: 'Reloading brings you back to the tab you were on, and Social’s Map opens on Family tree.',
+        ticket: 'REC-161',
+        screen: 'Social',
+        linkPhrase: 'Social’s Map',
+      },
+      {
         text: 'Family tree: a parent’s brother or sister sits beside them, under your grandparents.',
         ticket: 'REC-159',
       },

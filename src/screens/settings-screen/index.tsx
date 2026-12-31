@@ -1,4 +1,5 @@
-import { type RouteProp, useRoute } from '@react-navigation/native';
+import { type RouteProp, useNavigation, useRoute } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useEffect, useLayoutEffect } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { AppUsage } from '../../../modules/app-usage';
@@ -90,6 +91,7 @@ const TAB_SECTIONS: Record<SettingsTab, { left: React.ReactNode; right: React.Re
 
 export function SettingsScreen() {
   const { params } = useRoute<RouteProp<RootStackParamList, 'Settings'>>();
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const tab = useScreenUiStore(state => state.settingsTab);
   const setTab = useScreenUiStore(state => state.setSettingsTab);
   const wide = useIsWide();
@@ -112,7 +114,11 @@ export function SettingsScreen() {
         </View>
         <SettingsTabs
           active={tab}
-          onChange={setTab}
+          onChange={next => {
+            setTab(next);
+            // Opened on one tab: keep its params in step, or a reload would jump back there
+            if (params?.tab) navigation.setParams({ tab: next });
+          }}
         />
       </View>
 

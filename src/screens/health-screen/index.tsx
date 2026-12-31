@@ -178,7 +178,11 @@ export function HealthScreen() {
         <CueSegmentedControl
           value={bar}
           options={BARS}
-          onChange={setBar}
+          onChange={next => {
+            setBar(next);
+            // Kept in the screen's params, so a reload comes back to this bar
+            navigation.setParams({ bar: next });
+          }}
         />
         {renderContent()}
       </ScrollView>
