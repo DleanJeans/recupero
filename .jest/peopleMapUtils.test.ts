@@ -1,18 +1,19 @@
 import type { PersonContact, PersonGroup, PersonTie, TieKind } from '../src/types/person';
+import { drawFamily, layoutFamily } from '../src/utils/family-layout';
 import {
   buildCircleLayout,
   buildTreeLayout,
   describeTieKind,
-  getClassicSegments,
   getMapGroups,
   getMapLines,
   getMyLink,
   getTalkStrength,
-  layoutFamily,
   ME_ID,
   OTHERS_GROUP_ID,
   orientTie,
 } from '../src/utils/people-map-utils';
+
+const METRICS = { col: 92, row: 120, name: 37, rootName: 42, barTop: 46, barBottom: 30, barStep: 14 };
 
 const tie = (aId: string, bId: string, kind: TieKind, feeling = 1, strength = 2, feelingBack?: number): PersonTie => ({
   id: `${aId}-${bId}`,
@@ -162,20 +163,26 @@ describe('buildTreeLayout', () => {
     expect(layout.folds).toEqual([expect.objectContaining({ personId: 'aunt', count: 1 })]);
   });
 
+  it('hides who is only on the tree through a folded person’s children', () => {
+    const more = [...ties, tie('cousin', 'inlaw', 'partner'), tie('gpa', 'dad', 'friend')];
+    const layout = buildTreeLayout(groups, more, new Set(['aunt']));
+    expect(layout.positions.has('inlaw')).toBe(false);
+    expect(layout.positions.has('uncle')).toBe(true);
+    expect(layout.folds).toEqual([expect.objectContaining({ personId: 'aunt', count: 2 })]);
+  });
+
   it('draws plain lines: partners, a drop from the couple, the bar and one line per child', () => {
-    const layout = buildTreeLayout(groups, ties, new Set());
-    const keep = (id: string) => ['dad', 'mom', ME_ID, 'sis'].includes(id);
-    expect(getClassicSegments(layout.positions, ties, keep)).toHaveLength(5);
+    expect(drawFamily([ME_ID, 'dad', 'mom', 'sis'], ties, METRICS, ME_ID).segments).toHaveLength(5);
   });
 
   it('joins two parents of the same child with a line, side by side, without a partner tie', () => {
     const own = [tie('mom', ME_ID, 'parent'), tie('aunt', ME_ID, 'aunt-uncle'), tie('dad', ME_ID, 'parent')];
     const ids = ['mom', 'aunt', 'dad'];
-    const { positions } = buildTreeLayout(getMapGroups([], ids), own, new Set());
+    const { positions, segments } = buildTreeLayout(getMapGroups([], ids), own, new Set());
     const mom = positions.get('mom') as { x: number; y: number };
     const dad = positions.get('dad') as { x: number; y: number };
     expect(Math.abs(mom.x - dad.x)).toBeLessThan(Math.abs(mom.x - (positions.get('aunt') as { x: number }).x) + 1);
-    expect(getClassicSegments(positions, own, () => true)).toContainEqual({
+    expect(segments).toContainEqual({
       x1: Math.min(mom.x, dad.x),
       y1: mom.y,
       x2: Math.max(mom.x, dad.x),
@@ -255,5 +262,23 @@ describe('getMapLines', () => {
       myLink,
     });
     expect(lines).toEqual([expect.objectContaining({ key: `sis-${ME_ID}`, dashed: true })]);
+  });
+
+  it('joins relatives in two separate trees with a dashed line', () => {
+    const two = getMapGroups(
+      [group('le', 'family', ['l1', 'l2']), group('tran', 'family', ['t1', 't2'])],
+      ['l1', 'l2', 't1', 't2'],
+    );
+    const treeTies = [tie('l1', 'l2', 'parent'), tie('t1', 't2', 'parent'), tie('l2', 't2', 'partner')];
+    const tree = buildTreeLayout(two, treeTies, new Set());
+    const lines = getMapLines({
+      mode: 'tree',
+      filter: 'all',
+      positions: tree.positions,
+      ties: treeTies,
+      mapGroups: two,
+      myLink,
+    });
+    expect(lines).toEqual([expect.objectContaining({ key: 'l2-t2', dashed: true })]);
   });
 });

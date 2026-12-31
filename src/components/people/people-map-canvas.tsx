@@ -13,7 +13,6 @@ import {
   type MapLine,
   ME_ID,
   type Point,
-  type Segment,
 } from '../../utils/people-map-utils';
 import { Button } from '../button';
 import { CircleGuide, MapLineView, PlainSegment, SectorEdge } from './map-line';
@@ -28,7 +27,6 @@ interface PeopleMapCanvasProps {
   mode: 'tree' | 'circle';
   layout: MapLayout;
   lines: MapLine[];
-  plain: Segment[];
   people: Map<string, Person>;
   /** Your own photo or emoji, for the "You" node. */
   myEmoji: string;
@@ -51,7 +49,6 @@ export function PeopleMapCanvas({
   mode,
   layout,
   lines,
-  plain,
   people,
   myEmoji,
   focusId,
@@ -207,7 +204,7 @@ export function PeopleMapCanvas({
               pointerEvents="none"
               style={[StyleSheet.absoluteFill, { opacity: focusId ? 0.3 : 1 }]}
             >
-              {plain.map(segment => (
+              {layout.segments.map(segment => (
                 <PlainSegment
                   key={`${segment.x1},${segment.y1},${segment.x2},${segment.y2}`}
                   segment={segment}

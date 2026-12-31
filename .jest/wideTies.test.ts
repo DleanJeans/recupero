@@ -1,6 +1,7 @@
 import type { PersonTie } from '../src/types/person';
 import { pickOnEnter, RELATION_ROWS, type SearchPerson } from '../src/utils/add-ties-utils';
-import { layoutFamily, ME_ID, RELATION_CHOICES, withSharedParents } from '../src/utils/people-map-utils';
+import { layoutFamily, withSharedParents } from '../src/utils/family-layout';
+import { ME_ID, RELATION_CHOICES } from '../src/utils/people-map-utils';
 
 const people: SearchPerson[] = ['Anh', 'An', 'Bao'].map(name => ({ id: name, name, emoji: '🧑' }));
 

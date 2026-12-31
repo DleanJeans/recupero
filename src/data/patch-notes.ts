@@ -41,6 +41,17 @@ export interface PatchNotesDay {
  */
 export const PATCH_NOTES: PatchNotesDay[] = [
   {
+    date: '2027-01-01',
+    items: [
+      {
+        text: 'Family tree: brothers and sisters stay together under their own parents, and each family has its own lines.',
+        ticket: 'REC-163',
+        screen: 'Social',
+        linkPhrase: 'Family tree',
+      },
+    ],
+  },
+  {
     date: '2026-12-31',
     items: [
       {

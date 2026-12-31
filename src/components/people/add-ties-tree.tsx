@@ -5,7 +5,6 @@ import { usePeopleStore } from '../../store/people-store';
 import { Colors } from '../../utils/colors';
 import {
   buildTreeLayout,
-  getClassicSegments,
   getMapGroups,
   getMapLines,
   getMyFamilyIds,
@@ -43,7 +42,6 @@ export function AddTiesTree({ anchorId, onPressPerson }: AddTiesTreeProps) {
     [groups, people],
   );
   const layout = useMemo(() => buildTreeLayout(mapGroups, ties, NONE as Set<string>), [mapGroups, ties]);
-  const plain = useMemo(() => getClassicSegments(layout.positions, ties, () => true), [layout, ties]);
   const lines = useMemo(
     () =>
       getMapLines({
@@ -67,7 +65,6 @@ export function AddTiesTree({ anchorId, onPressPerson }: AddTiesTreeProps) {
         mode="tree"
         layout={layout}
         lines={lines}
-        plain={plain}
         people={peopleById}
         myEmoji={myEmoji}
         focusId={undefined}

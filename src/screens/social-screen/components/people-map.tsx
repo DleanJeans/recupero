@@ -19,14 +19,11 @@ import {
   buildCircleLayout,
   buildTreeLayout,
   FEELING_COLORS,
-  getClassicSegments,
   getDescendants,
   getMapGroups,
   getMapLines,
   getMyFamilyIds,
   getMyLink,
-  getPrimaryGroups,
-  isOtherFamily,
   type LinesFilter,
   type MapLine,
   ME_ID,
@@ -80,16 +77,15 @@ export function PeopleMap() {
   const mapGroups = useMemo(() => getMapGroups(groups, personIds), [groups, personIds]);
   const myLink = useCallback((personId: string) => getMyLink(personId, ties, contacts, now), [ties, contacts, now]);
   const myStrength = useCallback((personId: string) => myLink(personId).strength, [myLink]);
-  const layout = useMemo(() => {
-    if (mode === 'tree') return buildTreeLayout(mapGroups, ties, folded);
-    return buildCircleLayout(mapGroups, ties, myStrength, opened);
-  }, [mode, mapGroups, ties, folded, myStrength, opened]);
-  const plain = useMemo(() => {
-    if (mode === 'tree') return getClassicSegments(layout.positions, ties, () => true);
-    const primary = getPrimaryGroups(mapGroups);
-    const byId = new Map(mapGroups.map(group => [group.id, group]));
-    return getClassicSegments(layout.positions, ties, id => isOtherFamily(byId.get(primary.get(id) ?? '')));
-  }, [mode, layout, ties, mapGroups]);
+  // Apart from the circle, which is laid out again every minute as talks get older
+  const tree = useMemo(
+    () => (mode === 'tree' ? buildTreeLayout(mapGroups, ties, folded) : undefined),
+    [mode, mapGroups, ties, folded],
+  );
+  const layout = useMemo(
+    () => tree ?? buildCircleLayout(mapGroups, ties, myStrength, opened),
+    [tree, mapGroups, ties, myStrength, opened],
+  );
   const lines = useMemo(
     () => getMapLines({ mode, filter, focusId, positions: layout.positions, ties, mapGroups, myLink }),
     [mode, filter, focusId, layout, ties, mapGroups, myLink],
@@ -178,7 +174,6 @@ export function PeopleMap() {
           mode={mode}
           layout={layout}
           lines={lines}
-          plain={plain}
           people={peopleById}
           myEmoji={myEmoji}
           focusId={focusId}
