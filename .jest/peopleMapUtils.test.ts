@@ -167,6 +167,21 @@ describe('buildTreeLayout', () => {
     const keep = (id: string) => ['dad', 'mom', ME_ID, 'sis'].includes(id);
     expect(getClassicSegments(layout.positions, ties, keep)).toHaveLength(5);
   });
+
+  it('joins two parents of the same child with a line, side by side, without a partner tie', () => {
+    const own = [tie('mom', ME_ID, 'parent'), tie('aunt', ME_ID, 'aunt-uncle'), tie('dad', ME_ID, 'parent')];
+    const ids = ['mom', 'aunt', 'dad'];
+    const { positions } = buildTreeLayout(getMapGroups([], ids), own, new Set());
+    const mom = positions.get('mom') as { x: number; y: number };
+    const dad = positions.get('dad') as { x: number; y: number };
+    expect(Math.abs(mom.x - dad.x)).toBeLessThan(Math.abs(mom.x - (positions.get('aunt') as { x: number }).x) + 1);
+    expect(getClassicSegments(positions, own, () => true)).toContainEqual({
+      x1: Math.min(mom.x, dad.x),
+      y1: mom.y,
+      x2: Math.max(mom.x, dad.x),
+      y2: mom.y,
+    });
+  });
 });
 
 describe('buildCircleLayout', () => {

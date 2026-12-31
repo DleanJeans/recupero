@@ -291,6 +291,13 @@ export function layoutFamily(memberIds: string[], ties: PersonTie[], rootId?: st
   }
   const parentsOf = (id: string) => links.filter(tie => tie.kind === 'parent' && tie.bId === id).map(tie => tie.aId);
   const childrenOf = (id: string) => links.filter(tie => tie.kind === 'parent' && tie.aId === id).map(tie => tie.bId);
+  // Two people with a child together sit side by side as well, set as partners or not
+  for (const child of order) {
+    const [a, b] = parentsOf(child);
+    if (!a || !b || gen.get(a) !== gen.get(b) || partnerOf.has(a) || partnerOf.has(b)) continue;
+    partnerOf.set(a, b);
+    partnerOf.set(b, a);
+  }
 
   // Sort a row by where each person's relatives sit in the row next to it. Partners move as one, the one with
   // relatives further left going left; someone who married in sits on the outer side.
@@ -673,8 +680,8 @@ export interface Segment {
 }
 
 /**
- * The family tree's plain lines: partners joined side by side, and one drop from each set of parents to a bar over
- * their children.
+ * The family tree's plain lines: couples (partners, or two with a child together) joined side by side, and one drop
+ * from each set of parents to a bar over their children.
  */
 export function getClassicSegments(
   positions: Map<string, Point>,
@@ -705,6 +712,12 @@ export function getClassicSegments(
     const parents = key.split('+').map(at);
     const ox = parents.reduce((sum, point) => sum + point.x, 0) / parents.length;
     const oy = Math.max(...parents.map(point => point.y));
+    const couple = key.split('+');
+    const joined = ties.some(tie => tie.kind === 'partner' && couple.includes(tie.aId) && couple.includes(tie.bId));
+    if (!joined && parents.length > 1 && parents.every(point => Math.abs(point.y - oy) < 1)) {
+      const across = parents.map(point => point.x);
+      segments.push({ x1: Math.min(...across), y1: oy, x2: Math.max(...across), y2: oy });
+    }
     const ky = Math.min(...kids.map(kid => at(kid).y));
     const bar = oy + (ky - oy) * (parents.length > 1 ? 0.5 : 0.42);
     const xs = [...kids.map(kid => at(kid).x), ox];

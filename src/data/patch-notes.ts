@@ -44,6 +44,12 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2026-12-31',
     items: [
       {
+        text: 'Fixed: in the family tree on Social’s Map, parents of the same child are now joined by a line.',
+        screen: 'Social',
+        linkPhrase: 'Social',
+        ticket: 'REC-159',
+      },
+      {
         text: 'Fixed: adding a tie no longer replaces the one already there, so two people can be cousins and friends.',
         screen: 'Social',
         linkPhrase: 'adding a tie',
