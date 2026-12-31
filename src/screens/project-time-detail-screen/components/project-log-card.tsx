@@ -87,7 +87,13 @@ const styles = StyleSheet.create({
   text: { flex: 1, minWidth: 0 },
   time: { color: Colors.text.primary, fontSize: 14, fontWeight: '600' },
   hint: { color: Colors.text.muted, fontSize: 12 },
-  pick: { flexShrink: 0, backgroundColor: Colors.bg.elevated, borderRadius: 9, paddingHorizontal: 9, paddingVertical: 6 },
+  pick: {
+    flexShrink: 0,
+    backgroundColor: Colors.bg.elevated,
+    borderRadius: 9,
+    paddingHorizontal: 9,
+    paddingVertical: 6,
+  },
   pickText: { color: Colors.text.secondary, fontSize: 12, fontWeight: '600' },
   value: {
     flexShrink: 0,

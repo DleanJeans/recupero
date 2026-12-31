@@ -2,7 +2,14 @@ import type { BehaviorEntry, LogEntry } from '../types/behavior';
 import { addDaysToDateString, getDayStartTimestamp, toDateString } from './date-utils';
 import { normalizeHex } from './hex-color-utils';
 import { isUsageLog } from './log-overlap-utils';
-import { findSub, getOtherSubId, getSubBehaviors, getSubColor, SUB_COLORS, SUB_NO_XP_COLOR } from './sub-behavior-utils';
+import {
+  findSub,
+  getOtherSubId,
+  getSubBehaviors,
+  getSubColor,
+  SUB_COLORS,
+  SUB_NO_XP_COLOR,
+} from './sub-behavior-utils';
 
 /** How the Project time screen adds up time (REC-155). */
 export interface ProjectTimeSettings {

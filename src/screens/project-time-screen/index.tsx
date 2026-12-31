@@ -39,10 +39,7 @@ export function ProjectTimeScreen() {
   const [sheetOpen, setSheetOpen] = useState(false);
 
   const totals = useMemo(() => getProjectTotals(pieces, span.from, span.to), [pieces, span]);
-  const overlapMs = useMemo(
-    () => getOverlapMs(behaviors, pieces, span.from, span.to),
-    [behaviors, pieces, span],
-  );
+  const overlapMs = useMemo(() => getOverlapMs(behaviors, pieces, span.from, span.to), [behaviors, pieces, span]);
   const total = totals.reduce((sum, item) => sum + item.ms, 0);
   const max = Math.max(1, ...totals.map(item => item.ms));
   const used = new Set(totals.flatMap(item => Object.keys(item.byBehavior))).size;
@@ -134,7 +131,10 @@ export function ProjectTimeScreen() {
                     ];
                   })}
                   onPress={() =>
-                    navigation.navigate('ProjectTimeDetail', item.key === NO_PROJECT ? undefined : { project: item.key })
+                    navigation.navigate(
+                      'ProjectTimeDetail',
+                      item.key === NO_PROJECT ? undefined : { project: item.key },
+                    )
                   }
                 />
               );

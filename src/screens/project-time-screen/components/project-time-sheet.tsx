@@ -18,8 +18,7 @@ export function ProjectTimeSheet({ choices, onClose }: Props) {
   const settings = useSettingsStore(state => state.projectTime) ?? DEFAULT_PROJECT_TIME;
   const setProjectTime = useSettingsStore(state => state.setProjectTime);
   const hidePrivate = useSettingsStore(state => state.hidePrivate);
-  const setBehavior = (id: string, on: boolean) =>
-    setProjectTime({ behaviors: { ...settings.behaviors, [id]: on } });
+  const setBehavior = (id: string, on: boolean) => setProjectTime({ behaviors: { ...settings.behaviors, [id]: on } });
 
   return (
     <SheetDialog

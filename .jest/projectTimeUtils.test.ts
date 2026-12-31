@@ -86,7 +86,10 @@ describe('which behaviors count (REC-155)', () => {
 
 describe('projects', () => {
   it('has one entry per name, with its own colour', () => {
-    const projects = getProjects([behavior('a', ['Recupero', 'Site']), behavior('b', ['Lyrics', 'recupero'])], settings());
+    const projects = getProjects(
+      [behavior('a', ['Recupero', 'Site']), behavior('b', ['Lyrics', 'recupero'])],
+      settings(),
+    );
     expect(projects.map(project => project.label)).toEqual(['Recupero', 'Site', 'Lyrics']);
     expect(new Set(projects.map(project => project.color)).size).toBe(3);
   });
@@ -117,7 +120,11 @@ describe('projects', () => {
 describe('adding up time', () => {
   it('adds the same project over behaviors, and time with no project last', () => {
     const behaviors = [
-      behavior('claude', ['Recupero', 'Other'], [log(at(1), at(2), 'claude:Recupero', true), log(at(3), at(9), 'claude:Other', true)]),
+      behavior(
+        'claude',
+        ['Recupero', 'Other'],
+        [log(at(1), at(2), 'claude:Recupero', true), log(at(3), at(9), 'claude:Other', true)],
+      ),
       behavior('dev', ['Recupero'], [log(at(10), at(12), 'dev:Recupero'), log(at(13), undefined, 'dev:Recupero')]),
     ];
     expect(msOf(behaviors)).toEqual({ recupero: 180, [NO_PROJECT]: 360 });
@@ -135,7 +142,7 @@ describe('adding up time', () => {
     const pieces = getProjectPieces(behaviors, settings());
     expect(getOverlapMs(behaviors, pieces, at(0), at(24))).toBe(30 * MIN);
   });
-  it("uses the project of a log by hand over automatic time that has none", () => {
+  it('uses the project of a log by hand over automatic time that has none', () => {
     const behaviors = [
       behavior('claude', ['Recupero'], [log(at(14, 30), at(15, 30), undefined, true)]),
       behavior('dev', ['Recupero'], [log(at(14), at(15), 'dev:Recupero')]),

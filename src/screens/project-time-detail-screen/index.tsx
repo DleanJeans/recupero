@@ -165,9 +165,7 @@ export function ProjectTimeDetailScreen() {
               countedMs={item.countedMs}
               hour12={hour12}
               onPress={() => navigation.navigate('BehaviorLog', { behaviorId: behavior.id, logId: item.log.id })}
-              onPickProject={
-                project ? undefined : () => setTagging({ behaviorId: behavior.id, logId: item.log.id })
-              }
+              onPickProject={project ? undefined : () => setTagging({ behaviorId: behavior.id, logId: item.log.id })}
             />
           );
         }}

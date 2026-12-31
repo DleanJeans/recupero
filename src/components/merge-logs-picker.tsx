@@ -57,7 +57,9 @@ export function MergeLogsPicker({ behavior, onClose }: MergeLogsPickerProps) {
     const subs = describeMovedSubs(behavior, target);
     const countText = (value: number) => `${value} ${value === 1 ? 'log' : 'logs'}`;
     const keptText =
-      subs.keptCount > 0 ? `\n\n${countText(subs.keptCount)} will keep their sub-behavior: ${subs.kept.join(', ')}.` : '';
+      subs.keptCount > 0
+        ? `\n\n${countText(subs.keptCount)} will keep their sub-behavior: ${subs.kept.join(', ')}.`
+        : '';
     const lostText =
       subs.lostCount > 0
         ? `\n\n${countText(subs.lostCount)} will lose theirs, because "${target.name}" has no ${subs.lost.join(' or ')}.`
