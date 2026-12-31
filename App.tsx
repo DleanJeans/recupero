@@ -28,7 +28,13 @@ import { SideNav } from './src/components/sidebar/side-nav';
 import { SidebarPanel } from './src/components/sidebar/sidebar-panel';
 import { Text } from './src/components/text';
 import { WakeBonusSheet } from './src/components/wake-bonus-sheet';
-import { getActiveSidebarId, isSidebarRoute, type SidebarRoute, type SidebarScreen } from './src/data/sidebar-screens';
+import {
+  DEFAULT_ROUTE,
+  getActiveSidebarId,
+  isSidebarRoute,
+  type SidebarRoute,
+  type SidebarScreen,
+} from './src/data/sidebar-screens';
 import { useAppFonts } from './src/hooks/use-app-fonts';
 import { useAwayReportNavigation } from './src/hooks/use-away-report-navigation';
 import { useDeferredSidebarNavigation } from './src/hooks/use-deferred-sidebar-navigation';
@@ -235,7 +241,7 @@ export default function App() {
   const navigationRef = useNavigationContainerRef<RootStackParamList>();
   const [activeRouteName, setActiveRouteName] = useState<string | undefined>();
   // The sidebar screen a pushed screen was opened from, so the web sidebar keeps it highlighted
-  const [lastSidebarRoute, setLastSidebarRoute] = useState<SidebarRoute>('Home');
+  const [lastSidebarRoute, setLastSidebarRoute] = useState<SidebarRoute>(DEFAULT_ROUTE);
   const { pendingRouteName, deferNavigation, completeNavigation } = useDeferredSidebarNavigation<SidebarRoute>();
   const navLayout = useNavLayout();
   const [sidebarWidth, setSidebarWidth] = useSidebarWidth();
@@ -382,7 +388,10 @@ export default function App() {
                       />
                     ))}
                   <View style={styles.navigator}>
-                    <Stack.Navigator screenOptions={STACK_SCREEN_OPTIONS}>
+                    <Stack.Navigator
+                      initialRouteName={DEFAULT_ROUTE}
+                      screenOptions={STACK_SCREEN_OPTIONS}
+                    >
                       <Stack.Screen
                         name="Home"
                         component={HomeScreen}

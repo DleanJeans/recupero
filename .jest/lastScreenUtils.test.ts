@@ -5,6 +5,12 @@ describe('getRestorableRoutes', () => {
     expect(getRestorableRoutes([{ name: 'Home' }, { name: 'Cues' }])).toEqual([{ name: 'Home' }, { name: 'Cues' }]);
   });
 
+  it('reopens Behaviors when it was opened over the default screen', () => {
+    const saved = [{ name: 'Dashboard' }, { name: 'Home' }];
+    expect(getRestorableRoutes(saved)).toEqual(saved);
+  });
+
+  // A lone Routines is what was saved while it was the default, so it gives way to the new one
   it('starts as usual with nothing saved, only Routines, or bad data', () => {
     expect(getRestorableRoutes(undefined)).toBeUndefined();
     expect(getRestorableRoutes({})).toBeUndefined();

@@ -8,6 +8,7 @@ import { AwayPeriodTabs } from '../../components/away-report/away-period-tabs';
 import { AwayReportBody } from '../../components/away-report/away-report-body';
 import { Button } from '../../components/button';
 import { Text } from '../../components/text';
+import { DEFAULT_ROUTE } from '../../data/sidebar-screens';
 import { buildAwayWindowReport } from '../../hooks/use-away-report';
 import { useIsWide } from '../../hooks/use-wide-layout';
 import { useAwayStore } from '../../store/away-store';
@@ -47,7 +48,7 @@ export function AwayReportScreen() {
     return buildAwayWindowReport(AWAY_PERIOD_MS[period === 'last' ? '1d' : period]);
   }, [lastReport, period, previewReport]);
 
-  const close = () => (navigation.canGoBack() ? navigation.goBack() : navigation.replace('Home'));
+  const close = () => (navigation.canGoBack() ? navigation.goBack() : navigation.replace(DEFAULT_ROUTE));
   const openNeed = (needId: NeedId) =>
     needId === 'tidiness' ? navigation.navigate('Tidiness') : navigation.navigate('Need', { needId });
   const startTimer = (behaviorId: string) => {

@@ -11,7 +11,7 @@ export async function saveLastScreen(routes: readonly LastScreenRoute[] | undefi
   try {
     await AsyncStorage.setItem(ROUTES_KEY, JSON.stringify(routes.map(({ name, params }) => ({ name, params }))));
   } catch {
-    // Storage full or blocked: the app just opens on Routines next time
+    // Storage full or blocked: the app just opens on the default screen next time
   }
 }
 
@@ -35,6 +35,6 @@ export async function markLastScreenRestored(): Promise<void> {
   try {
     await AsyncStorage.removeItem(RESTORING_KEY);
   } catch {
-    // The next launch starts on Routines
+    // The next launch starts on the default screen
   }
 }

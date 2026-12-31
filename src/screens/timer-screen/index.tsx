@@ -9,6 +9,7 @@ import { ScreenSettingsButton } from '../../components/screen-settings/screen-se
 import { ScreenTitle } from '../../components/screen-title';
 import { SidebarMenuButton } from '../../components/sidebar/sidebar-menu-button';
 import { wideContentStyle } from '../../components/wide-container';
+import { DEFAULT_ROUTE } from '../../data/sidebar-screens';
 import { useIsLandscape, useIsWide, useMeasuredWidth } from '../../hooks/use-wide-layout';
 import { useBehaviorStore } from '../../store/behavior-store';
 import { useScreenUiStore } from '../../store/screen-ui-store';
@@ -62,7 +63,7 @@ export function TimerScreen() {
   // Timer has no tab, so leaving goes back to wherever the user came from. The timer keeps running.
   const leave = useCallback(() => {
     if (navigation.canGoBack()) navigation.goBack();
-    else navigation.navigate('Home');
+    else navigation.navigate(DEFAULT_ROUTE);
   }, [navigation]);
 
   const availableBehaviors = useMemo(() => {

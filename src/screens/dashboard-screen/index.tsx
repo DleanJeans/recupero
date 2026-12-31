@@ -10,6 +10,7 @@ import { SheetDialog } from '../../components/sheet-dialog';
 import { TabHeader } from '../../components/tab-header';
 import { Text } from '../../components/text';
 import { UndoToast } from '../../components/undo-toast';
+import { useBackGuard } from '../../hooks/use-back-guard';
 import { useMeasuredWidth } from '../../hooks/use-wide-layout';
 import { useDashboardsStore } from '../../store/dashboards-store';
 import { useUndoToastStore } from '../../store/undo-toast-store';
@@ -30,6 +31,7 @@ type Sheet = { kind: 'gallery' } | { kind: 'new' } | { kind: 'options'; widgetId
 
 /** Widgets the user picks and arranges, on as many dashboards as they like. */
 export function DashboardScreen() {
+  useBackGuard();
   const insets = useSafeAreaInsets();
   const saved = useDashboardsStore(state => state.dashboards);
   const activeId = useDashboardsStore(state => state.activeId);

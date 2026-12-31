@@ -24,7 +24,7 @@ function withoutOneShotParams({ name, params }: LastScreenRoute): LastScreenRout
 }
 
 /**
- * The stack to reopen the app with, or undefined to start on Routines as usual. `canRestore` turns down screens
+ * The stack to reopen the app with, or undefined to start on the default screen. `canRestore` turns down screens
  * whose opening would do something again.
  */
 export function getRestorableRoutes(

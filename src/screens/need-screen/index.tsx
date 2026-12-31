@@ -26,6 +26,7 @@ import { PeopleStrip } from '../../components/needs/people-strip';
 import { ScreenFrame } from '../../components/screen-frame';
 import { Text, TextInput } from '../../components/text';
 import { wideContentStyle } from '../../components/wide-container';
+import { DEFAULT_ROUTE } from '../../data/sidebar-screens';
 import { useNeedLevels } from '../../hooks/use-need-levels';
 import { useIsLandscape, useIsWide, useMeasuredWidth } from '../../hooks/use-wide-layout';
 import { useBehaviorStore } from '../../store/behavior-store';
@@ -157,7 +158,7 @@ export function NeedScreen() {
     useCallback(() => {
       if (need) return;
       if (navigation.canGoBack()) navigation.goBack();
-      else navigation.navigate('Home');
+      else navigation.navigate(DEFAULT_ROUTE);
     }, [navigation, need]),
   );
 

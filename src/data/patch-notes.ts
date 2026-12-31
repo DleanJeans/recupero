@@ -44,6 +44,12 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2026-12-31',
     items: [
       {
+        text: 'The app now opens on Dashboard instead of Behaviors, and still returns to the screen you left.',
+        screen: 'Dashboard',
+        linkPhrase: 'Dashboard',
+        ticket: 'REC-157',
+      },
+      {
         text: 'New: Project time adds up each project over all your behaviors, like Claude, Claude Duet and App Dev.',
         screen: 'ProjectTime',
         linkPhrase: 'Project time',

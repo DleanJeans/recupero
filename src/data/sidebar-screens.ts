@@ -37,6 +37,9 @@ export type SidebarScreen = SidebarScreenBase &
 
 export type SidebarRoute = PlainRoute;
 
+/** The screen the app opens on, and where Back ends up when a screen was opened on its own. */
+export const DEFAULT_ROUTE = 'Dashboard' satisfies SidebarRoute;
+
 /** The sections of a new sidebar, before the user changes them. */
 export const DEFAULT_SIDEBAR_SECTIONS: ReadonlyArray<Omit<SidebarSection, 'items'>> = [
   { id: 'habit', name: 'Habit loop' },
