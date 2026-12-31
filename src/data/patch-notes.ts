@@ -44,6 +44,12 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2026-12-31',
     items: [
       {
+        text: 'Add or edit a person and pick how they’re related to you right in the form.',
+        screen: 'Person',
+        linkPhrase: 'Add or edit a person',
+        ticket: 'REC-159',
+      },
+      {
         text: 'Social’s Map has + Add people: search or type several names, pick one relation and save them together.',
         screen: 'Social',
         linkPhrase: 'Social',

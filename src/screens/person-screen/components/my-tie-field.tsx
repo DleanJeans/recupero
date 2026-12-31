@@ -1,0 +1,104 @@
+import { Ionicons } from '@expo/vector-icons';
+import React, { useState } from 'react';
+import { Keyboard, Pressable, StyleSheet, View } from 'react-native';
+import { CheckboxRow } from '../../../components/checkbox-row';
+import { AddTieDetails } from '../../../components/people/add-tie-details';
+import { TieChip } from '../../../components/people/tie-chip';
+import { Text } from '../../../components/text';
+import { usePeopleStore } from '../../../store/people-store';
+import { formFromTie, getImpliedTies, isImpliedOn, type MyTieEdit, NEW_TIE } from '../../../utils/add-ties-utils';
+import { Colors } from '../../../utils/colors';
+import { findTie, ME_ID, RELATION_CHOICES, RELATION_LABELS, relationTo } from '../../../utils/people-map-utils';
+
+interface MyTieFieldProps {
+  /** Left out for someone not saved yet. */
+  personId?: string;
+  name: string;
+  value: MyTieEdit;
+  onChange: (value: MyTieEdit) => void;
+}
+
+/** How they are related to you, saved with the rest of the form. Open for someone new, folded for someone saved. */
+export function MyTieField({ personId, name, value, onChange }: MyTieFieldProps) {
+  const ties = usePeopleStore(state => state.ties);
+  const people = usePeopleStore(state => state.people);
+  const [open, setOpen] = useState(!personId);
+  const tie = personId ? findTie(ties, ME_ID, personId) : undefined;
+  const shown = value.relation ?? (tie ? relationTo(tie, ME_ID) : undefined);
+  const nameOf = (id: string) => people.find(person => person.id === id)?.name ?? 'Someone';
+  const implied = value.relation
+    ? getImpliedTies(ME_ID, value.relation, ties, nameOf).filter(item =>
+        item.pairs(personId ?? '').some(pair => pair.aId !== pair.bId && !findTie(ties, pair.aId, pair.bId)),
+      )
+    : [];
+
+  return (
+    <View style={styles.field}>
+      <Pressable
+        style={styles.header}
+        onPress={() => setOpen(!open)}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+      >
+        <Text
+          style={styles.label}
+          numberOfLines={1}
+        >
+          {`RELATED TO YOU${shown ? ` · ${RELATION_LABELS[shown].toUpperCase()}` : ''}`}
+        </Text>
+        <Ionicons
+          name={open ? 'chevron-up' : 'chevron-down'}
+          size={16}
+          color={Colors.text.muted}
+        />
+      </Pressable>
+      {open ? (
+        <>
+          <View style={styles.wrap}>
+            {RELATION_CHOICES.map(relation => (
+              <TieChip
+                key={relation}
+                label={RELATION_LABELS[relation]}
+                on={relation === shown}
+                onPress={() => {
+                  Keyboard.dismiss();
+                  // Tapping the new pick again takes it back
+                  const next = relation === value.relation ? undefined : relation;
+                  onChange({ ...value, relation: next, implied: {} });
+                }}
+              />
+            ))}
+          </View>
+          {implied.map(item => {
+            const on = isImpliedOn(item, value.implied, !!tie);
+            return (
+              <CheckboxRow
+                key={item.id}
+                label={item.label}
+                checked={on}
+                onToggle={() => onChange({ ...value, implied: { ...value.implied, [item.id]: !on } })}
+              />
+            );
+          })}
+          {shown ? (
+            <AddTieDetails
+              choices={value.choices}
+              onChange={patch => onChange({ ...value, choices: { ...value.choices, ...patch } })}
+              base={tie ? formFromTie(tie, ME_ID) : NEW_TIE}
+              withMe
+              from="You"
+              to={name || 'them'}
+            />
+          ) : null}
+        </>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  field: { gap: 8 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 4 },
+  label: { flexShrink: 1, color: Colors.text.muted, fontSize: 11, fontWeight: '700', letterSpacing: 0.4 },
+  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+});

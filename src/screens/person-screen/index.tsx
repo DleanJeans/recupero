@@ -25,6 +25,7 @@ import { useSeenNamesStore } from '../../store/seen-names-store';
 import { type DateFormat, useSettingsStore } from '../../store/settings-store';
 import type { RootStackParamList } from '../../types/navigation';
 import type { ContactKind, Person, SocialApp } from '../../types/person';
+import { type MyTieEdit, NO_TIE_EDIT, planMyTie } from '../../utils/add-ties-utils';
 import { Colors } from '../../utils/colors';
 import { openDateTimePicker } from '../../utils/date-time-picker';
 import { matchName } from '../../utils/name-tracking-sync';
@@ -51,6 +52,7 @@ import { getNumberFor } from '../../utils/seen-name-utils';
 import { collectSeenNames } from '../../utils/seen-names-sync';
 import { NARROW_CONTENT_MAX } from '../../utils/wide-layout-utils';
 import { LivesAtField } from './components/lives-at-field';
+import { MyTieField } from './components/my-tie-field';
 import { PersonChatTime } from './components/person-chat-time';
 import { PersonGroups } from './components/person-groups';
 import { PersonTies } from './components/person-ties';
@@ -115,7 +117,8 @@ export function PersonScreen() {
   const birthdayText =
     typedBirthday?.format === dateFormat ? typedBirthday.text : formatBirthdayInput(draft.birthday, dateLocale);
   const birthdayValid = parseBirthdayInput(birthdayText, dateLocale) != null;
-  const leave = useDiscardGuard(useFormChanged([draft, nudgeText, birthdayValid ? '' : birthdayText]));
+  const [myTie, setMyTie] = useState<MyTieEdit>(NO_TIE_EDIT);
+  const leave = useDiscardGuard(useFormChanged([draft, nudgeText, birthdayValid ? '' : birthdayText, myTie]));
   const set = (patch: Partial<PersonDraft>) => setDraft(current => ({ ...current, ...patch }));
 
   const place = useCuesStore(state => state.places.find(item => item.id === draft.placeId));
@@ -189,13 +192,24 @@ export function PersonScreen() {
   const last = person ? getLastContactTs(person.id, contacts) : undefined;
   const birthdayHint = formatBirthdayHint(draft.birthday, now);
 
+  const saveMyTie = (id: string) => {
+    const { ties, people, addTie, updateTie } = usePeopleStore.getState();
+    const nameOf = (other: string) => people.find(item => item.id === other)?.name ?? 'Someone';
+    const { adds, updates } = planMyTie(id, myTie, ties, contacts, now, nameOf);
+    for (const tie of adds) addTie(tie);
+    for (const change of updates) updateTie(change.id, change.draft);
+  };
+
   const save = () => {
     if (nudgeDays == null) return;
     const finished = { ...draft, birthday: draft.birthday.trim(), address: draft.address.trim(), nudgeDays };
     if (isMe) saveSelf(finished);
-    else if (person) updatePerson(person.id, finished);
-    else {
+    else if (person) {
+      updatePerson(person.id, finished);
+      saveMyTie(person.id);
+    } else {
       const id = addPerson(finished);
+      if (id) saveMyTie(id);
       if (id && chatName)
         matchName({ kind: 'chat', name: chatName }, { type: 'person', personId: id }).catch(() => undefined);
     }
@@ -326,6 +340,14 @@ export function PersonScreen() {
             autoFocus={!person && !isMe}
           />
         </View>
+        {isMe ? null : (
+          <MyTieField
+            personId={person?.id}
+            name={draft.name.trim()}
+            value={myTie}
+            onChange={setMyTie}
+          />
+        )}
         <SocialRows
           ref={socialRows}
           value={draft}

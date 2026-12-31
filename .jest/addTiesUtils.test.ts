@@ -6,6 +6,8 @@ import {
   getImpliedTies,
   isImpliedOn,
   isSameName,
+  NO_TIE_EDIT,
+  planMyTie,
   planTies,
   searchPeople,
 } from '../src/utils/add-ties-utils';
@@ -142,5 +144,33 @@ describe('finding people', () => {
   it('tells apart names that differ only by accents', () => {
     expect(isSameName('Hà', 'Hạ')).toBe(false);
     expect(isSameName('hà ', 'Hà')).toBe(true);
+  });
+});
+
+describe('your tie from the person form', () => {
+  const save = (edit: Parameters<typeof planMyTie>[1], ties: PersonTie[]) =>
+    planMyTie('lan', edit, ties, [], 0, nameOf);
+
+  it('adds nothing when no relation was picked', () => {
+    expect(save(NO_TIE_EDIT, [])).toEqual({ adds: [], updates: [] });
+  });
+
+  it('leaves a tie alone when it was not touched', () => {
+    expect(save(NO_TIE_EDIT, [tie(ME_ID, 'lan', 'friend')])).toEqual({ adds: [], updates: [] });
+  });
+
+  it('adds the picked relation and what follows from it', () => {
+    const { adds } = save({ ...NO_TIE_EDIT, relation: 'sibling' }, parents);
+    expect(adds.map(added => `${added.aId} ${added.kind} ${added.bId}`)).toEqual([
+      'me sibling lan',
+      'mom parent lan',
+      'dad parent lan',
+    ]);
+  });
+
+  it('changes a saved tie and keeps how you get along', () => {
+    const { adds, updates } = save({ ...NO_TIE_EDIT, relation: 'cousin' }, [tie(ME_ID, 'lan', 'friend', -1)]);
+    expect(adds).toEqual([]);
+    expect(updates[0].draft).toMatchObject({ kind: 'cousin', feeling: -1 });
   });
 });

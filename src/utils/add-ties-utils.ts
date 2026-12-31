@@ -254,3 +254,46 @@ export function searchPeople(candidates: SearchPerson[], query: string, isLinked
     .filter(person => !wanted || matchesName(person, query))
     .sort((a, b) => Number(starts(b)) - Number(starts(a)) || Number(isLinked(a.id)) - Number(isLinked(b.id)));
 }
+
+// ── Your own tie, set from someone's form ──
+
+/** What was picked on the form and not saved yet. */
+export interface MyTieEdit {
+  /** What they are to you. Left out while it stays as it was. */
+  relation?: RelationChoice;
+  choices: TieChoices;
+  implied: Record<string, boolean>;
+}
+
+export const NO_TIE_EDIT: MyTieEdit = { choices: {}, implied: {} };
+
+/** The ties to add and change when the form is saved. Nothing when nothing about the tie was touched. */
+export function planMyTie(
+  personId: string,
+  edit: MyTieEdit,
+  ties: PersonTie[],
+  contacts: PersonContact[],
+  now: number,
+  nameOf: (id: string) => string,
+): ReturnType<typeof planTies> {
+  const existing = findTie(ties, ME_ID, personId);
+  const current = existing ? relationTo(existing, ME_ID) : undefined;
+  const relation = edit.relation ?? current;
+  if (!relation) return { adds: [], updates: [] };
+  const implied = edit.relation
+    ? getImpliedTies(ME_ID, relation, ties, nameOf).filter(item => isImpliedOn(item, edit.implied, !!existing))
+    : [];
+  const changed = relation !== current || Object.keys(edit.choices).length > 0;
+  if (!changed && !implied.length) return { adds: [], updates: [] };
+  const plan = planTies({
+    anchorId: ME_ID,
+    otherIds: [personId],
+    relation,
+    choices: edit.choices,
+    implied,
+    ties,
+    contacts,
+    now,
+  });
+  return changed ? plan : { adds: plan.adds, updates: [] };
+}
