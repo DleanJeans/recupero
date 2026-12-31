@@ -3,7 +3,7 @@ import { AppUsage } from '../../modules/app-usage';
 import { useBehaviorStore } from '../store/behavior-store';
 import { getAllNameLinks, useNameTrackingStore } from '../store/name-tracking-store';
 import { usePeopleStore } from '../store/people-store';
-import type { NameMark, NameSession, NameTarget } from '../types/name-tracking';
+import type { NameMark, NameSession, NameTarget, SentMark } from '../types/name-tracking';
 import { APP_USAGE_MAX_WINDOW_MS, buildAppSessions } from './app-usage-utils';
 import { MS_PER_DAY } from './date-utils';
 import type { NameRow } from './name-tracking-utils';
@@ -14,6 +14,7 @@ import {
   planScreenContacts,
   resolveAutoSubMarks,
   toChatTimes,
+  toSentSessions,
 } from './name-tracking-utils';
 import { getSubBehaviors, type SubMark } from './sub-behavior-utils';
 
@@ -21,6 +22,16 @@ import { getSubBehaviors, type SubMark } from './sub-behavior-utils';
 export const canReadNames = () => AppUsage?.setNameTracking != null;
 
 const readMarks = async (now: number): Promise<NameMark[]> => (await AppUsage?.getNameMarks?.(0, now)) ?? [];
+
+/** Noticing sent messages needs a newer APK than reading names. */
+export const canNoticeSends = () => AppUsage?.getSentMarks != null;
+
+/** The message noticed last, for showing that it works. */
+export const readLastSent = async (): Promise<SentMark | undefined> =>
+  (await AppUsage?.getSentMarks?.(0, Date.now()))?.at(-1);
+
+const readSentSessions = async (start: number): Promise<NameSession[]> =>
+  toSentSessions((await AppUsage?.getSentMarks?.(start, Date.now())) ?? []);
 
 /** The last week's time by name, matched or not, read from the phone. Undefined where names can't be read. */
 export async function readNameSessions(sinceTs?: number): Promise<NameSession[] | undefined> {
@@ -47,19 +58,22 @@ async function retagProjectLogs(): Promise<void> {
   useBehaviorStore.getState().applySubMarks(marks, now - APP_USAGE_MAX_WINDOW_MS);
 }
 
-/** Keeps the time spent in matched chats, and logs a message contact for a minute or more with someone. */
+/** Keeps the time spent in matched chats, and logs a message contact for a message sent or a minute with someone. */
 export async function syncNameTimes(): Promise<void> {
   const store = useNameTrackingStore.getState();
   if (!store.apps.messenger && !store.apps.whatsapp) return;
   const now = Date.now();
   // An hour back, so a chat that was still open last time is read whole
-  const sessions = await readNameSessions(store.syncedUntil ? store.syncedUntil - 60 * 60_000 : undefined);
+  const since = store.syncedUntil ? store.syncedUntil - 60 * 60_000 : undefined;
+  const sessions = await readNameSessions(since);
   if (!sessions) return;
   const links = getAllNameLinks();
+  const sent = store.countAsContact ? await readSentSessions(since ?? 0) : [];
   const { people, contacts } = usePeopleStore.getState();
   store.addChatTimes(toChatTimes(sessions, links, people));
   if (store.countAsContact) {
-    for (const { personId, ts } of planScreenContacts(sessions, links, people, contacts, store.syncedUntil)) {
+    const chats = [...sessions, ...sent];
+    for (const { personId, ts } of planScreenContacts(chats, links, people, contacts, store.syncedUntil)) {
       usePeopleStore.getState().logContact(personId, 'message', ts, 'screen');
     }
   }
@@ -74,12 +88,14 @@ export async function matchName(row: Pick<NameRow, 'kind' | 'name'>, target: Nam
   if (target?.type !== 'person' && target?.type !== 'group') return store.dropChatTimes(row.name);
   const sessions = await readNameSessions();
   const own = (sessions ?? []).filter(session => nameKey(session.name) === nameKey(row.name));
+  const sent = (await readSentSessions(0)).filter(session => nameKey(session.name) === nameKey(row.name));
   const links = getAllNameLinks();
   const { people, contacts } = usePeopleStore.getState();
   store.addChatTimes(toChatTimes(own, links, people));
   if (target.type !== 'person' || !store.countAsContact) return;
   // Today's chats count too; older ones would move a Social level long passed
-  for (const { personId, ts } of planScreenContacts(own, links, people, contacts, Date.now() - MS_PER_DAY)) {
+  const chats = [...own, ...sent];
+  for (const { personId, ts } of planScreenContacts(chats, links, people, contacts, Date.now() - MS_PER_DAY)) {
     usePeopleStore.getState().logContact(personId, 'message', ts, 'screen');
   }
 }

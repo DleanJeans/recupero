@@ -14,10 +14,12 @@ export function useNameTracking(enabled: boolean) {
   const apps = useNameTrackingStore(state => state.apps);
   const links = useNameTrackingStore(state => state.links);
   const ignored = useNameTrackingStore(state => state.ignored);
+  const countAsContact = useNameTrackingStore(state => state.countAsContact);
   const behaviors = useBehaviorStore(state => state.behaviors);
   const json = useMemo(
-    () => (enabled ? JSON.stringify(buildNameTrackingConfig(apps, behaviors, [...links, ...ignored])) : ''),
-    [enabled, apps, behaviors, links, ignored],
+    () =>
+      enabled ? JSON.stringify(buildNameTrackingConfig(apps, behaviors, [...links, ...ignored], countAsContact)) : '',
+    [enabled, apps, behaviors, links, ignored, countAsContact],
   );
 
   useEffect(() => {

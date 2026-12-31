@@ -1,6 +1,6 @@
 import { requireOptionalNativeModule } from 'expo';
 import type { AppUsageEvent, MediaEvent, SiteMark } from '../../src/types/app-usage';
-import type { NameMark } from '../../src/types/name-tracking';
+import type { NameMark, SentMark } from '../../src/types/name-tracking';
 import type { SeenNumber } from '../../src/types/seen-name';
 import type { SubMark } from '../../src/utils/sub-behavior-utils';
 
@@ -43,6 +43,10 @@ interface AppUsageNativeModule {
   setNameTracking?(json: string): void;
   /** Names seen at the top of those apps, kept for about a week. */
   getNameMarks?(start: number, end: number): Promise<NameMark[]>;
+  /** Messages sent in those chats, kept for about a week. Missing in builds that can't notice them. */
+  getSentMarks?(start: number, end: number): Promise<SentMark[]>;
+  /** The last steps of noticing sent messages, without names or text, for finding out why one was missed. */
+  getSendTrace?(): string;
   /** JSON array of { packageName, name } to take out of what was seen. */
   forgetNames?(json: string): void;
   /** Notes the chat notifications showing right now. Missing in older builds. */

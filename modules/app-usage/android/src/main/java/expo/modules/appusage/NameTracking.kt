@@ -6,8 +6,13 @@ import android.graphics.Rect
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import java.io.File
+import java.text.BreakIterator
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -17,6 +22,8 @@ import org.json.JSONObject
  *
  * - Reads only the top of the screen (and on WhatsApp's contact info page, the name and number fields). In Claude Duet a thread's title sits in the scrolling page, so headings near
  *   the top are looked at there, but only a ticket code ("REC") is ever kept from them. Message boxes are skipped.
+ * - In the chat apps it also notices that a message was sent ([SendWatcher]). For that it looks at how many characters
+ *   the message box holds and at taps on Send. What was typed is never kept, logged or passed on.
  * - The notes stay in a file that Android leaves out of its own backups.
  * - Opening another project moves the app's time to that project's sub-behavior; a chip tapped by hand stands until then.
  */
@@ -44,12 +51,30 @@ object NameTracking {
   private val lastEventAt = HashMap<String, Long>()
   private val noteAgain = HashSet<String>()
 
-  private class Config(val packages: Set<String>, val subs: Map<String, Map<String, String>>, val other: Map<String, String>)
+  private const val MESSENGER = "com.facebook.orca"
+  private const val BOX_GAP_MS = 250L
+  private const val MAX_TRACE = 40
+  private val senders = HashMap<String, SendWatcher>()
+
+  /** The message box last typed in, and its app. */
+  private var box: AccessibilityNodeInfo? = null
+  private var boxPackage: String? = null
+  private var lastBoxAt = 0L
+
+  /** What happened lately around sending, without names or text, for when a phone does it another way. In memory only. */
+  private val trace = ArrayDeque<String>()
+
+  private class Config(
+    val packages: Set<String>,
+    val subs: Map<String, Map<String, String>>,
+    val other: Map<String, String>,
+    val sends: Set<String>,
+  )
 
   @Volatile private var cachedConfig: Config? = null
   @Volatile private var cachedMarks: JSONArray? = null
 
-  /** JSON of { packages: [], subs: { package: { lowercase name: subId } }, other: { package: subId } }. */
+  /** JSON of { packages: [], subs: { package: { lowercase name: subId } }, other: { package: subId }, sends: [] }. */
   fun configure(context: Context, json: String) {
     context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_CONFIG, json).apply()
     cachedConfig = null
@@ -59,33 +84,47 @@ object NameTracking {
 
   fun packages(context: Context): Set<String> = config(context).packages
 
+  /** The chat apps to notice sent messages in. */
+  fun sendPackages(context: Context): Set<String> = config(context).sends
+
   private fun config(context: Context): Config {
     cachedConfig?.let { return it }
     val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_CONFIG, null) ?: "{}"
     val parsed = try {
       val json = JSONObject(raw)
-      val packages = json.optJSONArray("packages") ?: JSONArray()
+      val packages = textSet(json.optJSONArray("packages"))
       val subs = json.optJSONObject("subs") ?: JSONObject()
       val other = json.optJSONObject("other") ?: JSONObject()
       Config(
-        (0 until packages.length()).map { packages.getString(it) }.toSet(),
+        packages,
         subs.keys().asSequence().associateWith { textMap(subs.getJSONObject(it)) },
         textMap(other),
+        textSet(json.optJSONArray("sends")) intersect packages,
       )
     } catch (_: Exception) {
-      Config(emptySet(), emptyMap(), emptyMap())
+      Config(emptySet(), emptyMap(), emptyMap(), emptySet())
     }
     cachedConfig = parsed
     return parsed
   }
+
+  private fun textSet(json: JSONArray?): Set<String> =
+    if (json == null) emptySet() else (0 until json.length()).map { json.getString(it) }.toSet()
 
   private fun textMap(json: JSONObject): Map<String, String> = json.keys().asSequence().associateWith { json.getString(it) }
 
   /** Called for every event from one of [packages]; looks at the screen once it settles. */
   fun onEvent(service: AccessibilityService, packageName: String) {
     val now = System.currentTimeMillis()
-    if (now - (lastEventAt[packageName] ?: 0L) > AWAY_MS) noteAgain.add(packageName)
+    if (now - (lastEventAt[packageName] ?: 0L) > AWAY_MS) {
+      noteAgain.add(packageName)
+      senders[packageName]?.forget()
+    }
     lastEventAt[packageName] = now
+    if (senders[packageName]?.hasText == true && now - lastBoxAt >= BOX_GAP_MS) {
+      lastBoxAt = now
+      checkBox(service, packageName)
+    }
     if (scheduled) return
     scheduled = true
     handler.postDelayed({
@@ -109,6 +148,10 @@ object NameTracking {
     val subs = config.subs[packageName].orEmpty()
     val labels = readLabels(root, packageName, service.resources.displayMetrics.density)
     val found = reader.read(packageName, labels, now) { keyOf(it) in subs } ?: return
+    if (packageName in config.sends) {
+      sent(service, packageName, sender(packageName).onPlace(found, now), "chat read", now)
+      checkBox(service, packageName)
+    }
 
     val last = lastMark(service, packageName)
     val changed = last?.optString("n") != found.name
@@ -121,6 +164,138 @@ object NameTracking {
     val subId = subs[keyOf(found.name)] ?: other
     SubMarks.record(service, packageName, subId, now, auto = true)
     TimerOverlayService.instance?.onActiveSubChanged(packageName, subId)
+  }
+
+  private fun sender(packageName: String) = senders.getOrPut(packageName) { SendWatcher() }
+
+  /** Called for typing, selections and taps in one of [sendPackages]. */
+  fun onTyping(service: AccessibilityService, event: AccessibilityEvent, packageName: String) {
+    // Also schedules a look, which a sent photo or a chat not read yet waits for
+    onEvent(service, packageName)
+    val now = System.currentTimeMillis()
+    val sender = sender(packageName)
+    try {
+      when (event.eventType) {
+        AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED -> {
+          val before = event.beforeText ?: return
+          if (!isFromBox(service, event, packageName) && !(event.source == null && sender.continues(before.length))) return
+          val chat = sender.onText(before.length, event.removedCount, event.addedCount, isOneCharacter(before), now)
+          if (before.length - event.removedCount + event.addedCount <= 0) note(packageName, "box emptied by an edit", now)
+          sent(service, packageName, chat, "emptied at once", now)
+          // Sent before this event came: the box is already empty again
+          checkBox(service, packageName)
+        }
+        AccessibilityEvent.TYPE_VIEW_TEXT_SELECTION_CHANGED -> {
+          val all = event.itemCount > 1 && minOf(event.fromIndex, event.toIndex) == 0 &&
+            maxOf(event.fromIndex, event.toIndex) == event.itemCount
+          if (isFromBox(service, event, packageName)) sender.onSelection(all, now)
+        }
+        AccessibilityEvent.TYPE_VIEW_CLICKED -> onTap(service, event, packageName, sender, now)
+      }
+    } catch (_: Exception) {
+      // A view that goes away while it is looked at must never break the watcher.
+    }
+  }
+
+  private fun onTap(
+    service: AccessibilityService,
+    event: AccessibilityEvent,
+    packageName: String,
+    sender: SendWatcher,
+    now: Long,
+  ) {
+    val label = event.contentDescription?.toString() ?: event.text.firstOrNull()?.toString()
+    val source = event.source
+    val whatsApp = packageName != MESSENGER
+    if (SendWatcher.isSend(label) || (whatsApp && source?.viewIdResourceName == "$packageName:id/send")) {
+      note(packageName, "Send tapped", now)
+      // Messenger's sheet for forwarding has a Send for every person, so there it takes the message box
+      val chat = sender.onSendTap(elsewhere = whatsApp, now)
+      if (chat != null) return sent(service, packageName, chat, "Send tapped", now)
+    }
+    if (whatsApp || source == null || !isAtRowEnd(service, source, packageName)) return
+    note(packageName, "end of row tapped: ${label?.take(30)}", now)
+    if (!SendWatcher.sendsNothing(label)) sent(service, packageName, sender.onEndTap(now), "end of row", now)
+  }
+
+  private fun note(packageName: String, what: String, now: Long) {
+    trace.addLast("${SimpleDateFormat("HH:mm:ss", Locale.US).format(Date(now))} ${packageName.substringAfterLast('.')}: $what")
+    while (trace.size > MAX_TRACE) trace.removeFirst()
+  }
+
+  fun readTrace(): String = trace.toList().joinToString("\n")
+
+  private fun sent(context: Context, packageName: String, chat: ScreenName?, how: String, now: Long) {
+    if (chat == null) return
+    note(packageName, "message sent ($how)", now)
+    SentMarks.record(context, packageName, chat, now)
+  }
+
+  /** Looks whether the message box went empty. Only its being empty counts; the text is not kept. */
+  private fun checkBox(service: AccessibilityService, packageName: String) {
+    val sender = senders[packageName] ?: return
+    val node = box?.takeIf { boxPackage == packageName } ?: return
+    if (!sender.hasText || !node.refresh() || !isEmpty(node)) return
+    if (!sender.onEmpty(System.currentTimeMillis())) return
+    handler.postDelayed({
+      val now = System.currentTimeMillis()
+      sent(service, packageName, sender.settle(now), "box went empty", now)
+    }, SendWatcher.SETTLE_MS + 50)
+  }
+
+  private fun isEmpty(node: AccessibilityNodeInfo): Boolean {
+    if (node.text.isNullOrEmpty()) return true
+    return Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && node.isShowingHintText
+  }
+
+  private fun isFromBox(service: AccessibilityService, event: AccessibilityEvent, packageName: String): Boolean {
+    val source = event.source ?: return false
+    if (!isMessageBox(service, source, packageName)) return false
+    box = source
+    boxPackage = packageName
+    return true
+  }
+
+  /** WhatsApp's has an id. Messenger's is the text field low on the screen; its search fields are at the top. */
+  private fun isMessageBox(service: AccessibilityService, node: AccessibilityNodeInfo, packageName: String): Boolean {
+    if (!node.isEditable) return false
+    if (packageName != MESSENGER) return node.viewIdResourceName == "$packageName:id/entry"
+    val bounds = Rect().also { node.getBoundsInScreen(it) }
+    return bounds.bottom > service.resources.displayMetrics.heightPixels * 0.4
+  }
+
+  /** Whether this is the last button right of the message box, at the edge of the screen. */
+  private fun isAtRowEnd(service: AccessibilityService, tapped: AccessibilityNodeInfo, packageName: String): Boolean {
+    val root = service.rootInActiveWindow?.takeIf { it.packageName == packageName } ?: return false
+    val known = box?.takeIf { boxPackage == packageName && it.refresh() }
+    val row = Rect()
+    (known ?: findBox(service, root, packageName) ?: return false).getBoundsInScreen(row)
+    val window = Rect().also { root.getBoundsInScreen(it) }
+    val button = Rect().also { tapped.getBoundsInScreen(it) }
+    val dp = service.resources.displayMetrics.density
+    return !button.isEmpty && button.width() < 96 * dp && button.left > row.centerX() &&
+      button.right >= window.right - 24 * dp && button.centerY() in (row.top - (16 * dp).toInt())..(row.bottom + (16 * dp).toInt())
+  }
+
+  private fun findBox(service: AccessibilityService, root: AccessibilityNodeInfo, packageName: String): AccessibilityNodeInfo? {
+    var visited = 0
+    fun find(node: AccessibilityNodeInfo, depth: Int): AccessibilityNodeInfo? {
+      if (visited++ >= MAX_NODES || depth > 40) return null
+      if (node.isEditable) return node.takeIf { isMessageBox(service, it, packageName) }
+      if (node.isScrollable) return null
+      for (i in 0 until node.childCount) node.getChild(i)?.let { find(it, depth + 1) }?.let { return it }
+      return null
+    }
+    return find(root, 0)
+  }
+
+  /** One letter or one emoji: deleting it looks the same as sending it. */
+  private fun isOneCharacter(text: CharSequence): Boolean {
+    if (text.length < 2) return true
+    if (text.length > 20) return false
+    val characters = BreakIterator.getCharacterInstance().apply { setText(text.toString()) }
+    characters.first()
+    return characters.next() == text.length
   }
 
   /** Saves the number shown on a WhatsApp contact info page. Fields are found by id; nothing else is read. */
@@ -253,5 +428,6 @@ object NameTracking {
       else next.put(JSONObject().put("t", mark.getLong("t")).put("p", mark.getString("p")).put("n", ""))
     }
     write(context, next)
+    SentMarks.forget(context) { packageName, name -> packageName to keyOf(name) in gone }
   }
 }

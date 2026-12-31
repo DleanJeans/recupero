@@ -16,6 +16,7 @@ import { Colors } from '../../utils/colors';
 import { canReadNames, forgetNames } from '../../utils/name-tracking-sync';
 import { NAME_APPS } from '../../utils/name-tracking-utils';
 import { NARROW_CONTENT_MAX } from '../../utils/wide-layout-utils';
+import { ContactCountRow } from './components/contact-count-row';
 import { NameAccessNotes } from './components/name-access-notes';
 import { SettingsRow } from './components/settings-row';
 
@@ -27,8 +28,6 @@ export function ChatsProjectsScreen() {
   const landscape = useIsLandscape();
   const apps = useNameTrackingStore(state => state.apps);
   const setApp = useNameTrackingStore(state => state.setApp);
-  const countAsContact = useNameTrackingStore(state => state.countAsContact);
-  const setCountAsContact = useNameTrackingStore(state => state.setCountAsContact);
   const { people, projects, reload } = useNameRows();
   const [confirming, setConfirming] = useState(false);
   const readable = canReadNames();
@@ -78,7 +77,8 @@ export function ChatsProjectsScreen() {
             </View>
             <Text style={styles.note}>
               Reads the name at the top of the screen, a thread's ticket code, and the number on WhatsApp's contact info
-              page. Skips messages and anything you type.
+              page. It never keeps messages or what you type; to count a message you sent, it only notices that the
+              message box went empty or that you tapped Send.
             </Text>
           </>
         ) : null}
@@ -116,17 +116,7 @@ export function ChatsProjectsScreen() {
 
         <CueSectionLabel>Count a chat as contact</CueSectionLabel>
         <View style={styles.card}>
-          <SettingsRow
-            first
-            label="After 1 minute in the chat"
-            hint="Fills Social like a message does"
-          >
-            <CueToggle
-              value={countAsContact}
-              onValueChange={setCountAsContact}
-              accessibilityLabel="Count a chat as contact"
-            />
-          </SettingsRow>
+          <ContactCountRow />
         </View>
       </ScrollView>
     </ScreenFrame>

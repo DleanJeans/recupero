@@ -43,6 +43,12 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-31',
     items: [
+      {
+        text: 'A quick message you send in Messenger or WhatsApp now counts as contact (needs the newest APK).',
+        screen: 'ChatsProjects',
+        linkPhrase: 'counts as contact',
+        ticket: 'REC-102',
+      },
       { text: 'Instagram names no longer start with your own username.', ticket: 'REC-149' },
       {
         text: 'Names on the Detected in apps screen can now be assigned to someone in People, or ignored.',

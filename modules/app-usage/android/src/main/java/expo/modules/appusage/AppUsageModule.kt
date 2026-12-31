@@ -122,6 +122,16 @@ class AppUsageModule : Module() {
       NameTracking.read(context, start.toLong(), end.toLong())
     }
 
+    // Messages sent in chats between start and end (epoch ms) as { timestamp, packageName, name, group }.
+    AsyncFunction("getSentMarks") { start: Double, end: Double ->
+      SentMarks.read(context, start.toLong(), end.toLong())
+    }
+
+    // The last steps of noticing sent messages, without names or text; "" after a restart.
+    Function("getSendTrace") {
+      NameTracking.readTrace()
+    }
+
     // Numbers read from WhatsApp contact info pages as { name, phone, at }.
     AsyncFunction("getWhatsAppNumbers") {
       WhatsAppNumbers.read(context)

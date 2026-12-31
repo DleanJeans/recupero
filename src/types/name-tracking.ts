@@ -12,6 +12,9 @@ export interface NameMark {
   code?: boolean;
 }
 
+/** A message sent in a chat. What it said is never read. */
+export type SentMark = Pick<NameMark, 'timestamp' | 'packageName' | 'name' | 'group'>;
+
 /** Time spent with one name on screen. */
 export interface NameSession {
   packageName: string;
@@ -20,6 +23,8 @@ export interface NameSession {
   end: number;
   group?: boolean;
   code?: boolean;
+  /** A moment instead of time: a message was sent in this chat. */
+  sent?: boolean;
 }
 
 /** What a name stands for. `sub` holds the ids of the same sub-behavior under each behaviour that tracks a Claude app. */

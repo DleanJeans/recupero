@@ -20,7 +20,8 @@ import org.json.JSONObject
  * - "Open <app>" reminders: every app switch is passed to [AppOpenWatcher]. While any such
  *   reminder exists the service listens to all apps; otherwise only to Firefox.
  * - Website tracking (below).
- * It also listens to the chat and Claude apps switched on for [NameTracking].
+ * It also listens to the chat and Claude apps switched on for [NameTracking]. Typing and taps are asked for only while
+ * one of the chat apps is in front, to notice a sent message.
  *
  * Watches Firefox's address bar and records a "mark" each time the shown site changes.
  * A mark is (timestamp, host); an empty host means Firefox showed a page with no site
@@ -31,6 +32,8 @@ import org.json.JSONObject
 class SiteTrackingService : AccessibilityService() {
   private var lastCheckAt = 0L
   private var namePackages = emptySet<String>()
+  private var sendPackages = emptySet<String>()
+  private var watchesTyping = false
 
   override fun onServiceConnected() {
     super.onServiceConnected()
@@ -83,7 +86,10 @@ class SiteTrackingService : AccessibilityService() {
     val watchesApps = AppOpenWatcher.watchedPackages(this).isNotEmpty() || NeedAppOverlay.watchedPackages(this).isNotEmpty()
     namePackages = NameTracking.packages(this)
     info.packageNames = if (watchesApps) null else (FIREFOX_PACKAGES + namePackages).toTypedArray()
-    info.eventTypes = AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED or AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED
+    sendPackages = NameTracking.sendPackages(this)
+    watchesTyping = AppOpenWatcher.lastForegroundPackage in sendPackages
+    info.eventTypes = AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED or AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED or
+      (if (watchesTyping) TYPING_EVENTS else 0)
     info.flags = info.flags or AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS
     serviceInfo = info
   }
@@ -92,8 +98,13 @@ class SiteTrackingService : AccessibilityService() {
     if (event == null) return
     val isWindowChange = event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
     val eventPackage = event.packageName?.toString()
+    if ((event.eventType and TYPING_EVENTS) != 0) {
+      if (eventPackage != null && eventPackage in sendPackages) NameTracking.onTyping(this, event, eventPackage)
+      return
+    }
     if (isWindowChange && eventPackage != null) {
       AppOpenWatcher.onWindowChanged(this, eventPackage, event.className?.toString())
+      if ((AppOpenWatcher.lastForegroundPackage in sendPackages) != watchesTyping) applyPackageFilter()
     }
     if (eventPackage != null && eventPackage in namePackages) {
       NameTracking.onEvent(this, eventPackage)
@@ -205,6 +216,9 @@ class SiteTrackingService : AccessibilityService() {
       "io.gitlab.librewolf_community",
       "org.torproject.torbrowser",
     )
+
+    private const val TYPING_EVENTS = AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED or
+      AccessibilityEvent.TYPE_VIEW_TEXT_SELECTION_CHANGED or AccessibilityEvent.TYPE_VIEW_CLICKED
 
     private const val MAX_NODES = 600
     private const val OFF_CHANNEL_ID = "recupero_tracking_off"

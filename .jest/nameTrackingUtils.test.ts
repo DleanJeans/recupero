@@ -15,6 +15,7 @@ import {
   resolveAutoSubMarks,
   resolveChat,
   toChatTimes,
+  toSentSessions,
 } from '../src/utils/name-tracking-utils';
 import { OTHER_SUB_ID } from '../src/utils/sub-behavior-utils';
 
@@ -139,17 +140,53 @@ describe('planScreenContacts', () => {
     expect(planScreenContacts(sessions, [], people, [], 106 * MIN)).toEqual([]);
     expect(planScreenContacts([session('Jo', 100, 105, { group: true })], [], people, [], 0)).toEqual([]);
   });
+
+  const sent = (min: number, name = 'Jo', group = false) =>
+    toSentSessions([{ timestamp: min * MIN, packageName: WA, name, group }]);
+
+  it('logs a quick message without the minute', () => {
+    expect(planScreenContacts([session('Jo', 9.8, 10.1), ...sent(10)], [], people, [], 0)).toEqual([
+      { personId: 'p1', ts: 10.1 * MIN },
+    ]);
+    // Just opening the chat still doesn't count
+    expect(planScreenContacts([session('Jo', 9.8, 10.1)], [], people, [], 0)).toEqual([]);
+  });
+
+  it('counts messages in a row, and a longer stay after one, once', () => {
+    const first = planScreenContacts([...sent(10), ...sent(12), session('Jo', 9.8, 12.1)], [], people, [], 0);
+    expect(first).toEqual([{ personId: 'p1', ts: 12.1 * MIN }]);
+    const later = [...sent(10), session('Jo', 9.8, 12.1), session('Jo', 20, 30), ...sent(25)];
+    expect(planScreenContacts(later, [], people, [contact(12.1)], 13 * MIN)).toEqual([]);
+  });
+
+  it('counts a message to someone in the middle of another chat, and none to a group or a stranger', () => {
+    const chats = [session('Jo', 0, 0.2), session('Sam', 0.2, 0.5), ...sent(0.4, 'Sam'), ...sent(0.45, 'Family', true)];
+    expect(planScreenContacts(chats, [], people, [], -1)).toEqual([]);
+    expect(planScreenContacts(sent(50, 'Jo', true), [], people, [], 0)).toEqual([]);
+  });
 });
 
 describe('projects', () => {
   const rec = link('project', 'REC', { type: 'sub', subIds: ['s1'] });
 
   it('tells the phone which sub-behavior each name means', () => {
-    const config = buildNameTrackingConfig({ claude: true }, [claude], [rec]);
+    const config = buildNameTrackingConfig({ claude: true }, [claude], [rec], true);
+    expect(config.sends).toEqual([]);
     expect(config.packages).toEqual([CLAUDE]);
     expect(config.subs[CLAUDE]).toEqual({ recupero: 's1', garden: 's2', rec: 's1' });
     expect(config.other[CLAUDE]).toBe(OTHER_SUB_ID);
-    expect(buildNameTrackingConfig({}, [claude], [rec])).toEqual({ packages: [], subs: {}, other: {} });
+    expect(buildNameTrackingConfig({}, [claude], [rec], true)).toEqual({
+      packages: [],
+      subs: {},
+      other: {},
+      sends: [],
+    });
+  });
+
+  it('asks the phone to notice sent messages only in chat apps, and only while they count', () => {
+    const apps = { claude: true, messenger: true };
+    expect(buildNameTrackingConfig(apps, [], [], true).sends).toEqual(['com.facebook.orca']);
+    expect(buildNameTrackingConfig(apps, [], [], false).sends).toEqual([]);
   });
 
   it('moves earlier switches to a match made later, and leaves taps alone', () => {

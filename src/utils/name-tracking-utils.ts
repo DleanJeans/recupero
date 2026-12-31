@@ -1,6 +1,6 @@
 import type { AppUsageSession } from '../types/app-usage';
 import type { BehaviorEntry, SubBehavior } from '../types/behavior';
-import type { ChatTime, NameKind, NameLink, NameMark, NameSession, NameTarget } from '../types/name-tracking';
+import type { ChatTime, NameKind, NameLink, NameMark, NameSession, NameTarget, SentMark } from '../types/name-tracking';
 import type { Person, PersonContact } from '../types/person';
 import { CHAT_SESSION_GAP_MS, matchPersonBySender } from './people-utils';
 import { getOtherSubId, getSubBehaviors, SUB_COLORS, type SubMark } from './sub-behavior-utils';
@@ -154,6 +154,8 @@ export interface NameTrackingConfig {
   subs: Record<string, Record<string, string>>;
   /** Per app: where time without a known project goes. Missing when its behaviour has no sub-behaviors. */
   other: Record<string, string>;
+  /** The chat apps to notice sent messages in. */
+  sends: string[];
 }
 
 /** What the phone's reader needs to switch Claude's sub-behavior with Recupero closed. */
@@ -161,11 +163,14 @@ export function buildNameTrackingConfig(
   apps: NameAppSwitches,
   behaviors: BehaviorEntry[],
   links: NameLink[],
+  countAsContact: boolean,
 ): NameTrackingConfig {
+  const on = NAME_APPS.filter(app => apps[app.id]);
   const config: NameTrackingConfig = {
-    packages: NAME_APPS.filter(app => apps[app.id]).flatMap(app => app.packages),
+    packages: on.flatMap(app => app.packages),
     subs: {},
     other: {},
+    sends: countAsContact ? on.filter(app => app.kind === 'chat').flatMap(app => app.packages) : [],
   };
   for (const behavior of getProjectBehaviors(behaviors)) {
     const packageName = behavior.autoTrackApp?.packageName;
@@ -242,12 +247,23 @@ export function mergeChatTimes(kept: ChatTime[], read: ChatTime[], max: number):
   return result === kept ? kept : result.sort((a, b) => a.start - b.start).slice(-max);
 }
 
-/** A chat counts as contact after this long in it. */
+/** A chat counts as contact after this long in it, without a message sent. */
 export const CHAT_CONTACT_MS = 60_000;
 
+/** Sent messages as moments in their chats, to plan contacts with next to the time spent there. */
+export const toSentSessions = (marks: SentMark[]): NameSession[] =>
+  marks.map(({ timestamp, packageName, name, group }) => ({
+    packageName,
+    name,
+    start: timestamp,
+    end: timestamp,
+    sent: true,
+    ...(group ? { group } : {}),
+  }));
+
 /**
- * Message contacts for time spent in a chat: one per person per sitting (a break of 30 minutes starts a new one),
- * unless a message contact is already there. Only sittings that went on after `sinceTs` count.
+ * Message contacts for messages sent and time spent in a chat: one per person per sitting (a break of 30 minutes
+ * starts a new one), unless a message contact is already there. Only sittings that went on after `sinceTs` count.
  */
 export function planScreenContacts(
   sessions: NameSession[],
@@ -256,7 +272,7 @@ export function planScreenContacts(
   contacts: PersonContact[],
   sinceTs: number,
 ): { personId: string; ts: number }[] {
-  const sittings = new Map<string, { start: number; end: number; ms: number }[]>();
+  const sittings = new Map<string, { start: number; end: number; ms: number; sent: boolean }[]>();
   for (const session of [...sessions].sort((a, b) => a.start - b.start)) {
     if (getNameApp(session.packageName)?.kind !== 'chat') continue;
     const target = resolveChat(session.name, session.group, links, people);
@@ -268,14 +284,15 @@ export function planScreenContacts(
     if (last && session.start - last.end < CHAT_SESSION_GAP_MS) {
       last.end = Math.max(last.end, session.end);
       last.ms += ms;
+      if (session.sent) last.sent = true;
     } else {
-      own.push({ start: session.start, end: session.end, ms });
+      own.push({ start: session.start, end: session.end, ms, sent: session.sent === true });
     }
   }
   const plan: { personId: string; ts: number }[] = [];
   for (const [personId, own] of sittings) {
     for (const sitting of own) {
-      if (sitting.ms < CHAT_CONTACT_MS || sitting.end <= sinceTs) continue;
+      if ((!sitting.sent && sitting.ms < CHAT_CONTACT_MS) || sitting.end <= sinceTs) continue;
       const logged = contacts.some(
         contact =>
           contact.personId === personId &&

@@ -50,7 +50,7 @@ export interface PersonContact {
   /** When it started, when it was logged with a start time. */
   startTs?: number;
   kind: ContactKind;
-  /** `screen`: a minute or more with their chat open (REC-102). */
+  /** `screen`: a message sent in their chat, or a minute or more with it open (REC-102). */
   source: 'manual' | 'notification' | 'screen';
 }
 

@@ -17,7 +17,7 @@ interface NameTrackingStore {
   /** Apps to read names in. All start off; each phone has its own. */
   apps: NameAppSwitches;
   setApp: (id: NameAppId, on: boolean) => void;
-  /** A minute in a chat counts as a message contact. */
+  /** A message sent in a chat, or a minute in it, counts as a message contact. */
   countAsContact: boolean;
   setCountAsContact: (on: boolean) => void;
   /** Names matched by hand to a person, group or sub-behavior. These sync. */

@@ -27,7 +27,9 @@ object AppOpenWatcher {
   /** Window changes from these never count as "the user switched apps". */
   private val IGNORED_PACKAGES = setOf("com.android.systemui", "android")
 
-  private var lastForegroundPackage: String? = null
+  /** The app in front, as far as window changes told. Null until the first one. */
+  var lastForegroundPackage: String? = null
+    private set
   private var cachedWatches: List<Watch>? = null
 
   private data class Watch(
