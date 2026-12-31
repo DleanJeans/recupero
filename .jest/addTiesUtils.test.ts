@@ -6,6 +6,7 @@ import {
   getImpliedTies,
   isImpliedOn,
   isSameName,
+  matchesName,
   NO_TIE_EDIT,
   planMyTie,
   planTies,
@@ -139,6 +140,11 @@ describe('finding people', () => {
   it('puts names starting with it, then people not linked yet, first', () => {
     expect(searchPeople(people, 'hi', () => false).map(p => p.id)).toEqual(['3', '1']);
     expect(searchPeople(people, '', id => id === '1').map(p => p.id)).toEqual(['2', '3', '1']);
+  });
+
+  it('finds someone by the name they go by on an app', () => {
+    expect(matchesName({ name: 'Mom', socials: [{ name: 'Nguyễn Thị Hoa' }] }, 'thi hoa')).toBe(true);
+    expect(matchesName({ name: 'Mom' }, 'hoa')).toBe(false);
   });
 
   it('tells apart names that differ only by accents', () => {

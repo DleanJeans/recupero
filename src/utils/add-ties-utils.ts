@@ -228,9 +228,14 @@ export function foldName(name: string): string {
   return name.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[đĐ]/g, 'd').toLowerCase().trim();
 }
 
-export function matchesName(person: { name: string; nicknames?: string }, query: string): boolean {
+/** Whether the search finds them, by their name, a nickname or the name they go by on an app. */
+export function matchesName(
+  person: { name: string; nicknames?: string; socials?: { name: string }[] },
+  query: string,
+): boolean {
   const wanted = foldName(query);
-  return foldName(person.name).includes(wanted) || foldName(person.nicknames ?? '').includes(wanted);
+  const names = [person.name, person.nicknames ?? '', ...(person.socials ?? []).map(social => social.name)];
+  return names.some(name => foldName(name).includes(wanted));
 }
 
 /** The same name, accents included: "Hà" and "Hạ" are two people. */

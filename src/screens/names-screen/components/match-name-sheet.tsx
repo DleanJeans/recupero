@@ -1,14 +1,16 @@
+import { Ionicons } from '@expo/vector-icons';
 import { type NavigationProp, useNavigation } from '@react-navigation/native';
-import React from 'react';
+import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SheetDialog } from '../../../components/sheet-dialog';
-import { Text } from '../../../components/text';
+import { Text, TextInput } from '../../../components/text';
 import type { MatchedNameRow } from '../../../hooks/use-name-rows';
 import { useBehaviorStore } from '../../../store/behavior-store';
 import { useNameTrackingStore } from '../../../store/name-tracking-store';
 import { usePeopleStore } from '../../../store/people-store';
 import type { NameTarget } from '../../../types/name-tracking';
 import type { RootStackParamList } from '../../../types/navigation';
+import { matchesName } from '../../../utils/add-ties-utils';
 import { Colors } from '../../../utils/colors';
 import { ensureProjectSub, matchName } from '../../../utils/name-tracking-sync';
 import { getProjectBehaviors, nameKey } from '../../../utils/name-tracking-utils';
@@ -27,6 +29,7 @@ export function MatchNameSheet({ row, onClose, onPicked }: MatchNameSheetProps) 
   const navigation = useNavigation<NavigationProp<RootStackParamList>>();
   const people = usePeopleStore(state => state.people);
   const behaviors = useBehaviorStore(state => state.behaviors);
+  const [query, setQuery] = useState('');
   const linked = useNameTrackingStore(state => [...state.links, ...state.ignored].some(link => link.id === row.id));
 
   const pick = (target: NameTarget | undefined) => {
@@ -101,13 +104,32 @@ export function MatchNameSheet({ row, onClose, onPicked }: MatchNameSheetProps) 
   }
 
   const { target } = row;
+  const found = people.filter(person => matchesName(person, query));
   return (
     <SheetDialog
       title={row.name}
       onClose={onClose}
     >
       <View style={styles.list}>
-        {people.map(person => (
+        {people.length ? (
+          <View style={styles.search}>
+            <Ionicons
+              name="search-outline"
+              size={17}
+              color={Colors.text.faint}
+            />
+            <TextInput
+              style={styles.input}
+              value={query}
+              onChangeText={setQuery}
+              placeholder="Search people"
+              placeholderTextColor={Colors.text.faint}
+              autoCorrect={false}
+            />
+          </View>
+        ) : null}
+        {people.length && !found.length ? <Text style={styles.empty}>No one by that name.</Text> : null}
+        {found.map(person => (
           <MatchOption
             key={person.id}
             icon={person.emoji}
@@ -142,5 +164,14 @@ export function MatchNameSheet({ row, onClose, onPicked }: MatchNameSheetProps) 
 
 const styles = StyleSheet.create({
   list: { gap: 8 },
+  search: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: Colors.bg.input,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+  },
+  input: { flex: 1, color: Colors.text.primary, fontSize: 15, paddingVertical: 10 },
   empty: { color: Colors.text.secondary, fontSize: 14, lineHeight: 20 },
 });

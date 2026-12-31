@@ -16,6 +16,19 @@ export function cleanNotificationTitle(title: string): string {
   return title.replace(/\s*\(\d+[^()]*\)\s*(:.*)?$/, '').trim();
 }
 
+/** Titles that say what happened instead of who it is from, mostly Messenger's. */
+const NOTICE_TITLES = [
+  /^missed (audio |video |voice |group )?(video chat|call)s?\b/i,
+  /^(incoming|ongoing) (audio |video |voice )?call\b/i,
+  /^messenger (audio|video|voice)? ?(call|chat)\b/i,
+  /^your (photo|video|message|file|voice message|audio|sticker|gif|attachment)s? (is|are|was|were|has|have|did|could)/i,
+  /^(sending|uploading) (your )?(photo|video|file|message|audio)s?\b/i,
+  /^chat heads? (is |are )?active\b/i,
+];
+
+/** Whether a title is one of the app's own notices rather than someone's name. */
+export const isAppNotice = (title: string) => NOTICE_TITLES.some(notice => notice.test(title.trim()));
+
 /** Instagram titles a notification "your.username: Sender": your own account is no part of the sender's name. */
 const dropOwnAccount = (app: SocialApp, name: string) =>
   app === 'instagram' ? name.replace(/^[a-z0-9._]{1,30}:\s+/, '') : name;
@@ -39,6 +52,11 @@ export function mergeSeenNames(kept: SeenName[], marks: NameMark[], events: Chat
   let changed = false;
   // What was kept before the account was cut off is cleaned here too
   for (const seen of [...kept, ...read]) {
+    // Notices kept before they were told apart from names are dropped here
+    if (isAppNotice(seen.name)) {
+      if (kept.includes(seen)) changed = true;
+      continue;
+    }
     const name = dropOwnAccount(seen.app, seen.name);
     const id = `${seen.app}:${key(name)}`;
     const old = byId.get(id);

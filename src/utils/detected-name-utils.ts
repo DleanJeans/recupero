@@ -2,6 +2,7 @@ import type { NameLink } from '../types/name-tracking';
 import type { Person, SocialApp, SocialName } from '../types/person';
 import type { SeenName } from '../types/seen-name';
 import { resolveChat } from './name-tracking-utils';
+import { isAppNotice } from './seen-name-utils';
 
 /** One name read from chat apps, with every app it showed up in. */
 export interface DetectedName {
@@ -17,6 +18,7 @@ export interface DetectedName {
 export function buildDetectedNames(seen: SeenName[], links: NameLink[], people: Person[]): DetectedName[] {
   const rows = new Map<string, DetectedName>();
   for (const item of [...seen].sort((a, b) => b.at - a.at)) {
+    if (isAppNotice(item.name)) continue;
     const key = item.name.trim().toLowerCase();
     const row = rows.get(key);
     if (row) {

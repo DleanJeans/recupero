@@ -64,3 +64,24 @@ describe('Instagram notification titles', () => {
     expect(mergeSeenNames(clean, [], [])).toBe(clean);
   });
 });
+
+describe('Messenger notices', () => {
+  const notices = [
+    'Your photo was sent',
+    'Your photo is sending',
+    'Messenger Audio Call',
+    'Missed call',
+    'Missed video call',
+  ];
+
+  it('are not listed as names, even ones kept from before', () => {
+    const kept = [...notices, 'Mộc An'].map((name, at) => seen('messenger', name, at));
+    expect(buildDetectedNames(kept, [], people).map(row => row.name)).toEqual(['Mộc An']);
+    expect(mergeSeenNames(kept, [], []).map(item => item.name)).toEqual(['Mộc An']);
+  });
+
+  it('leaves names that only look a bit like one', () => {
+    const names = ['Missy Calloway', 'Messenger Sam', 'Yourick Photo'].map((name, at) => seen('messenger', name, at));
+    expect(buildDetectedNames(names, [], people)).toHaveLength(3);
+  });
+});

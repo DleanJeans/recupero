@@ -44,6 +44,18 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2026-12-31',
     items: [
       {
+        text: 'Messenger notices like “Missed call” no longer show as names detected in your apps.',
+        screen: 'DetectedNames',
+        linkPhrase: 'detected in your apps',
+        ticket: 'REC-159',
+      },
+      {
+        text: 'Assigning a name detected in your apps now has a search bar over your people.',
+        screen: 'DetectedNames',
+        linkPhrase: 'detected in your apps',
+        ticket: 'REC-159',
+      },
+      {
         text: 'Add or edit a person and pick how they’re related to you right in the form.',
         screen: 'Person',
         linkPhrase: 'Add or edit a person',
