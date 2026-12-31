@@ -1,7 +1,7 @@
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useMemo } from 'react';
-import { ScrollView, StyleSheet } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScreenFrame } from '../../components/screen-frame';
 import { Text } from '../../components/text';
@@ -19,6 +19,7 @@ import { getDayStartTimestamp, toDateString } from '../../utils/date-utils';
 import { getChatParts, getProjectParts } from '../../utils/name-tracking-utils';
 import { getSubColor, SUB_COLORS } from '../../utils/sub-behavior-utils';
 import { NARROW_CONTENT_MAX } from '../../utils/wide-layout-utils';
+import { SettingsRow } from '../chats-projects-screen/components/settings-row';
 import { TimeSplitCard } from './components/time-split-card';
 
 /** Today's Claude time by project, and chat time by person. */
@@ -65,6 +66,14 @@ export function NamesTimeScreen() {
           parts={projects}
           empty="No Claude time logged today."
         />
+        <View style={styles.link}>
+          <SettingsRow
+            first
+            label="Project time"
+            hint="Every behavior added up, any dates"
+            onPress={() => navigation.navigate('ProjectTime')}
+          />
+        </View>
         <TimeSplitCard
           title="Messenger and WhatsApp"
           letter="M"
@@ -86,5 +95,6 @@ const CHAT_COLORS = [...SUB_COLORS.slice(2), ...SUB_COLORS.slice(0, 2)];
 
 const styles = StyleSheet.create({
   content: { gap: 12, paddingHorizontal: 16, paddingTop: 4 },
+  link: { backgroundColor: Colors.bg.primary, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 2 },
   note: { color: Colors.text.muted, fontSize: 12, lineHeight: 17, paddingHorizontal: 4 },
 });

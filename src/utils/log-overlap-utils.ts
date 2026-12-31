@@ -20,6 +20,11 @@ export function getLogSources(log: Pick<LogEntry, 'source' | 'sources'>): LogSou
   return log.source ? [log.source] : [];
 }
 
+/** Logged automatically by time in an app or on a website, also when edited since. */
+export function isUsageLog(log: Pick<LogEntry, 'source' | 'sources'>): boolean {
+  return getLogSources(log).some(source => USAGE_SOURCES.has(source));
+}
+
 export function sharesLogSource(a: LogEntry, b: LogEntry): boolean {
   const sources = getLogSources(a);
   return getLogSources(b).some(source => sources.includes(source));

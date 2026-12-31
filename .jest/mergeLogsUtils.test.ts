@@ -1,5 +1,5 @@
 import type { BehaviorEntry, Category, LogEntry } from '../src/types/behavior';
-import { mergeBehaviorLogsInto, prepareMovedLogs } from '../src/utils/merge-logs-utils';
+import { describeMovedSubs, mergeBehaviorLogsInto, prepareMovedLogs } from '../src/utils/merge-logs-utils';
 
 const catA: Category = {
   id: 'a',
@@ -39,5 +39,38 @@ describe('merge logs', () => {
     expect(s.archivedAt).toBe(100);
     expect(t.logs.map(l => l.id)).toEqual(['3', '1', '2']);
     expect(t.lastTimestamp).toBe(9);
+  });
+});
+
+describe('sub-behaviors of moved logs (REC-155)', () => {
+  const tagged = (id: string, subId?: string): LogEntry => ({ id, timestamp: 1, endTimestamp: 2, subId });
+  const withSubs = (id: string, names: string[], logs: LogEntry[] = []) =>
+    ({
+      ...behavior(id, 'a', logs),
+      subBehaviors: names.map(name => ({ id: `${id}-${name}`, name, xp: true })),
+    }) as BehaviorEntry;
+  const dev = withSubs(
+    'dev',
+    ['Recupero', 'Old Site', 'Others'],
+    [tagged('1', 'dev-Recupero'), tagged('2', 'dev-Old Site'), tagged('3', 'dev-Others'), tagged('4')],
+  );
+  const claude = withSubs('claude', ['recupero ', 'Other']);
+
+  it('keeps the sub with the same name, and Other', () => {
+    const [, target] = mergeBehaviorLogsInto([dev, claude], [catA], 'dev', 'claude', false, 0);
+    expect(target.logs.map(l => l.subId)).toEqual(['claude-recupero ', 'dev-Old Site', 'claude-Other', undefined]);
+  });
+  it('gives every log its sub back when moved back', () => {
+    const [empty, full] = mergeBehaviorLogsInto([dev, claude], [catA], 'dev', 'claude', false, 0);
+    const [back] = mergeBehaviorLogsInto([empty, full], [catA], 'claude', 'dev', false, 0);
+    expect(back.logs).toEqual(dev.logs);
+  });
+  it('says which logs keep and lose theirs', () => {
+    expect(describeMovedSubs(dev, claude)).toEqual({
+      keptCount: 2,
+      kept: ['Recupero', 'Others'],
+      lostCount: 1,
+      lost: ['Old Site'],
+    });
   });
 });

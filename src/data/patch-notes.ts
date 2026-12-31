@@ -44,6 +44,16 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2026-12-31',
     items: [
       {
+        text: 'New: Project time adds up each project over all your behaviors, like Claude, Claude Duet and App Dev.',
+        screen: 'ProjectTime',
+        linkPhrase: 'Project time',
+        ticket: 'REC-155',
+      },
+      {
+        text: 'Move logs to… keeps the sub-behavior of each log when the other behavior has one with the same name.',
+        ticket: 'REC-155',
+      },
+      {
         text: 'The Adenosine chart now shows how many hours a day its trend is rising or falling.',
         screen: 'Adenosine',
         linkPhrase: 'Adenosine chart',

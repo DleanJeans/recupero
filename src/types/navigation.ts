@@ -129,6 +129,10 @@ export type RootStackParamList = {
   Fridge: undefined;
   /** Create (no behaviorId) or open a quick meal: change its ingredients, save or log it. */
   MealForm: { behaviorId?: string } | undefined;
+  /** Time per project (sub-behavior name) over every behavior that has it. */
+  ProjectTime: undefined;
+  /** One project's time and logs. Without a project: the time that has none. */
+  ProjectTimeDetail: { project?: string } | undefined;
   /** Skill-tree projects list. */
   Projects: undefined;
   ProjectTree: { projectId: string };

@@ -78,6 +78,8 @@ import { PersonScreen } from './src/screens/person-screen';
 import { PlacesScreen } from './src/screens/places-screen';
 import { ProjectFormScreen } from './src/screens/project-form-screen';
 import { ProjectNodeFormScreen } from './src/screens/project-node-form-screen';
+import { ProjectTimeDetailScreen } from './src/screens/project-time-detail-screen';
+import { ProjectTimeScreen } from './src/screens/project-time-screen';
 import { ProjectTreeScreen } from './src/screens/project-tree-screen';
 import { ProjectsScreen } from './src/screens/projects-screen';
 import { RemindersScreen } from './src/screens/reminders-screen';
@@ -213,6 +215,8 @@ const linking: LinkingOptions<RootStackParamList> = {
       ChatsProjects: 'chats-projects',
       Names: 'chats-projects/names',
       NamesTime: 'chats-projects/today',
+      ProjectTime: 'project-time',
+      ProjectTimeDetail: 'project-time/project',
       RideItOut: 'cravings/ride/:behaviorId',
       Urge: 'cravings/urge/:behaviorId',
       Fridge: 'fridge',
@@ -613,6 +617,14 @@ export default function App() {
                       <Stack.Screen
                         name="MealForm"
                         component={MealFormScreen}
+                      />
+                      <Stack.Screen
+                        name="ProjectTime"
+                        component={ProjectTimeScreen}
+                      />
+                      <Stack.Screen
+                        name="ProjectTimeDetail"
+                        component={ProjectTimeDetailScreen}
                       />
                       <Stack.Screen
                         name="Projects"

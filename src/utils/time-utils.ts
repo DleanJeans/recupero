@@ -201,6 +201,16 @@ export function formatDuration(ms: number, showSeconds = false): string {
   return withSeconds(`${minutes}${Unit.MIN}`);
 }
 
+/** Length in hours however long it is: "139h 20m" (formatDuration turns that into days); "<1m" under a minute. */
+export function formatHours(ms: number): string {
+  if (ms < MS_PER_MINUTE) return ms > 0 ? '<1m' : `0${Unit.MIN}`;
+  const minutes = Math.round(ms / MS_PER_MINUTE);
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  if (hours === 0) return `${rest}${Unit.MIN}`;
+  return rest > 0 ? `${hours}${Unit.HOUR} ${rest}${Unit.MIN}` : `${hours}${Unit.HOUR}`;
+}
+
 /** Running clock for a timer: "40:05", or "1:02:09" from an hour on. */
 export function formatClockDuration(ms: number): string {
   const total = Math.max(0, Math.floor(ms / 1000));
