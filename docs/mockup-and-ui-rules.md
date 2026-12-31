@@ -13,3 +13,4 @@ Standing rules from the owner for every thread. Linked from CLAUDE.md.
 - Behavior and group icons can be image URLs. Never render an icon in a `<Text>`; use the shared icon component. Check this in any new pill, chip or badge.
 - Dialogs with keyboard input dock to the top only while the keyboard shows (AGENTS.md rule 9).
 - In-app patch notes are 1-2 short lines (AGENTS.md rule 10).
+- Use icons, not emojis, for controls, buttons, tabs and headings (Ionicons or MaterialCommunityIcons). An emoji the user picked for their own item is fine.

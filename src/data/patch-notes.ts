@@ -44,6 +44,10 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2026-12-31',
     items: [
       {
+        text: 'The Map’s Family tree and Friend circle tabs show icons instead of emojis.',
+        ticket: 'REC-159',
+      },
+      {
         text: 'Fixed: an older copy of the app signed in elsewhere could delete your ties through Cloud sync.',
         ticket: 'REC-159',
       },

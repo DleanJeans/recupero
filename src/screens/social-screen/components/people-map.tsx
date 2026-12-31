@@ -35,8 +35,8 @@ import { PersonMapSheet } from './person-map-sheet';
 type MapMode = 'tree' | 'circle';
 
 const MODES = [
-  { id: 'tree', label: '🌳 Family tree' },
-  { id: 'circle', label: '⭕ Friend circle' },
+  { id: 'tree', label: 'Family tree', icon: 'family-tree' },
+  { id: 'circle', label: 'Friend circle', icon: 'google-circles-communities' },
 ] as const;
 const FILTERS = [
   { id: 'mine', label: 'Mine' },

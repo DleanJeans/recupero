@@ -1,10 +1,11 @@
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Colors } from '../utils/colors';
 import { Text } from './text';
 
 interface SegmentedControlProps<T extends string | number> {
-  options: readonly { id: T; label: string }[];
+  options: readonly { id: T; label: string; icon?: keyof typeof MaterialCommunityIcons.glyphMap }[];
   value: T;
   onChange: (value: T) => void;
   small?: boolean;
@@ -29,6 +30,13 @@ export function SegmentedControl<T extends string | number>({
             accessibilityRole="button"
             accessibilityState={{ selected: on }}
           >
+            {option.icon ? (
+              <MaterialCommunityIcons
+                name={option.icon}
+                size={17}
+                color={on ? Colors.text.primary : Colors.text.muted}
+              />
+            ) : null}
             <Text
               style={[styles.label, on && styles.labelOn]}
               numberOfLines={1}
@@ -51,7 +59,15 @@ const styles = StyleSheet.create({
     borderColor: Colors.border.default,
     padding: 3,
   },
-  item: { flex: 1, height: 36, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
+  item: {
+    flex: 1,
+    height: 36,
+    borderRadius: 9,
+    flexDirection: 'row',
+    gap: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   small: { height: 32 },
   on: { backgroundColor: Colors.bg.elevated },
   label: { color: Colors.text.muted, fontSize: 14, fontWeight: '600' },
