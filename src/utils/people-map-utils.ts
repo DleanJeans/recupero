@@ -477,7 +477,7 @@ export function buildCircleLayout(
       const own = drawFamily(plan.members, ties, MINI);
       const cx = c + Math.cos(mid) * 140;
       const cy = c + Math.sin(mid) * 140;
-      placeDrawing({ positions, segments }, own, cx - own.width / 2, cy - own.height / 2);
+      placeDrawing({ positions, segments }, own, Math.round(cx - own.width / 2), Math.round(cy - own.height / 2));
       const width = own.width + 64;
       const height = own.height + 76;
       boxes.push({

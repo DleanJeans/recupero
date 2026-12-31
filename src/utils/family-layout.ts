@@ -966,7 +966,8 @@ export function drawFamily(
   const { model, x, rowCount } = planFamily(memberIds, ties, rootId);
   const { ids, rowOf, chains, apart } = model;
   const branches = planBranches(model, x, rowCount);
-  const px = (col: number) => col * metrics.col;
+  // Whole pixels: a thin line drawn between two comes out thicker or thinner than the next
+  const px = (col: number) => Math.round(col * metrics.col);
 
   // Rows move apart when more bars share the space than fit
   const rowY: number[] = [0];
@@ -1005,7 +1006,7 @@ export function drawFamily(
       const top = r > 0 ? rowY[r - 1] : bottom - metrics.barBottom - 20;
       const [high, low] = [top + metrics.barTop, bottom - metrics.barBottom];
       const step = levels > 1 ? Math.min(metrics.barStep, Math.max(0, low - high) / (levels - 1)) : 0;
-      const bar = r > 0 ? (high + low) / 2 + (at - (levels - 1) / 2) * step : low - at * 8;
+      const bar = Math.round(r > 0 ? (high + low) / 2 + (at - (levels - 1) / 2) * step : low - at * 8);
       if (from != null) {
         const [parent] = family.source;
         let start = y(parent);

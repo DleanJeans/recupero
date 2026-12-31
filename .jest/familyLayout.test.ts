@@ -41,6 +41,13 @@ describe('a big family', () => {
   });
 });
 
+describe('line thickness', () => {
+  it('puts every line on whole pixels, so all come out equally thick', () => {
+    const { segments } = draw(BIG_FAMILY);
+    expect(segments.flatMap(line => Object.values(line)).filter(value => !Number.isInteger(value))).toEqual([]);
+  });
+});
+
 describe('hard shapes', () => {
   it.each(Object.entries(HARD_SHAPES))('%s', (_, family) => {
     expect(findMistakes(family, draw(family))).toEqual([]);
