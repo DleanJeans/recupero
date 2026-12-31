@@ -43,6 +43,14 @@ export function readAnalyticsConfig(key: string | undefined, host: string | unde
 export const analyticsConfig = (): AnalyticsConfig | null =>
   readAnalyticsConfig(process.env.EXPO_PUBLIC_POSTHOG_KEY, process.env.EXPO_PUBLIC_POSTHOG_HOST);
 
+/**
+ * True in a browser driven by a script or an AI agent (webdriver, headless Chrome), so test visits to the website
+ * aren't counted as people. Phones have neither, so they are never skipped.
+ */
+export function isAutomatedBrowser(nav: { webdriver?: boolean; userAgent?: string } | undefined): boolean {
+  return nav?.webdriver === true || /headless/i.test(nav?.userAgent ?? '');
+}
+
 const SAFE_TEXT = /^[A-Za-z0-9_.:-]{1,40}$/;
 
 /**

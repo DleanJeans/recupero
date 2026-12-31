@@ -9,6 +9,7 @@ import {
   cleanProps,
   createScreenFilter,
   DEFAULT_POSTHOG_HOST,
+  isAutomatedBrowser,
   readAnalyticsConfig,
   setAnalyticsSink,
   trackEvent,
@@ -34,6 +35,18 @@ describe('readAnalyticsConfig', () => {
       key: 'phc_abc',
       host: 'https://eu.i.posthog.com',
     });
+  });
+});
+
+describe('isAutomatedBrowser', () => {
+  it('spots a scripted or headless browser', () => {
+    expect(isAutomatedBrowser({ webdriver: true, userAgent: 'Mozilla/5.0 Chrome/140' })).toBe(true);
+    expect(isAutomatedBrowser({ webdriver: false, userAgent: 'Mozilla/5.0 HeadlessChrome/140' })).toBe(true);
+  });
+  it('counts a normal browser and a phone', () => {
+    expect(isAutomatedBrowser({ webdriver: false, userAgent: 'Mozilla/5.0 Chrome/140' })).toBe(false);
+    expect(isAutomatedBrowser({})).toBe(false);
+    expect(isAutomatedBrowser(undefined)).toBe(false);
   });
 });
 
