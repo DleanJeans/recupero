@@ -241,6 +241,7 @@ export function PeopleMapCanvas({
                   name={me ? 'You' : (person?.name ?? '')}
                   emoji={me ? myEmoji : (person?.emoji ?? '🧑')}
                   me={me}
+                  deceased={!me && person?.deceased}
                   focused={id === focusId}
                   dim={!!focusId && !nearIds.has(id)}
                   showLabel={showLabel}

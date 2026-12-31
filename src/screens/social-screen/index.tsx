@@ -22,6 +22,7 @@ import { Colors } from '../../utils/colors';
 import { ME_ID } from '../../utils/people-map-utils';
 import { getSocialSummary, type PersonStatus } from '../../utils/social-utils';
 import { NARROW_CONTENT_MAX } from '../../utils/wide-layout-utils';
+import { DeceasedRow } from './components/deceased-row';
 import { DetectedNamesLink } from './components/detected-names-link';
 import { JournalPeopleMentions } from './components/journal-people-mentions';
 import { PeopleMap } from './components/people-map';
@@ -44,7 +45,10 @@ export function SocialScreen() {
   // What the Map tab's top buttons open
   const [mapDialog, setMapDialog] = useState<'add' | 'group'>();
   const closeMapDialog = () => setMapDialog(undefined);
-  const { reachOut, inTouch } = useMemo(() => getSocialSummary(people, contacts, now), [people, contacts, now]);
+  const { reachOut, inTouch, deceased } = useMemo(
+    () => getSocialSummary(people, contacts, now),
+    [people, contacts, now],
+  );
 
   const list = (label: string, statuses: PersonStatus[]) =>
     statuses.length > 0 && (
@@ -127,6 +131,18 @@ export function SocialScreen() {
           )}
           {list('Reach out', reachOut)}
           {list('In touch', inTouch)}
+          {deceased.length > 0 && (
+            <View style={styles.section}>
+              <CueSectionLabel>Deceased</CueSectionLabel>
+              {deceased.map(person => (
+                <DeceasedRow
+                  key={person.id}
+                  person={person}
+                  onOpen={() => navigation.navigate('Person', { personId: person.id })}
+                />
+              ))}
+            </View>
+          )}
           <JournalPeopleMentions />
           <DetectedNamesLink />
           <PeopleAutoLog />

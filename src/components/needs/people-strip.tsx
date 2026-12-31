@@ -1,6 +1,6 @@
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useTick } from '../../hooks/use-tick';
 import { usePeopleStore } from '../../store/people-store';
@@ -26,6 +26,7 @@ interface PeopleStripProps {
 /** Social need: everyone you keep in touch with and how long since you last did. */
 export function PeopleStrip({ now }: PeopleStripProps) {
   const people = usePeopleStore(state => state.people);
+  const living = useMemo(() => people.filter(person => !person.deceased), [people]);
   const contacts = usePeopleStore(state => state.contacts);
   const contactTimer = usePeopleStore(state => state.contactTimer);
   const tickNow = useTick(contactTimer != null);
@@ -38,7 +39,7 @@ export function PeopleStrip({ now }: PeopleStripProps) {
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.row}
       >
-        {sortPeopleByContact(people, contacts).map(person => {
+        {sortPeopleByContact(living, contacts).map(person => {
           const last = getLastContactTs(person.id, contacts);
           const days = last == null ? undefined : getDaysSince(last, now);
           const color = CONTACT_TONE_COLORS[getContactTone(days, person.nudgeDays)];

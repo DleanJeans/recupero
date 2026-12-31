@@ -5,6 +5,7 @@ import { PersonTieRows } from '../../../components/people/person-tie-rows';
 import { SheetDialog } from '../../../components/sheet-dialog';
 import { usePeopleStore } from '../../../store/people-store';
 import { ME_ID } from '../../../utils/people-map-utils';
+import { describeDeath } from '../../../utils/person-life-utils';
 
 interface PersonMapSheetProps {
   personId: string;
@@ -34,7 +35,12 @@ export function PersonMapSheet({
   return (
     <SheetDialog
       title={me ? 'You' : (person?.name ?? 'Someone')}
-      hint={groupNames.length ? groupNames.join(', ') : me ? undefined : 'In no group yet: add one from their profile.'}
+      hint={[
+        !me && person?.deceased ? describeDeath(person) : '',
+        groupNames.length ? groupNames.join(', ') : me ? '' : 'In no group yet: add one from their profile.',
+      ]
+        .filter(Boolean)
+        .join('\n')}
       onClose={onClose}
     >
       <PersonTieRows

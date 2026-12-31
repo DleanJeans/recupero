@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp, NativeStackScreenProps } from '@react-navigation/native-stack';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, type TextInput as RNTextInput, StyleSheet, View } from 'react-native';
 import { KeyboardAwareScrollView, KeyboardStickyView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -17,17 +17,16 @@ import { Text, TextInput } from '../../components/text';
 import { wideContentStyle } from '../../components/wide-container';
 import { useDiscardGuard, useFormChanged } from '../../hooks/use-discard-guard';
 import { useMinuteTick } from '../../hooks/use-minute-tick';
+import { useTypedDate } from '../../hooks/use-typed-date';
 import { useIsLandscape, useIsWide } from '../../hooks/use-wide-layout';
 import { useCuesStore } from '../../store/cues-store';
 import { EMPTY_PERSON, type PersonDraft, usePeopleStore } from '../../store/people-store';
 import { type PlacePickRequest, usePlacePickStore } from '../../store/place-pick-store';
 import { useSeenNamesStore } from '../../store/seen-names-store';
-import { type DateFormat, useSettingsStore } from '../../store/settings-store';
 import type { RootStackParamList } from '../../types/navigation';
 import type { ContactKind, Person, SocialApp } from '../../types/person';
 import { type MyTieEdit, NO_TIE_EDIT, planMyTie } from '../../utils/add-ties-utils';
 import { Colors } from '../../utils/colors';
-import { openDateTimePicker } from '../../utils/date-time-picker';
 import { matchName } from '../../utils/name-tracking-sync';
 import { ME_ID } from '../../utils/people-map-utils';
 import {
@@ -35,24 +34,21 @@ import {
   CONTACT_EMOJIS,
   CONTACT_LABELS,
   formatBirthdayHint,
-  formatBirthdayInput,
-  formatBirthdayTyping,
   formatDaysSince,
-  getBirthdayPlaceholder,
-  getDateLocale,
   getDaysSince,
   getLastContactTs,
   getNudgeDays,
-  parseBirthday,
-  parseBirthdayInput,
-  toBirthday,
 } from '../../utils/people-utils';
+import { getDeathDateProblem } from '../../utils/person-life-utils';
 import { getProfileProgress, type ProfileItem } from '../../utils/profile-progress';
 import { getNumberFor } from '../../utils/seen-name-utils';
 import { collectSeenNames } from '../../utils/seen-names-sync';
 import { NARROW_CONTENT_MAX } from '../../utils/wide-layout-utils';
+import { DateField } from './components/date-field';
+import { DeceasedField } from './components/deceased-field';
 import { LivesAtField } from './components/lives-at-field';
 import { MyTieField } from './components/my-tie-field';
+import { NationalityField } from './components/nationality-field';
 import { PersonChatTime } from './components/person-chat-time';
 import { PersonGroups } from './components/person-groups';
 import { PersonTies } from './components/person-ties';
@@ -110,16 +106,16 @@ export function PersonScreen() {
   const [nudgeText, setNudgeText] = useState(String(draft.nudgeDays));
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [pendingKind, setPendingKind] = useState<ContactKind>();
-  const dateFormat = useSettingsStore(state => state.dateFormat);
-  const dateLocale = useMemo(() => getDateLocale(dateFormat), [dateFormat]);
-  // What is being typed. Without it, or once the date format changes, the field shows the draft's birthday.
-  const [typedBirthday, setTypedBirthday] = useState<{ text: string; format: DateFormat }>();
-  const birthdayText =
-    typedBirthday?.format === dateFormat ? typedBirthday.text : formatBirthdayInput(draft.birthday, dateLocale);
-  const birthdayValid = parseBirthdayInput(birthdayText, dateLocale) != null;
-  const [myTie, setMyTie] = useState<MyTieEdit>(NO_TIE_EDIT);
-  const leave = useDiscardGuard(useFormChanged([draft, nudgeText, birthdayValid ? '' : birthdayText, myTie]));
   const set = (patch: Partial<PersonDraft>) => setDraft(current => ({ ...current, ...patch }));
+  const birthday = useTypedDate(draft.birthday, date => set({ birthday: date }));
+  const deceased = !isMe && !!draft.deceased;
+  const deathDate = draft.deathDate ?? '';
+  const death = useTypedDate(deathDate, date => set({ deathDate: date }));
+  const deathProblem = getDeathDateProblem(deathDate, draft.birthday, now);
+  const [myTie, setMyTie] = useState<MyTieEdit>(NO_TIE_EDIT);
+  const leave = useDiscardGuard(
+    useFormChanged([draft, nudgeText, birthday.valid ? '' : birthday.text, death.valid ? '' : death.text, myTie]),
+  );
 
   const place = useCuesStore(state => state.places.find(item => item.id === draft.placeId));
   const picked = usePlacePickStore(state => state.picked);
@@ -169,28 +165,16 @@ export function PersonScreen() {
     else openPlaces({ mode: 'add' });
   };
 
-  const pickBirthday = () => {
-    const parsed = parseBirthday(draft.birthday);
-    openDateTimePicker({
-      mode: 'date',
-      title: 'Birthday',
-      wheels: true,
-      value: new Date(parsed?.year ?? 1995, (parsed?.month ?? 1) - 1, parsed?.day ?? 1),
-      minimumDate: new Date(1900, 0, 1),
-      maximumDate: new Date(),
-      onPick: date => {
-        const picked = toBirthday(date);
-        set({ birthday: picked });
-        setTypedBirthday(undefined);
-      },
-    });
-  };
-
-  const nudgeDays = getNudgeDays(nudgeText);
+  // Hidden for someone who has died, so what's typed there can't hold up Save
+  const nudgeDays = getNudgeDays(nudgeText) ?? (deceased ? draft.nudgeDays : undefined);
   // Your own profile needs no name: it shows as "You"
-  const valid = (isMe || draft.name.trim().length > 0) && birthdayValid && nudgeDays != null;
+  const valid =
+    (isMe || draft.name.trim().length > 0) &&
+    birthday.valid &&
+    (!deceased || (death.valid && !deathProblem)) &&
+    nudgeDays != null;
   const last = person ? getLastContactTs(person.id, contacts) : undefined;
-  const birthdayHint = formatBirthdayHint(draft.birthday, now);
+  const birthdayHint = deceased ? undefined : formatBirthdayHint(draft.birthday, now);
 
   const saveMyTie = (id: string) => {
     const { ties, people, addTie, updateTie, removeTie } = usePeopleStore.getState();
@@ -203,7 +187,16 @@ export function PersonScreen() {
 
   const save = () => {
     if (nudgeDays == null) return;
-    const finished = { ...draft, birthday: draft.birthday.trim(), address: draft.address.trim(), nudgeDays };
+    const finished = {
+      ...draft,
+      birthday: draft.birthday.trim(),
+      address: draft.address.trim(),
+      nudgeDays,
+      nationality: draft.nationality?.trim() ?? '',
+      // Written even when off, so a copy of them from another device can't switch it back on
+      deceased,
+      deathDate: deceased ? deathDate : '',
+    };
     if (isMe) saveSelf(finished);
     else if (person) {
       updatePerson(person.id, finished);
@@ -257,7 +250,7 @@ export function PersonScreen() {
           progress={getProfileProgress(draft, place != null)}
           onFill={fillIn}
         />
-        {contact ? (
+        {contact && (!deceased || contactTimer?.personId === contact.id) ? (
           <>
             <Text style={styles.label}>
               {`LAST CONTACT · ${last == null ? 'never' : formatDaysSince(getDaysSince(last, now))}`}
@@ -362,38 +355,30 @@ export function PersonScreen() {
           onChange={phone => set({ phone })}
           fromWhatsApp={filledPhone != null && filledPhone === draft.phone}
         />
-        <View style={styles.field}>
-          <Text style={[styles.label, !birthdayValid && styles.invalid]}>
-            {`BIRTHDAY${birthdayHint ? ` · ${birthdayHint}` : ''}`}
-          </Text>
-          <View style={styles.addressRow}>
-            <TextInput
-              ref={birthdayInput}
-              style={[styles.input, styles.flex, !birthdayValid && styles.invalidInput]}
-              value={birthdayText}
-              onChangeText={typed => {
-                const text = formatBirthdayTyping(typed, dateLocale);
-                setTypedBirthday({ text, format: dateFormat });
-                const stored = parseBirthdayInput(text, dateLocale);
-                if (stored != null) set({ birthday: stored });
-              }}
-              placeholder={getBirthdayPlaceholder(dateLocale)}
-              placeholderTextColor={Colors.text.faint}
-              keyboardType="number-pad"
-            />
-            <Button
-              variant="icon"
-              onPress={pickBirthday}
-              accessibilityLabel="Open calendar"
-            >
-              <Ionicons
-                name="calendar-outline"
-                size={22}
-                color={Colors.text.secondary}
-              />
-            </Button>
-          </View>
-        </View>
+        <DateField
+          inputRef={birthdayInput}
+          label={`BIRTHDAY${birthdayHint ? ` · ${birthdayHint}` : ''}`}
+          title="Birthday"
+          typed={birthday}
+          stored={draft.birthday}
+          start={new Date(1995, 0, 1)}
+          onChange={date => set({ birthday: date })}
+        />
+        <NationalityField
+          value={draft.nationality ?? ''}
+          onChange={nationality => set({ nationality })}
+        />
+        {isMe ? null : (
+          <DeceasedField
+            deceased={deceased}
+            deathDate={deathDate}
+            nationality={draft.nationality ?? ''}
+            typed={death}
+            problem={deathProblem}
+            onToggle={() => set({ deceased: !deceased })}
+            onChangeDate={date => set({ deathDate: date })}
+          />
+        )}
         <LivesAtField
           place={place}
           address={draft.address}
@@ -408,7 +393,7 @@ export function PersonScreen() {
           value={draft.preferences}
           onChange={preferences => set({ preferences })}
         />
-        {isMe ? null : (
+        {isMe || deceased ? null : (
           <View style={styles.nudgeRow}>
             <Text style={styles.nudgeLabel}>Turns red after</Text>
             <TextInput
@@ -495,9 +480,7 @@ const styles = StyleSheet.create({
   save: { minWidth: 120 },
   form: { gap: 10, paddingHorizontal: 16, paddingTop: 4, paddingBottom: 24 },
   flex: { flex: 1 },
-  field: { gap: 4 },
   label: { color: Colors.text.muted, fontSize: 11, fontWeight: '700', letterSpacing: 0.4 },
-  invalid: { color: Colors.type.undesirable },
   input: {
     backgroundColor: Colors.bg.input,
     color: Colors.text.primary,
@@ -506,10 +489,8 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     fontSize: 15,
   },
-  invalidInput: { borderWidth: 1, borderColor: Colors.type.undesirable },
   nameRow: { flexDirection: 'row', gap: 8 },
   emojiInput: { height: 46, borderRadius: 10 },
-  addressRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   kinds: { flexDirection: 'row', gap: 8 },
   kindColumn: { flex: 1, gap: 4 },
   timerStart: {

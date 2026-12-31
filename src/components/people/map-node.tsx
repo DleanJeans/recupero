@@ -3,15 +3,19 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Colors } from '../../utils/colors';
 import type { MapBox, MapBubble, MapFold, Point } from '../../utils/people-map-utils';
 import { AppIcon } from '../app-icon';
+import { BlackAndWhite } from '../black-and-white';
 import { Text } from '../text';
 
 const LABEL_WIDTH = 96;
+const NODE_COLOR = '#262626';
 
 interface MapNodeProps {
   point: Point;
   name: string;
   emoji: string;
   me?: boolean;
+  /** Shown in black and white. */
+  deceased?: boolean;
   focused?: boolean;
   dim?: boolean;
   showLabel: boolean;
@@ -19,8 +23,16 @@ interface MapNodeProps {
 }
 
 /** A person on the people map: their icon in a circle, with their name under it. */
-export function MapNode({ point, name, emoji, me, focused, dim, showLabel, onPress }: MapNodeProps) {
+export function MapNode({ point, name, emoji, me, deceased, focused, dim, showLabel, onPress }: MapNodeProps) {
   const radius = me ? 21 : 16;
+  const icon = (
+    <AppIcon
+      value={emoji}
+      size={me ? 20 : 16}
+      boxSize={me ? 26 : 20}
+      imageRadius={me ? 13 : 10}
+    />
+  );
   return (
     <>
       <Pressable
@@ -40,14 +52,18 @@ export function MapNode({ point, name, emoji, me, focused, dim, showLabel, onPre
           },
         ]}
         accessibilityRole="button"
-        accessibilityLabel={name}
+        accessibilityLabel={deceased ? `${name}, deceased` : name}
       >
-        <AppIcon
-          value={emoji}
-          size={me ? 20 : 16}
-          boxSize={me ? 26 : 20}
-          imageRadius={me ? 13 : 10}
-        />
+        {deceased ? (
+          <BlackAndWhite
+            size={28}
+            background={NODE_COLOR}
+          >
+            {icon}
+          </BlackAndWhite>
+        ) : (
+          icon
+        )}
       </Pressable>
       {showLabel ? (
         <View
@@ -165,7 +181,7 @@ export function SectorLabel({ point, name }: SectorLabelProps) {
 const styles = StyleSheet.create({
   node: {
     position: 'absolute',
-    backgroundColor: '#262626',
+    backgroundColor: NODE_COLOR,
     alignItems: 'center',
     justifyContent: 'center',
   },

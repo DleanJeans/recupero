@@ -61,6 +61,9 @@ export function sortPeopleByContact(people: Person[], contacts: PersonContact[])
   return [...people].sort((a, b) => (last.get(a.id) ?? 0) - (last.get(b.id) ?? 0) || a.name.localeCompare(b.name));
 }
 
+/** The first year a birthday or a date of death can have: a family tree goes back a few generations. */
+export const MIN_PROFILE_YEAR = 1800;
+
 /** Parses "MM-DD" or "YYYY-MM-DD" (also "/" or "." separators). Returns undefined when invalid. */
 export function parseBirthday(text: string): { year?: number; month: number; day: number } | undefined {
   const parts = text
@@ -70,7 +73,7 @@ export function parseBirthday(text: string): { year?: number; month: number; day
   if (parts.length < 2 || parts.length > 3 || parts.some(part => !Number.isInteger(part))) return undefined;
   const [year, month, day] = parts.length === 3 ? parts : [undefined, parts[0], parts[1]];
   if (month < 1 || month > 12 || day < 1 || day > 31) return undefined;
-  if (year != null && (year < 1900 || year > 2100)) return undefined;
+  if (year != null && (year < MIN_PROFILE_YEAR || year > 2100)) return undefined;
   const check = new Date(2000, month - 1, day);
   if (check.getMonth() !== month - 1) return undefined;
   return { year, month, day };
@@ -215,10 +218,10 @@ export function getBirthdayPlaceholder(locale: DateLocale): string {
   return locale.order.map(part => label[part]).join(locale.separator);
 }
 
-/** Digits each typed group takes. Year-first order also takes month and day alone: no month starts "19" or "20". */
+/** Digits each typed group takes. Year-first order also takes month and day alone: no month starts "18", "19" or "20". */
 function getBirthdayGroups(digits: string, locale: DateLocale): number[] {
   const parts =
-    locale.order[0] === 'year' && !/^(19|20)/.test(digits)
+    locale.order[0] === 'year' && !/^(18|19|20)/.test(digits)
       ? locale.order.filter(part => part !== 'year')
       : locale.order;
   return parts.map(part => (part === 'year' ? 4 : 2));

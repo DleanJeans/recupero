@@ -44,6 +44,16 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2026-12-31',
     items: [
       {
+        text: 'Mark someone as deceased, with a date, on their profile: they turn black and white on the Map.',
+        ticket: 'REC-162',
+        screen: 'Social',
+        linkPhrase: 'Map',
+      },
+      {
+        text: 'Profiles have a nationality. For Vietnamese people, the date of death also shows as a lunar date.',
+        ticket: 'REC-162',
+      },
+      {
         text: 'Reloading brings you back to the tab you were on, and Social’s Map opens on Family tree.',
         ticket: 'REC-161',
         screen: 'Social',

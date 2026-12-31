@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { AppIcon } from '../../../components/app-icon';
+import { BlackAndWhite } from '../../../components/black-and-white';
 import { Button } from '../../../components/button';
 import { PersonTieRows } from '../../../components/people/person-tie-rows';
 import { TieEditorSheet } from '../../../components/people/tie-editor-sheet';
@@ -9,6 +10,7 @@ import { Text } from '../../../components/text';
 import { usePeopleStore } from '../../../store/people-store';
 import { Colors } from '../../../utils/colors';
 import { ME_ID } from '../../../utils/people-map-utils';
+import { describeDeath } from '../../../utils/person-life-utils';
 import { getSelfEmoji } from '../../../utils/self-utils';
 
 export interface OpenTie {
@@ -47,15 +49,29 @@ export function PersonMapPanel({
   const toggle = (tieId: string | undefined, otherId: string) =>
     setOpen(current => (current?.tieId === tieId && current?.otherId === otherId ? undefined : { tieId, otherId }));
 
+  const deceased = !me && person?.deceased ? person : undefined;
+  const icon = (
+    <AppIcon
+      value={me ? myEmoji : (person?.emoji ?? '🧑')}
+      size={20}
+      boxSize={30}
+      imageRadius={15}
+    />
+  );
+
   return (
     <View style={styles.panel}>
       <View style={styles.header}>
-        <AppIcon
-          value={me ? myEmoji : (person?.emoji ?? '🧑')}
-          size={20}
-          boxSize={30}
-          imageRadius={15}
-        />
+        {deceased ? (
+          <BlackAndWhite
+            size={30}
+            background={Colors.bg.card}
+          >
+            {icon}
+          </BlackAndWhite>
+        ) : (
+          icon
+        )}
         <Text
           style={styles.title}
           numberOfLines={1}
@@ -78,6 +94,7 @@ export function PersonMapPanel({
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
       >
+        {deceased ? <Text style={styles.hint}>{describeDeath(deceased)}</Text> : null}
         {groupNames.length ? <Text style={styles.hint}>{groupNames.join(', ')}</Text> : null}
         <PersonTieRows
           personId={personId}

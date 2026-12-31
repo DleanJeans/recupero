@@ -28,6 +28,12 @@ export interface Person {
   phone: string;
   /** "MM-DD" or "YYYY-MM-DD". Empty when unknown. */
   birthday: string;
+  /** As typed or picked, e.g. "Vietnamese". Missing on people saved before it. */
+  nationality?: string;
+  /** They have died: shown in black and white on the map and left out of who to keep in touch with. */
+  deceased?: boolean;
+  /** The day they died, written like a birthday. Empty when unknown. */
+  deathDate?: string;
   /** Typed before places were linked: kept until it becomes a place. */
   address: string;
   /** The saved place where they live. */
