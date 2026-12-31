@@ -44,6 +44,18 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2026-12-31',
     items: [
       {
+        text: 'The Adenosine chart now shows how many hours a day its trend is rising or falling.',
+        screen: 'Adenosine',
+        linkPhrase: 'Adenosine chart',
+        ticket: 'REC-156',
+      },
+      {
+        text: 'The “Look back for sleeps” label is no longer cut off.',
+        screen: 'Adenosine',
+        linkPhrase: 'Look back for sleeps',
+        ticket: 'REC-156',
+      },
+      {
         text: 'A quick message you send in Messenger or WhatsApp now counts as contact (needs the newest APK).',
         screen: 'ChatsProjects',
         linkPhrase: 'counts as contact',

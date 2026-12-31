@@ -20,7 +20,13 @@ import {
   getChartStart,
   getDayStarts,
 } from '../../utils/adenosine-utils';
-import { getGapBridges, movingAverageTrend, splitAtBreaks } from '../../utils/chart-utils';
+import {
+  describeHoursPerDay,
+  getChangePerUnit,
+  getGapBridges,
+  movingAverageTrend,
+  splitAtBreaks,
+} from '../../utils/chart-utils';
 import { Colors } from '../../utils/colors';
 import { formatLookback } from '../../utils/lookback-ruler-utils';
 import { PANEL_EXTRA_ROWS } from '../../utils/need-utils';
@@ -37,6 +43,8 @@ const SHADE_MAX_DAYS = 30;
 const DATE_LABELS = 4;
 /** The jagged real line, dimmed so the trend curve stands out. */
 const RAW_LINE_COLOR = '#7a5c13';
+/** A rising trend means getting sleepier. */
+const TREND_COLORS = { up: Colors.type.undesirable, down: Colors.type.desirable, flat: Colors.text.muted };
 
 /** Adenosine (sleep pressure): buildup now, buildup vs sleep over the look-back window, recent sleeps, and how it's counted. */
 export function AdenosineScreen() {
@@ -78,12 +86,14 @@ export function AdenosineScreen() {
     const trend = splitAtBreaks(linePoints).flatMap(part =>
       movingAverageTrend(part, MS_PER_DAY).map((point, i) => ({ ...point, breakBefore: i === 0 })),
     );
+    const perDay = getChangePerUnit(trend, MS_PER_DAY);
     // Label by what is shown: with little data in a long look-back, dates would repeat.
     const shownDays = (now - start) / MS_PER_DAY;
     return {
       start,
       points: linePoints,
       trend,
+      perDay: perDay == null ? undefined : describeHoursPerDay(perDay),
       // Days with no sleep logged: dotted across, so the graph doesn't look broken.
       unlogged: getGapBridges(trend),
       yMax: Math.ceil(top / 4) * 4,
@@ -112,7 +122,17 @@ export function AdenosineScreen() {
     <>
       {chart.points.length > 1 && (
         <>
-          <CueSectionLabel>{chartTitle}</CueSectionLabel>
+          <View style={styles.chartHeader}>
+            <CueSectionLabel>{chartTitle}</CueSectionLabel>
+            {chart.perDay && (
+              <Text
+                style={[styles.perDay, { color: TREND_COLORS[chart.perDay.direction] }]}
+                numberOfLines={1}
+              >
+                {chart.perDay.text}
+              </Text>
+            )}
+          </View>
           <View style={styles.card}>
             <NeedLineChart
               xMin={chart.start}
@@ -274,5 +294,7 @@ const styles = StyleSheet.create({
     padding: 12,
     gap: 6,
   },
+  chartHeader: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 8 },
+  perDay: { fontSize: 14, fontWeight: '800', fontVariant: ['tabular-nums'], paddingHorizontal: 4 },
   chartHint: { color: Colors.text.faint, fontSize: 11 },
 });

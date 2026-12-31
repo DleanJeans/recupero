@@ -85,13 +85,9 @@ export function AdenosineLookbackRuler({ days, onChange, resetKey }: AdenosineLo
 
   return (
     <View>
+      {/* On its own line: beside the −/+ row it was cut off on a phone. */}
+      <Text style={styles.label}>Look back for sleeps</Text>
       <View style={styles.valueRow}>
-        <Text
-          style={styles.label}
-          numberOfLines={1}
-        >
-          Look back for sleeps
-        </Text>
         <Button
           variant="icon"
           onPress={() => step(-1)}
@@ -175,8 +171,8 @@ export function AdenosineLookbackRuler({ days, onChange, resetKey }: AdenosineLo
 const RULER_HEIGHT = 52;
 
 const styles = StyleSheet.create({
-  valueRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  label: { color: Colors.text.secondary, fontSize: 14, flex: 1 },
+  valueRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 },
+  label: { color: Colors.text.secondary, fontSize: 14, marginTop: 4 },
   value: {
     minWidth: 92,
     textAlign: 'center',

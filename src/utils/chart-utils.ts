@@ -96,6 +96,29 @@ export function movingAverageTrend(points: readonly TrendPoint[], windowMs: numb
   return result;
 }
 
+/** How much a line rose (or fell) per `unit` of x, on average. Gaps (`breakBefore`) are left out, and a line that
+ *  covers less than one unit gives nothing: a few hours would be blown up into a whole day. */
+export function getChangePerUnit<T extends TrendPoint & { breakBefore?: boolean }>(
+  points: readonly T[],
+  unit: number,
+): number | undefined {
+  let rise = 0;
+  let run = 0;
+  for (const part of splitAtBreaks(points)) {
+    rise += part[part.length - 1].y - part[0].y;
+    run += part[part.length - 1].x - part[0].x;
+  }
+  return run >= unit ? (rise / run) * unit : undefined;
+}
+
+/** A trend in hours per day as shown, e.g. "+1.2h/day", with which way it goes once rounded. */
+export function describeHoursPerDay(perDay: number): { text: string; direction: 'up' | 'down' | 'flat' } {
+  const rounded = Math.round(perDay * 10) / 10;
+  if (rounded === 0) return { text: '0h/day', direction: 'flat' };
+  const sign = rounded > 0 ? '+' : '';
+  return { text: `${sign}${rounded}h/day`, direction: rounded > 0 ? 'up' : 'down' };
+}
+
 /** Thins a long line to about `max` points, keeping each group's highest and lowest (so daily peaks and lows stay)
  *  and every jump (two points at the same x). */
 export function thinPoints<T extends { x: number; y: number }>(points: readonly T[], max: number): readonly T[] {

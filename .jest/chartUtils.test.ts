@@ -1,4 +1,6 @@
 import {
+  describeHoursPerDay,
+  getChangePerUnit,
   getDotsAlong,
   getGapBridges,
   movingAverageTrend,
@@ -105,5 +107,55 @@ describe('gaps in a line', () => {
   it('spaces the dots evenly between the ends, even on an upright line', () => {
     expect(getDotsAlong({ x: 0, y: 0 }, { x: 0, y: 24 }, 6).map(dot => dot.y)).toEqual([6, 12, 18]);
     expect(getDotsAlong({ x: 0, y: 0 }, { x: 0, y: 4 }, 6)).toEqual([]);
+  });
+});
+
+describe('getChangePerUnit', () => {
+  it('averages the rise over the whole line', () => {
+    expect(
+      getChangePerUnit(
+        [
+          { x: 0, y: 16 },
+          { x: 10, y: 30 },
+          { x: 40, y: 20 },
+        ],
+        10,
+      ),
+    ).toBe(1);
+  });
+
+  it('leaves gaps out, with the jump across them', () => {
+    expect(
+      getChangePerUnit(
+        [
+          { x: 0, y: 10 },
+          { x: 10, y: 12 },
+          { x: 100, y: 30, breakBefore: true },
+          { x: 110, y: 26 },
+        ],
+        10,
+      ),
+    ).toBe(-1);
+  });
+
+  it('gives nothing for a line shorter than one unit', () => {
+    expect(
+      getChangePerUnit(
+        [
+          { x: 0, y: 1 },
+          { x: 5, y: 2 },
+        ],
+        10,
+      ),
+    ).toBeUndefined();
+    expect(getChangePerUnit([], 10)).toBeUndefined();
+  });
+});
+
+describe('describeHoursPerDay', () => {
+  it('signs the number and says which way it goes', () => {
+    expect(describeHoursPerDay(1)).toEqual({ text: '+1h/day', direction: 'up' });
+    expect(describeHoursPerDay(-1.24)).toEqual({ text: '-1.2h/day', direction: 'down' });
+    expect(describeHoursPerDay(-0.04)).toEqual({ text: '0h/day', direction: 'flat' });
   });
 });
