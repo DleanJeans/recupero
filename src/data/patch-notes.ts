@@ -44,6 +44,18 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2026-12-31',
     items: [
       {
+        text: 'Family tree: a parent’s brother or sister sits beside them, under your grandparents.',
+        ticket: 'REC-159',
+      },
+      {
+        text: 'On a wide web window, Add ties shows everyone, the form and your tree side by side.',
+        ticket: 'REC-159',
+      },
+      {
+        text: 'On a wide web window, a clicked person on the Map opens beside it, with ties edited in place.',
+        ticket: 'REC-159',
+      },
+      {
         text: 'The Map’s Family tree and Friend circle tabs show icons instead of emojis.',
         ticket: 'REC-159',
       },

@@ -29,10 +29,12 @@ interface TieEditorSheetProps {
   /** ...and who it is with. */
   bId?: string;
   onClose: () => void;
+  /** Just the fields, to open in place under a row instead of in a sheet. */
+  inline?: boolean;
 }
 
 /** Change how two people are linked, how they get along (each way, if it differs) and how strong the tie is. */
-export function TieEditorSheet({ tieId, aId, bId, onClose }: TieEditorSheetProps) {
+export function TieEditorSheet({ tieId, aId, bId, onClose, inline }: TieEditorSheetProps) {
   const ties = usePeopleStore(state => state.ties);
   const people = usePeopleStore(state => state.people);
   const contacts = usePeopleStore(state => state.contacts);
@@ -84,11 +86,8 @@ export function TieEditorSheet({ tieId, aId, bId, onClose }: TieEditorSheetProps
     onClose();
   };
 
-  return (
-    <SheetDialog
-      title={`${a} and ${b}`}
-      onClose={onClose}
-    >
+  const fields = (
+    <>
       <Text style={styles.label}>{kindLabel.toUpperCase()}</Text>
       <View style={styles.wrap}>
         {RELATION_CHOICES.map(relation => (
@@ -161,11 +160,22 @@ export function TieEditorSheet({ tieId, aId, bId, onClose }: TieEditorSheetProps
         <View style={styles.spacer} />
         <Button onPress={save}>Save</Button>
       </View>
+    </>
+  );
+
+  if (inline) return <View style={styles.inline}>{fields}</View>;
+  return (
+    <SheetDialog
+      title={`${a} and ${b}`}
+      onClose={onClose}
+    >
+      {fields}
     </SheetDialog>
   );
 }
 
 const styles = StyleSheet.create({
+  inline: { gap: 10, paddingHorizontal: 4, paddingBottom: 8 },
   label: { color: Colors.text.muted, fontSize: 11, fontWeight: '700', letterSpacing: 0.4 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   talks: { gap: 8, alignItems: 'flex-start' },

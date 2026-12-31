@@ -267,6 +267,20 @@ export function searchPeople(candidates: SearchPerson[], query: string, isLinked
     .sort((a, b) => Number(starts(b)) - Number(starts(a)) || Number(isLinked(a.id)) - Number(isLinked(b.id)));
 }
 
+/** Who Enter picks in the wide screen's people list: that name, else the first hit. None means it is a new person. */
+export function pickOnEnter(candidates: SearchPerson[], query: string): SearchPerson | undefined {
+  if (!query.trim()) return undefined;
+  return candidates.find(person => isSameName(person.name, query)) ?? searchPeople(candidates, query, () => false)[0];
+}
+
+/** The relations by generation, for the wide screen. */
+export const RELATION_ROWS: { title: string; relations: RelationChoice[] }[] = [
+  { title: 'Older', relations: ['grandparent', 'parent', 'aunt-uncle'] },
+  { title: 'Same age', relations: ['partner', 'sibling', 'cousin'] },
+  { title: 'Younger', relations: ['child', 'niece-nephew', 'grandchild'] },
+  { title: 'Other', relations: ['in-law', 'relative', 'friend', 'other'] },
+];
+
 // ── Your own ties, set from someone's form ──
 
 /** What was picked on the form and not saved yet. */

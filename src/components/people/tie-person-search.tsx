@@ -99,7 +99,7 @@ const styles = StyleSheet.create({
     borderColor: Colors.border.dim,
     paddingHorizontal: 12,
   },
-  input: { flex: 1, color: Colors.text.primary, fontSize: 16, paddingVertical: 11 },
+  input: { flex: 1, minWidth: 0, color: Colors.text.primary, fontSize: 16, paddingVertical: 11 },
   results: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
   more: { color: Colors.text.muted, fontSize: 12 },
 });

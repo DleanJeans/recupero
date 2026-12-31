@@ -78,6 +78,8 @@ const GENERATIONS_ABOVE: Partial<Record<TieKind, number>> = {
   'aunt-uncle': 1,
   cousin: 0,
 };
+/** Ties that say outright where someone sits. A grandparent, aunt or cousin tie only places who these don't reach. */
+const DIRECT_KINDS: ReadonlySet<TieKind> = new Set(['parent', 'partner', 'sibling']);
 /** Talks in this many days set how thick your own line to someone is. */
 export const TALK_WINDOW_DAYS = 90;
 /** People in no group sit in this slice of the friend circle. */
@@ -247,34 +249,75 @@ interface GridSpot {
 }
 
 /**
+ * The ties, plus parent ties that follow from being brother or sister: a sibling with no parents of their own on the
+ * map takes the others', so an uncle hangs from your grandparents beside your dad.
+ */
+export function withSharedParents(ties: PersonTie[]): PersonTie[] {
+  const siblings = ties.filter(tie => tie.kind === 'sibling');
+  if (!siblings.length) return ties;
+  const parents = new Map<string, PersonTie[]>();
+  for (const tie of ties) if (tie.kind === 'parent') parents.set(tie.bId, [...(parents.get(tie.bId) ?? []), tie]);
+  const added: PersonTie[] = [];
+  // Again while something is handed on, so it reaches a brother of a brother
+  for (let changed = true; changed; ) {
+    changed = false;
+    for (const tie of siblings) {
+      for (const [from, to] of [
+        [tie.aId, tie.bId],
+        [tie.bId, tie.aId],
+      ]) {
+        const theirs = parents.get(from);
+        if (!theirs || parents.has(to)) continue;
+        const own = theirs
+          .filter(parent => parent.aId !== to)
+          .map(parent => ({ ...parent, id: `shared:${parent.id}:${to}`, bId: to }));
+        if (!own.length) continue;
+        parents.set(to, own);
+        added.push(...own);
+        changed = true;
+      }
+    }
+  }
+  return added.length ? [...ties, ...added] : ties;
+}
+
+/**
  * Generations and order of a family from its ties: row 0 is the oldest generation,
  * partners sit side by side, and parents sit over the middle of their children. Columns are one person wide.
  */
 export function layoutFamily(memberIds: string[], ties: PersonTie[], rootId?: string): Map<string, GridSpot> {
   const members = new Set(memberIds);
-  const links = ties.filter(
+  const links = withSharedParents(ties).filter(
     tie => members.has(tie.aId) && members.has(tie.bId) && tie.aId !== tie.bId && GENERATIONS_ABOVE[tie.kind] != null,
   );
   const gen = new Map<string, number>();
   const order: string[] = [];
   const starts = rootId && members.has(rootId) ? [rootId, ...memberIds] : memberIds;
+  const place = (id: string, row: number) => {
+    gen.set(id, row);
+    order.push(id);
+  };
+  /** Puts the other end of a tie, with one end placed, on its row */
+  const follow = (tie: PersonTie) => {
+    const above = GENERATIONS_ABOVE[tie.kind] ?? 0;
+    if (gen.has(tie.aId)) place(tie.bId, (gen.get(tie.aId) as number) + above);
+    else place(tie.aId, (gen.get(tie.bId) as number) - above);
+  };
+  const opens = (tie: PersonTie) => gen.has(tie.aId) !== gen.has(tie.bId);
   for (const start of starts) {
     if (gen.has(start)) continue;
-    gen.set(start, 0);
-    const queue = [start];
-    while (queue.length) {
-      const id = queue.shift() as string;
-      order.push(id);
-      const g = gen.get(id) as number;
-      for (const tie of links) {
-        if (tie.aId !== id && tie.bId !== id) continue;
-        const other = tie.aId === id ? tie.bId : tie.aId;
-        if (gen.has(other)) continue;
-        const above = GENERATIONS_ABOVE[tie.kind] ?? 0;
-        const step = tie.aId === id ? above : -above;
-        gen.set(other, g + step);
-        queue.push(other);
+    let next = order.length;
+    place(start, 0);
+    for (;;) {
+      while (next < order.length) {
+        const id = order[next++];
+        for (const tie of links) {
+          if (DIRECT_KINDS.has(tie.kind) && (tie.aId === id || tie.bId === id) && opens(tie)) follow(tie);
+        }
       }
+      const jump = links.find(tie => !DIRECT_KINDS.has(tie.kind) && opens(tie));
+      if (!jump) break;
+      follow(jump);
     }
   }
   const minGen = Math.min(...gen.values());
@@ -513,7 +556,7 @@ export function buildTreeLayout(mapGroups: MapGroup[], ties: PersonTie[], folded
   const family = getMyFamilyIds(mapGroups, ties);
   const hidden = getDescendants(
     [...folded].filter(id => family.includes(id)),
-    ties,
+    withSharedParents(ties),
   );
   const visible = family.filter(id => !hidden.has(id));
   const spots = layoutFamily(visible, ties, ME_ID);
@@ -691,14 +734,15 @@ export function getClassicSegments(
   const ok = (id: string) => positions.has(id) && keep(id);
   const at = (id: string) => positions.get(id) as Point;
   const segments: Segment[] = [];
-  for (const tie of ties) {
+  const all = withSharedParents(ties);
+  for (const tie of all) {
     if (tie.kind !== 'partner' || !ok(tie.aId) || !ok(tie.bId)) continue;
     const a = at(tie.aId);
     const b = at(tie.bId);
     if (Math.abs(a.y - b.y) < 1) segments.push({ x1: a.x, y1: a.y, x2: b.x, y2: b.y });
   }
   const parentsOf = new Map<string, string[]>();
-  for (const tie of ties) {
+  for (const tie of all) {
     if (tie.kind !== 'parent' || !ok(tie.aId) || !ok(tie.bId)) continue;
     if (at(tie.bId).y <= at(tie.aId).y) continue;
     parentsOf.set(tie.bId, [...(parentsOf.get(tie.bId) ?? []), tie.aId]);

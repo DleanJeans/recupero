@@ -3,11 +3,8 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { type LayoutChangeEvent, Pressable, StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
-import { Button } from '../../../components/button';
-import { CircleGuide, MapLineView, PlainSegment, SectorEdge } from '../../../components/people/map-line';
-import { MapBoxView, MapBubbleView, MapFoldView, MapNode, SectorLabel } from '../../../components/people/map-node';
-import type { Person } from '../../../types/person';
-import { Colors } from '../../../utils/colors';
+import type { Person } from '../../types/person';
+import { Colors } from '../../utils/colors';
 import {
   CIRCLE_RADII,
   fitPoints,
@@ -17,7 +14,10 @@ import {
   ME_ID,
   type Point,
   type Segment,
-} from '../../../utils/people-map-utils';
+} from '../../utils/people-map-utils';
+import { Button } from '../button';
+import { CircleGuide, MapLineView, PlainSegment, SectorEdge } from './map-line';
+import { MapBoxView, MapBubbleView, MapFoldView, MapNode, SectorLabel } from './map-node';
 
 const MIN_SCALE = 0.35;
 const MAX_SCALE = 3;

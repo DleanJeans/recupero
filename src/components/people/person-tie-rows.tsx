@@ -30,10 +30,13 @@ interface PersonTieRowsProps {
   personId: string;
   /** Opens a tie (or a new one with `otherId`, for your line before it is set). */
   onEdit: (tieId: string | undefined, otherId: string) => void;
+  /** The row whose `openContent` shows under it. */
+  open?: { tieId?: string; otherId: string };
+  openContent?: React.ReactNode;
 }
 
 /** Everyone this person has a line to: who they are to them, how they get along and how strong it is. */
-export function PersonTieRows({ personId, onEdit }: PersonTieRowsProps) {
+export function PersonTieRows({ personId, onEdit, open, openContent }: PersonTieRowsProps) {
   const ties = usePeopleStore(state => state.ties);
   const people = usePeopleStore(state => state.people);
   const myEmoji = usePeopleStore(state => getSelfEmoji(state.selfProfile[0]));
@@ -68,52 +71,56 @@ export function PersonTieRows({ personId, onEdit }: PersonTieRowsProps) {
       {rows.map(row => {
         const other = people.find(person => person.id === row.otherId);
         const name = row.otherId === ME_ID ? 'You' : (other?.name ?? 'Someone');
+        const isOpen = open != null && open.tieId === row.tieId && open.otherId === row.otherId;
         return (
-          <Pressable
-            key={row.key}
-            onPress={() => onEdit(row.tieId, row.otherId)}
-            style={({ pressed }) => [styles.row, pressed && styles.pressed]}
-            accessibilityRole="button"
-            accessibilityLabel={`${name}, ${row.kind}, ${FEELING_LABELS[row.feeling]}`}
-          >
-            <AppIcon
-              value={row.otherId === ME_ID ? myEmoji : (other?.emoji ?? '🧑')}
-              size={18}
-              boxSize={22}
-              imageRadius={11}
-            />
-            <Text
-              style={styles.name}
-              numberOfLines={1}
+          <React.Fragment key={row.key}>
+            <Pressable
+              onPress={() => onEdit(row.tieId, row.otherId)}
+              style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+              accessibilityRole="button"
+              accessibilityState={{ expanded: isOpen }}
+              accessibilityLabel={`${name}, ${row.kind}, ${FEELING_LABELS[row.feeling]}`}
             >
-              {name}
-            </Text>
-            <Text
-              style={styles.kind}
-              numberOfLines={1}
-            >
-              {row.kind}
-            </Text>
-            <Text
-              style={styles.feeling}
-              numberOfLines={1}
-            >
-              <Text style={{ color: FEELING_COLORS[row.feeling] }}>{FEELING_LABELS[row.feeling]}</Text>
-              {row.feelingBack != null ? (
-                <Text style={{ color: FEELING_COLORS[row.feelingBack] }}>
-                  {` / ${FEELING_LABELS[row.feelingBack]}`}
-                </Text>
-              ) : null}
-            </Text>
-            <View style={styles.bars}>
-              {[1, 2, 3].map(step => (
-                <View
-                  key={step}
-                  style={[styles.bar, step <= row.strength && styles.barOn]}
-                />
-              ))}
-            </View>
-          </Pressable>
+              <AppIcon
+                value={row.otherId === ME_ID ? myEmoji : (other?.emoji ?? '🧑')}
+                size={18}
+                boxSize={22}
+                imageRadius={11}
+              />
+              <Text
+                style={styles.name}
+                numberOfLines={1}
+              >
+                {name}
+              </Text>
+              <Text
+                style={styles.kind}
+                numberOfLines={1}
+              >
+                {row.kind}
+              </Text>
+              <Text
+                style={styles.feeling}
+                numberOfLines={1}
+              >
+                <Text style={{ color: FEELING_COLORS[row.feeling] }}>{FEELING_LABELS[row.feeling]}</Text>
+                {row.feelingBack != null ? (
+                  <Text style={{ color: FEELING_COLORS[row.feelingBack] }}>
+                    {` / ${FEELING_LABELS[row.feelingBack]}`}
+                  </Text>
+                ) : null}
+              </Text>
+              <View style={styles.bars}>
+                {[1, 2, 3].map(step => (
+                  <View
+                    key={step}
+                    style={[styles.bar, step <= row.strength && styles.barOn]}
+                  />
+                ))}
+              </View>
+            </Pressable>
+            {isOpen ? openContent : null}
+          </React.Fragment>
         );
       })}
     </View>

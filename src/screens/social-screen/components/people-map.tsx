@@ -4,10 +4,12 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Button } from '../../../components/button';
 import { AddTiesScreen } from '../../../components/people/add-ties-screen';
+import { PeopleMapCanvas } from '../../../components/people/people-map-canvas';
 import { TieEditorSheet } from '../../../components/people/tie-editor-sheet';
 import { SegmentedControl } from '../../../components/segmented-control';
 import { Text } from '../../../components/text';
 import { useMinuteTick } from '../../../hooks/use-minute-tick';
+import { useSideBySide } from '../../../hooks/use-side-by-side';
 import { usePeopleStore } from '../../../store/people-store';
 import type { RootStackParamList } from '../../../types/navigation';
 import type { Person } from '../../../types/person';
@@ -29,7 +31,7 @@ import {
   ME_ID,
 } from '../../../utils/people-map-utils';
 import { getSelfEmoji } from '../../../utils/self-utils';
-import { PeopleMapCanvas } from './people-map-canvas';
+import { type OpenTie, PersonMapPanel } from './person-map-panel';
 import { PersonMapSheet } from './person-map-sheet';
 
 type MapMode = 'tree' | 'circle';
@@ -45,7 +47,7 @@ const FILTERS = [
 ] as const;
 
 type Sheet =
-  | { kind: 'person'; personId: string }
+  | { kind: 'person'; personId: string; tie?: OpenTie }
   | { kind: 'tie'; tieId?: string; aId: string; bId: string }
   | { kind: 'add'; anchorId?: string }
   | { kind: 'group' };
@@ -62,6 +64,7 @@ export function PeopleMap() {
   const groups = usePeopleStore(state => state.groups);
   const myEmoji = usePeopleStore(state => getSelfEmoji(state.selfProfile[0]));
   const now = useMinuteTick();
+  const sidePanel = useSideBySide(PANEL_MIN_WIDTH);
   const [mode, setMode] = useState<MapMode>('circle');
   const [filter, setFilter] = useState<LinesFilter>('group');
   const [focusId, setFocusId] = useState<string>();
@@ -114,7 +117,15 @@ export function PeopleMap() {
   };
 
   const openLine = (line: MapLine) => {
-    setSheet({ kind: 'tie', tieId: line.tieId, aId: line.fromId, bId: line.toId });
+    if (!sidePanel) {
+      setSheet({ kind: 'tie', tieId: line.tieId, aId: line.fromId, bId: line.toId });
+      return;
+    }
+    // Your line that isn't set yet is listed under the other person
+    const flip = !line.tieId && line.fromId === ME_ID;
+    const personId = flip ? line.toId : line.fromId;
+    setFocusId(personId);
+    setSheet({ kind: 'person', personId, tie: { tieId: line.tieId, otherId: flip ? line.fromId : line.toId } });
   };
 
   const openGroup = (groupId: string) => {
@@ -201,11 +212,32 @@ export function PeopleMap() {
       </View>
     </>
   );
+  const personProps = (personId: string) => ({
+    personId,
+    folded: mode === 'tree' && hasKids(personId) ? folded.has(personId) : undefined,
+    onClose: closeAll,
+    onAddTie: () => setSheet({ kind: 'add', anchorId: personId }),
+    onOpenProfile: () => {
+      closeAll();
+      navigation.navigate('Person', { personId });
+    },
+    onToggleFold: () => toggleFold(personId),
+  });
+
   // The sheets stay outside the choice between the two, so the first person added doesn't close them
   return (
     <View style={styles.container}>
       {people.length ? (
-        map
+        <View style={styles.body}>
+          <View style={styles.main}>{map}</View>
+          {sidePanel && sheet?.kind === 'person' ? (
+            <PersonMapPanel
+              key={`${sheet.personId}-${sheet.tie?.tieId}-${sheet.tie?.otherId}`}
+              initialTie={sheet.tie}
+              {...personProps(sheet.personId)}
+            />
+          ) : null}
+        </View>
       ) : (
         <View style={styles.empty}>
           <Text style={styles.hint}>Add people to see them as a family tree and a friend circle.</Text>
@@ -217,18 +249,10 @@ export function PeopleMap() {
           </Button>
         </View>
       )}
-      {sheet?.kind === 'person' ? (
+      {!sidePanel && sheet?.kind === 'person' ? (
         <PersonMapSheet
-          personId={sheet.personId}
-          folded={mode === 'tree' && hasKids(sheet.personId) ? folded.has(sheet.personId) : undefined}
-          onClose={closeAll}
+          {...personProps(sheet.personId)}
           onEditTie={(tieId, otherId) => setSheet({ kind: 'tie', tieId, aId: sheet.personId, bId: otherId })}
-          onAddTie={() => setSheet({ kind: 'add', anchorId: sheet.personId })}
-          onOpenProfile={() => {
-            closeAll();
-            navigation.navigate('Person', { personId: sheet.personId });
-          }}
-          onToggleFold={() => toggleFold(sheet.personId)}
         />
       ) : null}
       {sheet?.kind === 'add' ? (
@@ -249,8 +273,13 @@ export function PeopleMap() {
   );
 }
 
+/** The narrowest web window where a clicked person shows beside the map instead of over it. */
+const PANEL_MIN_WIDTH = 900;
+
 const styles = StyleSheet.create({
   container: { flex: 1 },
+  body: { flex: 1, flexDirection: 'row' },
+  main: { flex: 1, minWidth: 0 },
   controls: { gap: 8, paddingHorizontal: 16, paddingBottom: 8 },
   filterRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   filterLabel: { color: Colors.text.muted, fontSize: 12 },

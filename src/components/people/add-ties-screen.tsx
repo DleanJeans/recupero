@@ -3,6 +3,8 @@ import { Keyboard, type TextInput as RNTextInput, StyleSheet, View } from 'react
 import { KeyboardAwareScrollView, KeyboardStickyView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useMinuteTick } from '../../hooks/use-minute-tick';
+import { useModEnter } from '../../hooks/use-mod-enter';
+import { useSideBySide } from '../../hooks/use-side-by-side';
 import { useIsLandscape, useIsWide } from '../../hooks/use-wide-layout';
 import { EMPTY_PERSON, usePeopleStore } from '../../store/people-store';
 import {
@@ -33,7 +35,11 @@ import { FullScreenModal } from '../full-screen-modal';
 import { Text } from '../text';
 import { wideContentStyle } from '../wide-container';
 import { AddTieDetails } from './add-tie-details';
+import { AddTiesColumns } from './add-ties-columns';
+import { AddTiesTree } from './add-ties-tree';
+import { RelationRows } from './relation-rows';
 import { TieChip } from './tie-chip';
+import { TiePersonList } from './tie-person-list';
 import { TiePersonSearch } from './tie-person-search';
 
 /** Someone picked to be added: without an id they are new, and made on Save. */
@@ -60,6 +66,7 @@ export function AddTiesScreen({ anchorId: startId, onClose }: AddTiesScreenProps
   const wide = useIsWide();
   const landscape = useIsLandscape();
   const column = wideContentStyle(wide, NARROW_CONTENT_MAX, landscape);
+  const columns = useSideBySide(COLUMNS_MIN_WIDTH);
   const search = useRef<RNTextInput>(null);
   const [anchorId, setAnchorId] = useState(startId ?? ME_ID);
   const [choosingAnchor, setChoosingAnchor] = useState(false);
@@ -145,6 +152,10 @@ export function AddTiesScreen({ anchorId: startId, onClose }: AddTiesScreenProps
     search.current?.focus();
   };
 
+  useModEnter(() => {
+    if (!choosingAnchor) save();
+  }, columns);
+
   const close = () => {
     if (picked.length) confirmDiscard(onClose);
     else onClose();
@@ -162,40 +173,223 @@ export function AddTiesScreen({ anchorId: startId, onClose }: AddTiesScreenProps
     : everyone.filter(person => person.id !== anchorId && !picked.some(one => one.id === person.id));
   const many = picked.length > 1;
 
+  const toggleAnchorChoice = () => {
+    setChoosingAnchor(!choosingAnchor);
+    clearQuery();
+  };
+  const chooseRelation = (choice: RelationChoice) => {
+    // The names are in: the keyboard goes so Save shows
+    if (picked.length) Keyboard.dismiss();
+    setRelation(choice);
+    setImpliedPicks({});
+  };
+
+  const addedStrip = added.length ? (
+    <View style={styles.added}>
+      <Text style={styles.addedLabel}>{`ADDED ${added.length} · TAP TO ADD THEIR FAMILY`}</Text>
+      <View style={styles.wrap}>
+        {added.slice(0, MAX_ADDED).map(item => (
+          <TieChip
+            key={item.id}
+            label={`✓ ${nameOf(item.id)}`}
+            extra={item.relation}
+            onPress={() => chooseAnchor(item.id)}
+          />
+        ))}
+      </View>
+    </View>
+  ) : null;
+
+  const pickedChips = picked.map(one => (
+    <TieChip
+      key={one.key}
+      label={one.name}
+      extra={one.id ? '✕' : 'new ✕'}
+      on
+      accessibilityLabel={`Remove ${one.name}`}
+      onPress={() => unpick(one.key)}
+    />
+  ));
+
+  const choiceFields = choosingAnchor ? null : (
+    <>
+      <Text style={styles.label}>{`${subject} ${anchors}…`.toUpperCase()}</Text>
+      {columns ? (
+        <RelationRows
+          value={relation}
+          onChange={chooseRelation}
+        />
+      ) : (
+        <View style={styles.wrap}>
+          {RELATION_CHOICES.map(choice => (
+            <TieChip
+              key={choice}
+              label={RELATION_LABELS[choice]}
+              on={choice === relation}
+              onPress={() => chooseRelation(choice)}
+            />
+          ))}
+        </View>
+      )}
+      {relation === 'aunt-uncle' && findTies(ties, ME_ID, anchorId).some(tie => relationTo(tie, ME_ID) === 'parent') ? (
+        <Text style={styles.warn}>{`That is ${anchorName}’s aunt or uncle. For your own, pick Sibling here.`}</Text>
+      ) : null}
+      {implied.map(item => {
+        const on = isImpliedOn(item, impliedPicks, anyLinked);
+        return (
+          <CheckboxRow
+            key={item.id}
+            label={item.label}
+            checked={on}
+            onToggle={() => setImpliedPicks(current => ({ ...current, [item.id]: !on }))}
+          />
+        );
+      })}
+      <AddTieDetails
+        choices={choices}
+        onChange={patch => setChoices(current => ({ ...current, ...patch }))}
+        base={only ? formFromTie(only, anchorId) : NEW_TIE}
+        withMe={withMe}
+        from={anchorName}
+        to={otherName}
+        unfolded={columns}
+      />
+      {groups.length ? (
+        <>
+          <Text style={styles.label}>NEW PEOPLE JOIN</Text>
+          <View style={styles.wrap}>
+            <TieChip
+              label="No group"
+              on={!groups.some(group => group.id === groupId)}
+              onPress={() => setGroupId(undefined)}
+            />
+            {groups.map(group => (
+              <TieChip
+                key={group.id}
+                label={group.name}
+                on={group.id === groupId}
+                onPress={() => setGroupId(group.id)}
+              />
+            ))}
+          </View>
+        </>
+      ) : null}
+    </>
+  );
+
+  const saveButton = (
+    <Button
+      variant="primary"
+      disabled={!relation || !picked.length || choosingAnchor}
+      onPress={save}
+    >
+      {many ? `Save ${picked.length} ties` : 'Save tie'}
+    </Button>
+  );
+
+  const doneButton = (
+    <Button
+      variant="icon"
+      onPress={close}
+      style={styles.done}
+    >
+      Done
+    </Button>
+  );
+
+  if (columns) {
+    const pickedIds = new Set(picked.map(one => one.id).filter(id => id != null));
+    // You and the newest names, one click from adding their family
+    const anchorChips = [...new Set([ME_ID, ...added.slice(0, MAX_ANCHOR_CHIPS).map(item => item.id), anchorId])];
+    return (
+      <FullScreenModal
+        headerContent={
+          <View style={styles.header}>
+            <Text style={styles.title}>Add ties</Text>
+            <Text style={styles.label}>TIES OF</Text>
+            {anchorChips.map(id => (
+              <TieChip
+                key={id}
+                label={nameOf(id)}
+                on={id === anchorId && !choosingAnchor}
+                onPress={() => chooseAnchor(id)}
+              />
+            ))}
+            <TieChip
+              label="Someone else ▾"
+              on={choosingAnchor}
+              onPress={toggleAnchorChoice}
+            />
+          </View>
+        }
+        rightContent={doneButton}
+        onClose={close}
+      >
+        <AddTiesColumns
+          people={
+            <TiePersonList
+              key={choosingAnchor ? 'anchor' : 'people'}
+              ref={search}
+              query={query}
+              onQueryChange={setQuery}
+              candidates={choosingAnchor ? everyone : everyone.filter(person => person.id !== anchorId)}
+              pickedIds={pickedIds}
+              takenNames={[anchorName, ...picked.map(one => one.name)]}
+              linkOf={choosingAnchor ? () => undefined : linkOf}
+              placeholder={choosingAnchor ? 'Whose ties?' : 'Search or type a new name'}
+              onPick={person => {
+                if (choosingAnchor) chooseAnchor(person.id);
+                else if (pickedIds.has(person.id)) unpick(person.id);
+                else pick(person);
+                search.current?.focus();
+              }}
+              onAddNew={choosingAnchor ? undefined : addNew}
+            />
+          }
+          form={
+            <>
+              {addedStrip}
+              {choosingAnchor ? null : (
+                <View style={styles.pickedBox}>
+                  {picked.length ? (
+                    pickedChips
+                  ) : (
+                    <Text style={styles.empty}>Pick people from the list. Several at once is fine.</Text>
+                  )}
+                </View>
+              )}
+              {choiceFields}
+            </>
+          }
+          footer={
+            <>
+              {saveButton}
+              <Text style={styles.keys}>{`Enter adds a name · ${modKey()} Enter saves`}</Text>
+            </>
+          }
+          tree={
+            <AddTiesTree
+              anchorId={anchorId}
+              onPressPerson={chooseAnchor}
+            />
+          }
+        />
+      </FullScreenModal>
+    );
+  }
+
   return (
     <FullScreenModal
       title="Add ties"
       onClose={close}
-      rightContent={
-        <Button
-          variant="icon"
-          onPress={close}
-          style={styles.done}
-        >
-          Done
-        </Button>
-      }
+      rightContent={doneButton}
     >
       <KeyboardAwareScrollView
         style={styles.flex}
         contentContainerStyle={[styles.content, column]}
         keyboardShouldPersistTaps="handled"
       >
-        {added.length ? (
-          <View style={styles.added}>
-            <Text style={styles.addedLabel}>{`ADDED ${added.length} · TAP TO ADD THEIR FAMILY`}</Text>
-            <View style={styles.wrap}>
-              {added.slice(0, MAX_ADDED).map(item => (
-                <TieChip
-                  key={item.id}
-                  label={`✓ ${nameOf(item.id)}`}
-                  extra={item.relation}
-                  onPress={() => chooseAnchor(item.id)}
-                />
-              ))}
-            </View>
-          </View>
-        ) : null}
+        {addedStrip}
 
         <View style={styles.anchor}>
           <Text style={styles.label}>TIES OF</Text>
@@ -203,27 +397,11 @@ export function AddTiesScreen({ anchorId: startId, onClose }: AddTiesScreenProps
             label={`${anchorName} ▾`}
             on={choosingAnchor}
             accessibilityLabel={`Ties of ${anchorName}, change`}
-            onPress={() => {
-              setChoosingAnchor(!choosingAnchor);
-              clearQuery();
-            }}
+            onPress={toggleAnchorChoice}
           />
         </View>
 
-        {!choosingAnchor && picked.length ? (
-          <View style={styles.wrap}>
-            {picked.map(one => (
-              <TieChip
-                key={one.key}
-                label={one.name}
-                extra={one.id ? '✕' : 'new ✕'}
-                on
-                accessibilityLabel={`Remove ${one.name}`}
-                onPress={() => unpick(one.key)}
-              />
-            ))}
-          </View>
-        ) : null}
+        {!choosingAnchor && picked.length ? <View style={styles.wrap}>{pickedChips}</View> : null}
 
         <TiePersonSearch
           key={choosingAnchor ? 'anchor' : 'people'}
@@ -238,82 +416,21 @@ export function AddTiesScreen({ anchorId: startId, onClose }: AddTiesScreenProps
           onAddNew={choosingAnchor ? undefined : addNew}
         />
 
-        {choosingAnchor ? null : (
-          <>
-            <Text style={styles.label}>{`${subject} ${anchors}…`.toUpperCase()}</Text>
-            <View style={styles.wrap}>
-              {RELATION_CHOICES.map(choice => (
-                <TieChip
-                  key={choice}
-                  label={RELATION_LABELS[choice]}
-                  on={choice === relation}
-                  onPress={() => {
-                    // The names are in: the keyboard goes so Save shows
-                    if (picked.length) Keyboard.dismiss();
-                    setRelation(choice);
-                    setImpliedPicks({});
-                  }}
-                />
-              ))}
-            </View>
-            {implied.map(item => {
-              const on = isImpliedOn(item, impliedPicks, anyLinked);
-              return (
-                <CheckboxRow
-                  key={item.id}
-                  label={item.label}
-                  checked={on}
-                  onToggle={() => setImpliedPicks(current => ({ ...current, [item.id]: !on }))}
-                />
-              );
-            })}
-            <AddTieDetails
-              choices={choices}
-              onChange={patch => setChoices(current => ({ ...current, ...patch }))}
-              base={only ? formFromTie(only, anchorId) : NEW_TIE}
-              withMe={withMe}
-              from={anchorName}
-              to={otherName}
-            />
-            {groups.length ? (
-              <>
-                <Text style={styles.label}>NEW PEOPLE JOIN</Text>
-                <View style={styles.wrap}>
-                  <TieChip
-                    label="No group"
-                    on={!groups.some(group => group.id === groupId)}
-                    onPress={() => setGroupId(undefined)}
-                  />
-                  {groups.map(group => (
-                    <TieChip
-                      key={group.id}
-                      label={group.name}
-                      on={group.id === groupId}
-                      onPress={() => setGroupId(group.id)}
-                    />
-                  ))}
-                </View>
-              </>
-            ) : null}
-          </>
-        )}
+        {choiceFields}
       </KeyboardAwareScrollView>
       <KeyboardStickyView offset={{ opened: insets.bottom }}>
         <View style={[styles.footer, { paddingBottom: 12 + insets.bottom }]}>
-          <View style={column}>
-            <Button
-              variant="primary"
-              disabled={!relation || !picked.length || choosingAnchor}
-              onPress={save}
-            >
-              {many ? `Save ${picked.length} ties` : 'Save tie'}
-            </Button>
-          </View>
+          <View style={column}>{saveButton}</View>
         </View>
       </KeyboardStickyView>
     </FullScreenModal>
   );
 }
+
+/** The narrowest web window that fits the people list, the form and the tree side by side. */
+const COLUMNS_MIN_WIDTH = 1100;
+const MAX_ANCHOR_CHIPS = 4;
+const modKey = () => (/Mac/.test(globalThis.navigator?.userAgent ?? '') ? '⌘' : 'Ctrl');
 
 /** The newest names kept under "Added". */
 const MAX_ADDED = 12;
@@ -321,6 +438,23 @@ const MAX_ADDED = 12;
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   done: { paddingHorizontal: 8 },
+  header: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, overflow: 'hidden' },
+  title: { color: Colors.text.primary, fontSize: 20, fontWeight: '700', marginRight: 12 },
+  pickedBox: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 6,
+    minHeight: 52,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: Colors.border.dim,
+    borderRadius: 12,
+    padding: 9,
+  },
+  empty: { color: Colors.text.muted, fontSize: 13, paddingLeft: 4 },
+  warn: { color: Colors.cue.location, fontSize: 13, lineHeight: 19 },
+  keys: { color: Colors.text.muted, fontSize: 12, textAlign: 'center' },
   content: { gap: 11, paddingHorizontal: 16, paddingTop: 4, paddingBottom: 24 },
   added: { gap: 7, backgroundColor: '#1f2e24', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10 },
   addedLabel: { color: Colors.type.desirable, fontSize: 11, fontWeight: '700', letterSpacing: 0.4 },

@@ -19,10 +19,12 @@ interface AddTieDetailsProps {
   /** "You", one name or "them". */
   from: string;
   to: string;
+  /** Always open, where there is room for it. */
+  unfolded?: boolean;
 }
 
 /** How they get along and how strong the tie is, folded to one line until you want to change it. */
-export function AddTieDetails({ choices, onChange, base, withMe, from, to }: AddTieDetailsProps) {
+export function AddTieDetails({ choices, onChange, base, withMe, from, to, unfolded }: AddTieDetailsProps) {
   const [open, setOpen] = useState(false);
   const feeling = choices.feeling ?? base.feeling;
   const split = choices.split ?? base.feelingBack != null;
@@ -32,25 +34,27 @@ export function AddTieDetails({ choices, onChange, base, withMe, from, to }: Add
   const strengthText = strength ? STRENGTH_LABELS[strength].toLowerCase() : 'follows talks';
   return (
     <>
-      <Pressable
-        style={styles.fold}
-        onPress={() => setOpen(!open)}
-        accessibilityRole="button"
-        accessibilityState={{ expanded: open }}
-      >
-        <Text
-          style={styles.foldText}
-          numberOfLines={1}
+      {unfolded ? null : (
+        <Pressable
+          style={styles.fold}
+          onPress={() => setOpen(!open)}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: open }}
         >
-          {`Get along: ${FEELING_LABELS[feeling]} · Strength: ${strengthText}`}
-        </Text>
-        <Ionicons
-          name={open ? 'chevron-up' : 'chevron-down'}
-          size={16}
-          color={Colors.text.muted}
-        />
-      </Pressable>
-      {open ? (
+          <Text
+            style={styles.foldText}
+            numberOfLines={1}
+          >
+            {`Get along: ${FEELING_LABELS[feeling]} · Strength: ${strengthText}`}
+          </Text>
+          <Ionicons
+            name={open ? 'chevron-up' : 'chevron-down'}
+            size={16}
+            color={Colors.text.muted}
+          />
+        </Pressable>
+      )}
+      {open || unfolded ? (
         <>
           <Text style={styles.label}>{split ? `${from} about ${to}`.toUpperCase() : 'HOW THEY GET ALONG'}</Text>
           <FeelingRow
