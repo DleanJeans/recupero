@@ -98,6 +98,14 @@ export const SIDEBAR_SCREENS: readonly SidebarScreen[] = [
   { id: 'timer', label: 'Timer', icon: 'timer', route: 'Timer', section: 'today', liveOnRail: true },
   { id: 'stats', label: 'Stats', icon: 'calendar', route: 'Day', section: 'today' },
   { id: 'projects', label: 'Projects', icon: 'git-branch', route: 'Projects', section: 'today' },
+  {
+    id: 'project-time',
+    label: 'Project time',
+    railLabel: 'Proj time',
+    icon: 'pie-chart',
+    route: 'ProjectTime',
+    section: 'today',
+  },
   { id: 'shop', label: 'Shop', icon: 'bag-handle', route: 'Shop', section: 'today', startsHidden: true },
 
   { id: 'mood', label: 'Mood', icon: 'happy', route: 'Mood', section: 'you' },

@@ -5,6 +5,7 @@ import type { SyncedDeadlockAccount } from '../types/deadlock';
 import { DEFAULT_APP_LOG_MERGE_GAP_MIN } from '../utils/app-usage-utils';
 import { DEFAULT_AWAY_BAR_SECONDS, DEFAULT_AWAY_POP_SECONDS } from '../utils/away-report-utils';
 import { normalizeDayCutoffHour } from '../utils/date-utils';
+import { DEFAULT_PROJECT_TIME, type ProjectTimeSettings } from '../utils/project-time-utils';
 import { DEFAULT_TOAST_POSITION, type ReminderToastPosition } from '../utils/reminder-toast-utils';
 import { DEFAULT_PLACE_DWELL_MIN, GEOFENCE_MIN_RADIUS_M } from '../utils/reminder-utils';
 
@@ -81,6 +82,9 @@ interface SettingsStore {
   /** The Deadlock account every device shares. Undefined = none was ever set up. */
   deadlockAccount?: SyncedDeadlockAccount;
   setDeadlockAccount: (account: SyncedDeadlockAccount) => void;
+  /** Project time screen: which behaviors count, names that are the same project, and overlapping logs. */
+  projectTime: ProjectTimeSettings;
+  setProjectTime: (patch: Partial<ProjectTimeSettings>) => void;
 }
 
 export const useSettingsStore = create<SettingsStore>()(
@@ -111,6 +115,7 @@ export const useSettingsStore = create<SettingsStore>()(
       timelineNewestFirst: false,
       showUpdatePill: false,
       applyUpdatesOnNextLaunch: true,
+      projectTime: DEFAULT_PROJECT_TIME,
       setTimeFormat: format => set({ timeFormat: format }),
       setDateFormat: format => set({ dateFormat: format }),
       setDayCutoffHour: hour => set({ dayCutoffHour: normalizeDayCutoffHour(hour) }),
@@ -135,6 +140,7 @@ export const useSettingsStore = create<SettingsStore>()(
       setShowUpdatePill: v => set({ showUpdatePill: v }),
       setApplyUpdatesOnNextLaunch: v => set({ applyUpdatesOnNextLaunch: v }),
       setDeadlockAccount: account => set({ deadlockAccount: account }),
+      setProjectTime: patch => set(state => ({ projectTime: { ...state.projectTime, ...patch } })),
     }),
     {
       name: 'recupero-settings',

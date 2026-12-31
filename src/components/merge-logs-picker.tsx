@@ -3,7 +3,7 @@ import { Alert } from 'react-native';
 import { StackBehaviorPickerModal } from '../screens/behavior-screen/components/stack-behavior-picker-modal';
 import { useBehaviorStore } from '../store/behavior-store';
 import type { BehaviorEntry } from '../types/behavior';
-import { prepareMovedLogs } from '../utils/merge-logs-utils';
+import { describeMovedSubs, prepareMovedLogs } from '../utils/merge-logs-utils';
 
 interface MergeLogsPickerProps {
   behavior: BehaviorEntry;
@@ -54,9 +54,17 @@ export function MergeLogsPicker({ behavior, onClose }: MergeLogsPickerProps) {
       droppedCount > 0
         ? ` ${droppedCount} of them have values "${target.name}" has no field for (matched by name), and those values are dropped.`
         : '';
+    const subs = describeMovedSubs(behavior, target);
+    const countText = (value: number) => `${value} ${value === 1 ? 'log' : 'logs'}`;
+    const keptText =
+      subs.keptCount > 0 ? `\n\n${countText(subs.keptCount)} will keep their sub-behavior: ${subs.kept.join(', ')}.` : '';
+    const lostText =
+      subs.lostCount > 0
+        ? `\n\n${countText(subs.lostCount)} will lose theirs, because "${target.name}" has no ${subs.lost.join(' or ')}.`
+        : '';
     Alert.alert(
       'Move logs',
-      `Move ${logsText} from "${behavior.name}" into "${target.name}"?${warning} XP and needs follow the logs.`,
+      `Move ${logsText} from "${behavior.name}" into "${target.name}"?${warning} XP and needs follow the logs.${keptText}${lostText}\n\nThis can't be undone.`,
       [
         { text: 'Cancel', style: 'cancel', onPress: onClose },
         {

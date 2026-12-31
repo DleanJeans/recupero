@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import type { SettingsTab } from '../types/navigation';
 import type { BehaviorSort, DecayOverride } from '../utils/behavior-sort-utils';
 import type { SortPlaceChoice } from '../utils/place-sort-utils';
+import type { ProjectTimeRange } from '../utils/project-time-utils';
 
 export type TaskSort = 'oldest' | 'heat';
 /** Routines screen tabs: the behaviour list or today's log timeline. */
@@ -51,6 +52,10 @@ interface ScreenUiStore {
   /** Settings tab open last. Resets to General on app start. */
   settingsTab: SettingsTab;
   setSettingsTab: (tab: SettingsTab) => void;
+  /** Dates on the Project time screens, and how many ranges back (0 = now). Resets on app start. */
+  projectTimeRange: ProjectTimeRange;
+  projectTimeOffset: number;
+  setProjectTimeRange: (range: ProjectTimeRange, offset: number) => void;
 }
 
 export const useScreenUiStore = create<ScreenUiStore>()(set => ({
@@ -81,6 +86,9 @@ export const useScreenUiStore = create<ScreenUiStore>()(set => ({
   setTaskScreenSort: sort => set({ taskScreenSort: sort }),
   settingsTab: 'general',
   setSettingsTab: tab => set({ settingsTab: tab }),
+  projectTimeRange: 'all',
+  projectTimeOffset: 0,
+  setProjectTimeRange: (range, offset) => set({ projectTimeRange: range, projectTimeOffset: offset }),
   setHomeSelectedCategoryId: id => set({ homeSelectedCategoryId: id }),
   setDayScreenSelectedDate: date => set({ dayScreenSelectedDate: date }),
   setDayScreenMetadataRange: range => set({ dayScreenMetadataRange: range }),
