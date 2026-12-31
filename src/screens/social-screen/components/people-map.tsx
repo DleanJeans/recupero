@@ -3,6 +3,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useCallback, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Button } from '../../../components/button';
+import { AddTiesScreen } from '../../../components/people/add-ties-screen';
 import { GroupEditorSheet } from '../../../components/people/group-editor-sheet';
 import { TieEditorSheet } from '../../../components/people/tie-editor-sheet';
 import { SegmentedControl } from '../../../components/segmented-control';
@@ -46,7 +47,8 @@ const FILTERS = [
 
 type Sheet =
   | { kind: 'person'; personId: string }
-  | { kind: 'tie'; tieId?: string; aId: string; bId?: string }
+  | { kind: 'tie'; tieId?: string; aId: string; bId: string }
+  | { kind: 'add'; anchorId?: string }
   | { kind: 'group' };
 
 /**
@@ -136,29 +138,26 @@ export function PeopleMap() {
     setFocusId(undefined);
   };
 
-  if (people.length === 0) {
-    return (
-      <View style={styles.empty}>
-        <Text style={styles.hint}>Add people to see them as a family tree and a friend circle.</Text>
-        <Button
-          size="sm"
-          onPress={() => navigation.navigate('Person')}
-        >
-          Add a person
-        </Button>
-      </View>
-    );
-  }
-
   const hasKids = (personId: string) => getDescendants([personId], ties).size > 0;
-  return (
-    <View style={styles.container}>
+  const map = (
+    <>
       <View style={styles.controls}>
-        <SegmentedControl
-          options={MODES}
-          value={mode}
-          onChange={changeMode}
-        />
+        <View style={styles.modeRow}>
+          <View style={styles.filter}>
+            <SegmentedControl
+              options={MODES}
+              value={mode}
+              onChange={changeMode}
+            />
+          </View>
+          <Button
+            size="sm"
+            variant="primary"
+            onPress={() => setSheet({ kind: 'add' })}
+          >
+            + Add people
+          </Button>
+        </View>
         <View style={styles.filterRow}>
           {mode === 'circle' ? (
             <>
@@ -223,13 +222,31 @@ export function PeopleMap() {
           )}
         </View>
       </View>
+    </>
+  );
+  // The sheets stay outside the choice between the two, so the first person added doesn't close them
+  return (
+    <View style={styles.container}>
+      {people.length ? (
+        map
+      ) : (
+        <View style={styles.empty}>
+          <Text style={styles.hint}>Add people to see them as a family tree and a friend circle.</Text>
+          <Button
+            size="sm"
+            onPress={() => setSheet({ kind: 'add' })}
+          >
+            Add people
+          </Button>
+        </View>
+      )}
       {sheet?.kind === 'person' ? (
         <PersonMapSheet
           personId={sheet.personId}
           folded={mode === 'tree' && hasKids(sheet.personId) ? folded.has(sheet.personId) : undefined}
           onClose={closeAll}
           onEditTie={(tieId, otherId) => setSheet({ kind: 'tie', tieId, aId: sheet.personId, bId: otherId })}
-          onAddTie={() => setSheet({ kind: 'tie', aId: sheet.personId })}
+          onAddTie={() => setSheet({ kind: 'add', anchorId: sheet.personId })}
           onOpenProfile={() => {
             closeAll();
             navigation.navigate('Person', { personId: sheet.personId });
@@ -238,6 +255,12 @@ export function PeopleMap() {
         />
       ) : null}
       {sheet?.kind === 'group' ? <GroupEditorSheet onClose={() => setSheet(null)} /> : null}
+      {sheet?.kind === 'add' ? (
+        <AddTiesScreen
+          anchorId={sheet.anchorId}
+          onClose={() => setSheet(focusId ? { kind: 'person', personId: focusId } : null)}
+        />
+      ) : null}
       {sheet?.kind === 'tie' ? (
         <TieEditorSheet
           tieId={sheet.tieId}
@@ -253,6 +276,7 @@ export function PeopleMap() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   controls: { gap: 8, paddingHorizontal: 16, paddingBottom: 8 },
+  modeRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   filterRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   filterLabel: { color: Colors.text.muted, fontSize: 12 },
   filter: { flex: 1 },

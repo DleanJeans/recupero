@@ -44,6 +44,16 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2026-12-31',
     items: [
       {
+        text: 'Social’s Map has + Add people: search or type several names, pick one relation and save them together.',
+        screen: 'Social',
+        linkPhrase: 'Social',
+        ticket: 'REC-159',
+      },
+      {
+        text: 'Ties can now be grandparent, grandchild, aunt or uncle, niece or nephew, cousin and in-law.',
+        ticket: 'REC-159',
+      },
+      {
         text: 'New: you are in Social too, with your own photo and preferences, and your photo is on the map.',
         screen: 'Person',
         params: { personId: 'me' },

@@ -61,8 +61,18 @@ export interface ContactTimer {
   startTs: number;
 }
 
-/** How two people are linked. "parent" means personA is personB's parent. */
-export type TieKind = 'parent' | 'partner' | 'sibling' | 'relative' | 'friend' | 'other';
+/** How two people are linked. "parent", "grandparent" and "aunt-uncle" mean personA is that to personB. */
+export type TieKind =
+  | 'parent'
+  | 'partner'
+  | 'sibling'
+  | 'grandparent'
+  | 'aunt-uncle'
+  | 'cousin'
+  | 'in-law'
+  | 'relative'
+  | 'friend'
+  | 'other';
 
 /** How two people get along, drawn as a line on the people map. Either side can be "me" (you). */
 export interface PersonTie {

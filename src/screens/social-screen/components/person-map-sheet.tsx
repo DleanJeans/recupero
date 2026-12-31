@@ -54,7 +54,7 @@ export function PersonMapSheet({
           style={styles.grow}
           onPress={onAddTie}
         >
-          Add a tie
+          Add ties
         </Button>
         {folded != null ? (
           <Button

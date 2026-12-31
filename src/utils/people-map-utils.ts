@@ -17,17 +17,67 @@ export const STRENGTHS = [1, 2, 3] as const;
 export const STRENGTH_LABELS: Record<number, string> = { 1: 'Weak', 2: 'Medium', 3: 'Strong' };
 /** Line width on the map by strength. */
 export const STRENGTH_WIDTHS: Record<number, number> = { 1: 1.6, 2: 3.4, 3: 6 };
-export const TIE_KINDS: TieKind[] = ['parent', 'partner', 'sibling', 'relative', 'friend', 'other'];
 export const TIE_KIND_LABELS: Record<TieKind, string> = {
   parent: 'Parent',
   partner: 'Partner',
   sibling: 'Sibling',
+  grandparent: 'Grandparent',
+  'aunt-uncle': 'Aunt/Uncle',
+  cousin: 'Cousin',
+  'in-law': 'In-law',
   relative: 'Relative',
   friend: 'Friend',
   other: 'Other',
 };
-/** Kinds drawn as the family tree's plain lines (parent and partner) or implied by it (sibling, relative). */
-export const FAMILY_KINDS: TieKind[] = ['parent', 'partner', 'sibling', 'relative'];
+/** What one person is to another: a tie's kind, or the other end of a one-way kind. */
+export type RelationChoice = TieKind | 'child' | 'grandchild' | 'niece-nephew';
+/** The one-way kinds: what the other end of each is called. */
+export const INVERSE_RELATIONS: Partial<Record<TieKind, RelationChoice>> = {
+  parent: 'child',
+  grandparent: 'grandchild',
+  'aunt-uncle': 'niece-nephew',
+};
+export const RELATION_CHOICES: RelationChoice[] = [
+  'parent',
+  'child',
+  'partner',
+  'sibling',
+  'grandparent',
+  'grandchild',
+  'aunt-uncle',
+  'niece-nephew',
+  'cousin',
+  'in-law',
+  'relative',
+  'friend',
+  'other',
+];
+export const RELATION_LABELS: Record<RelationChoice, string> = {
+  ...TIE_KIND_LABELS,
+  child: 'Child',
+  grandchild: 'Grandchild',
+  'niece-nephew': 'Niece/Nephew',
+};
+/** Kinds drawn as the family tree's plain lines (parent and partner) or implied by where people sit on it. */
+export const FAMILY_KINDS: TieKind[] = [
+  'parent',
+  'partner',
+  'sibling',
+  'grandparent',
+  'aunt-uncle',
+  'cousin',
+  'in-law',
+  'relative',
+];
+/** Kinds that say which generation someone is in: how many rows the tie's A sits above its B. */
+const GENERATIONS_ABOVE: Partial<Record<TieKind, number>> = {
+  parent: 1,
+  partner: 0,
+  sibling: 0,
+  grandparent: 2,
+  'aunt-uncle': 1,
+  cousin: 0,
+};
 /** Talks in this many days set how thick your own line to someone is. */
 export const TALK_WINDOW_DAYS = 90;
 /** People in no group sit in this slice of the friend circle. */
@@ -102,10 +152,14 @@ export function getMyLink(personId: string, ties: PersonTie[], contacts: PersonC
   return { ...link, strength: tie.strengthByHand ? tie.strength : talkStrength };
 }
 
+/** What the other person in the tie is to `viewerId`. */
+export function relationTo(tie: PersonTie, viewerId: string): RelationChoice {
+  return tie.aId === viewerId ? (INVERSE_RELATIONS[tie.kind] ?? tie.kind) : tie.kind;
+}
+
 /** What the other person is to `viewerId`: their Parent, Child, Partner... */
 export function describeTieKind(tie: PersonTie, viewerId: string): string {
-  if (tie.kind === 'parent') return tie.aId === viewerId ? 'Child' : 'Parent';
-  return TIE_KIND_LABELS[tie.kind];
+  return RELATION_LABELS[relationTo(tie, viewerId)];
 }
 
 /** A group as drawn on the map, with only people who still exist. */
@@ -166,17 +220,13 @@ interface GridSpot {
 }
 
 /**
- * Generations and order of a family from its parent, partner and sibling ties: row 0 is the oldest generation,
+ * Generations and order of a family from its ties: row 0 is the oldest generation,
  * partners sit side by side, and parents sit over the middle of their children. Columns are one person wide.
  */
 export function layoutFamily(memberIds: string[], ties: PersonTie[], rootId?: string): Map<string, GridSpot> {
   const members = new Set(memberIds);
   const links = ties.filter(
-    tie =>
-      members.has(tie.aId) &&
-      members.has(tie.bId) &&
-      tie.aId !== tie.bId &&
-      (tie.kind === 'parent' || tie.kind === 'partner' || tie.kind === 'sibling'),
+    tie => members.has(tie.aId) && members.has(tie.bId) && tie.aId !== tie.bId && GENERATIONS_ABOVE[tie.kind] != null,
   );
   const gen = new Map<string, number>();
   const order: string[] = [];
@@ -193,7 +243,8 @@ export function layoutFamily(memberIds: string[], ties: PersonTie[], rootId?: st
         if (tie.aId !== id && tie.bId !== id) continue;
         const other = tie.aId === id ? tie.bId : tie.aId;
         if (gen.has(other)) continue;
-        const step = tie.kind !== 'parent' ? 0 : tie.aId === id ? 1 : -1;
+        const above = GENERATIONS_ABOVE[tie.kind] ?? 0;
+        const step = tie.aId === id ? above : -above;
         gen.set(other, g + step);
         queue.push(other);
       }
@@ -334,14 +385,14 @@ export function getDescendants(parentIds: Iterable<string>, ties: PersonTie[]): 
   return found;
 }
 
-/** Your family for the tree: your family group and everyone linked to you by parent, partner or sibling ties. */
+/** Your family for the tree: your family group and everyone linked to you by family ties that place them on it. */
 export function getMyFamilyIds(mapGroups: MapGroup[], ties: PersonTie[]): string[] {
   const ids = new Set<string>([ME_ID, ...(mapGroups.find(group => group.mine)?.memberIds ?? [])]);
   const queue = [...ids];
   while (queue.length) {
     const id = queue.shift() as string;
     for (const tie of ties) {
-      if (tie.kind !== 'parent' && tie.kind !== 'partner' && tie.kind !== 'sibling') continue;
+      if (GENERATIONS_ABOVE[tie.kind] == null) continue;
       if (tie.aId !== id && tie.bId !== id) continue;
       const other = tie.aId === id ? tie.bId : tie.aId;
       if (!ids.has(other)) {
