@@ -7,6 +7,7 @@ import { useBehaviorStore } from '../store/behavior-store';
 import { CHECKLISTS_STORAGE_KEY, useChecklistsStore } from '../store/checklists-store';
 import { useCuesStore } from '../store/cues-store';
 import { DASHBOARDS_STORAGE_KEY, useDashboardsStore } from '../store/dashboards-store';
+import { GUIDED_ROUTINES_STORAGE_KEY, useGuidedRoutinesStore } from '../store/guided-routines-store';
 import { IDENTITIES_STORAGE_KEY, useIdentitiesStore } from '../store/identities-store';
 import { INVENTORY_STORAGE_KEY, useInventoryStore } from '../store/inventory-store';
 import { journalStorage, useJournalStore } from '../store/journal-store';
@@ -24,6 +25,7 @@ const STORAGE_KEYS = {
   shop: 'recupero-shop',
   cues: 'recupero-cues',
   checklists: CHECKLISTS_STORAGE_KEY,
+  guidedRoutines: GUIDED_ROUTINES_STORAGE_KEY,
   people: 'recupero-people',
   projects: PROJECTS_STORAGE_KEY,
   identities: IDENTITIES_STORAGE_KEY,
@@ -39,6 +41,8 @@ interface ExportData {
   shop?: string | null;
   cues?: string | null;
   checklists?: string | null;
+  /** Guided routines such as Quick nap. Absent in older backups. */
+  guidedRoutines?: string | null;
   /** People from the Social need; person metadata on logs points at them. Absent in older backups. */
   people?: string | null;
   /** Skill-tree projects. Absent in older backups. */
@@ -84,19 +88,31 @@ async function shareTextFile(name: string, text: string, mimeType: string, dialo
 }
 
 async function buildBackup(): Promise<{ name: string; json: string; summary: string }> {
-  const [behaviors, settings, shop, cues, checklists, people, projects, identities, inventory, dashboards] =
-    await Promise.all([
-      AsyncStorage.getItem(STORAGE_KEYS.behaviors),
-      AsyncStorage.getItem(STORAGE_KEYS.settings),
-      AsyncStorage.getItem(STORAGE_KEYS.shop),
-      AsyncStorage.getItem(STORAGE_KEYS.cues),
-      AsyncStorage.getItem(STORAGE_KEYS.checklists),
-      AsyncStorage.getItem(STORAGE_KEYS.people),
-      AsyncStorage.getItem(STORAGE_KEYS.projects),
-      AsyncStorage.getItem(STORAGE_KEYS.identities),
-      AsyncStorage.getItem(STORAGE_KEYS.inventory),
-      AsyncStorage.getItem(STORAGE_KEYS.dashboards),
-    ]);
+  const [
+    behaviors,
+    settings,
+    shop,
+    cues,
+    checklists,
+    people,
+    projects,
+    identities,
+    inventory,
+    dashboards,
+    guidedRoutines,
+  ] = await Promise.all([
+    AsyncStorage.getItem(STORAGE_KEYS.behaviors),
+    AsyncStorage.getItem(STORAGE_KEYS.settings),
+    AsyncStorage.getItem(STORAGE_KEYS.shop),
+    AsyncStorage.getItem(STORAGE_KEYS.cues),
+    AsyncStorage.getItem(STORAGE_KEYS.checklists),
+    AsyncStorage.getItem(STORAGE_KEYS.people),
+    AsyncStorage.getItem(STORAGE_KEYS.projects),
+    AsyncStorage.getItem(STORAGE_KEYS.identities),
+    AsyncStorage.getItem(STORAGE_KEYS.inventory),
+    AsyncStorage.getItem(STORAGE_KEYS.dashboards),
+    AsyncStorage.getItem(STORAGE_KEYS.guidedRoutines),
+  ]);
 
   const journal = await journalStorage.getItem(JOURNAL_STORAGE_KEY);
 
@@ -113,6 +129,7 @@ async function buildBackup(): Promise<{ name: string; json: string; summary: str
     identities,
     inventory,
     dashboards,
+    guidedRoutines,
     journal: journal ? JSON.stringify(journal) : null,
   };
 
@@ -191,6 +208,7 @@ export async function importFromFile(fileUri: string): Promise<{ success: boolea
       ...(data.identities == null ? [] : [[STORAGE_KEYS.identities, data.identities]]),
       ...(data.inventory == null ? [] : [[STORAGE_KEYS.inventory, data.inventory]]),
       ...(data.dashboards == null ? [] : [[STORAGE_KEYS.dashboards, data.dashboards]]),
+      ...(data.guidedRoutines == null ? [] : [[STORAGE_KEYS.guidedRoutines, data.guidedRoutines]]),
     ] as Array<[string, string]>;
     const journal = data.journal ?? null;
     if (entries.some(([, value]) => !isPersistedStore(value)) || (journal !== null && !isPersistedStore(journal))) {
@@ -213,6 +231,7 @@ export async function importFromFile(fileUri: string): Promise<{ success: boolea
         useIdentitiesStore.persist.rehydrate(),
         useInventoryStore.persist.rehydrate(),
         useDashboardsStore.persist.rehydrate(),
+        useGuidedRoutinesStore.persist.rehydrate(),
         useJournalStore.persist.rehydrate(),
       ]);
     } catch (error) {
@@ -236,6 +255,7 @@ export async function importFromFile(fileUri: string): Promise<{ success: boolea
           useIdentitiesStore.persist.rehydrate(),
           useInventoryStore.persist.rehydrate(),
           useDashboardsStore.persist.rehydrate(),
+          useGuidedRoutinesStore.persist.rehydrate(),
           useJournalStore.persist.rehydrate(),
         ]);
       } catch {

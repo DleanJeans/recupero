@@ -61,6 +61,9 @@ import { DashboardScreen } from './src/screens/dashboard-screen';
 import { DayScreen } from './src/screens/day-screen';
 import { DetectedNamesScreen } from './src/screens/detected-names-screen';
 import { FridgeScreen } from './src/screens/fridge-screen';
+import { GuidedFormScreen } from './src/screens/guided-form-screen';
+import { GuidedRunScreen } from './src/screens/guided-run-screen';
+import { GuidedScreen } from './src/screens/guided-screen';
 import { HealthBarsSettingsScreen } from './src/screens/health-bars-settings-screen';
 import { HealthScreen } from './src/screens/health-screen';
 import { HomeScreen } from './src/screens/home-screen';
@@ -112,6 +115,7 @@ import { useCravingsStore } from './src/store/cravings-store';
 import { useCuesStore } from './src/store/cues-store';
 import { useDashboardsStore } from './src/store/dashboards-store';
 import { useDeadlockStore } from './src/store/deadlock-store';
+import { useGuidedRoutinesStore } from './src/store/guided-routines-store';
 import { useHealthBarsStore } from './src/store/health-bars-store';
 import { useHealthStore } from './src/store/health-store';
 import { useIdentitiesStore } from './src/store/identities-store';
@@ -172,6 +176,7 @@ const PERSISTED_STORES = [
   useCuesStore,
   useDashboardsStore,
   useDeadlockStore,
+  useGuidedRoutinesStore,
   useHealthBarsStore,
   useHealthStore,
   useIdentitiesStore,
@@ -204,6 +209,9 @@ const linking: LinkingOptions<RootStackParamList> = {
       BehaviorLog: 'behavior-log/:behaviorId',
       BehaviorForm: 'behavior-form',
       CategoryForm: 'category-form',
+      Guided: 'guided',
+      GuidedRoutine: 'guided/:routineId',
+      GuidedRoutineForm: 'guided-form',
       Journal: 'journal',
       Dashboard: 'dashboard',
       Inventory: 'inventory',
@@ -441,6 +449,18 @@ export default function App() {
                         <Stack.Screen
                           name="CategoryForm"
                           component={CategoryFormScreen}
+                        />
+                        <Stack.Screen
+                          name="Guided"
+                          component={GuidedScreen}
+                        />
+                        <Stack.Screen
+                          name="GuidedRoutine"
+                          component={GuidedRunScreen}
+                        />
+                        <Stack.Screen
+                          name="GuidedRoutineForm"
+                          component={GuidedFormScreen}
                         />
                         <Stack.Screen
                           name="Journal"

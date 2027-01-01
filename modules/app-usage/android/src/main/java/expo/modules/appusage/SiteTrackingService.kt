@@ -83,7 +83,8 @@ class SiteTrackingService : AccessibilityService() {
   /** All apps while an app-open reminder exists (to see app switches), else Firefox and the [NameTracking] apps. */
   private fun applyPackageFilter() {
     val info = serviceInfo ?: return
-    val watchesApps = AppOpenWatcher.watchedPackages(this).isNotEmpty() || NeedAppOverlay.watchedPackages(this).isNotEmpty()
+    val watchesApps = AppOpenWatcher.watchedPackages(this).isNotEmpty() || NeedAppOverlay.watchedPackages(this).isNotEmpty() ||
+      GuidedRoutineService.instance?.guarding == true
     namePackages = NameTracking.packages(this)
     info.packageNames = if (watchesApps) null else (FIREFOX_PACKAGES + namePackages).toTypedArray()
     sendPackages = NameTracking.sendPackages(this)
@@ -128,6 +129,7 @@ class SiteTrackingService : AccessibilityService() {
     val host = hostFromUrlText(found.text)
     SiteDebug.record(this, now, packageName, found.source, found.text, host, null)
     SiteMarks.record(this, now, host, force = isWindowChange)
+    GuidedRoutineService.instance?.onSite(host)
   }
 
   override fun onInterrupt() = Unit

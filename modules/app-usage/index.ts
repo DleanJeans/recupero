@@ -28,6 +28,18 @@ interface AppUsageNativeModule {
   getLaunchableApps(): Promise<LaunchableApp[]>;
   /** Opens an app by package name; false if it can't be opened. Missing in builds made before the Shopping timer app setting. */
   launchApp?(packageName: string): boolean;
+  /**
+   * Guided routine runs (GuidedRoutineService): brings you back from guarded apps, counts the nap down while the
+   * screen is off and rings. Missing in builds made before guided routines.
+   */
+  startRoutine?(json: string): boolean;
+  /** Ends the run as if End was tapped. */
+  stopRoutine?(): void;
+  extendRoutine?(minutes: number): void;
+  /** The run going on as JSON (GuidedRunState), or ''. */
+  getRoutineRun?(): string;
+  /** The last finished run as JSON (GuidedRunResult), or ''; handed over once. */
+  takeRoutineResult?(): string;
   isSiteTrackingEnabled(): boolean;
   openAccessibilitySettings(): void;
   getSiteMarks(start: number, end: number): Promise<SiteMark[]>;

@@ -177,6 +177,32 @@ class AppUsageModule : Module() {
     }
 
     // Opens another app by package name. Returns false when it is not installed or has no launcher activity.
+    // A guided routine run (GuidedRoutineService); `json` is nativeRunConfig in guided-routine-utils.ts.
+    Function("startRoutine") { json: String ->
+      GuidedRoutineService.send(context, GuidedRoutineService.ACTION_START, config = json)
+    }
+
+    Function("stopRoutine") {
+      GuidedRoutineService.send(context, GuidedRoutineService.ACTION_STOP)
+    }
+
+    Function("extendRoutine") { minutes: Int ->
+      GuidedRoutineService.send(context, GuidedRoutineService.ACTION_EXTEND, minutes = minutes)
+    }
+
+    Function("getRoutineRun") {
+      val store = GuidedRunStore(context)
+      // Restarts a run whose service was stopped (e.g. by an app update)
+      if (store.running && GuidedRoutineService.instance == null) {
+        GuidedRoutineService.send(context, GuidedRoutineService.ACTION_RESUME)
+      }
+      store.stateJson()
+    }
+
+    Function("takeRoutineResult") {
+      GuidedRunStore(context).takeResult()
+    }
+
     Function("launchApp") { packageName: String ->
       val intent = context.packageManager.getLaunchIntentForPackage(packageName)
       if (intent == null) {

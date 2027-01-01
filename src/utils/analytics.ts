@@ -11,6 +11,8 @@ export const ANALYTICS_EVENTS = [
   'timer_started',
   'task_completed',
   'checklist_finished',
+  'guided_routine_added',
+  'guided_run_started',
   'measurement_added',
   'mood_logged',
 ] as const;

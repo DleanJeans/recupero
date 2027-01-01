@@ -25,6 +25,7 @@ import { type SyncProgress, type SyncResult, useCloudSyncStore } from '../store/
 import { useCravingsStore } from '../store/cravings-store';
 import { useCuesStore } from '../store/cues-store';
 import { DASHBOARDS_STORAGE_KEY, useDashboardsStore } from '../store/dashboards-store';
+import { useGuidedRoutinesStore } from '../store/guided-routines-store';
 import { useHealthBarsStore } from '../store/health-bars-store';
 import { IDENTITIES_STORAGE_KEY, useIdentitiesStore } from '../store/identities-store';
 import { INVENTORY_STORAGE_KEY, useInventoryStore } from '../store/inventory-store';
@@ -120,6 +121,7 @@ const STORES: Record<string, PersistedStore> = {
   [INVENTORY_STORAGE_KEY]: useInventoryStore,
   [DASHBOARDS_STORAGE_KEY]: useDashboardsStore,
   'recupero-checklists': useChecklistsStore,
+  'recupero-guided-routines': useGuidedRoutinesStore,
   'recupero-projects': useProjectsStore,
   [IDENTITIES_STORAGE_KEY]: useIdentitiesStore,
   'recupero-up-next': useUpNextStore,

@@ -76,6 +76,8 @@ export const SYNCED_STORES: Record<string, readonly string[]> = {
   'recupero-inventory': ['items', 'changes'],
   'recupero-dashboards': ['dashboards'],
   'recupero-checklists': ['checklists'],
+  // Guided routines; the run's summary on screen stays on the phone that ran it
+  'recupero-guided-routines': ['routines'],
   'recupero-projects': ['projects'],
   'recupero-identities': ['identities'],
   // Behaviors lined up after a log, so one done or skipped here is gone there too
@@ -110,6 +112,7 @@ export const DEVICE_ONLY_FIELDS: Record<string, readonly string[]> = {
   'recupero-settings': ['timelineNewestFirst'],
   // Whether the sidebar is slid in, and which size ☰ opens on a phone
   'recupero-sidebar': ['open', 'phoneView'],
+  'recupero-guided-routines': ['lastResult'],
   // Which apps this phone reads, and names not to log: only matched names leave the phone
   'recupero-name-tracking': ['apps', 'ignored', 'syncedUntil'],
   // The last sleep this screen's graph played

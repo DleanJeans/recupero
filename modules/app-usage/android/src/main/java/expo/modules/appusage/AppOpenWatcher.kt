@@ -49,6 +49,11 @@ object AppOpenWatcher {
 
   fun watchedPackages(context: Context): Set<String> = readWatches(context).map { it.packageName }.toSet()
 
+  /** So the next window change counts even when it is the app last seen before the service listened to all apps. */
+  fun resetForeground() {
+    lastForegroundPackage = null
+  }
+
   /** Called for every window change. Fires only when the foreground app actually changes to a watched one. */
   fun onWindowChanged(context: Context, packageName: String, className: String?) {
     if (packageName in IGNORED_PACKAGES) return
@@ -58,6 +63,11 @@ object AppOpenWatcher {
     if (packageName == defaultInputMethodPackage(context)) return
     if (packageName == lastForegroundPackage) return
     lastForegroundPackage = packageName
+    // During a guided routine only the routine speaks
+    GuidedRoutineService.instance?.let {
+      it.onForeground(packageName)
+      return
+    }
     NeedAppOverlay.onForegroundChanged(context, packageName)
 
     val watches = readWatches(context).filter { it.packageName == packageName }

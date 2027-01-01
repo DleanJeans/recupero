@@ -50,6 +50,9 @@ export type RootStackParamList = {
     selectOnSave?: boolean;
   };
   /** A day's journal page. Without a date, today's. */
+  Guided: undefined;
+  GuidedRoutine: { routineId: string };
+  GuidedRoutineForm: { routineId?: string; template?: 'quick-nap' } | undefined;
   Journal: { date?: string } | undefined;
   Shop: undefined;
   MoneyLog: undefined;

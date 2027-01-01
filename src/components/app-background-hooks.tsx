@@ -12,6 +12,7 @@ import { useCravingAutoEnd } from '../hooks/use-craving-auto-end';
 import { useDeadlockAccountSync } from '../hooks/use-deadlock-account-sync';
 import { useDeadlockSync } from '../hooks/use-deadlock-sync';
 import { useGoogleHealthSync } from '../hooks/use-google-health-sync';
+import { useGuidedRunResults } from '../hooks/use-guided-run-results';
 import { useIdentityFillWatch } from '../hooks/use-identity-fill-watch';
 import { useIncomingFiles } from '../hooks/use-incoming-files';
 import { useInventoryBuyTasks } from '../hooks/use-inventory-buy-tasks';
@@ -51,6 +52,7 @@ export function AppBackgroundHooks({ storesReady, navigationRef }: Props) {
   useTimerOverlay(phoneReady);
   useNeedAppOverlayWatches(phoneReady);
   useAppTimerAutoStop(phoneReady);
+  useGuidedRunResults(phoneReady, navigationRef);
   useGoogleHealthSync(phoneReady);
   useDeadlockAccountSync(storesReady);
   useDeadlockSync(phoneReady);

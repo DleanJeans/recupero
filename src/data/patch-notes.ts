@@ -55,6 +55,12 @@ export const PATCH_NOTES: PatchNotesDay[] = [
         text: 'Cooldown notifications only talk about rest for workouts; others say they’re off cooldown.',
         ticket: 'REC-191',
       },
+      {
+        text: 'New Guided screen: press Start on Quick nap and it brings you back from apps you pick. Needs the new APK.',
+        ticket: 'REC-187',
+        screen: 'Guided',
+        linkPhrase: 'Guided screen',
+      },
     ],
   },
   {
