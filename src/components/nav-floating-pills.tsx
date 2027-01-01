@@ -11,12 +11,13 @@ const GAP_BELOW = 8;
 
 interface NavFloatingPillsProps {
   onTimerPress: () => void;
+  onRestPress: (behaviorId: string) => void;
   /** Width of the rail or sidebar, so the pills centre over the page beside it. */
   sideNavWidth: number;
 }
 
 /** Update/timer/rest pills hovering at the bottom of the page, with nothing behind them. Routines has its own (see home-screen). */
-export function NavFloatingPills({ onTimerPress, sideNavWidth }: NavFloatingPillsProps) {
+export function NavFloatingPills({ onTimerPress, onRestPress, sideNavWidth }: NavFloatingPillsProps) {
   const insets = useSafeAreaInsets();
   const sideInsets = useFloatingInsets(0, sideNavWidth);
   return (
@@ -27,7 +28,7 @@ export function NavFloatingPills({ onTimerPress, sideNavWidth }: NavFloatingPill
       <UpdateReadyPill />
       <RunningTimerPill onPress={onTimerPress} />
       <PlaceVisitPills />
-      <RestTimerPill />
+      <RestTimerPill onPress={onRestPress} />
     </View>
   );
 }

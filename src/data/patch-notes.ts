@@ -43,6 +43,8 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2027-01-01',
     items: [
+      { text: 'The rest timer no longer slides under the Add behavior button on Routines.', ticket: 'REC-190' },
+      { text: 'Tap the rest timer to log that behavior again.', ticket: 'REC-190' },
       {
         text: 'Changing the day cutoff in Settings now only takes effect when you tap Save.',
         ticket: 'REC-189',

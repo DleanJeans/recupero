@@ -4,6 +4,8 @@ import { PlaceVisitPills } from '../../../components/place-visit-pills';
 import { RestTimerPill } from '../../../components/rest-timer-pill';
 import { RunningTimerPill } from '../../../components/running-timer-pill';
 import { UpdateReadyPill } from '../../../components/update-ready-pill';
+import { useRestTimerStore } from '../../../store/rest-timer-store';
+import { shouldDockPills } from '../../../utils/docking-pills-utils';
 
 interface DockingPillsProps {
   /** Height of the whole bottom bar this sits in; the FAB stack grows upward from its bottom padding. */
@@ -12,20 +14,23 @@ interface DockingPillsProps {
   /** While the FABs are collapsed (scrolling down) the pills slide down to rest right above the nav bar. */
   docked: boolean;
   onTimerPress: () => void;
+  onRestPress: (behaviorId: string) => void;
 }
 
 /** Update, timer and rest pills at the top of the Routines FAB stack. */
-export function DockingPills({ barHeight, bottomPadding, docked, onTimerPress }: DockingPillsProps) {
+export function DockingPills({ barHeight, bottomPadding, docked, onTimerPress, onRestPress }: DockingPillsProps) {
   const [box, setBox] = useState({ y: 0, height: 0 });
-  const progress = useRef(new Animated.Value(docked ? 1 : 0)).current;
+  const restShowing = useRestTimerStore(s => s.session !== undefined);
+  const slideDown = shouldDockPills(docked, restShowing);
+  const progress = useRef(new Animated.Value(slideDown ? 1 : 0)).current;
   useEffect(() => {
     Animated.timing(progress, {
-      toValue: docked ? 1 : 0,
+      toValue: slideDown ? 1 : 0,
       duration: 220,
       easing: Easing.out(Easing.cubic),
       useNativeDriver: true,
     }).start();
-  }, [docked, progress]);
+  }, [slideDown, progress]);
 
   const distance = Math.max(0, barHeight - bottomPadding - (box.y + box.height));
   const translateY = progress.interpolate({ inputRange: [0, 1], outputRange: [0, distance] });
@@ -43,7 +48,7 @@ export function DockingPills({ barHeight, bottomPadding, docked, onTimerPress }:
         onPress={onTimerPress}
       />
       <PlaceVisitPills />
-      <RestTimerPill />
+      <RestTimerPill onPress={onRestPress} />
     </Animated.View>
   );
 }

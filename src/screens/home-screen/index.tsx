@@ -271,6 +271,7 @@ export function HomeScreen() {
           bottomPadding={BOTTOM_BAR_PADDING}
           docked={fabCollapsed}
           onTimerPress={() => navigation.navigate('Timer')}
+          onRestPress={behaviorId => navigation.navigate('BehaviorLog', { behaviorId, initialMode: 'log' })}
         />
         {!selecting && !wide && (
           <SearchFab

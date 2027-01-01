@@ -65,7 +65,15 @@ export function BehaviorActions({ behaviorId, onDelete, onEdit, onLog, inline }:
   return (
     <>
       {/* The rest between sets shows right above the Log button, where the next set is logged. */}
-      <RestTimerPill style={inline ? styles.restInline : [styles.restFloating, sprint && styles.restAboveSprint]} />
+      <RestTimerPill
+        style={inline ? styles.restInline : [styles.restFloating, sprint && styles.restAboveSprint]}
+        // Another behavior's rest gets its own screen on top; this one's opens the form already here.
+        onPress={restingId =>
+          restingId === behaviorId
+            ? onLog()
+            : navigation.push('BehaviorLog', { behaviorId: restingId, initialMode: 'log' })
+        }
+      />
       <FabButtonRow inline={inline}>
         {sprint && (
           <SprintStartButton

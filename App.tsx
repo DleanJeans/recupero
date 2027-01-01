@@ -703,6 +703,10 @@ export default function App() {
                     <NavFloatingPills
                       sideNavWidth={sideNavPx}
                       onTimerPress={() => navigationRef.isReady() && navigationRef.navigate('Timer')}
+                      onRestPress={behaviorId =>
+                        navigationRef.isReady() &&
+                        navigationRef.navigate('BehaviorLog', { behaviorId, initialMode: 'log' })
+                      }
                     />
                   )}
                   <SidebarPanel

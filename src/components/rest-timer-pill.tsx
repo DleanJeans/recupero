@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
 import { Pressable, type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
-import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { useBehaviorStore } from '../store/behavior-store';
 import { useRestTimerStore } from '../store/rest-timer-store';
 import { useSettingsStore } from '../store/settings-store';
@@ -26,11 +26,18 @@ const PALETTE: Record<
   over: { bg: '#2e2614', border: '#7a5a1a', text: Colors.type.neutral, sub: '#d8c08a', btn: '#463a1c' },
 };
 
+interface RestTimerPillProps {
+  /** Log the resting behaviour again. */
+  onPress: (behaviorId: string) => void;
+  style?: StyleProp<ViewStyle>;
+}
+
 /**
  * The rest between sets, docked at the bottom next to the timer pills: a ring and the time left, −15 / +15
- * and Skip. Turns green with "Go" at 0, then counts up in amber until the next set or 10 minutes.
+ * and Skip. Turns green with "Go" at 0, then counts up in amber until the next set or 10 minutes. Tapping the
+ * ring or the name opens that behaviour's log form.
  */
-export function RestTimerPill({ style }: { style?: StyleProp<ViewStyle> }) {
+export function RestTimerPill({ onPress, style }: RestTimerPillProps) {
   const session = useRestTimerStore(s => s.session);
   const behavior = useBehaviorStore(s => s.behaviors.find(b => b.id === session?.behaviorId));
   const dayCutoffHour = useSettingsStore(s => s.dayCutoffHour);
@@ -63,41 +70,50 @@ export function RestTimerPill({ style }: { style?: StyleProp<ViewStyle> }) {
   return (
     <Animated.View
       style={[styles.wrap, style]}
-      entering={FadeInDown.duration(220)}
-      exiting={FadeOutDown.duration(180)}
+      // Fade only: a slide's 25 px start offset could stick on Android and leave the pill under the buttons below it
+      entering={FadeIn.duration(220)}
+      exiting={FadeOut.duration(180)}
       pointerEvents="box-none"
     >
       <View
         style={[styles.pill, { backgroundColor: colors.bg, borderColor: colors.border }]}
         accessibilityLabel={`Rest timer for ${name}, ${time}`}
       >
-        <ProgressRing
-          share={share}
-          size={44}
-          thickness={4}
-          color={colors.text}
-          trackColor={colors.btn}
+        <Pressable
+          style={({ pressed }) => [styles.body, pressed && styles.pressed]}
+          onPress={() => onPress(session.behaviorId)}
+          disabled={!behavior}
+          accessibilityRole="button"
+          accessibilityLabel={`Log ${name} again`}
         >
-          <Ionicons
-            name="timer-outline"
-            size={18}
+          <ProgressRing
+            share={share}
+            size={44}
+            thickness={4}
             color={colors.text}
-          />
-        </ProgressRing>
-        <View style={styles.texts}>
-          <Text
-            style={[styles.label, { color: colors.sub }]}
-            numberOfLines={1}
+            trackColor={colors.btn}
           >
-            {label}
-          </Text>
-          <Text
-            style={[styles.time, { color: phase === 'rest' ? Colors.text.primary : colors.text }]}
-            numberOfLines={1}
-          >
-            {time}
-          </Text>
-        </View>
+            <Ionicons
+              name="timer-outline"
+              size={18}
+              color={colors.text}
+            />
+          </ProgressRing>
+          <View style={styles.texts}>
+            <Text
+              style={[styles.label, { color: colors.sub }]}
+              numberOfLines={1}
+            >
+              {label}
+            </Text>
+            <Text
+              style={[styles.time, { color: phase === 'rest' ? Colors.text.primary : colors.text }]}
+              numberOfLines={1}
+            >
+              {time}
+            </Text>
+          </View>
+        </Pressable>
         {phase === 'rest' && (
           <Pressable
             style={({ pressed }) => [styles.step, { backgroundColor: colors.btn }, pressed && styles.pressed]}
@@ -157,6 +173,7 @@ const styles = StyleSheet.create({
     paddingLeft: 8,
     paddingRight: 8,
   },
+  body: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8 },
   texts: { flex: 1, minWidth: 0 },
   label: { fontSize: 12, fontWeight: '500' },
   time: { fontSize: 22, fontWeight: '800', fontVariant: ['tabular-nums'], flexShrink: 0 },
