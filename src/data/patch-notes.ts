@@ -44,6 +44,12 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2027-01-01',
     items: [
       {
+        text: 'On the Adenosine graph, only the buildup line carries on in dashes to bedtime, not the trend.',
+        ticket: 'REC-166',
+        screen: 'Adenosine',
+        linkPhrase: 'Adenosine graph',
+      },
+      {
         text: 'Auto-track can now count an app on your Mac too, once the Recupero Mac app is connected.',
         ticket: 'REC-104',
       },

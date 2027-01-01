@@ -48,7 +48,7 @@ export interface TrendPoint {
 }
 
 /** Value of a piecewise-linear line at x (clamped to its ends; a jump at one x takes the later value). */
-export function valueAt(points: readonly TrendPoint[], x: number, hint = { i: 0 }): number {
+function valueAt(points: readonly TrendPoint[], x: number, hint: { i: number }): number {
   if (x <= points[0].x) return points[0].y;
   const last = points[points.length - 1];
   if (x >= last.x) return last.y;

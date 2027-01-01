@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useAdenosineStore } from '../store/adenosine-store';
-import { getTonightLines } from '../utils/adenosine-graph-utils';
+import { getTonightLine } from '../utils/adenosine-graph-utils';
 import {
   ADENOSINE_LOOKBACK_CHOICES,
   type AdenosineState,
@@ -33,8 +33,8 @@ const RAW_LINE_COLOR = '#7a5c13';
 const RAW_DASH_COLOR = '#a67c1c';
 export type AdenosineChart = ReturnType<typeof useAdenosineChart>;
 
-/** What the Adenosine graph draws: the lines, their time range and labels over the look-back window, then dashes on to
- *  bedtime (`tonight`) when it's known. */
+/** What the Adenosine graph draws: the lines, their time range and labels over the look-back window, then the buildup
+ *  line in dashes on to bedtime (`tonightAt`) when it's known. */
 export function useAdenosineChart({
   now,
   points,
@@ -65,11 +65,9 @@ export function useAdenosineChart({
     );
     const unlogged = getGapBridges(trend);
     const tonight =
-      tonightAt == null
-        ? undefined
-        : getTonightLines(splitAtBreaks(linePoints).at(-1) ?? [], trend, tonightAt, { model, maxHours, clearPerHour });
+      tonightAt == null ? undefined : getTonightLine(linePoints.at(-1), tonightAt, { model, maxHours, clearPerHour });
     const end = tonightAt ?? now;
-    const top = Math.max(maxHours + 4, ...[...linePoints, ...(tonight?.line ?? [])].map(point => point.y));
+    const top = Math.max(maxHours + 4, ...[...linePoints, ...(tonight ?? [])].map(point => point.y));
     const perDay = getChangePerUnit(trend, MS_PER_DAY);
     // Label by what is shown: with little data in a long look-back, dates would repeat.
     const shownDays = (now - start) / MS_PER_DAY;
@@ -88,8 +86,7 @@ export function useAdenosineChart({
         { key: 'trend', color: Colors.type.neutral, points: trend, width: 3 },
         // Days with no sleep logged: dotted across, so the graph doesn't look broken.
         { key: 'unlogged', color: Colors.type.neutral, points: unlogged, width: 2, dotted: true },
-        { key: 'tonight', color: RAW_DASH_COLOR, points: tonight?.line ?? [], width: 1.5, dashed: true },
-        { key: 'tonight-trend', color: Colors.type.neutral, points: tonight?.trend ?? [], width: 3, dashed: true },
+        { key: 'tonight', color: RAW_DASH_COLOR, points: tonight ?? [], width: 1.5, dashed: true },
       ],
       perDay: perDay == null ? undefined : describeHoursPerDay(perDay),
       hasGaps: unlogged.length > 0,
