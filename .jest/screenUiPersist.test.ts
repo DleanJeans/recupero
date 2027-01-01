@@ -22,9 +22,15 @@ describe('saved screen tabs', () => {
     state.setSocialTab('map');
     state.setSocialMapMode('circle');
     state.setSettingsTab('app');
+    state.setAdenosineTab('sleeps');
     const saved = (await AsyncStorage.getItem('screen-ui')) as string;
 
-    useScreenUiStore.setState({ socialTab: 'people', socialMapMode: 'tree', settingsTab: 'general' });
+    useScreenUiStore.setState({
+      socialTab: 'people',
+      socialMapMode: 'tree',
+      settingsTab: 'general',
+      adenosineTab: 'graph',
+    });
     await AsyncStorage.setItem('screen-ui', saved);
     await useScreenUiStore.persist.rehydrate();
 
@@ -32,6 +38,7 @@ describe('saved screen tabs', () => {
       socialTab: 'map',
       socialMapMode: 'circle',
       settingsTab: 'app',
+      adenosineTab: 'sleeps',
     });
   });
 
@@ -41,6 +48,7 @@ describe('saved screen tabs', () => {
     const { state } = JSON.parse((await AsyncStorage.getItem('screen-ui')) as string);
     expect(state.homeTab).toBe('timeline');
     expect(Object.keys(state).sort()).toEqual([
+      'adenosineTab',
       'dayScreenMetadataRange',
       'homeTab',
       'inventoryPlace',

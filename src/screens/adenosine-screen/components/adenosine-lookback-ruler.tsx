@@ -85,39 +85,41 @@ export function AdenosineLookbackRuler({ days, onChange, resetKey }: AdenosineLo
 
   return (
     <View>
-      {/* On its own line: beside the −/+ row it was cut off on a phone. */}
-      <Text style={styles.label}>Look back for sleeps</Text>
-      <View style={styles.valueRow}>
-        <Button
-          variant="icon"
-          onPress={() => step(-1)}
-          disabled={shown <= LOOKBACK_MIN_DAYS}
-          accessibilityLabel="Look back one day less"
-        >
-          <Ionicons
-            name="remove-circle-outline"
-            size={26}
-            color={Colors.type.neutral}
-          />
-        </Button>
-        <Text
-          style={styles.value}
-          numberOfLines={1}
-        >
-          {formatLookback(shown)}
-        </Text>
-        <Button
-          variant="icon"
-          onPress={() => step(1)}
-          disabled={shown >= LOOKBACK_MAX_DAYS}
-          accessibilityLabel="Look back one day more"
-        >
-          <Ionicons
-            name="add-circle-outline"
-            size={26}
-            color={Colors.type.neutral}
-          />
-        </Button>
+      {/* With larger text the −/+ row drops to its own line instead of cutting the label off. */}
+      <View style={styles.head}>
+        <Text style={styles.label}>Look back for sleeps</Text>
+        <View style={styles.valueRow}>
+          <Button
+            variant="icon"
+            onPress={() => step(-1)}
+            disabled={shown <= LOOKBACK_MIN_DAYS}
+            accessibilityLabel="Look back one day less"
+          >
+            <Ionicons
+              name="remove-circle-outline"
+              size={26}
+              color={Colors.type.neutral}
+            />
+          </Button>
+          <Text
+            style={styles.value}
+            numberOfLines={1}
+          >
+            {formatLookback(shown)}
+          </Text>
+          <Button
+            variant="icon"
+            onPress={() => step(1)}
+            disabled={shown >= LOOKBACK_MAX_DAYS}
+            accessibilityLabel="Look back one day more"
+          >
+            <Ionicons
+              name="add-circle-outline"
+              size={26}
+              color={Colors.type.neutral}
+            />
+          </Button>
+        </View>
       </View>
       <View
         ref={rulerRef}
@@ -171,10 +173,11 @@ export function AdenosineLookbackRuler({ days, onChange, resetKey }: AdenosineLo
 const RULER_HEIGHT = 52;
 
 const styles = StyleSheet.create({
-  valueRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 },
-  label: { color: Colors.text.secondary, fontSize: 14, marginTop: 4 },
+  head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' },
+  valueRow: { flexDirection: 'row', alignItems: 'center' },
+  label: { color: Colors.text.secondary, fontSize: 14 },
   value: {
-    minWidth: 92,
+    minWidth: 80,
     textAlign: 'center',
     color: Colors.type.neutral,
     fontSize: 15,

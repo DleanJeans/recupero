@@ -81,6 +81,18 @@ export const PATCH_NOTES: PatchNotesDay[] = [
         screen: 'Adenosine',
         linkPhrase: 'Adenosine graph',
       },
+      {
+        text: 'Adenosine now has tabs under its number: Graph with its settings, Sleeps and How it works.',
+        ticket: 'REC-166',
+        screen: 'Adenosine',
+        linkPhrase: 'Adenosine',
+      },
+      {
+        text: 'Adenosine shows tonight’s buildup at your usual bedtime, and Sync now moved to the top.',
+        ticket: 'REC-166',
+        screen: 'Adenosine',
+        linkPhrase: 'Adenosine',
+      },
     ],
   },
   {
