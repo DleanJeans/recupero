@@ -22,6 +22,8 @@ interface XPBarProps {
   motionEnabled?: boolean;
   /** Fixed width for the rank label column, to line up with a row below. */
   levelWidth?: number;
+  /** Least width of the value column, likewise. */
+  valueWidth?: number;
 }
 
 interface XPBarValues {
@@ -33,7 +35,7 @@ interface XPBarValues {
   levelXp: number;
 }
 
-export function XPBar({ xp, label, animateNumbers = false, motionEnabled = true, levelWidth }: XPBarProps) {
+export function XPBar({ xp, label, animateNumbers = false, motionEnabled = true, levelWidth, valueWidth }: XPBarProps) {
   const level = getLevel(xp);
   const progress = getLevelProgress(xp);
   const { current: currentXp, required: levelXp } = getLevelXpNumbers(xp);
@@ -45,6 +47,7 @@ export function XPBar({ xp, label, animateNumbers = false, motionEnabled = true,
         values={values}
         label={label}
         levelWidth={levelWidth}
+        valueWidth={valueWidth}
       />
     );
   }
@@ -56,6 +59,7 @@ export function XPBar({ xp, label, animateNumbers = false, motionEnabled = true,
       label={label}
       animateNumbers={animateNumbers}
       levelWidth={levelWidth}
+      valueWidth={valueWidth}
     />
   );
 }
@@ -64,9 +68,10 @@ interface StaticXPBarProps {
   values: XPBarValues;
   label?: string;
   levelWidth?: number;
+  valueWidth?: number;
 }
 
-function StaticXPBar({ values, label, levelWidth }: StaticXPBarProps) {
+function StaticXPBar({ values, label, levelWidth, valueWidth }: StaticXPBarProps) {
   return (
     <View style={styles.container}>
       {label && <Text style={styles.title}>{label}</Text>}
@@ -84,7 +89,7 @@ function StaticXPBar({ values, label, levelWidth }: StaticXPBarProps) {
             motionEnabled={false}
           />
         </View>
-        <Text style={styles.value}>
+        <Text style={[styles.value, valueWidth != null && { minWidth: valueWidth }]}>
           {values.totalXp != null ? `${values.totalXp} XP` : `${values.currentXp}/${values.levelXp}`}
         </Text>
       </View>
@@ -98,9 +103,10 @@ interface AnimatedXPBarProps {
   label?: string;
   animateNumbers: boolean;
   levelWidth?: number;
+  valueWidth?: number;
 }
 
-function AnimatedXPBar({ xp, values, label, animateNumbers, levelWidth }: AnimatedXPBarProps) {
+function AnimatedXPBar({ xp, values, label, animateNumbers, levelWidth, valueWidth }: AnimatedXPBarProps) {
   const animatedProgress = useSharedValue(values.progress);
   const prevLevel = useRef(values.level);
   const hasMounted = useRef(false);
@@ -156,7 +162,7 @@ function AnimatedXPBar({ xp, values, label, animateNumbers, levelWidth }: Animat
           />
           <Animated.View style={[styles.glow, { backgroundColor: getRankColor(values.level) }, glowStyle]} />
         </View>
-        <Text style={styles.value}>
+        <Text style={[styles.value, valueWidth != null && { minWidth: valueWidth }]}>
           {values.totalXp != null ? `${values.totalXp} XP` : `${displayedCurrentXp}/${displayedLevelXp}`}
         </Text>
       </View>

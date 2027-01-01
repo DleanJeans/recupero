@@ -44,6 +44,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2027-01-02',
     items: [
       { text: 'Tap a behavior on Routines for a menu: 2 minute, Edit, Log and Details.', ticket: 'REC-188' },
+      { text: 'Routines cards have longer progress bars, with less empty space on both sides.', ticket: 'REC-192' },
       {
         text: 'Identity can now show how strong you were over the last week, month or year.',
         ticket: 'REC-179',

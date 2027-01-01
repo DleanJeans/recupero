@@ -177,6 +177,25 @@ export function getStarProgressSegments(
 
 /** Short row label for the star progress bar: "Today" for the current day,
  *  otherwise the period name. */
+const PERIOD_SUFFIXES = { week: ' wk', month: ' mo' } as const;
+
+/** "3/5" beside the target bar; undefined without a target. With identity icons in the label's place,
+ *  a week or month target says so after its number. */
+export function getStarProgressValue(
+  behavior: BehaviorEntry,
+  dateStr: string,
+  dayCutoffHour: number,
+  hasIdentityIcons: boolean,
+): string | undefined {
+  const thresholds = getThresholds(behavior);
+  if (!thresholds) return undefined;
+  const period = getStarPeriod(behavior);
+  const logCount = getLogCountForPeriod(behavior, period, dateStr, dayCutoffHour);
+  const next = getNextStarThreshold(logCount, thresholds);
+  if (next == null) return undefined;
+  return `${logCount}/${next}${hasIdentityIcons && period !== 'day' ? PERIOD_SUFFIXES[period] : ''}`;
+}
+
 export function getStarProgressLabel(period: StarPeriod, targetDateStr: string, todayStr: string): string {
   if (period === 'week') return 'Week';
   if (period === 'month') return 'Month';

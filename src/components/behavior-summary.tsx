@@ -1,15 +1,19 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { useBehaviorIdentities } from '../hooks/use-behavior-identities';
 import { useScreenUiStore } from '../store/screen-ui-store';
 import { useSettingsStore } from '../store/settings-store';
 import type { BehaviorEntry } from '../types/behavior';
 import { getDecayBarBehavior, getOverrideXp, isDecayOverridden } from '../utils/behavior-sort-utils';
 import { getBehaviorTypeColor } from '../utils/behavior-type-utils';
+import { getCardBarColumns } from '../utils/card-bar-utils';
 import { Colors } from '../utils/colors';
 import { isCooldownActive } from '../utils/cooldown-utils';
 import { toDateString } from '../utils/date-utils';
-import { getStarLogCountSummary } from '../utils/star-utils';
+import { getRank } from '../utils/rank-utils';
+import { getStarLogCountSummary, getStarProgressValue } from '../utils/star-utils';
+import { getLevel, getLevelXpNumbers, MAX_RANK_LEVEL } from '../utils/xp-utils';
 import { AutoFitHeaderTitle } from './auto-fit-header-title';
 import { BehaviorElapsed } from './behavior-elapsed';
 import { BehaviorGroupPill } from './behavior-group-pill';
@@ -21,7 +25,7 @@ import { IconTile } from './icon-tile';
 import { BehaviorVotesLine } from './identity/behavior-votes-line';
 import { PlaceLogNote, type PlaceLogNoteData } from './place-log-note';
 import { RestTimerMark } from './rest-timer-mark';
-import { STAR_PROGRESS_LABEL_WIDTH, StarProgressBar } from './star-progress-bar';
+import { StarProgressBar } from './star-progress-bar';
 import { Text } from './text';
 import { XPBar } from './xp-bar';
 
@@ -113,6 +117,21 @@ export const BehaviorSummary = React.memo(function BehaviorSummary({
     [behavior, dayCutoffHour, starTargetDate, todayStr],
   );
 
+  const identities = useBehaviorIdentities(behavior);
+  const showXpBar = behavior.xpEnabled || overridden;
+  const level = getLevel(effectiveXp);
+  const { current, required } = getLevelXpNumbers(effectiveXp);
+  const barColumns = getCardBarColumns({
+    rank: showXpBar ? getRank(level) : undefined,
+    xpText: showXpBar
+      ? level >= MAX_RANK_LEVEL
+        ? `${Math.round(effectiveXp)} XP`
+        : `${current}/${required}`
+      : undefined,
+    targetText: getStarProgressValue(behavior, starTargetDate, dayCutoffHour, identities.length > 0),
+    identityCount: identities.length,
+  });
+
   const elapsedOnly = inlineElapsedWhenNoCooldown && !isCooldownActive(behavior);
   const inlineElapsed =
     isHomeCard || elapsedOnly ? (
@@ -160,13 +179,14 @@ export const BehaviorSummary = React.memo(function BehaviorSummary({
           presentation={presentation}
           inlineElapsed={inlineElapsed}
         />
-        {(behavior.xpEnabled || overridden) && (
+        {showXpBar && (
           <XPBar
             xp={effectiveXp}
             label={showCurrentHabitXpLabel && behavior.xpDecay ? 'Current Habit XP' : undefined}
             animateNumbers={xpMotionEnabled}
             motionEnabled={xpMotionEnabled}
-            levelWidth={isHomeCard ? STAR_PROGRESS_LABEL_WIDTH : undefined}
+            levelWidth={isHomeCard ? barColumns.labelWidth : undefined}
+            valueWidth={isHomeCard ? barColumns.valueWidth : undefined}
           />
         )}
         {isHomeCard && (
@@ -175,6 +195,8 @@ export const BehaviorSummary = React.memo(function BehaviorSummary({
               behavior={behavior}
               dateStr={starTargetDate}
               todayStr={todayStr}
+              labelWidth={barColumns.labelWidth}
+              valueWidth={barColumns.valueWidth}
             />
             <BehaviorVotesLine
               behavior={behavior}

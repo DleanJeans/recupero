@@ -10,28 +10,26 @@ import {
   getStarPeriod,
   getStarProgressLabel,
   getStarProgressSegments,
+  getStarProgressValue,
   getThresholds,
 } from '../utils/star-utils';
 import { IdentityIcons } from './identity/identity-icons';
 import { Text } from './text';
-
-/** Width of the row label column. The home card passes the same width to
- *  the XP bar's level label so both bars line up, with room after "Today". */
-export const STAR_PROGRESS_LABEL_WIDTH = 40;
-
-const PERIOD_SUFFIXES = { week: ' wk', month: ' mo' } as const;
 
 interface Props {
   behavior: BehaviorEntry;
   /** Anchor date (YYYY-MM-DD) whose star period is evaluated. */
   dateStr: string;
   todayStr: string;
+  /** Column widths shared with the XP bar above, from getCardBarColumns. */
+  labelWidth: number;
+  valueWidth: number;
 }
 
 /** Segmented "Today" bar that sits under the XP bar on the home card:
  *  one segment per target, in the colour of the identity its logs vote for, with the threshold count above each
  *  segment's end. Renders nothing for behaviors without thresholds. */
-export function StarProgressBar({ behavior, dateStr, todayStr }: Props) {
+export function StarProgressBar({ behavior, dateStr, todayStr, labelWidth, valueWidth }: Props) {
   const dayCutoffHour = useSettingsStore(s => s.dayCutoffHour);
   const thresholds = getThresholds(behavior);
   const period = getStarPeriod(behavior);
@@ -51,8 +49,6 @@ export function StarProgressBar({ behavior, dateStr, todayStr }: Props) {
   const next = getNextStarThreshold(logCount, thresholds);
   const label = getStarProgressLabel(period, dateStr, todayStr);
   const color = identities[0]?.color ?? Colors.star.filled;
-  // The icons take the label's place, so a week or month target says so after its number
-  const periodSuffix = identities.length > 0 && period !== 'day' ? PERIOD_SUFFIXES[period] : '';
 
   return (
     <View
@@ -62,7 +58,7 @@ export function StarProgressBar({ behavior, dateStr, todayStr }: Props) {
       accessibilityLabel={`${label}: ${logCount} of ${next} logs${identities.length > 0 ? `, votes for ${identities.map(({ text }) => text).join(', ')}` : ''}`}
     >
       <View style={styles.row}>
-        <View style={styles.labelSpacer} />
+        <View style={{ width: labelWidth }} />
         <View style={styles.segments}>
           {segments.map((segment, i) => (
             <Text
@@ -74,11 +70,11 @@ export function StarProgressBar({ behavior, dateStr, todayStr }: Props) {
             </Text>
           ))}
         </View>
-        <View style={styles.valueSpacer} />
+        <View style={{ minWidth: valueWidth }} />
       </View>
       <View style={styles.row}>
         {identities.length > 0 ? (
-          <View style={styles.icons}>
+          <View style={{ width: labelWidth }}>
             <IdentityIcons
               identities={identities}
               size={14}
@@ -86,7 +82,7 @@ export function StarProgressBar({ behavior, dateStr, todayStr }: Props) {
             />
           </View>
         ) : (
-          <Text style={styles.label}>{label}</Text>
+          <Text style={[styles.label, { width: labelWidth }]}>{label}</Text>
         )}
         <View style={styles.segments}>
           {segments.map((segment, i) => (
@@ -99,11 +95,10 @@ export function StarProgressBar({ behavior, dateStr, todayStr }: Props) {
           ))}
         </View>
         <Text
-          style={styles.value}
+          style={[styles.value, { minWidth: valueWidth }]}
           numberOfLines={1}
         >
-          {logCount}/{next}
-          {periodSuffix}
+          {getStarProgressValue(behavior, dateStr, dayCutoffHour, identities.length > 0)}
         </Text>
       </View>
     </View>
@@ -118,20 +113,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
-  labelSpacer: {
-    width: STAR_PROGRESS_LABEL_WIDTH,
-  },
-  valueSpacer: {
-    minWidth: 42,
-  },
   label: {
     color: Colors.text.muted,
     fontSize: 11,
     fontWeight: '600',
-    width: STAR_PROGRESS_LABEL_WIDTH,
-  },
-  icons: {
-    width: STAR_PROGRESS_LABEL_WIDTH,
   },
   segments: {
     flex: 1,
@@ -161,7 +146,6 @@ const styles = StyleSheet.create({
   value: {
     color: Colors.text.faint,
     fontSize: 10,
-    minWidth: 42,
     textAlign: 'right',
     fontVariant: ['tabular-nums'],
   },
