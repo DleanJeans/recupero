@@ -176,7 +176,7 @@ export const PlacesMap = forwardRef<PlacesMapHandle, PlacesMapProps>(function Pl
     // The map's credits. On a narrow map they go on top, clear of the Add place button.
     instance.addControl(
       new maplibregl.AttributionControl({ compact: true }),
-      container.current.clientWidth < 600 ? 'top-right' : 'bottom-right',
+      box.clientWidth < 600 ? 'top-right' : 'bottom-right',
     );
 
     const emit = (isGesture: boolean) => {
