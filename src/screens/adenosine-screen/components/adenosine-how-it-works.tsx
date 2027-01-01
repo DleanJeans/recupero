@@ -65,7 +65,7 @@ export function AdenosineHowItWorks() {
       badge: max,
       bg: Colors.typeBtn.undesirable,
       fg: Colors.typeText.undesirable,
-      text: 'bar is full and red',
+      text: 'red from here, and the bar in Needs is full',
     },
   ];
   const lineRules = [
@@ -80,10 +80,18 @@ export function AdenosineHowItWorks() {
       badge: formatAdenosineHours(maxHours),
       bg: Colors.typeBtn.undesirable,
       fg: Colors.typeText.undesirable,
-      text: 'bar is full and red; keeps counting past it',
+      text: 'red from here, and the bar in Needs is full; keeps counting past it',
     },
   ];
-  const rules = curve ? curveRules : lineRules;
+  const rules = [
+    ...(curve ? curveRules : lineRules),
+    {
+      badge: '0h',
+      bg: Colors.bg.input,
+      fg: Colors.text.primary,
+      text: "today's bar starts here when you first wake up; a nap lowers it without restarting it",
+    },
+  ];
 
   return (
     <View style={styles.wrap}>

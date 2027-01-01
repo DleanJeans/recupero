@@ -47,7 +47,7 @@ export function AdenosineScreen() {
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
   const adenosine = useAdenosine();
-  const tonight = useAdenosineTonight(adenosine);
+  const { tonight, missedBedtime } = useAdenosineTonight(adenosine);
   const chart = useAdenosineChart({ ...adenosine, tonightAt: tonight?.at });
   const savedTab = useScreenUiStore(state => state.adenosineTab);
   const setTab = useScreenUiStore(state => state.setAdenosineTab);
@@ -167,6 +167,7 @@ export function AdenosineScreen() {
                 <AdenosineNowCard
                   adenosine={adenosine}
                   tonight={tonight}
+                  missedBedtime={missedBedtime}
                 />
                 {sleepsContent}
                 <AdenosineNeedsToggle />
@@ -191,6 +192,7 @@ export function AdenosineScreen() {
               <AdenosineNowCard
                 adenosine={adenosine}
                 tonight={tonight}
+                missedBedtime={missedBedtime}
               />
             </View>
             <IconTabs

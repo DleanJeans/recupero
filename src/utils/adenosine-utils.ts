@@ -323,6 +323,13 @@ function getNextClockTime(minuteOfDay: number, now: number): Date {
   return next;
 }
 
+/** The usual bedtime that has just gone by while you're still up. Undefined before it, or once the next day is on. */
+export function getMissedBedtime(wokeAt: number, bedtimeMinute: number, now: number): number | undefined {
+  const bedtime = getNextClockTime(bedtimeMinute, now);
+  const last = bedtime.setDate(bedtime.getDate() - 1);
+  return wokeAt < last && now - last < LATE_NIGHT_MAX_MS ? last : undefined;
+}
+
 /**
  * Buildup at the usual bedtime (`bedtimeMinute` of the day) if you stay up until then. Undefined with no level now,
  * or when bedtime has just gone by and you're still up: the number now is tonight's.
@@ -334,10 +341,8 @@ export function getTonightBuildup(
   now: number,
 ): { at: number; hours: number } | undefined {
   if (state.hours == null || state.wokeAt == null) return undefined;
-  const bedtime = getNextClockTime(bedtimeMinute, now);
-  const at = bedtime.getTime();
-  const lastBedtime = bedtime.setDate(bedtime.getDate() - 1);
-  if (state.wokeAt < lastBedtime && now - lastBedtime < LATE_NIGHT_MAX_MS) return undefined;
+  if (getMissedBedtime(state.wokeAt, bedtimeMinute, now) != null) return undefined;
+  const at = getNextClockTime(bedtimeMinute, now).getTime();
   return { at, hours: riseAwake(state.hours, (at - now) / MS_PER_HOUR, settings) };
 }
 

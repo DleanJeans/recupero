@@ -44,6 +44,12 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2027-01-01',
     items: [
       {
+        text: 'Adenosine’s bar now shows only today: it starts when you first wake up and fills by your usual bedtime.',
+        ticket: 'REC-176',
+        screen: 'Adenosine',
+        linkPhrase: 'Adenosine',
+      },
+      {
         text: 'Places can be home to several people: tap a place, then pick everyone who lives there at once.',
         ticket: 'REC-175',
         screen: 'SavedPlaces',
