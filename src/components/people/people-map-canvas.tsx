@@ -4,6 +4,7 @@ import { type LayoutChangeEvent, Pressable, StyleSheet, View } from 'react-nativ
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { usePersonLabel } from '../../hooks/use-person-labels';
+import { useWebZoom } from '../../hooks/use-web-zoom';
 import type { Person } from '../../types/person';
 import { Colors } from '../../utils/colors';
 import {
@@ -15,6 +16,7 @@ import {
   ME_ID,
   type Point,
   turnPoint,
+  zoomAt,
 } from '../../utils/people-map-utils';
 import { Button } from '../button';
 import { CircleGuide, MapLineView, PlainSegment, SectorEdge } from './map-line';
@@ -50,7 +52,7 @@ interface PeopleMapCanvasProps {
   onPressBackground: () => void;
 }
 
-/** The people map itself: drag to move, pinch or the buttons to zoom, tap people, lines and bubbles. */
+/** The people map itself: drag to move, pinch, Ctrl + scroll or the buttons to zoom, tap people, lines and bubbles. */
 export function PeopleMapCanvas({
   mode,
   layout,
@@ -72,7 +74,9 @@ export function PeopleMapCanvas({
 }: PeopleMapCanvasProps) {
   const labelOf = usePersonLabel();
   const [view, setView] = useState({ width: 0, height: 0 });
-  const [zoom, setZoom] = useState(1);
+  // Zoomed in far enough to name everyone
+  const [closeUp, setCloseUp] = useState(false);
+  const frame = useRef<View>(null);
   const scale = useSharedValue(1);
   const tx = useSharedValue(0);
   const ty = useSharedValue(0);
@@ -86,13 +90,13 @@ export function PeopleMapCanvas({
       scale.value = next.scale;
       tx.value = next.tx;
       ty.value = next.ty;
-      setZoom(next.scale);
+      setCloseUp(next.scale >= LABEL_ZOOM);
     },
     [scale, tx, ty],
   );
   const settle = useCallback((next: { scale: number; tx: number; ty: number }) => {
     target.current = next;
-    setZoom(next.scale);
+    setCloseUp(next.scale >= LABEL_ZOOM);
   }, []);
 
   const fit = useCallback(
@@ -112,14 +116,10 @@ export function PeopleMapCanvas({
     if (view.width > 0) fit(fitTo.length ? fitTo : corners);
   }, [fitKey, turned, view.width, view.height]);
 
-  const zoomBy = (factor: number) => {
-    const now = target.current;
-    const next = Math.min(MAX_SCALE, Math.max(MIN_SCALE, now.scale * factor));
-    // Zoom around the middle of the window
-    const cx = (view.width / 2 - now.tx) / now.scale;
-    const cy = (view.height / 2 - now.ty) / now.scale;
-    moveTo({ scale: next, tx: view.width / 2 - cx * next, ty: view.height / 2 - cy * next });
+  const zoomBy = (factor: number, at: Point = { x: view.width / 2, y: view.height / 2 }) => {
+    moveTo(zoomAt(target.current, factor, at, { minScale: MIN_SCALE, maxScale: MAX_SCALE }));
   };
+  useWebZoom(frame, zoomBy);
 
   const pan = Gesture.Pan()
     .averageTouches(true)
@@ -168,6 +168,7 @@ export function PeopleMapCanvas({
   const center = layout.center;
   return (
     <View
+      ref={frame}
       style={styles.viewport}
       onLayout={onLayout}
     >
@@ -246,8 +247,7 @@ export function PeopleMapCanvas({
               const me = id === ME_ID;
               const person = people.get(id);
               if (!me && !person) return null;
-              const showLabel =
-                mode === 'tree' || !crowded || zoom >= LABEL_ZOOM || me || id === focusId || myStrength(id) >= 2;
+              const showLabel = mode === 'tree' || !crowded || closeUp || me || id === focusId || myStrength(id) >= 2;
               return (
                 <MapNode
                   key={id}

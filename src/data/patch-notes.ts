@@ -44,6 +44,13 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2027-01-01',
     items: [
       {
+        text: 'Social’s Map: pinching or Ctrl + scrolling now zooms the map instead of the whole page.',
+        ticket: 'REC-174',
+        web: true,
+        screen: 'Social',
+        linkPhrase: 'Map',
+      },
+      {
         text: 'A new button on the Family tree turns it 90°, so you can read it with your phone sideways.',
         ticket: 'REC-173',
         screen: 'Social',

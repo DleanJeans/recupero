@@ -686,6 +686,18 @@ export function turnPoint({ x, y }: Point): Point {
   return { x: -y, y: x };
 }
 
+/** Zooms by `factor`, keeping the point of the window at `at` where it is. */
+export function zoomAt(
+  place: { scale: number; tx: number; ty: number },
+  factor: number,
+  at: Point,
+  limits: { minScale: number; maxScale: number },
+): { scale: number; tx: number; ty: number } {
+  const scale = Math.min(limits.maxScale, Math.max(limits.minScale, place.scale * factor));
+  const ratio = scale / place.scale;
+  return { scale, tx: at.x - (at.x - place.tx) * ratio, ty: at.y - (at.y - place.ty) * ratio };
+}
+
 /** Scale and shift that fit the points in a window of this size, centred. */
 export function fitPoints(
   points: Point[],

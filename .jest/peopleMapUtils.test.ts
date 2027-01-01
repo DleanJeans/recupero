@@ -13,6 +13,7 @@ import {
   OTHERS_GROUP_ID,
   orientTie,
   turnPoint,
+  zoomAt,
 } from '../src/utils/people-map-utils';
 
 const METRICS = { col: 92, row: 120, name: 37, rootName: 42, barTop: 46, barBottom: 30, barStep: 14 };
@@ -300,5 +301,21 @@ describe('turned family tree', () => {
     // Still centred in the window
     expect(turned.tx - 100 * turned.scale).toBeCloseTo(150);
     expect(turned.ty + 300 * turned.scale).toBeCloseTo(350);
+  });
+});
+
+describe('zoomAt', () => {
+  const limits = { minScale: 0.5, maxScale: 2 };
+
+  it('keeps the point under the pointer where it is', () => {
+    const place = { scale: 1, tx: 10, ty: 20 };
+    const next = zoomAt(place, 1.5, { x: 100, y: 80 }, limits);
+    expect(next.scale).toBe(1.5);
+    expect((100 - next.tx) / next.scale).toBeCloseTo((100 - place.tx) / place.scale);
+    expect((80 - next.ty) / next.scale).toBeCloseTo((80 - place.ty) / place.scale);
+  });
+
+  it('stops at the limits without moving the map', () => {
+    expect(zoomAt({ scale: 2, tx: 10, ty: 20 }, 3, { x: 100, y: 80 }, limits)).toEqual({ scale: 2, tx: 10, ty: 20 });
   });
 });
