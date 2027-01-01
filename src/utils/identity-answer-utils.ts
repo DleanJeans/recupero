@@ -1,0 +1,188 @@
+import type { BehaviorEntry, BehaviorType } from '../types/behavior';
+import type { IdentityVoter } from '../types/identity';
+import { cleanIdentityText, getDefaultVoteMode } from './identity-utils';
+
+/** Longest description that is sent: a search takes only so much. */
+export const MAX_DESCRIPTION = 400;
+export const MAX_IDENTITY_TEXT = 60;
+const MAX_HABIT_LENGTH = 40;
+const MAX_HABITS = 5;
+
+/** What Google is asked. The labels are what `parseIdentityAnswer` looks for. No behaviour of the user is sent. */
+export function getIdentityQuestion(description: string): string {
+  const text = description.replace(/\s+/g, ' ').trim().slice(0, MAX_DESCRIPTION);
+  return [
+    `Turn this into an identity: "${text}". Answer in English, only in this format, one line each.`,
+    "Identity: I'm someone who… (6 words or fewer)",
+    'Or: two other ways to say it, separated by /',
+    'Emoji: one',
+    'Do: three short habits, separated by commas',
+    'Avoid: one habit to resist',
+  ].join('\n');
+}
+
+/** Google's results page, where the AI Overview is. English, so the page's own words can be recognised. */
+export const getIdentitySearchUrl = (description: string) =>
+  `https://www.google.com/search?hl=en&q=${encodeURIComponent(getIdentityQuestion(description))}`;
+/** The same question in AI Mode. */
+export const getIdentityAiModeUrl = (description: string) => `${getIdentitySearchUrl(description)}&udm=50`;
+
+export interface IdentityAnswer {
+  /** What comes after "I'm someone". */
+  text: string;
+  others: string[];
+  icon?: string;
+  habits: string[];
+  avoid: string[];
+}
+
+const LABEL = /(?:^|[\s•*_>–—-])(Identity|Or|Emoji|Do|Avoid)[*_]*\s*[:：][*_]*/g;
+const EMOJI =
+  /\p{RI}\p{RI}|\p{Extended_Pictographic}[\uFE0F\u{1F3FB}-\u{1F3FF}]*(?:\u200D\p{Extended_Pictographic}[\uFE0F\u{1F3FB}-\u{1F3FF}]*)*/u;
+
+/** "**I'm a person who cooks.**" → "who cooks". */
+function cleanSaying(raw: string): string {
+  const bare = raw.replace(/[*_"“”[\]]/g, '').replace(/\s+/g, ' ');
+  const text = cleanIdentityText(bare.trim().replace(/^i(?:['’]?m| am) (?:someone|somebody|a person)\s*/i, ''));
+  return text.replace(/[.,;:\s]+$/, '').slice(0, MAX_IDENTITY_TEXT);
+}
+
+/** The question is on the page too: its own example lines aren't an answer. */
+const isSaying = (text: string) => /\p{L}+\s+\p{L}/u.test(text) && !/words or fewer|…$|\.\.\.$|other ways/i.test(text);
+
+function splitHabits(raw: string): string[] {
+  return raw
+    .split(/[,;/\n•]|\s\d+[.)]\s/)
+    .map(part =>
+      part
+        .replace(/[*_"“”[\]]/g, '')
+        .replace(/^\s*(?:\d+[.)]|[-–—]|and\s)\s*/i, '')
+        .replace(/[.\s]+$/, '')
+        .trim(),
+    )
+    .filter(part => /\p{L}{2}/u.test(part) && part.length <= MAX_HABIT_LENGTH)
+    .slice(0, MAX_HABITS)
+    .map(part => part[0].toUpperCase() + part.slice(1));
+}
+
+/** The text up to the first line break after something was said. */
+const firstLine = (text: string) => text.trim().split('\n')[0];
+
+/** Reads the newest answer out of a whole page or a copied text. Null when there is none. */
+export function parseIdentityAnswer(page: string): IdentityAnswer | null {
+  const labels = [...page.matchAll(LABEL)].map(match => ({
+    name: match[1],
+    start: match.index,
+    end: match.index + match[0].length,
+  }));
+  for (let i = labels.length - 1; i >= 0; i--) {
+    if (labels[i].name !== 'Identity') continue;
+    const values: Record<string, string> = {};
+    for (let j = i; j < labels.length && !(j > i && labels[j].name === 'Identity'); j++) {
+      const { name, end } = labels[j];
+      if (values[name] != null) break;
+      const next = labels[j + 1];
+      // The last label has the rest of the page after it
+      const last = !next || name === 'Avoid';
+      const value = page.slice(end, next?.start);
+      values[name] = last ? firstLine(value) : value;
+    }
+    const text = cleanSaying(firstLine(values.Identity));
+    if (!isSaying(text)) continue;
+    return {
+      text,
+      others: (values.Or ?? '')
+        .split(/[/;\n]|,\s*(?=who\b)|\bor\b(?=\s+(?:who|i['’]m)\b)/i)
+        .map(cleanSaying)
+        .filter((other, index, all) => isSaying(other) && other !== text && all.indexOf(other) === index)
+        .slice(0, 3),
+      icon: values.Emoji?.match(EMOJI)?.[0],
+      habits: splitHabits(values.Do ?? ''),
+      avoid: splitHabits(values.Avoid ?? '').slice(0, 2),
+    };
+  }
+  return null;
+}
+
+/** Whether every line of the answer is there: while it is still being written the later ones are missing. */
+export const isAnswerComplete = ({ icon, habits, avoid }: IdentityAnswer) =>
+  icon != null && habits.length > 0 && avoid.length > 0;
+
+const SKIPPED_WORDS = new Set(
+  'a an the my your some at to for of and with in on out up more each every daily day new own healthy'.split(' '),
+);
+/** Words that mean the same in a habit's name. */
+const SAME_WORDS: Record<string, string> = {
+  buy: 'shop',
+  exercis: 'workout',
+  train: 'workout',
+  gym: 'workout',
+  stroll: 'walk',
+  tidy: 'clean',
+  jog: 'run',
+  takeout: 'food',
+  takeaway: 'food',
+};
+
+function stem(word: string): string {
+  let base = word;
+  if (/ies$/.test(base) && base.length > 4) base = `${base.slice(0, -3)}y`;
+  else if (/[^s]s$/.test(base) && base.length > 3) base = base.slice(0, -1);
+  if (/ing$/.test(base) && base.length > 5) base = base.slice(0, -3).replace(/([^aeiouls])\1$/, '$1');
+  base = base.replace(/e$/, '');
+  return SAME_WORDS[base] ?? base;
+}
+
+function getNameWords(name: string): Set<string> {
+  const plain = name.normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/gi, 'd').toLowerCase();
+  const joined = plain.replace(/\bwork(ing)? out\b/g, 'workout');
+  return new Set((joined.match(/[\p{L}\p{N}]+/gu) ?? []).filter(word => !SKIPPED_WORDS.has(word)).map(stem));
+}
+
+/** How alike two names are, 0..1: 1 when they say the same words. */
+function getLikeness(a: Set<string>, b: Set<string>): number {
+  if (a.size === 0 || b.size === 0) return 0;
+  const shared = [...a].filter(word => b.has(word)).length;
+  return (2 * shared) / (a.size + b.size);
+}
+
+/** Two words out of three: "cook a meal" is "Cook", but "drink water" isn't "Drink milk". */
+const MIN_LIKENESS = 0.66;
+
+/** A habit Google suggested that no behaviour matches. It is made with the identity when `on`. */
+export interface SuggestedHabit {
+  name: string;
+  type: BehaviorType;
+  on: boolean;
+}
+
+/** Finds the user's own behaviours for the habits in an answer. Ones to avoid vote by being resisted. */
+export function matchHabits(
+  { habits, avoid }: Pick<IdentityAnswer, 'habits' | 'avoid'>,
+  behaviors: readonly BehaviorEntry[],
+): { voters: IdentityVoter[]; suggested: SuggestedHabit[] } {
+  const named = behaviors
+    .filter(behavior => behavior.archivedAt == null)
+    .map(behavior => ({ behavior, words: getNameWords(behavior.name) }));
+  const voters: IdentityVoter[] = [];
+  const suggested: SuggestedHabit[] = [];
+  const add = (name: string, resist: boolean) => {
+    const words = getNameWords(name);
+    const [best] = named
+      .filter(({ behavior }) => resist || behavior.type !== 'undesirable')
+      .map(item => ({ ...item, likeness: getLikeness(words, item.words) }))
+      .filter(({ likeness }) => likeness >= MIN_LIKENESS)
+      .sort((a, b) => b.likeness - a.likeness || b.behavior.logs.length - a.behavior.logs.length);
+    if (!best) {
+      if (!suggested.some(item => item.name === name)) {
+        suggested.push({ name, type: resist ? 'undesirable' : 'desirable', on: false });
+      }
+      return;
+    }
+    if (voters.some(voter => voter.behaviorId === best.behavior.id)) return;
+    voters.push({ behaviorId: best.behavior.id, mode: resist ? 'urge' : getDefaultVoteMode(best.behavior) });
+  };
+  for (const name of habits) add(name, false);
+  for (const name of avoid) add(name, true);
+  return { voters, suggested };
+}

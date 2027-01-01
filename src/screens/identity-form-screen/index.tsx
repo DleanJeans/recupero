@@ -16,9 +16,16 @@ import { useDiscardGuard, useFormChanged } from '../../hooks/use-discard-guard';
 import { useVotesOf } from '../../hooks/use-identity-votes';
 import { useBehaviorStore } from '../../store/behavior-store';
 import { useIdentitiesStore } from '../../store/identities-store';
+import { useSettingsStore } from '../../store/settings-store';
 import type { IdentityVoter } from '../../types/identity';
 import type { RootStackParamList } from '../../types/navigation';
 import { Colors } from '../../utils/colors';
+import {
+  type IdentityAnswer,
+  MAX_IDENTITY_TEXT,
+  matchHabits,
+  type SuggestedHabit,
+} from '../../utils/identity-answer-utils';
 import {
   cleanIdentityText,
   DEFAULT_IDENTITY_ICON,
@@ -28,9 +35,17 @@ import {
   IDENTITY_STARTERS,
 } from '../../utils/identity-utils';
 import { StackBehaviorPickerModal } from '../behavior-screen/components/stack-behavior-picker-modal';
+import { DescribeCard } from './components/describe-card';
+import { SuggestedHabitRow } from './components/suggested-habit-row';
 import { VoterRow } from './components/voter-row';
 
 type IdentityFormRoute = NativeStackScreenProps<RootStackParamList, 'IdentityForm'>['route'];
+
+/** What the form had before Google filled it in, and the other wordings Google gave. */
+interface Filled {
+  before: { text: string; icon: string; voters: IdentityVoter[] };
+  sayings: string[];
+}
 
 /** Makes or changes an identity: its sentence, icon, colour and the behaviours that vote for it. */
 export function IdentityFormScreen() {
@@ -49,16 +64,30 @@ export function IdentityFormScreen() {
   const [icon, setIcon] = useState(existing?.icon ?? DEFAULT_IDENTITY_ICON);
   const [color, setColor] = useState(existing?.color ?? IDENTITY_COLORS[count % IDENTITY_COLORS.length]);
   const [voters, setVoters] = useState<IdentityVoter[]>(existing?.voters ?? []);
+  const addBehavior = useBehaviorStore(state => state.addBehavior);
+  const hidePrivate = useSettingsStore(state => state.hidePrivate);
   const [picking, setPicking] = useState(false);
+  const [description, setDescription] = useState('');
+  const [filled, setFilled] = useState<Filled | null>(null);
+  const [habits, setHabits] = useState<SuggestedHabit[]>([]);
   const { stats } = useVotesOf(voters);
-  const leave = useDiscardGuard(useFormChanged([text.trim(), icon, color, voters]));
+  const leave = useDiscardGuard(useFormChanged([text.trim(), icon, color, voters, description.trim(), habits]));
 
   const handleSave = () => {
-    const input = { text: cleanIdentityText(text), icon: icon || DEFAULT_IDENTITY_ICON, color, voters };
-    if (!input.text) {
+    const sentence = cleanIdentityText(text);
+    if (!sentence) {
       Alert.alert('Finish the sentence', `${IDENTITY_PREFIX}… who takes care of my body, for example.`);
       return;
     }
+    const made = habits
+      .filter(({ on }) => on)
+      .map(
+        ({ name, type }): IdentityVoter => ({
+          behaviorId: addBehavior(name, type),
+          mode: type === 'undesirable' ? 'urge' : 'log',
+        }),
+      );
+    const input = { text: sentence, icon: icon || DEFAULT_IDENTITY_ICON, color, voters: [...voters, ...made] };
     if (existing) updateIdentity(existing.id, input);
     else addIdentity(input);
     leave();
@@ -79,6 +108,30 @@ export function IdentityFormScreen() {
         },
       },
     ]);
+  };
+
+  const fillIn = (answer: IdentityAnswer) => {
+    // Asking again starts from what was there before the first answer
+    const before = filled?.before ?? { text, icon, voters };
+    const pickable = hidePrivate ? behaviors.filter(behavior => !behavior.private) : behaviors;
+    const found = matchHabits(answer, pickable);
+    setFilled({ before, sayings: [answer.text, ...answer.others] });
+    setText(answer.text);
+    setIcon(answer.icon ?? before.icon);
+    setVoters([
+      ...before.voters,
+      ...found.voters.filter(voter => before.voters.every(({ behaviorId }) => behaviorId !== voter.behaviorId)),
+    ]);
+    setHabits(found.suggested);
+  };
+
+  const undoFill = () => {
+    if (!filled) return;
+    setText(filled.before.text);
+    setIcon(filled.before.icon);
+    setVoters(filled.before.voters);
+    setHabits([]);
+    setFilled(null);
   };
 
   const addVoters = (ids: string[]) => {
@@ -107,6 +160,15 @@ export function IdentityFormScreen() {
       >
         <ColumnFlow gap={18}>
           <View style={styles.section}>
+            {!existing && (
+              <DescribeCard
+                value={description}
+                onChangeText={setDescription}
+                filled={filled != null}
+                onAnswer={fillIn}
+                onUndo={undoFill}
+              />
+            )}
             <IdentityCard
               identity={{ text: text.trim(), icon, color }}
               stats={stats}
@@ -126,13 +188,37 @@ export function IdentityFormScreen() {
                   onChangeText={setText}
                   placeholder="who…"
                   placeholderTextColor={Colors.text.faint}
-                  maxLength={60}
+                  maxLength={MAX_IDENTITY_TEXT}
                   autoCapitalize="none"
                   accessibilityLabel={`${IDENTITY_PREFIX}…`}
                 />
               </View>
             </View>
-            {text.trim() === '' && (
+            {filled && filled.sayings.length > 1 && (
+              <View style={styles.starters}>
+                {filled.sayings.map(saying => (
+                  <Pressable
+                    key={saying}
+                    style={({ pressed }) => [
+                      styles.starter,
+                      saying === text && styles.starterOn,
+                      pressed && styles.pressed,
+                    ]}
+                    onPress={() => setText(saying)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: saying === text }}
+                  >
+                    <Text
+                      style={[styles.starterText, saying === text && styles.starterTextOn]}
+                      numberOfLines={1}
+                    >
+                      {saying}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+            )}
+            {!filled && text.trim() === '' && (
               <View style={styles.starters}>
                 {IDENTITY_STARTERS.map(starter => (
                   <Pressable
@@ -179,6 +265,15 @@ export function IdentityFormScreen() {
                 />
               );
             })}
+            {habits.map(habit => (
+              <SuggestedHabitRow
+                key={habit.name}
+                habit={habit}
+                onToggle={() =>
+                  setHabits(current => current.map(item => (item === habit ? { ...item, on: !item.on } : item)))
+                }
+              />
+            ))}
             <Button onPress={() => setPicking(true)}>+ Add behaviors</Button>
             <Text style={styles.hint}>Logs you already have count too.</Text>
           </View>
@@ -219,13 +314,16 @@ const styles = StyleSheet.create({
   },
   starters: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   starter: {
+    maxWidth: '100%',
     height: 36,
     justifyContent: 'center',
     paddingHorizontal: 13,
     borderRadius: 18,
     backgroundColor: Colors.bg.input,
   },
+  starterOn: { backgroundColor: Colors.text.primary },
   starterText: { color: Colors.text.secondary, fontSize: 14 },
+  starterTextOn: { color: Colors.bg.dark },
   pressed: { opacity: 0.7 },
   colors: { flexDirection: 'row', gap: 10, flexWrap: 'wrap' },
   swatch: { width: 38, height: 38, borderRadius: 19, borderWidth: 3, borderColor: 'transparent' },

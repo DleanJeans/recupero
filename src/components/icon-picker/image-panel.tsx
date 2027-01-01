@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
 import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { readClipboardText } from '../../utils/clipboard-utils';
 import { Colors } from '../../utils/colors';
 import {
   DEFAULT_CROP,
@@ -33,16 +34,6 @@ const PREVIEW_DELAY_MS = 600;
 
 /** Let the picker's slide-in animation finish before opening Google Images on top of it. */
 const OPEN_SEARCH_DELAY_MS = 600;
-
-/** Reads the clipboard text. Resolves to '' when it is empty or this build lacks the clipboard module. */
-async function readClipboardText(): Promise<string> {
-  try {
-    const Clipboard: typeof import('expo-clipboard') = require('expo-clipboard');
-    return (await Clipboard.getStringAsync()).trim();
-  } catch {
-    return '';
-  }
-}
 
 /** An image as the icon: a photo from the phone, Google Images or a pasted link, then crop. Kept on the phone. */
 export function ImagePanel({ value, nameHint, autoSearch = true, onUse }: Props) {

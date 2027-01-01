@@ -44,6 +44,12 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2027-01-01',
     items: [
       {
+        text: "On New identity, describe yourself in your own words and let Google's AI fill in the rest.",
+        ticket: 'REC-183',
+        screen: 'IdentityForm',
+        linkPhrase: 'New identity',
+      },
+      {
         text: 'On the Adenosine graph, only the buildup line carries on in dashes to bedtime, not the trend.',
         ticket: 'REC-166',
         screen: 'Adenosine',
