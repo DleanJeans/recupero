@@ -2,7 +2,14 @@ import type { BehaviorEntry, Category } from '../types/behavior';
 import type { CravingLog } from '../types/craving';
 import type { Identity, IdentityVoter } from '../types/identity';
 import { toDateString } from './date-utils';
-import { canLogVote, countVotesOnDay, getIdentityVotes, getVoteProgress, type IdentityStats } from './identity-utils';
+import {
+  canLogVote,
+  countVotesOnDay,
+  getIdentityVotes,
+  getVoteProgress,
+  getVotingBehaviors,
+  type IdentityStats,
+} from './identity-utils';
 
 /** More new votes than this at once is an import or a big sync, not something just done. */
 export const MAX_FILL_VOTES = 25;
@@ -58,18 +65,17 @@ export function getIdentityFills(
     const source =
       gained > 0
         ? (newest?.reachedBy ?? newest)?.behaviorId
-        : voters.find(voter => {
-            const { behaviorId, mode } = voter;
-            const behavior = mode === 'day' && current.behaviors.find(item => item.id === behaviorId);
-            return (
-              behavior &&
-              madeByHand(
-                behavior,
-                previous.behaviors.find(item => item.id === behaviorId),
-                voter,
-              )
-            );
-          })?.behaviorId;
+        : voters
+            .filter(({ mode }) => mode === 'day')
+            .flatMap(voter =>
+              getVotingBehaviors(voter, voters, current.behaviors).filter(behavior =>
+                madeByHand(
+                  behavior,
+                  previous.behaviors.find(item => item.id === behavior.id),
+                  voter,
+                ),
+              ),
+            )[0]?.id;
     if (gained === 0 && !source) continue;
     fills.push({
       identityId: id,

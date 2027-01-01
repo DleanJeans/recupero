@@ -44,7 +44,7 @@ export function StarProgressBar({ behavior, dateStr, todayStr }: Props) {
     [logCount, thresholds],
   );
 
-  const identities = useBehaviorIdentities(behavior.id);
+  const identities = useBehaviorIdentities(behavior);
 
   if (!thresholds || segments.length === 0) return null;
 

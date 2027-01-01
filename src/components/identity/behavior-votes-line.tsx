@@ -18,7 +18,7 @@ interface Props {
 
 /** Whose votes a behaviour's logs are, on a Routines card. One with a target shows the icons on its target bar. */
 export function BehaviorVotesLine({ behavior, dateStr, todayStr }: Props) {
-  const identities = useBehaviorIdentities(behavior.id);
+  const identities = useBehaviorIdentities(behavior);
   const dayCutoffHour = useSettingsStore(state => state.dayCutoffHour);
   if (identities.length === 0 || getThresholds(behavior)) return null;
   return (

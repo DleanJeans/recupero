@@ -23,7 +23,7 @@ interface DayLogCardProps {
 
 export function DayLogCard({ entry, selectedDate, categories, onEditLog }: DayLogCardProps) {
   const { behavior, log } = entry;
-  const identities = useBehaviorIdentities(behavior.id);
+  const identities = useBehaviorIdentities(behavior);
   const category = categories.find(item => item.id === behavior.categoryId);
   const metadataFields = category?.metadataFields ?? [];
   const targets = useLinkTargets();

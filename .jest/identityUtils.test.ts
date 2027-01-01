@@ -14,6 +14,7 @@ import {
   getVoteBar,
   getVoteProgress,
   groupVotesByDay,
+  makeCategoryVoter,
   replaceIdentityRest,
   splitIdentityText,
 } from '../src/utils/identity-utils';
@@ -123,7 +124,9 @@ describe('behavior side', () => {
     expect(formatBehaviorVotes([daily], drunk(3), '2027-01-02', CUTOFF)).toBe('Voted today');
     expect(formatBehaviorVotes([daily], drunk(0), '2027-01-02', CUTOFF)).toBe('No vote yet today');
     expect(formatBehaviorVotes([each], drunk(2), '2027-01-02', CUTOFF, false)).toBe('2 votes');
-    expect(getIdentitiesOfBehavior([identity([{ behaviorId: 'water', mode: 'urge' }])], 'water')).toEqual([]);
+    expect(getIdentitiesOfBehavior([identity([{ behaviorId: 'water', mode: 'urge' }])], behavior('water', []))).toEqual(
+      [],
+    );
   });
   it('tidies the sentence', () => {
     expect(cleanIdentityText("  I'm someone who  finishes things ")).toBe('who finishes things');
@@ -183,6 +186,46 @@ describe('a shortest log', () => {
     const nap = log('nap', at(2, 15), { endTimestamp: at(2, 16) });
     const after = { behaviors: [behavior('sleep', [night('long', 2, 8), nap])], cravings: [] };
     expect(getIdentityFills([me], before, after, at(2, 17), CUTOFF)).toEqual([]);
+  });
+});
+
+describe('a whole category', () => {
+  const member = (id: string, logs: LogEntry[], extra: Partial<BehaviorEntry> = {}) =>
+    ({ ...behavior(id, logs), categoryId: 'gym', ...extra }) as BehaviorEntry;
+  const squat = member('squat', [log('s1', at(1, 9)), log('s2', at(2, 10))]);
+  const bench = member('bench', [log('b1', at(1, 8)), log('b2', at(2, 11))]);
+  const skip = member('skip', [log('x', at(1, 7))], { type: 'undesirable' });
+  const all = [squat, bench, skip, behavior('water', [log('w', at(1, 9))])];
+  const voter = makeCategoryVoter('gym', all);
+  const ids = (voters: IdentityVoter[], behaviors = all) =>
+    getIdentityVotes(voters, behaviors, [], CUTOFF, []).map(({ id }) => id);
+
+  it('counts every behavior in it except ones to avoid', () => {
+    expect(voter).toEqual({ behaviorId: 'category:gym', categoryId: 'gym', mode: 'log' });
+    expect(ids([voter])).toEqual(['b2', 's2', 's1', 'b1']);
+    expect(ids([{ ...voter, mode: 'day' }])).toEqual(['s2', 'b1']);
+    expect(ids([voter], [...all, member('new', [log('n', at(3, 9))])])[0]).toBe('n');
+  });
+
+  it('leaves a behavior with its own rule to that rule', () => {
+    expect(ids([voter, { behaviorId: 'squat', mode: 'log' }])).toHaveLength(4);
+    expect(ids([voter, { behaviorId: 'squat', mode: 'urge' }])).toEqual(['b2', 'b1']);
+  });
+
+  it('shows on its behaviors and says when the day had voted', () => {
+    const me = identity([{ ...voter, mode: 'day' }]);
+    expect(getIdentitiesOfBehavior([me], squat)).toEqual([me]);
+    expect(getIdentitiesOfBehavior([me], skip)).toEqual([]);
+    expect(formatBehaviorVotes([identity([voter])], squat, '2027-01-02', CUTOFF)).toBe('1 vote today');
+    const more = member('bench', [...bench.logs, log('b3', at(2, 12))]);
+    const [fill] = getIdentityFills(
+      [me],
+      { behaviors: all, cravings: [] },
+      { behaviors: [squat, more, skip], cravings: [] },
+      at(2, 13),
+      CUTOFF,
+    );
+    expect(fill).toMatchObject({ behaviorId: 'bench', from: 2, to: 2 });
   });
 });
 

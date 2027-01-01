@@ -106,7 +106,7 @@ export function BehaviorHeader({
   const color = getBehaviorTypeColor(behavior.type);
   const name = titleOverride ?? behavior.name;
   const hasStars = getThresholds(behavior) != null;
-  const votes = useBehaviorIdentities(behavior.id).length > 0;
+  const votes = useBehaviorIdentities(behavior).length > 0;
   const cooldownActive = isCooldownActive(behavior);
   const hasLastLog = behavior.lastTimestamp != null;
   const showDecay = behavior.xpEnabled && behavior.xpDecay && effectiveXp > 0;

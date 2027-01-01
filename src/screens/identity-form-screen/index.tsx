@@ -29,16 +29,19 @@ import {
 } from '../../utils/identity-answer-utils';
 import { formatTargetGoal, getDailyTargets, getTargetName, makeTargetVoter } from '../../utils/identity-target-utils';
 import {
+  CATEGORY_VOTER,
   cleanIdentityText,
   DEFAULT_IDENTITY_ICON,
   getDefaultVoteMode,
   IDENTITY_COLORS,
   IDENTITY_STARTERS,
+  makeCategoryVoter,
   replaceIdentityRest,
   splitIdentityText,
 } from '../../utils/identity-utils';
 import { StackBehaviorPickerModal } from '../behavior-screen/components/stack-behavior-picker-modal';
 import { OptionPickerModal } from '../project-node-form-screen/components/option-picker-modal';
+import { CategoryVoterRow } from './components/category-voter-row';
 import { DescribeCard } from './components/describe-card';
 import { SuggestedHabitRow } from './components/suggested-habit-row';
 import { TargetRow } from './components/target-row';
@@ -159,6 +162,7 @@ export function IdentityFormScreen() {
     setVoters(current => [
       ...current,
       ...ids.flatMap(id => {
+        if (id.startsWith(CATEGORY_VOTER)) return [makeCategoryVoter(id.slice(CATEGORY_VOTER.length), behaviors)];
         const behavior = behaviors.find(item => item.id === id);
         return behavior ? [{ behaviorId: id, mode: getDefaultVoteMode(behavior) }] : [];
       }),
@@ -279,6 +283,19 @@ export function IdentityFormScreen() {
                   />
                 );
               }
+              const change = (next: IdentityVoter) =>
+                setVoters(current => current.map(item => (item === voter ? next : item)));
+              if (voter.categoryId) {
+                return (
+                  <CategoryVoterRow
+                    key={behaviorId}
+                    voter={voter}
+                    voters={voters}
+                    onChange={change}
+                    onRemove={() => removeVoter(behaviorId)}
+                  />
+                );
+              }
               const behavior = behaviors.find(item => item.id === behaviorId);
               if (!behavior) return null;
               return (
@@ -286,7 +303,7 @@ export function IdentityFormScreen() {
                   key={behaviorId}
                   behavior={behavior}
                   voter={voter}
-                  onChange={next => setVoters(current => current.map(item => (item === voter ? next : item)))}
+                  onChange={change}
                   onRemove={() => removeVoter(behaviorId)}
                 />
               );
@@ -300,7 +317,7 @@ export function IdentityFormScreen() {
                 }
               />
             ))}
-            <Button onPress={() => setPicking('behaviors')}>+ Add behaviors</Button>
+            <Button onPress={() => setPicking('behaviors')}>+ Add behaviors or categories</Button>
             {targets.length > 0 && <Button onPress={() => setPicking('target')}>+ Add a daily target</Button>}
             <Text style={styles.hint}>Logs you already have count too.</Text>
           </View>
@@ -317,6 +334,7 @@ export function IdentityFormScreen() {
         excludeIds={voters.map(({ behaviorId }) => behaviorId)}
         onClose={() => setPicking(undefined)}
         onPickMany={addVoters}
+        categoryIdPrefix={CATEGORY_VOTER}
       />
       {picking === 'target' && (
         <OptionPickerModal

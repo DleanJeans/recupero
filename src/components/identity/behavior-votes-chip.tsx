@@ -21,7 +21,7 @@ interface Props {
 /** On a behaviour's screen: the identities its logs vote for with its target or today's votes. Opens the identity. */
 export function BehaviorVotesChip({ behavior, todayStr }: Props) {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const identities = useBehaviorIdentities(behavior.id);
+  const identities = useBehaviorIdentities(behavior);
   const dayCutoffHour = useSettingsStore(state => state.dayCutoffHour);
   const label = useMemo(() => {
     const target = getStarLogCountSummary(behavior, todayStr, todayStr, dayCutoffHour);

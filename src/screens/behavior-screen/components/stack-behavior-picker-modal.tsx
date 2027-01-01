@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { AppIcon } from '../../../components/app-icon';
 import { AppModal } from '../../../components/app-modal';
 import { BehaviorIcon } from '../../../components/behavior-icon';
 import { Button } from '../../../components/button';
@@ -8,7 +9,7 @@ import { Text, TextInput } from '../../../components/text';
 import { useActiveBehaviors } from '../../../hooks/use-active-behaviors';
 import { useKeyboardVisible } from '../../../hooks/use-keyboard-visible';
 import { useBehaviorStore } from '../../../store/behavior-store';
-import type { BehaviorEntry } from '../../../types/behavior';
+import type { BehaviorEntry, Category } from '../../../types/behavior';
 import { computeBehaviorCounts } from '../../../utils/behavior-counts';
 import { capitalizeFirst } from '../../../utils/behavior-group-utils';
 import { Colors } from '../../../utils/colors';
@@ -25,7 +26,10 @@ const GROUP_LABELS: Record<StackSuggestionGroup, string> = {
   other: 'Other behaviours',
 };
 
-type PickerRow = { kind: 'header'; group: StackSuggestionGroup } | { kind: 'behavior'; behavior: BehaviorEntry };
+type PickerRow =
+  | { kind: 'header'; group: StackSuggestionGroup }
+  | { kind: 'behavior'; behavior: BehaviorEntry }
+  | { kind: 'category'; id: string; category: Category };
 
 interface StackBehaviorPickerModalProps {
   visible: boolean;
@@ -38,6 +42,8 @@ interface StackBehaviorPickerModalProps {
   onPick?: (behaviorId: string) => void;
   /** Multi pick: rows get checkboxes and an Add button, which calls this with the ticked ids in tap order. */
   onPickMany?: (behaviorIds: string[]) => void;
+  /** Multi pick: when set, a whole category can be ticked too. Its id is given with this in front. */
+  categoryIdPrefix?: string;
   /** When set and the search text matches no behaviour exactly, a "Create" row makes a new one and returns its id. */
   onCreate?: (name: string) => string | undefined;
 }
@@ -49,6 +55,7 @@ export function StackBehaviorPickerModal({
   onClose,
   onPick,
   onPickMany,
+  categoryIdPrefix,
   onCreate,
 }: StackBehaviorPickerModalProps) {
   const keyboardUp = useKeyboardVisible();
@@ -79,13 +86,25 @@ export function StackBehaviorPickerModal({
 
   const rows = useMemo(() => {
     // Ticked behaviours (multi pick) stay on top in tap order, so the selection is always in view.
-    const pickedRows: PickerRow[] = picked.flatMap(id => {
+    const search = query.trim().toLowerCase();
+    // A whole category is offered under its chip, or when its name is searched
+    const wholeRows = (categoryIdPrefix == null ? [] : shownCategories)
+      .map(category => ({ kind: 'category' as const, id: `${categoryIdPrefix}${category.id}`, category }))
+      .filter(({ id }) => !excludeIds.includes(id));
+    const pickedRows: PickerRow[] = picked.flatMap((id): PickerRow[] => {
+      const whole = wholeRows.find(row => row.id === id);
+      if (whole) return [whole];
       const found = ranked.find(({ behavior }) => behavior.id === id);
       return found ? [{ kind: 'behavior' as const, behavior: found.behavior }] : [];
     });
     const matches = filterStackSuggestions(ranked, query, activeCategoryId, picked);
     const showHeaders = matches.some(({ group }) => group !== 'other');
-    const result: PickerRow[] = [...pickedRows];
+    const offeredRows = wholeRows.filter(
+      ({ id, category }) =>
+        !picked.includes(id) &&
+        (search ? category.name.toLowerCase().includes(search) : category.id === activeCategoryId),
+    );
+    const result: PickerRow[] = [...pickedRows, ...offeredRows];
     matches.forEach(({ behavior, group }, index) => {
       if (showHeaders && (index === 0 || matches[index - 1].group !== group)) {
         result.push({ kind: 'header', group });
@@ -93,7 +112,7 @@ export function StackBehaviorPickerModal({
       result.push({ kind: 'behavior', behavior });
     });
     return result;
-  }, [ranked, query, activeCategoryId, picked]);
+  }, [ranked, query, activeCategoryId, picked, shownCategories, categoryIdPrefix, excludeIds]);
 
   const close = () => {
     setQuery('');
@@ -166,11 +185,13 @@ export function StackBehaviorPickerModal({
           <FlatList
             style={styles.list}
             data={rows}
-            keyExtractor={row => (row.kind === 'header' ? `header:${row.group}` : row.behavior.id)}
+            keyExtractor={row =>
+              row.kind === 'header' ? `header:${row.group}` : row.kind === 'category' ? row.id : row.behavior.id
+            }
             keyboardShouldPersistTaps="handled"
             renderItem={({ item: row }) => {
               if (row.kind === 'header') return <Text style={styles.groupLabel}>{GROUP_LABELS[row.group]}</Text>;
-              const item = row.behavior;
+              const item = row.kind === 'category' ? { id: row.id, name: `All of ${row.category.name}` } : row.behavior;
               return (
                 <Pressable
                   style={({ pressed }) => [styles.row, pressed && styles.pressed]}
@@ -189,10 +210,18 @@ export function StackBehaviorPickerModal({
                       )}
                     </View>
                   )}
-                  <BehaviorIcon
-                    behavior={item}
-                    size={22}
-                  />
+                  {row.kind === 'category' ? (
+                    <AppIcon
+                      value={row.category.emoji}
+                      fallback="📁"
+                      size={22}
+                    />
+                  ) : (
+                    <BehaviorIcon
+                      behavior={row.behavior}
+                      size={22}
+                    />
+                  )}
                   <Text
                     style={styles.name}
                     numberOfLines={1}

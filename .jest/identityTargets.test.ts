@@ -98,3 +98,13 @@ describe("Google's habits about a target", () => {
     expect(matchHabits({ habits: ['hit protein target'], avoid: [] }, behaviors, [food()]).voters).toEqual([]);
   });
 });
+
+it('matches a habit to a category of that name when no behavior has it', () => {
+  const gym = { id: 'gym', name: 'Workout', emoji: '🏋️' };
+  const find = (habit: string, behaviors: BehaviorEntry[]) =>
+    matchHabits({ habits: [habit], avoid: [] }, behaviors, [gym]).voters;
+  const squat = behavior('Squat', [], 'gym');
+  expect(find('Exercise daily', [squat])).toEqual([{ behaviorId: 'category:gym', categoryId: 'gym', mode: 'log' }]);
+  expect(find('Exercise daily', [squat, behavior('Workout', [])])).toEqual([{ behaviorId: 'Workout', mode: 'log' }]);
+  expect(find('Exercise daily', [])).toEqual([]);
+});

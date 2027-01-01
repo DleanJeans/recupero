@@ -10,6 +10,9 @@ export type VoteMode = 'log' | 'day' | 'urge' | 'target';
 export interface IdentityVoter {
   behaviorId: string;
   mode: VoteMode;
+  /** Set when a whole category votes, by `log` or `day`. `behaviorId` is then the category voter's own id (see
+   *  makeCategoryVoter). */
+  categoryId?: string;
   /** Mode `target`: each day this field's total reaches its daily goal votes. `behaviorId` is then the target's own id
    *  (see makeTargetVoter), which no behaviour has. */
   target?: { categoryId: string; fieldKey: string };
@@ -39,6 +42,8 @@ export interface IdentityVote {
   id: string;
   behaviorId: string;
   timestamp: number;
+  /** The category voter it came from. Undefined = the behaviour or target votes itself. */
+  voterId?: string;
   /** Set when the vote is a ridden-out urge instead of a log. */
   urge?: true;
   /** A day's target voted: the log that reached it. `behaviorId` is then the target's id. */

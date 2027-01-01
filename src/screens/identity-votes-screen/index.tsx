@@ -52,6 +52,12 @@ export function IdentityVotesScreen() {
             return [
               [behaviorId, { id: behaviorId, icon: found.category.emoji, name: getTargetName(found.field) }] as const,
             ];
+          if (voter.categoryId) {
+            const category = categories.find(({ id }) => id === voter.categoryId);
+            return category
+              ? [[behaviorId, { id: behaviorId, icon: category.emoji, name: category.name }] as const]
+              : [];
+          }
           const behavior = behaviors.find(item => item.id === behaviorId);
           return behavior
             ? [
@@ -69,12 +75,16 @@ export function IdentityVotesScreen() {
     () =>
       [...voters.values()].map(voter => ({
         ...voter,
-        count: votes.filter(vote => vote.behaviorId === voter.id).length,
+        count: votes.filter(vote => (vote.voterId ?? vote.behaviorId) === voter.id).length,
       })),
     [voters, votes],
   );
   const days = useMemo(
-    () => groupVotesByDay(selectedId ? votes.filter(vote => vote.behaviorId === selectedId) : votes, dayCutoffHour),
+    () =>
+      groupVotesByDay(
+        selectedId ? votes.filter(vote => (vote.voterId ?? vote.behaviorId) === selectedId) : votes,
+        dayCutoffHour,
+      ),
     [votes, selectedId, dayCutoffHour],
   );
   const openVote = useCallback(
@@ -126,7 +136,10 @@ export function IdentityVotesScreen() {
         </View>
       )}
       renderItem={({ item, index, section }) => {
-        const voter = voters.get(item.behaviorId);
+        const behavior = item.voterId ? behaviors.find(({ id }) => id === item.behaviorId) : undefined;
+        const voter = behavior
+          ? { icon: behavior.icon, name: getVoterName(behavior, hidePrivate) }
+          : voters.get(item.behaviorId);
         if (!voter) return null;
         return (
           <VoteRow

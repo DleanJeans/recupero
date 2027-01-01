@@ -1,7 +1,7 @@
 import type { BehaviorEntry, BehaviorType, Category } from '../types/behavior';
 import type { IdentityVoter } from '../types/identity';
 import { type DailyTarget, getDailyTargets, makeTargetVoter } from './identity-target-utils';
-import { cleanIdentityText, getDefaultVoteMode, hasTimedLogs } from './identity-utils';
+import { cleanIdentityText, getDefaultVoteMode, hasTimedLogs, makeCategoryVoter } from './identity-utils';
 
 /** Longest description that is sent: a search takes only so much. */
 export const MAX_DESCRIPTION = 400;
@@ -222,7 +222,7 @@ export interface SuggestedHabit {
   on: boolean;
 }
 
-/** Finds the user's own behaviours and daily targets for the habits in an answer. Ones to avoid vote by being resisted. */
+/** Finds the user's own behaviours, categories and daily targets for the habits in an answer. Ones to avoid vote by being resisted. */
 export function matchHabits(
   { habits, avoid }: Pick<IdentityAnswer, 'habits' | 'avoid'>,
   behaviors: readonly BehaviorEntry[],
@@ -248,6 +248,16 @@ export function matchHabits(
       .map(item => ({ ...item, likeness: getLikeness(words, item.words) }))
       .filter(({ likeness }) => likeness >= MIN_LIKENESS)
       .sort((a, b) => b.likeness - a.likeness || b.behavior.logs.length - a.behavior.logs.length);
+    // "Exercise" with no behaviour of that name, but a category: all of it
+    const category =
+      best || resist ? undefined : categories.find(item => getLikeness(words, getNameWords(item.name)) === 1);
+    const members = category ? behaviors.filter(({ categoryId }) => categoryId === category.id) : [];
+    if (category && members.length > 0) {
+      const voter = makeCategoryVoter(category.id, behaviors);
+      if (minMinutes && members.some(hasTimedLogs)) voter.minMinutes = minMinutes;
+      if (voters.every(({ behaviorId }) => behaviorId !== voter.behaviorId)) voters.push(voter);
+      return;
+    }
     if (!best) {
       if (!suggested.some(item => item.name === name)) {
         suggested.push({ name, type: resist ? 'undesirable' : 'desirable', on: false });
