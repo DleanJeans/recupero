@@ -5,6 +5,7 @@ import {
   EditorSelection,
   EditorState,
   type Extension,
+  type Line,
   Prec,
   type Range,
   StateEffect,
@@ -35,6 +36,8 @@ import {
   getBoxLink,
   hasJournalWords,
   type JournalLink,
+  type JournalStamp,
+  journalGapPx,
   journalRefKey,
   plainJournalLine,
   stripJournalStamps,
@@ -81,6 +84,9 @@ const PHOTO_PX = 18;
 /** Longest run of selected text that can become a linked word. */
 const MAX_WORD_LENGTH = 60;
 const BUBBLE_GAP = 6;
+/** The theme's own space above a line and a place heading, which the space for time is added to. */
+const LINE_PADDING_PX = 1;
+const PLACE_PADDING_PX = 12;
 
 const INLINE: ReadonlyArray<[pattern: RegExp, markLength: number, className: string]> = [
   [/\*\*([^*\n]+)\*\*/g, 2, 'jr-bold'],
@@ -205,8 +211,19 @@ const keepStamps = EditorState.transactionFilter.of(tr => {
   return changes.length ? [tr, { changes, sequential: true }] : tr;
 });
 
+/** The time of the closest stamped line above line `n`. */
+function stampBefore(doc: Text, n: number): number | undefined {
+  for (let i = n - 1; i >= 1; i--) {
+    const stamp = findJournalStamps(doc.line(i).text)[0];
+    if (stamp) return stamp.at;
+  }
+  return undefined;
+}
+
 /** Lines that follow each other with the same place: one stay there. Lines without a time don't break it. */
 interface Visit {
+  /** Extra space above its heading, for the time since the line before. */
+  gap: number;
   place: string;
   /** Starts of its lines. */
   positions: number[];
@@ -227,7 +244,8 @@ function readVisits(doc: Text): Visit[] {
       current.first = Math.min(current.first, stamp.at);
       current.last = Math.max(current.last, stamp.at);
     } else {
-      current = { place: stamp.place, positions: [line.from], first: stamp.at, last: stamp.at };
+      const gap = journalGapPx(stampBefore(doc, n), stamp.at);
+      current = { gap, place: stamp.place, positions: [line.from], first: stamp.at, last: stamp.at };
       visits.push(current);
     }
   }
@@ -463,17 +481,20 @@ export function createJournalEditor(parent: HTMLElement, send: (event: JournalEd
   class PlaceWidget extends WidgetType {
     readonly icon: string;
     readonly label: string;
+    readonly gap: number;
     constructor(visit: Visit) {
       super();
+      this.gap = visit.gap;
       this.icon = placeIcons[visit.place] ?? DEFAULT_PLACE_ICON;
       this.label = `${visit.place} · ${formatStampRange(visit.first, visit.last, key)}`;
     }
     eq(other: PlaceWidget) {
-      return other.icon === this.icon && other.label === this.label;
+      return other.icon === this.icon && other.label === this.label && other.gap === this.gap;
     }
     toDOM(target: EditorView) {
       const row = document.createElement('div');
       row.className = 'jr-place';
+      if (this.gap) row.style.paddingTop = `${PLACE_PADDING_PX + this.gap}px`;
       const button = document.createElement('span');
       button.className = 'jr-place-button';
       button.textContent = `${this.icon} ${this.label}`;
@@ -515,6 +536,17 @@ export function createJournalEditor(parent: HTMLElement, send: (event: JournalEd
     const mark = Decoration.mark({ class: 'jr-mark' });
     // Marks show again while the caret touches them, so they can be edited
     const touched = (from: number, to: number) => target.hasFocus && selFrom <= to && selTo >= from;
+    const headed = new Set(readVisits(doc).map(visit => visit.positions[0]));
+
+    /** When the line was written, or for a line still waiting for its time, when it will say it was. */
+    const writtenAt = (line: Line, stamp: JournalStamp | undefined): number | undefined => {
+      if (stamp) return stamp.at;
+      const waits = pending.find(item => doc.lineAt(Math.min(item.pos, doc.length)).from === line.from);
+      if (waits) return takesStamp(line.text) ? waits.at : undefined;
+      // The empty line under the caret leaves the space already, so the first letter doesn't move it
+      const caretOnEmpty = target.hasFocus && selFrom === selTo && selFrom >= line.from && selFrom <= line.to;
+      return caretOnEmpty && !hasJournalWords(line.text) ? Math.floor(Date.now() / 1000) : undefined;
+    };
 
     for (const visible of target.visibleRanges) {
       for (let pos = visible.from; pos <= visible.to; ) {
@@ -529,6 +561,12 @@ export function createJournalEditor(parent: HTMLElement, send: (event: JournalEd
           taken.push([start, end]);
         };
         const lineClass = (className: string) => drawn.push(Decoration.line({ class: className }).range(from));
+        const at = headed.has(from) ? undefined : writtenAt(line, findJournalStamps(text)[0]);
+        const gap = at == null ? 0 : journalGapPx(stampBefore(doc, line.number), at);
+        if (gap) {
+          const style = `padding-top: ${LINE_PADDING_PX + gap}px`;
+          drawn.push(Decoration.line({ attributes: { style } }).range(from));
+        }
         const lead = text.match(/^[ \t]+/)?.[0];
         if (lead) {
           // Wider than plain spaces, and wrapped lines follow
@@ -594,6 +632,8 @@ export function createJournalEditor(parent: HTMLElement, send: (event: JournalEd
         this.solid = solid;
       }
       update(update: ViewUpdate) {
+        // Before drawing, so the space above a new line stays while it waits for its time
+        for (const tr of update.transactions) noteNewLines(tr);
         const asked = update.transactions.some(tr => tr.effects.some(effect => effect.is(redraw)));
         if (asked || update.docChanged || update.selectionSet || update.viewportChanged || update.focusChanged) {
           const { drawn, solid } = decorate(update.view);
@@ -921,7 +961,6 @@ export function createJournalEditor(parent: HTMLElement, send: (event: JournalEd
   const watch = EditorView.updateListener.of(update => {
     if (update.docChanged || update.selectionSet || update.geometryChanged) closeBubble();
     for (const tr of update.transactions) {
-      noteNewLines(tr);
       if (tr.isUserEvent('undo') || tr.isUserEvent('redo')) setTimeout(tidyAfterUndo, 0);
     }
     if (pending.length && !stampTimer) {

@@ -56,6 +56,18 @@ export function findJournalStamps(line: string): (JournalStamp & { index: number
   }));
 }
 
+/** No extra space up to this long between two lines. */
+const GAP_FREE_MINUTES = 5;
+const GAP_STEP_PX = 7;
+const GAP_MAX_PX = 48;
+
+/** Extra space above a line, by how long after the line before it (times in seconds). Each doubling adds a step. */
+export function journalGapPx(before: number | undefined, at: number): number {
+  const minutes = before == null ? 0 : (at - before) / 60;
+  if (minutes <= GAP_FREE_MINUTES) return 0;
+  return Math.min(GAP_MAX_PX, Math.round(GAP_STEP_PX * Math.log2(minutes / GAP_FREE_MINUTES)));
+}
+
 export const stripJournalStamps = (text: string): string => text.replace(STAMP, '');
 
 const clock = (date: Date) => ({

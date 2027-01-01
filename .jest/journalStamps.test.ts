@@ -7,6 +7,7 @@ import {
   formatJournalStamp,
   formatStampRange,
   formatStampTime,
+  journalGapPx,
   mergeJournalText,
   plainJournalLine,
   toPortableMarkdown,
@@ -38,6 +39,15 @@ describe('journal line times', () => {
     expect(mergeJournalText(`- abc${stamp}`, `- abc def${stamp}`)).toBe(`- abc def${stamp}`);
     expect(mergeJournalText(`- abc${stamp}\n- two`, `- abc\n- two`)).toBe(`- abc${stamp}\n- two`);
     expect(mergeJournalText(`- abc${stamp}\n- x`, `- abc\n- y`)).toBe(`- abc${stamp}\n- x\n- y`);
+  });
+});
+
+describe('journal line gaps', () => {
+  it('grows with the time, from none up to a limit', () => {
+    const after = (minutes: number) => journalGapPx(0, minutes * 60);
+    expect([2, 5, 15, 42, 227, 480, 100_000].map(after)).toEqual([0, 0, 11, 21, 39, 46, 48]);
+    expect(journalGapPx(undefined, 100)).toBe(0);
+    expect(journalGapPx(1000, 10)).toBe(0);
   });
 });
 
@@ -148,5 +158,43 @@ describe('journal editor times', () => {
     expect(bare()).toBe('hello{Work}');
     editor.run({ type: 'setStamps', positions: [0], place: null, remove: true });
     expect(doc()).toBe('hello');
+  });
+
+  /** The extra space above each line, from its style. */
+  const gaps = () => all('.cm-line').map(line => line.style.paddingTop);
+
+  it('leaves more space the longer it was since the line before', () => {
+    open('');
+    type('one');
+    enter();
+    at(8, 15);
+    type('two');
+    enter();
+    at(8, 57);
+    type('three');
+    expect(gaps()).toEqual(['', '', '22px']);
+  });
+
+  it('has the space on an empty line already, so the first letter moves nothing', () => {
+    open('');
+    type('one');
+    at(12, 0);
+    enter();
+    expect(gaps()).toEqual(['', '40px']);
+    type('two');
+    expect(gaps()).toEqual(['', '40px']);
+  });
+
+  it('puts the space above the place heading when a new stay starts', () => {
+    open('');
+    here('Home');
+    type('one');
+    enter();
+    at(9, 47);
+    here('Maple Street');
+    type('two');
+    const headings = all('.jr-place');
+    expect(headings.map(el => el.style.paddingTop)).toEqual(['', '42px']);
+    expect(gaps()).toEqual(['', '']);
   });
 });

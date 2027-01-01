@@ -44,6 +44,12 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2027-01-01',
     items: [
       {
+        text: 'The Journal screen now leaves more space between lines written further apart in time.',
+        ticket: 'REC-186',
+        screen: 'Journal',
+        linkPhrase: 'Journal screen',
+      },
+      {
         text: 'Logs that have decayed no longer count as votes on the Identity screen.',
         ticket: 'REC-183',
         screen: 'Identity',
