@@ -1,6 +1,6 @@
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Button } from '../../../components/button';
 import { AddTiesScreen } from '../../../components/people/add-ties-screen';
@@ -11,7 +11,7 @@ import { Text } from '../../../components/text';
 import { useMinuteTick } from '../../../hooks/use-minute-tick';
 import { useSideBySide } from '../../../hooks/use-side-by-side';
 import { useIsLandscape } from '../../../hooks/use-wide-layout';
-import { usePanelProfileStore } from '../../../store/panel-profile-store';
+import { useMapPanelStore } from '../../../store/map-panel-store';
 import { usePeopleStore } from '../../../store/people-store';
 import { useScreenUiStore } from '../../../store/screen-ui-store';
 import type { RootStackParamList } from '../../../types/navigation';
@@ -52,7 +52,6 @@ type Sheet =
   // The profile beside the map, on a wide web window
   | { kind: 'profile'; personId: string }
   | { kind: 'tie'; tieId?: string; aId: string; bId: string }
-  | { kind: 'add'; anchorId?: string }
   | { kind: 'group' };
 
 /**
@@ -121,9 +120,20 @@ export function PeopleMap() {
   };
 
   // Everything that puts something else where an open profile is goes through here, so changes aren't lost unasked
-  const leaveProfile = usePanelProfileStore(state => state.leave);
+  const leaveProfile = useMapPanelStore(state => state.leave);
+  // Add ties sits over whatever is beside the map, so closing it goes back there
+  const adding = useMapPanelStore(state => state.adding);
+  const openAdd = useMapPanelStore(state => state.openAdd);
+  const [mapPick, setMapPick] = useState<{ id: string }>();
+  const inPanel = sidePanel || sheet?.kind === 'profile';
+  useEffect(() => () => useMapPanelStore.getState().closeAdd(), []);
 
   const openPerson = (personId: string) => {
+    if (adding) {
+      setFocusId(personId);
+      setMapPick({ id: personId });
+      return;
+    }
     if (sheet?.kind === 'profile' && sheet.personId === personId) return setFocusId(personId);
     leaveProfile(() => {
       setFocusId(personId);
@@ -132,6 +142,7 @@ export function PeopleMap() {
   };
 
   const openLine = (line: MapLine) => {
+    if (adding) return;
     if (!sidePanel) {
       setSheet({ kind: 'tie', tieId: line.tieId, aId: line.fromId, bId: line.toId });
       return;
@@ -170,6 +181,12 @@ export function PeopleMap() {
     const kept = personId === ME_ID || usePeopleStore.getState().people.some(person => person.id === personId);
     if (kept) setSheet({ kind: 'person', personId });
     else closeAll();
+  };
+
+  const closeAdd = () => {
+    useMapPanelStore.getState().closeAdd();
+    setMapPick(undefined);
+    setFocusId(sheet?.kind === 'person' || sheet?.kind === 'profile' ? sheet.personId : undefined);
   };
 
   const hasKids = (personId: string) => getDescendants([personId], ties).size > 0;
@@ -255,7 +272,7 @@ export function PeopleMap() {
     personId,
     folded: mode === 'tree' && hasKids(personId) ? folded.has(personId) : undefined,
     onClose: closeAll,
-    onAddTie: () => setSheet({ kind: 'add', anchorId: personId }),
+    onAddTie: () => openAdd(personId),
     onOpenProfile: () => {
       if (sidePanel) return setSheet({ kind: 'profile', personId });
       closeAll();
@@ -264,51 +281,61 @@ export function PeopleMap() {
     onToggleFold: () => toggleFold(personId),
   });
 
-  // The sheets stay outside the choice between the two, so the first person added doesn't close them
+  // The side column and the sheets stay outside the choice between map and hint, so the first person added doesn't
+  // close them
   return (
     <View style={styles.container}>
-      {people.length ? (
-        <View style={styles.body}>
-          <View style={styles.main}>{map}</View>
-          {sidePanel && sheet?.kind === 'person' ? (
-            <PersonMapPanel
-              key={`${sheet.personId}-${sheet.tie?.tieId}-${sheet.tie?.otherId}`}
-              initialTie={sheet.tie}
-              {...personProps(sheet.personId)}
-            />
-          ) : null}
-          {sheet?.kind === 'profile' ? (
-            <View style={styles.profile}>
-              <PersonProfile
-                key={sheet.personId}
-                panel
-                personId={sheet.personId}
-                onClose={() => closeProfile(sheet.personId)}
-              />
+      <View style={styles.body}>
+        <View style={styles.main}>
+          {people.length ? (
+            map
+          ) : (
+            <View style={styles.empty}>
+              <Text style={styles.hint}>Add people to see them as a family tree and a friend circle.</Text>
+              <Button
+                size="sm"
+                onPress={() => openAdd()}
+              >
+                Add people
+              </Button>
             </View>
-          ) : null}
+          )}
         </View>
-      ) : (
-        <View style={styles.empty}>
-          <Text style={styles.hint}>Add people to see them as a family tree and a friend circle.</Text>
-          <Button
-            size="sm"
-            onPress={() => setSheet({ kind: 'add' })}
-          >
-            Add people
-          </Button>
-        </View>
-      )}
-      {!sidePanel && sheet?.kind === 'person' ? (
+        {sidePanel && !adding && sheet?.kind === 'person' ? (
+          <PersonMapPanel
+            key={`${sheet.personId}-${sheet.tie?.tieId}-${sheet.tie?.otherId}`}
+            initialTie={sheet.tie}
+            {...personProps(sheet.personId)}
+          />
+        ) : null}
+        {sheet?.kind === 'profile' ? (
+          // Hidden rather than closed under Add ties, so what is typed there stays
+          <View style={[styles.side, adding && styles.hidden]}>
+            <PersonProfile
+              key={sheet.personId}
+              panel
+              personId={sheet.personId}
+              onClose={() => closeProfile(sheet.personId)}
+            />
+          </View>
+        ) : null}
+        {adding ? (
+          // The same element beside the map and as a modal, so a resized window keeps the picked names
+          <View style={inPanel ? styles.side : undefined}>
+            <AddTiesScreen
+              anchorId={adding.anchorId}
+              panel={inPanel}
+              mapPick={mapPick}
+              onSaved={inPanel ? ids => setFit({ key: `added-${Date.now()}`, ids: [ME_ID, ...ids] }) : undefined}
+              onClose={closeAdd}
+            />
+          </View>
+        ) : null}
+      </View>
+      {!sidePanel && !adding && sheet?.kind === 'person' ? (
         <PersonMapSheet
           {...personProps(sheet.personId)}
           onEditTie={(tieId, otherId) => setSheet({ kind: 'tie', tieId, aId: sheet.personId, bId: otherId })}
-        />
-      ) : null}
-      {sheet?.kind === 'add' ? (
-        <AddTiesScreen
-          anchorId={sheet.anchorId}
-          onClose={() => setSheet(focusId ? { kind: 'person', personId: focusId } : null)}
         />
       ) : null}
       {sheet?.kind === 'tie' ? (
@@ -330,8 +357,9 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   body: { flex: 1, flexDirection: 'row' },
   main: { flex: 1, minWidth: 0 },
-  // As wide as the person panel, so the map doesn't move when it turns into the profile
-  profile: { width: 380, maxWidth: '100%', borderLeftWidth: 1, borderLeftColor: Colors.border.default },
+  // As wide as the person panel, so the map doesn't move when it turns into the profile or Add ties
+  side: { width: 380, maxWidth: '100%', borderLeftWidth: 1, borderLeftColor: Colors.border.default },
+  hidden: { display: 'none' },
   controls: { gap: 8, paddingHorizontal: 16, paddingBottom: 8 },
   // Landscape: both choices share one row, and it wraps when the window is too narrow for them
   oneRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' },

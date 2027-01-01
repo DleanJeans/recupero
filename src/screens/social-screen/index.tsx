@@ -7,7 +7,6 @@ import { Button } from '../../components/button';
 import { CueSectionLabel } from '../../components/cues/cue-section-label';
 import { NeedsPanel } from '../../components/needs/needs-panel';
 import { PeopleAutoLog } from '../../components/needs/people-auto-log';
-import { AddTiesScreen } from '../../components/people/add-ties-screen';
 import { GroupEditorSheet } from '../../components/people/group-editor-sheet';
 import { SafeAreaView } from '../../components/safe-area-view';
 import { TabHeader } from '../../components/tab-header';
@@ -15,7 +14,7 @@ import { Text } from '../../components/text';
 import { wideContentStyle } from '../../components/wide-container';
 import { useNeedLevels } from '../../hooks/use-need-levels';
 import { useIsLandscape, useIsWide } from '../../hooks/use-wide-layout';
-import { usePanelProfileStore } from '../../store/panel-profile-store';
+import { useMapPanelStore } from '../../store/map-panel-store';
 import { usePeopleStore } from '../../store/people-store';
 import { useScreenUiStore } from '../../store/screen-ui-store';
 import type { RootStackParamList } from '../../types/navigation';
@@ -43,9 +42,9 @@ export function SocialScreen() {
   const tab = useScreenUiStore(state => state.socialTab);
   const setTab = useScreenUiStore(state => state.setSocialTab);
   const addPerson = () => navigation.navigate('Person');
-  // What the Map tab's top buttons open
-  const [mapDialog, setMapDialog] = useState<'add' | 'group'>();
-  const closeMapDialog = () => setMapDialog(undefined);
+  // The Map tab's New group button; its Add people one is the map's to show, beside itself on a wide window
+  const [newGroup, setNewGroup] = useState(false);
+  const addToMap = () => useMapPanelStore.getState().openAdd();
   const { reachOut, inTouch, deceased } = useMemo(
     () => getSocialSummary(people, contacts, now),
     [people, contacts, now],
@@ -76,7 +75,7 @@ export function SocialScreen() {
           <SocialTabs
             active={tab}
             onChange={next => {
-              if (next !== tab) usePanelProfileStore.getState().leave(() => setTab(next));
+              if (next !== tab) useMapPanelStore.getState().leave(() => setTab(next));
             }}
           />
         }
@@ -85,7 +84,7 @@ export function SocialScreen() {
             {tab === 'map' ? (
               <Button
                 variant="icon"
-                onPress={() => setMapDialog('group')}
+                onPress={() => setNewGroup(true)}
                 accessibilityLabel="New group"
               >
                 <Ionicons
@@ -97,7 +96,7 @@ export function SocialScreen() {
             ) : null}
             <Button
               variant="icon"
-              onPress={tab === 'map' ? () => setMapDialog('add') : addPerson}
+              onPress={tab === 'map' ? addToMap : addPerson}
               accessibilityLabel={tab === 'map' ? 'Add people' : 'Add a person'}
             >
               <Ionicons
@@ -151,8 +150,7 @@ export function SocialScreen() {
           <PeopleAutoLog />
         </ScrollView>
       )}
-      {mapDialog === 'add' ? <AddTiesScreen onClose={closeMapDialog} /> : null}
-      {mapDialog === 'group' ? <GroupEditorSheet onClose={closeMapDialog} /> : null}
+      {newGroup ? <GroupEditorSheet onClose={() => setNewGroup(false)} /> : null}
     </SafeAreaView>
   );
 }

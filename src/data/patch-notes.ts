@@ -44,6 +44,13 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2027-01-01',
     items: [
       {
+        text: 'Social’s Map: Add ties now opens on the right, with the map still in view.',
+        ticket: 'REC-168',
+        screen: 'Social',
+        web: true,
+        linkPhrase: 'Map',
+      },
+      {
         text: 'A new button on the Family tree turns it 90°, so you can read it with your phone sideways.',
         ticket: 'REC-173',
         screen: 'Social',
