@@ -119,8 +119,9 @@ export function AddTiesScreen({ anchorId: startId, onClose }: AddTiesScreenProps
     clearQuery();
   };
 
-  const save = () => {
-    if (!relation || !picked.length) return;
+  /** Saves the picked names, when there are some and a relation for them. */
+  const commit = () => {
+    if (!relation || !picked.length) return false;
     const store = usePeopleStore.getState();
     const otherIds: string[] = [];
     for (const one of picked) {
@@ -149,7 +150,12 @@ export function AddTiesScreen({ anchorId: startId, onClose }: AddTiesScreenProps
     setPicked([]);
     setChoices({});
     setImpliedPicks({});
-    search.current?.focus();
+    return true;
+  };
+
+  // Ready for the next names
+  const save = () => {
+    if (commit()) search.current?.focus();
   };
 
   useModEnter(() => {
@@ -159,6 +165,12 @@ export function AddTiesScreen({ anchorId: startId, onClose }: AddTiesScreenProps
   const close = () => {
     if (picked.length) confirmDiscard(onClose);
     else onClose();
+  };
+
+  // Done keeps what is picked; only names with no relation yet are left to ask about
+  const done = () => {
+    if (commit()) onClose();
+    else close();
   };
 
   const subject =
@@ -290,7 +302,7 @@ export function AddTiesScreen({ anchorId: startId, onClose }: AddTiesScreenProps
   const doneButton = (
     <Button
       variant="icon"
-      onPress={close}
+      onPress={done}
       style={styles.done}
     >
       Done

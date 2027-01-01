@@ -44,6 +44,10 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2027-01-01',
     items: [
       {
+        text: 'Add ties: Done now saves the names you picked a relation for, instead of asking to discard.',
+        ticket: 'REC-159',
+      },
+      {
         text: 'Family tree: brothers and sisters stay together under their own parents, and each family has its own lines.',
         ticket: 'REC-163',
         screen: 'Social',
