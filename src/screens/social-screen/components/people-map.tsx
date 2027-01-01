@@ -10,6 +10,7 @@ import { SegmentedControl } from '../../../components/segmented-control';
 import { Text } from '../../../components/text';
 import { useMinuteTick } from '../../../hooks/use-minute-tick';
 import { useSideBySide } from '../../../hooks/use-side-by-side';
+import { usePanelProfileStore } from '../../../store/panel-profile-store';
 import { usePeopleStore } from '../../../store/people-store';
 import { useScreenUiStore } from '../../../store/screen-ui-store';
 import type { RootStackParamList } from '../../../types/navigation';
@@ -29,6 +30,7 @@ import {
   ME_ID,
 } from '../../../utils/people-map-utils';
 import { getSelfEmoji } from '../../../utils/self-utils';
+import { PersonProfile } from '../../person-screen/components/person-profile';
 import { type OpenTie, PersonMapPanel } from './person-map-panel';
 import { PersonMapSheet } from './person-map-sheet';
 
@@ -46,6 +48,8 @@ const FILTERS = [
 
 type Sheet =
   | { kind: 'person'; personId: string; tie?: OpenTie }
+  // The profile beside the map, on a wide web window
+  | { kind: 'profile'; personId: string }
   | { kind: 'tie'; tieId?: string; aId: string; bId: string }
   | { kind: 'add'; anchorId?: string }
   | { kind: 'group' };
@@ -109,9 +113,15 @@ export function PeopleMap() {
     setFit({ key: next });
   };
 
+  // Everything that puts something else where an open profile is goes through here, so changes aren't lost unasked
+  const leaveProfile = usePanelProfileStore(state => state.leave);
+
   const openPerson = (personId: string) => {
-    setFocusId(personId);
-    setSheet({ kind: 'person', personId });
+    if (sheet?.kind === 'profile' && sheet.personId === personId) return setFocusId(personId);
+    leaveProfile(() => {
+      setFocusId(personId);
+      setSheet({ kind: 'person', personId });
+    });
   };
 
   const openLine = (line: MapLine) => {
@@ -122,8 +132,10 @@ export function PeopleMap() {
     // Your line that isn't set yet is listed under the other person
     const flip = !line.tieId && line.fromId === ME_ID;
     const personId = flip ? line.toId : line.fromId;
-    setFocusId(personId);
-    setSheet({ kind: 'person', personId, tie: { tieId: line.tieId, otherId: flip ? line.fromId : line.toId } });
+    leaveProfile(() => {
+      setFocusId(personId);
+      setSheet({ kind: 'person', personId, tie: { tieId: line.tieId, otherId: flip ? line.fromId : line.toId } });
+    });
   };
 
   const openGroup = (groupId: string) => {
@@ -144,6 +156,13 @@ export function PeopleMap() {
   const closeAll = () => {
     setSheet(null);
     setFocusId(undefined);
+  };
+
+  // Back to their ties, unless the profile was closed by deleting them
+  const closeProfile = (personId: string) => {
+    const kept = personId === ME_ID || usePeopleStore.getState().people.some(person => person.id === personId);
+    if (kept) setSheet({ kind: 'person', personId });
+    else closeAll();
   };
 
   const hasKids = (personId: string) => getDescendants([personId], ties).size > 0;
@@ -226,6 +245,7 @@ export function PeopleMap() {
     onClose: closeAll,
     onAddTie: () => setSheet({ kind: 'add', anchorId: personId }),
     onOpenProfile: () => {
+      if (sidePanel) return setSheet({ kind: 'profile', personId });
       closeAll();
       navigation.navigate('Person', { personId });
     },
@@ -244,6 +264,16 @@ export function PeopleMap() {
               initialTie={sheet.tie}
               {...personProps(sheet.personId)}
             />
+          ) : null}
+          {sheet?.kind === 'profile' ? (
+            <View style={styles.profile}>
+              <PersonProfile
+                key={sheet.personId}
+                panel
+                personId={sheet.personId}
+                onClose={() => closeProfile(sheet.personId)}
+              />
+            </View>
           ) : null}
         </View>
       ) : (
@@ -288,6 +318,8 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   body: { flex: 1, flexDirection: 'row' },
   main: { flex: 1, minWidth: 0 },
+  // As wide as the person panel, so the map doesn't move when it turns into the profile
+  profile: { width: 380, maxWidth: '100%', borderLeftWidth: 1, borderLeftColor: Colors.border.default },
   controls: { gap: 8, paddingHorizontal: 16, paddingBottom: 8 },
   filterRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   filterLabel: { color: Colors.text.muted, fontSize: 12 },

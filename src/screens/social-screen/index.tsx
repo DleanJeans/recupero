@@ -15,6 +15,7 @@ import { Text } from '../../components/text';
 import { wideContentStyle } from '../../components/wide-container';
 import { useNeedLevels } from '../../hooks/use-need-levels';
 import { useIsLandscape, useIsWide } from '../../hooks/use-wide-layout';
+import { usePanelProfileStore } from '../../store/panel-profile-store';
 import { usePeopleStore } from '../../store/people-store';
 import { useScreenUiStore } from '../../store/screen-ui-store';
 import type { RootStackParamList } from '../../types/navigation';
@@ -74,7 +75,9 @@ export function SocialScreen() {
         titleContent={
           <SocialTabs
             active={tab}
-            onChange={setTab}
+            onChange={next => {
+              if (next !== tab) usePanelProfileStore.getState().leave(() => setTab(next));
+            }}
           />
         }
         actions={
