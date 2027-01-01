@@ -18,10 +18,10 @@ import { CategoryEmoji } from './category-emoji';
 import { CooldownBar } from './cooldown-bar';
 import { DecayBar } from './decay-bar';
 import { IconTile } from './icon-tile';
+import { BehaviorVotesLine } from './identity/behavior-votes-line';
 import { PlaceLogNote, type PlaceLogNoteData } from './place-log-note';
 import { RestTimerMark } from './rest-timer-mark';
 import { STAR_PROGRESS_LABEL_WIDTH, StarProgressBar } from './star-progress-bar';
-import { StarRow } from './star-row';
 import { Text } from './text';
 import { XPBar } from './xp-bar';
 
@@ -34,7 +34,7 @@ interface Props {
   behavior: BehaviorEntry;
   showCategory?: boolean;
   /** Date string (YYYY-MM-DD) for the section this body belongs to.
-   *  When provided, the StarRow reflects earned stars for that date
+   *  When provided, the target bar and votes are for that date
    *  instead of today. Defaults to today. */
   dateStr?: string;
   /** Override the displayed name (e.g. "Edit Time" instead of behavior.name). */
@@ -45,7 +45,6 @@ interface Props {
   motionEnabled?: boolean;
   xpMotionEnabled?: boolean;
   showCurrentHabitXpLabel?: boolean;
-  starMotionEnabled?: boolean;
   now?: number;
   inlineElapsedWhenNoCooldown?: boolean;
   presentation?: 'default' | 'home-card';
@@ -68,7 +67,6 @@ export const BehaviorSummary = React.memo(function BehaviorSummary({
   motionEnabled = true,
   xpMotionEnabled = false,
   showCurrentHabitXpLabel = false,
-  starMotionEnabled = false,
   now,
   inlineElapsedWhenNoCooldown = false,
   presentation = 'default',
@@ -151,17 +149,7 @@ export const BehaviorSummary = React.memo(function BehaviorSummary({
             {sortRank}
           </Text>
         )}
-        {!isHomeCard && (
-          <>
-            <StarRow
-              behavior={behavior}
-              dateStr={starTargetDate}
-              size={11}
-              motionEnabled={starMotionEnabled}
-            />
-            {starLogCountSummary && <Text style={styles.starLogCount}>{starLogCountSummary}</Text>}
-          </>
-        )}
+        {!isHomeCard && starLogCountSummary && <Text style={styles.starLogCount}>{starLogCountSummary}</Text>}
       </View>
       <View style={[styles.info, isHomeCard && styles.cardInfo]}>
         <BehaviorTitle
@@ -182,11 +170,18 @@ export const BehaviorSummary = React.memo(function BehaviorSummary({
           />
         )}
         {isHomeCard && (
-          <StarProgressBar
-            behavior={behavior}
-            dateStr={starTargetDate}
-            todayStr={todayStr}
-          />
+          <>
+            <StarProgressBar
+              behavior={behavior}
+              dateStr={starTargetDate}
+              todayStr={todayStr}
+            />
+            <BehaviorVotesLine
+              behavior={behavior}
+              dateStr={starTargetDate}
+              todayStr={todayStr}
+            />
+          </>
         )}
         {overridden ? (
           lostXpLabel > 0 && (

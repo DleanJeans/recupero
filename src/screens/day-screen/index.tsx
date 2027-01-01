@@ -5,6 +5,7 @@ import { ScreenTitle } from '../../components/screen-title';
 import { TabHeader } from '../../components/tab-header';
 import { WideContainer } from '../../components/wide-container';
 import { useDeferredComputation } from '../../hooks/use-deferred-computation';
+import { useIdentityVotes } from '../../hooks/use-identity-votes';
 import { useIsLandscape, useMeasuredWidth } from '../../hooks/use-wide-layout';
 import { useBehaviorStore } from '../../store/behavior-store';
 import { useScreenUiStore } from '../../store/screen-ui-store';
@@ -14,7 +15,7 @@ import {
   getBehaviorLogsForDate,
   getDailyMetadataContributions,
 } from '../../utils/behavior-utils';
-import { getCalendarStarMetrics } from '../../utils/calendar-metrics';
+import { getCalendarStarMetrics, getCalendarVoteMetrics } from '../../utils/calendar-metrics';
 import { Colors } from '../../utils/colors';
 import { toDateString } from '../../utils/date-utils';
 import {
@@ -66,9 +67,16 @@ export function DayScreen() {
     return getDailyMetadataContributions(dayLogs, categories);
   }, [categories, dayLogs]);
 
+  const identities = useIdentityVotes();
   const calendarDayMetrics = useDeferredComputation(
-    () => getCalendarStarMetrics(behaviors, tasks, dayCutoffHour),
-    [behaviors, dayCutoffHour, tasks],
+    () =>
+      identities.length > 0
+        ? getCalendarVoteMetrics(
+            identities.flatMap(({ votes }) => votes),
+            dayCutoffHour,
+          )
+        : getCalendarStarMetrics(behaviors, tasks, dayCutoffHour),
+    [behaviors, dayCutoffHour, tasks, identities],
   );
   // Navigate days
   const goToPrevDay = () => {
@@ -98,7 +106,7 @@ export function DayScreen() {
       selectedDate={selectedDate}
       maxDate={todayStr}
       dayMetrics={calendarDayMetrics}
-      dayMetricType="stars"
+      dayMetricType={identities.length > 0 ? 'votes' : 'stars'}
       nextDisabled={isToday}
       onSelect={setSelectedDate}
       onPrevious={goToPrevDay}

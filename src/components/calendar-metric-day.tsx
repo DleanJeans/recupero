@@ -41,6 +41,13 @@ export function CalendarMetricDay({ date, state, marking, metric, metricType, on
               color={metricTextColor}
             />
           )}
+          {metric?.type === 'votes' && metric.value > 0 && (
+            <Ionicons
+              name="finger-print"
+              size={10}
+              color={metricTextColor}
+            />
+          )}
           {metric?.type === 'tasks' && metric.value > 0 && (
             <Ionicons
               name="checkmark"

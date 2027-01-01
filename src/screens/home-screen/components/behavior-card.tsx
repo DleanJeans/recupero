@@ -33,7 +33,7 @@ interface Props {
   behavior: BehaviorEntry;
   showCategory?: boolean;
   /** Date string (YYYY-MM-DD) for the section this card belongs to.
-   *  When provided, the StarRow reflects earned stars for that date
+   *  When provided, its target bar and votes are for that date
    *  instead of today. Defaults to today. */
   dateStr?: string;
   motionEnabled?: boolean;

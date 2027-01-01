@@ -37,8 +37,6 @@ const GRID_GAP = 11;
 
 interface BehaviorListProps {
   behaviors: BehaviorEntry[];
-  /** Behaviours counted for section stars, before groups are collapsed. Defaults to `behaviors`. */
-  starBehaviors?: BehaviorEntry[];
   tasks: TaskEntry[];
   selectedCategoryId: string | null;
   searchQuery?: string;
@@ -50,7 +48,6 @@ interface BehaviorListProps {
 
 export const BehaviorList = React.memo(function BehaviorList({
   behaviors: allBehaviors,
-  starBehaviors = allBehaviors,
   tasks,
   selectedCategoryId,
   searchQuery,
@@ -270,11 +267,10 @@ export const BehaviorList = React.memo(function BehaviorList({
       ) : (
         <SectionHeader
           title={section.title}
-          behaviors={starBehaviors}
           tasks={tasks}
         />
       ),
-    [sorted, starBehaviors, tasks],
+    [sorted, tasks],
   );
 
   if (gridSections) {

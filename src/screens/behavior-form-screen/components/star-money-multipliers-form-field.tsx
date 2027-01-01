@@ -1,6 +1,7 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../../../components/text';
+import { TARGET_LABELS } from '../../../data/target-labels';
 import { STAR_SLOTS, type StarInputs, type StarSlot } from '../../../hooks/use-star-thresholds-form';
 import { Colors } from '../../../utils/colors';
 
@@ -13,14 +14,14 @@ interface Props {
 export function StarMoneyMultipliersFormField({ inputs, validationError, onInputChange }: Props) {
   return (
     <View style={styles.section}>
-      <Text style={styles.label}>Money multiplier when earning each star</Text>
+      <Text style={styles.label}>Money multiplier when reaching each target</Text>
       <View style={styles.inputsRow}>
         {STAR_SLOTS.map(slot => (
           <View
             key={slot}
             style={styles.inputCell}
           >
-            <Text style={styles.inputLabel}>{slot}★</Text>
+            <Text style={styles.inputLabel}>{TARGET_LABELS[slot]}</Text>
             <View style={styles.inputGroup}>
               <Text style={styles.multiplierSymbol}>×</Text>
               <TextInput
@@ -64,7 +65,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   inputLabel: {
-    color: Colors.star.filled,
+    color: Colors.text.light,
     fontSize: 13,
     fontWeight: '700',
   },

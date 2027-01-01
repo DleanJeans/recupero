@@ -188,7 +188,6 @@ export function BehaviorScreen() {
     <BehaviorScreenLayout
       behavior={mode === 'details' && shownBehavior ? shownBehavior : behavior}
       titleOverride={titleOverride}
-      summaryStarMotionEnabled={mode === 'log'}
       onBack={handleBack}
       onOpenDetails={mode === 'log' && !isEditing ? closeLogForm : undefined}
       hideStats={mode === 'log' && isEditing}

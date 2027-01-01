@@ -60,7 +60,7 @@ export function useStarMoneyMultipliersForm(
     });
 
     if (parsed.some(Number.isNaN)) {
-      return { values: null, error: 'Star money multipliers must be non-negative numbers' };
+      return { values: null, error: 'Money multipliers must be non-negative numbers' };
     }
 
     return { values: parsed as StarMoneyMultipliers, error: null };

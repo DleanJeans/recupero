@@ -67,6 +67,7 @@ export const SIDEBAR_SCREENS: readonly SidebarScreen[] = [
   },
   { id: 'cravings', label: 'Cravings', icon: 'flame', route: 'Cravings', section: 'habit' },
   { id: 'routines', label: 'Routines', icon: 'repeat', route: 'Home', section: 'habit' },
+  { id: 'identity', label: 'Identity', icon: 'finger-print', route: 'Identity', section: 'habit' },
   { id: 'checkin', label: 'Check-in', icon: 'ribbon', route: 'CheckIn', section: 'habit', startsHidden: true },
   {
     id: 'places-map',

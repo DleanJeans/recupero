@@ -3,21 +3,19 @@ import React, { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/text';
 import { useSettingsStore } from '../../../store/settings-store';
-import type { BehaviorEntry } from '../../../types/behavior';
 import type { TaskEntry } from '../../../types/task';
 import { Colors } from '../../../utils/colors';
 import { toDateString, yesterday } from '../../../utils/date-utils';
-import { getTotalStarsForDate } from '../../../utils/star-utils';
 import { Label } from '../../../utils/strings';
 import { getTaskStarsForDate } from '../../../utils/task-utils';
+import { SectionVotes } from './section-votes';
 
 interface SectionHeaderProps {
   title: string;
-  behaviors: BehaviorEntry[];
   tasks: TaskEntry[];
 }
 
-export const SectionHeader = React.memo(function SectionHeader({ title, behaviors, tasks }: SectionHeaderProps) {
+export const SectionHeader = React.memo(function SectionHeader({ title, tasks }: SectionHeaderProps) {
   const dayCutoffHour = useSettingsStore(s => s.dayCutoffHour);
   const today = useMemo(() => toDateString(new Date(), dayCutoffHour), [dayCutoffHour]);
   const yesterdayStr = useMemo(() => toDateString(yesterday(new Date(), dayCutoffHour)), [dayCutoffHour]);
@@ -27,29 +25,24 @@ export const SectionHeader = React.memo(function SectionHeader({ title, behavior
     return null;
   })();
 
-  const sectionStars = useMemo(() => {
-    if (!sectionDate) return null;
-    const hasOptedIn = behaviors.some(b => b.starThresholds);
-    const taskStars = getTaskStarsForDate(tasks, sectionDate);
-    if (!hasOptedIn && taskStars === 0) return null;
-    return getTotalStarsForDate(behaviors, sectionDate, dayCutoffHour) + taskStars;
-  }, [behaviors, dayCutoffHour, tasks, sectionDate]);
+  const taskStars = useMemo(() => (sectionDate ? getTaskStarsForDate(tasks, sectionDate) : 0), [tasks, sectionDate]);
 
   return (
     <View style={styles.sectionHeader}>
       <View style={styles.sectionHeaderLeft}>
         <Text style={styles.sectionHeaderText}>{title}</Text>
-        {sectionStars !== null && (
+        {sectionDate && <SectionVotes dateStr={sectionDate} />}
+        {taskStars > 0 && (
           <View
             style={styles.sectionStarBadge}
-            accessibilityLabel={`${sectionStars} stars on ${title.toLowerCase()}`}
+            accessibilityLabel={`${taskStars} task stars ${title.toLowerCase()}`}
           >
             <Ionicons
               name="star"
               size={12}
               color={Colors.star.filled}
             />
-            <Text style={styles.sectionStarBadgeText}>{sectionStars}</Text>
+            <Text style={styles.sectionStarBadgeText}>{taskStars}</Text>
           </View>
         )}
       </View>

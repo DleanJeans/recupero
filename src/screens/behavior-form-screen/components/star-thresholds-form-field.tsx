@@ -2,6 +2,7 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { CheckboxRow } from '../../../components/checkbox-row';
 import { Text, TextInput } from '../../../components/text';
+import { TARGET_LABELS } from '../../../data/target-labels';
 import { STAR_SLOTS, type StarInputs, type StarSlot } from '../../../hooks/use-star-thresholds-form';
 import type { StarPeriod } from '../../../types/behavior';
 import { Colors } from '../../../utils/colors';
@@ -34,8 +35,8 @@ export function StarThresholdsFormField({
 }: Props) {
   return (
     <CheckboxRow
-      label="Track stars"
-      hint="Show a 1-3 star rating on Home and Day view"
+      label="Set targets"
+      hint="Up to 3 goals for how often to log it, shown as a bar on Routines"
       checked={enabled}
       onToggle={onToggle}
     >
@@ -45,14 +46,14 @@ export function StarThresholdsFormField({
             value={period}
             onChange={onPeriodChange}
           />
-          <Text style={styles.inputsLabel}>Logs per star (leave a tier blank to skip it):</Text>
+          <Text style={styles.inputsLabel}>Logs for each target (leave one blank to skip it):</Text>
           <View style={styles.inputsRow}>
             {STAR_SLOTS.map(slot => (
               <View
                 key={slot}
                 style={styles.inputCell}
               >
-                <Text style={styles.inputLabel}>{slot}★</Text>
+                <Text style={styles.inputLabel}>{TARGET_LABELS[slot]}</Text>
                 <TextInput
                   style={styles.input}
                   value={inputs[slot]}
@@ -95,7 +96,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   inputLabel: {
-    color: Colors.star.filled,
+    color: Colors.text.light,
     fontSize: 13,
     fontWeight: '700',
   },

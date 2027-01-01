@@ -15,6 +15,7 @@ import { Colors } from '../utils/colors';
 import { getCurrentMood, getMoodOption } from '../utils/cue-utils';
 import { toDateString } from '../utils/date-utils';
 import { formatHealthPoints } from '../utils/health-text-utils';
+import { formatVotes } from '../utils/identity-utils';
 import { formatJournalProgress, getJournalPage } from '../utils/journal-utils';
 import { formatMeasuredAgo } from '../utils/measurement-utils';
 import { formatVnd, getMoneyBalance } from '../utils/money-utils';
@@ -29,6 +30,7 @@ import { useAdenosine } from './use-adenosine';
 import { useCopingUrges } from './use-coping-urges';
 import { useCustomCueOptions } from './use-custom-cue-options';
 import { useHealthBars } from './use-health-bars';
+import { useIdentityVotes } from './use-identity-votes';
 import { useLowStockCount } from './use-inventory-stock';
 import { useNeedLevels } from './use-need-levels';
 import { useNewApk } from './use-new-apk';
@@ -151,6 +153,12 @@ function useProjectsValue(): SidebarValue | undefined {
   return count > 0 ? { text: `${count} active` } : undefined;
 }
 
+function useIdentityValue(): SidebarValue | undefined {
+  const identities = useIdentityVotes();
+  if (identities.length === 0) return undefined;
+  return { text: formatVotes(identities.reduce((sum, { stats }) => sum + stats.today, 0)) };
+}
+
 function useShopValue(): SidebarValue | undefined {
   const enabled = useSettingsStore(state => state.moneyRewardsEnabled);
   const dayCutoffHour = useSettingsStore(state => state.dayCutoffHour);
@@ -237,6 +245,7 @@ const VALUE_HOOKS: Record<string, () => SidebarValue | undefined> = {
   journal: useJournalValue,
   timer: useTimerValue,
   projects: useProjectsValue,
+  identity: useIdentityValue,
   shop: useShopValue,
   needs: useNeedsValue,
   social: useSocialValue,

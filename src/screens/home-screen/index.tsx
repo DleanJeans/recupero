@@ -250,7 +250,6 @@ export function HomeScreen() {
       ) : (
         <BehaviorList
           behaviors={listedBehaviors}
-          starBehaviors={filteredBehaviors}
           tasks={tasks}
           selectedCategoryId={listCategoryId}
           searchQuery={isSearching ? searchQuery : undefined}

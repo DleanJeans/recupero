@@ -1,0 +1,190 @@
+import type { BehaviorEntry, LogEntry } from '../types/behavior';
+import type { CravingLog } from '../types/craving';
+import type { Identity, IdentityVote, IdentityVoter, VoteMode } from '../types/identity';
+import { addDaysToDateString, getDayStartTimestamp, toDateString } from './date-utils';
+
+export const IDENTITY_COLORS = ['#4ade80', '#60a5fa', '#b388ff', '#f472b6', '#fb923c', '#fbbf24', '#2dd4bf'];
+export const DEFAULT_IDENTITY_ICON = '🧭';
+/** Every identity reads "I'm someone" + its text. */
+export const IDENTITY_PREFIX = "I'm someone";
+/** Ways to start the sentence, offered while it is empty. */
+export const IDENTITY_STARTERS = ['who takes care of', 'who finishes', 'people can count on'];
+
+/** The text after "I'm someone", tidied: a full sentence typed in the field doesn't say "I'm someone" twice. */
+export function cleanIdentityText(text: string): string {
+  return text
+    .trim()
+    .replace(/^i['’]?m someone\s*/i, '')
+    .replace(/\s+/g, ' ');
+}
+
+/** Votes it takes to get from each rank to the next: 10 from F to E, 100 from SSS to SSS+. */
+const VOTES_PER_RANK = [10, 15, 20, 30, 40, 50, 60, 75, 100];
+/** Past SSS+ every 100 votes add another plus. */
+const VOTES_PER_PLUS = 100;
+
+export interface VoteProgress {
+  /** Rank level as in rank-utils: 0 = F. */
+  level: number;
+  /** Votes since that rank was reached. */
+  at: number;
+  /** Votes from that rank to the next. */
+  of: number;
+}
+
+export interface IdentityStats extends VoteProgress {
+  count: number;
+  today: number;
+}
+
+const votesToNext = (level: number) => VOTES_PER_RANK[level] ?? VOTES_PER_PLUS;
+
+/** Rank and bar for a number of votes. */
+export function getVoteProgress(count: number): VoteProgress {
+  let level = 0;
+  let at = Math.max(0, count);
+  while (at >= votesToNext(level)) at -= votesToNext(level++);
+  return { level, at, of: votesToNext(level) };
+}
+
+/** Shares (0..1) of the bar: all of it that is full, and the brighter end that today's votes filled. */
+export function getVoteBar({ at, of, today }: Pick<IdentityStats, 'at' | 'of' | 'today'>) {
+  return { fill: at / of, today: Math.min(today, at) / of };
+}
+
+/** Logs made for an ingredient belong to the meal's log, which votes for itself. */
+const canVote = (log: LogEntry) => log.batchBehaviorId == null;
+
+/** Votes by log list: log lists are never changed in place, so a list only has to be gone through once. */
+const voteCache = new WeakMap<LogEntry[], Map<string, IdentityVote[]>>();
+
+function getLogVotes({ id, logs }: BehaviorEntry, perDay: boolean, dayCutoffHour: number): IdentityVote[] {
+  const key = perDay ? `day${dayCutoffHour}` : 'log';
+  let cached = voteCache.get(logs);
+  if (!cached) voteCache.set(logs, (cached = new Map()));
+  const known = cached.get(key);
+  if (known) return known;
+  const firstOfDay = new Map<string, LogEntry>();
+  const counted = logs.filter(canVote);
+  if (perDay) {
+    for (const log of counted) {
+      const day = toDateString(new Date(log.timestamp), dayCutoffHour);
+      const first = firstOfDay.get(day);
+      if (!first || log.timestamp < first.timestamp) firstOfDay.set(day, log);
+    }
+  }
+  const votes = (perDay ? [...firstOfDay.values()] : counted).map(log => ({
+    id: log.id,
+    behaviorId: id,
+    timestamp: log.timestamp,
+  }));
+  cached.set(key, votes);
+  return votes;
+}
+
+/** Cravings ridden out, with or without doing something else instead. */
+const isRiddenOut = (craving: CravingLog) => craving.outcome === 'resisted' || craving.outcome === 'redirected';
+
+/** What one behaviour gives in a mode. Every old log counts too. */
+export function getVoterVotes(
+  behavior: BehaviorEntry,
+  mode: VoteMode,
+  cravings: readonly CravingLog[],
+  dayCutoffHour: number,
+): IdentityVote[] {
+  if (mode !== 'urge') return getLogVotes(behavior, mode === 'day', dayCutoffHour);
+  return cravings
+    .filter(craving => craving.behaviorId === behavior.id && isRiddenOut(craving))
+    .map(craving => ({
+      id: craving.id,
+      behaviorId: behavior.id,
+      timestamp: craving.endedAt ?? craving.startedAt,
+      urge: true,
+    }));
+}
+
+/** Every vote for an identity, newest first. */
+export function getIdentityVotes(
+  voters: readonly IdentityVoter[],
+  behaviors: readonly BehaviorEntry[],
+  cravings: readonly CravingLog[],
+  dayCutoffHour: number,
+): IdentityVote[] {
+  return voters
+    .flatMap(voter => {
+      const behavior = behaviors.find(item => item.id === voter.behaviorId);
+      return behavior ? getVoterVotes(behavior, voter.mode, cravings, dayCutoffHour) : [];
+    })
+    .sort((a, b) => b.timestamp - a.timestamp);
+}
+
+/** How many of the votes fall on a day. */
+export function countVotesOnDay(votes: readonly IdentityVote[], dateStr: string, dayCutoffHour: number): number {
+  const start = getDayStartTimestamp(dateStr, dayCutoffHour);
+  const end = getDayStartTimestamp(addDaysToDateString(dateStr, 1), dayCutoffHour);
+  return votes.filter(vote => vote.timestamp >= start && vote.timestamp < end).length;
+}
+
+export function getIdentityStats(
+  votes: readonly IdentityVote[],
+  todayStr: string,
+  dayCutoffHour: number,
+): IdentityStats {
+  return {
+    ...getVoteProgress(votes.length),
+    count: votes.length,
+    today: countVotesOnDay(votes, todayStr, dayCutoffHour),
+  };
+}
+
+export interface VoteDay {
+  title: string;
+  data: IdentityVote[];
+}
+
+/** Votes (newest first) by day; `title` is the date. */
+export function groupVotesByDay(votes: readonly IdentityVote[], dayCutoffHour: number): VoteDay[] {
+  const days: VoteDay[] = [];
+  for (const vote of votes) {
+    const title = toDateString(new Date(vote.timestamp), dayCutoffHour);
+    const last = days.at(-1);
+    if (last?.title === title) last.data.push(vote);
+    else days.push({ title, data: [vote] });
+  }
+  return days;
+}
+
+/** How a behaviour starts out counting: an app or site tracked by itself makes many logs a day, and a bad habit votes
+ *  by being resisted. */
+export function getDefaultVoteMode(behavior: BehaviorEntry): VoteMode {
+  if (behavior.type === 'undesirable') return 'urge';
+  return behavior.autoTrackApp || behavior.autoTrackSite || behavior.autoLogPlaces ? 'day' : 'log';
+}
+
+export function getVoterName(behavior: BehaviorEntry, hidePrivate: boolean): string {
+  return hidePrivate && behavior.private ? 'Private' : behavior.name;
+}
+
+export const formatVotes = (count: number) => `${count} ${count === 1 ? 'vote' : 'votes'}`;
+export const formatTodayVotes = (today: number) => (today > 0 ? `+${today} today` : 'None yet today');
+
+/** A behaviour's logs on a day that can vote. */
+export const countVotingLogs = (behavior: BehaviorEntry, dateStr: string, dayCutoffHour: number) =>
+  countVotesOnDay(getLogVotes(behavior, false, dayCutoffHour), dateStr, dayCutoffHour);
+
+/** "3 votes today" under a behaviour, or "Voted today" where only the first log counts. Another day leaves "today" out. */
+export function formatBehaviorVotes(
+  identities: readonly Identity[],
+  behaviorId: string,
+  logsThatDay: number,
+  isToday = true,
+): string {
+  if (logsThatDay === 0) return isToday ? 'No vote yet today' : 'No vote';
+  const everyLog = identities.some(({ voters }) => voters.some(v => v.behaviorId === behaviorId && v.mode === 'log'));
+  return `${everyLog ? formatVotes(logsThatDay) : 'Voted'}${isToday ? ' today' : ''}`;
+}
+
+/** Identities that a behaviour's logs vote for. Ones that only count its resisted urges are left out. */
+export function getIdentitiesOfBehavior(identities: readonly Identity[], behaviorId: string): Identity[] {
+  return identities.filter(({ voters }) => voters.some(v => v.behaviorId === behaviorId && v.mode !== 'urge'));
+}

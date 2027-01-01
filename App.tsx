@@ -64,6 +64,9 @@ import { FridgeScreen } from './src/screens/fridge-screen';
 import { HealthBarsSettingsScreen } from './src/screens/health-bars-settings-screen';
 import { HealthScreen } from './src/screens/health-screen';
 import { HomeScreen } from './src/screens/home-screen';
+import { IdentityFormScreen } from './src/screens/identity-form-screen';
+import { IdentityScreen } from './src/screens/identity-screen';
+import { IdentityVotesScreen } from './src/screens/identity-votes-screen';
 import { InventoryItemScreen } from './src/screens/inventory-item-screen';
 import { InventoryScreen } from './src/screens/inventory-screen';
 import { JournalScreen } from './src/screens/journal-screen';
@@ -111,6 +114,7 @@ import { useDashboardsStore } from './src/store/dashboards-store';
 import { useDeadlockStore } from './src/store/deadlock-store';
 import { useHealthBarsStore } from './src/store/health-bars-store';
 import { useHealthStore } from './src/store/health-store';
+import { useIdentitiesStore } from './src/store/identities-store';
 import { useInventoryStore } from './src/store/inventory-store';
 import { useJournalStore } from './src/store/journal-store';
 import { useLevelUpStore } from './src/store/level-up-store';
@@ -170,6 +174,7 @@ const PERSISTED_STORES = [
   useDeadlockStore,
   useHealthBarsStore,
   useHealthStore,
+  useIdentitiesStore,
   useInventoryStore,
   useJournalStore,
   useNeedsStore,
@@ -216,6 +221,9 @@ const linking: LinkingOptions<RootStackParamList> = {
       Mood: 'mood',
       BodyLog: 'cues/body',
       Cravings: 'cravings',
+      Identity: 'identity',
+      IdentityVotes: 'identity/votes/:identityId',
+      IdentityForm: 'identity/form',
       Needs: 'needs',
       Social: 'social',
       Person: 'social/person/:personId?',
@@ -635,6 +643,19 @@ export default function App() {
                         <Stack.Screen
                           name="MealForm"
                           component={MealFormScreen}
+                        />
+                        <Stack.Screen
+                          name="Identity"
+                          component={IdentityScreen}
+                          options={FADE_FROM_BOTTOM}
+                        />
+                        <Stack.Screen
+                          name="IdentityVotes"
+                          component={IdentityVotesScreen}
+                        />
+                        <Stack.Screen
+                          name="IdentityForm"
+                          component={IdentityFormScreen}
                         />
                         <Stack.Screen
                           name="ProjectTime"

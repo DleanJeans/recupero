@@ -44,6 +44,30 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2027-01-01',
     items: [
       {
+        text: 'New Identity screen: “I’m someone who…” bars that fill with every log of the behaviors you pick.',
+        ticket: 'REC-179',
+        screen: 'Identity',
+        linkPhrase: 'Identity screen',
+      },
+      {
+        text: 'Identity has two looks, tubes and full cards: switch with the button at the top. Tap one to see its votes.',
+        ticket: 'REC-179',
+        screen: 'Identity',
+        linkPhrase: 'Identity',
+      },
+      {
+        text: 'After a log, its icon flies into the bar of the identity it votes for, on Routines.',
+        ticket: 'REC-179',
+        screen: 'Home',
+        linkPhrase: 'Routines',
+      },
+      {
+        text: 'Behavior stars are now plain targets on Routines, in your identity’s color. Money bonuses stay the same.',
+        ticket: 'REC-179',
+        screen: 'Home',
+        linkPhrase: 'Routines',
+      },
+      {
         text: 'Journal words like “her” can link to someone or something, shown with their icon: tap one to see the name.',
         ticket: 'REC-177',
         screen: 'Journal',

@@ -110,13 +110,13 @@ export function useStarThresholdsForm(
       return Number.isFinite(n) && Number.isInteger(n) && n > 0 ? n : NaN;
     });
     if (parsed.some(n => Number.isNaN(n))) {
-      return { values: null, error: 'Star thresholds must be positive integers' };
+      return { values: null, error: 'Targets must be whole numbers above 0' };
     }
 
     const defined = parsed.filter((n): n is number => n != null);
     for (let i = 1; i < defined.length; i++) {
       if (defined[i] <= defined[i - 1]) {
-        return { values: null, error: 'Star thresholds must be in increasing order' };
+        return { values: null, error: 'Each target must be higher than the one before' };
       }
     }
     return { values: parsed as [number, number | null, number | null], error: null };

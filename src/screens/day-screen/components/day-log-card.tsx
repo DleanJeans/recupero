@@ -1,8 +1,9 @@
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { BehaviorIcon } from '../../../components/behavior-icon';
-import { StarRow } from '../../../components/star-row';
+import { IdentityIcons } from '../../../components/identity/identity-icons';
 import { Text } from '../../../components/text';
+import { useBehaviorIdentities } from '../../../hooks/use-behavior-identities';
 import { useLinkTargets } from '../../../hooks/use-link-targets';
 import type { Category } from '../../../types/behavior';
 import type { DayLogEntry } from '../../../utils/behavior-utils';
@@ -22,6 +23,7 @@ interface DayLogCardProps {
 
 export function DayLogCard({ entry, selectedDate, categories, onEditLog }: DayLogCardProps) {
   const { behavior, log } = entry;
+  const identities = useBehaviorIdentities(behavior.id);
   const category = categories.find(item => item.id === behavior.categoryId);
   const metadataFields = category?.metadataFields ?? [];
   const targets = useLinkTargets();
@@ -65,10 +67,9 @@ export function DayLogCard({ entry, selectedDate, categories, onEditLog }: DayLo
           {behavior.name}
         </Text>
         <View style={styles.headerRight}>
-          <StarRow
-            behavior={behavior}
-            dateStr={selectedDate}
-            size={13}
+          <IdentityIcons
+            identities={identities}
+            size={14}
           />
           <Text
             selectable

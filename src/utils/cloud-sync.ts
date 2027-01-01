@@ -26,6 +26,7 @@ import { useCravingsStore } from '../store/cravings-store';
 import { useCuesStore } from '../store/cues-store';
 import { DASHBOARDS_STORAGE_KEY, useDashboardsStore } from '../store/dashboards-store';
 import { useHealthBarsStore } from '../store/health-bars-store';
+import { IDENTITIES_STORAGE_KEY, useIdentitiesStore } from '../store/identities-store';
 import { INVENTORY_STORAGE_KEY, useInventoryStore } from '../store/inventory-store';
 import { useJournalStore } from '../store/journal-store';
 import { useLevelUpStore } from '../store/level-up-store';
@@ -120,6 +121,7 @@ const STORES: Record<string, PersistedStore> = {
   [DASHBOARDS_STORAGE_KEY]: useDashboardsStore,
   'recupero-checklists': useChecklistsStore,
   'recupero-projects': useProjectsStore,
+  [IDENTITIES_STORAGE_KEY]: useIdentitiesStore,
   'recupero-up-next': useUpNextStore,
   [JOURNAL_STORAGE_KEY]: useJournalStore as unknown as PersistedStore,
   'recupero-settings': useSettingsStore,

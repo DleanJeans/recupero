@@ -16,7 +16,7 @@ interface Props {
 export function StarPeriodPicker({ value, onChange }: Props) {
   return (
     <View style={styles.row}>
-      <Text style={styles.label}>Star every:</Text>
+      <Text style={styles.label}>Count logs per:</Text>
       <UnitDropdown
         value={value}
         options={PERIODS}

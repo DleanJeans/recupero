@@ -1,0 +1,67 @@
+import React from 'react';
+import { Pressable, StyleSheet } from 'react-native';
+import { IconTile } from '../../../components/icon-tile';
+import { Text } from '../../../components/text';
+import type { BehaviorEntry } from '../../../types/behavior';
+import type { IdentityVote } from '../../../types/identity';
+import { Colors } from '../../../utils/colors';
+import { formatTime } from '../../../utils/time-utils';
+
+interface Props {
+  vote: IdentityVote;
+  behavior: BehaviorEntry;
+  name: string;
+  first: boolean;
+  last: boolean;
+  onPress: (vote: IdentityVote) => void;
+}
+
+/** One vote: the log that gave it and when. */
+export const VoteRow = React.memo(function VoteRow({ vote, behavior, name, first, last, onPress }: Props) {
+  const label = vote.urge ? `Resisted ${name}` : name;
+  return (
+    <Pressable
+      style={({ pressed }) => [styles.row, first && styles.first, last && styles.last, pressed && styles.pressed]}
+      onPress={() => onPress(vote)}
+      accessibilityRole="button"
+      accessibilityLabel={`${label}, ${formatTime(vote.timestamp)}`}
+      accessibilityHint={vote.urge ? 'Opens Cravings' : 'Opens this log'}
+    >
+      <IconTile
+        value={behavior.icon}
+        fallback="⏱️"
+        size={34}
+        radius={10}
+        emojiSize={19}
+      />
+      <Text
+        style={styles.name}
+        numberOfLines={1}
+      >
+        {label}
+      </Text>
+      <Text
+        style={styles.time}
+        numberOfLines={1}
+      >
+        {formatTime(vote.timestamp)}
+      </Text>
+    </Pressable>
+  );
+});
+
+const styles = StyleSheet.create({
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    minHeight: 54,
+    paddingHorizontal: 12,
+    backgroundColor: Colors.bg.card,
+  },
+  first: { borderTopLeftRadius: 16, borderTopRightRadius: 16 },
+  last: { borderBottomLeftRadius: 16, borderBottomRightRadius: 16 },
+  pressed: { backgroundColor: Colors.bg.input },
+  name: { flex: 1, minWidth: 0, color: Colors.text.primary, fontSize: 16, fontWeight: '600' },
+  time: { color: Colors.text.light, fontSize: 14, flexShrink: 0, minWidth: 62, textAlign: 'right' },
+});

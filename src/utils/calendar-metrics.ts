@@ -1,9 +1,11 @@
 import type { BehaviorEntry } from '../types/behavior';
+import type { IdentityVote } from '../types/identity';
 import type { TaskEntry } from '../types/task';
 import { toDateString } from './date-utils';
+import { groupVotesByDay } from './identity-utils';
 import { getEarnedStars, getPeriodRange, getStarPeriod, getThresholds } from './star-utils';
 
-export type CalendarDayMetricType = 'stars' | 'tasks';
+export type CalendarDayMetricType = 'stars' | 'votes' | 'tasks';
 
 export interface CalendarDayMetric {
   type: CalendarDayMetricType;
@@ -65,6 +67,15 @@ export function getCalendarStarMetrics(
     }
     return metrics;
   }, {});
+}
+
+/** Votes for every identity per day: takes the place of the stars once there is an identity. */
+export function getCalendarVoteMetrics(votes: readonly IdentityVote[], dayCutoffHour = 0): CalendarDayMetrics {
+  const metrics: CalendarDayMetrics = {};
+  for (const { title, data } of groupVotesByDay(votes, dayCutoffHour)) {
+    metrics[title] = { type: 'votes', value: (metrics[title]?.value ?? 0) + data.length };
+  }
+  return metrics;
 }
 
 export function getCalendarTaskCompletionMetrics(tasks: TaskEntry[] | undefined): CalendarDayMetrics {

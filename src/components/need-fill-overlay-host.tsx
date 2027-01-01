@@ -1,14 +1,27 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useAppActive } from '../hooks/use-app-active';
 import { useFloatingInsets } from '../hooks/use-floating-insets';
 import { useNeedLevels } from '../hooks/use-need-levels';
+import { useReduceMotion } from '../hooks/use-reduce-motion';
 import { useIsWide } from '../hooks/use-wide-layout';
+import { useAwayStore } from '../store/away-store';
 import { useBehaviorStore } from '../store/behavior-store';
+import { useIdentitiesStore } from '../store/identities-store';
+import { useIdentityFillStore } from '../store/identity-fill-store';
+import { useLevelUpStore } from '../store/level-up-store';
 import { useNeedFillPreviewStore } from '../store/need-fill-preview-store';
 import { useNeedsStore } from '../store/needs-store';
 import type { NeedId } from '../types/need';
 import { Colors } from '../utils/colors';
+import {
+  getFillFrames,
+  IDENTITY_FILL_MS,
+  IDENTITY_FLY_MS,
+  IDENTITY_RANK_HOLD_MS,
+  type IdentityFill,
+} from '../utils/identity-fill-utils';
 import {
   getNeedFills,
   mergeNeedFills,
@@ -17,13 +30,22 @@ import {
   NEED_FILL_WIDE_MAX_WIDTH,
   type NeedFill,
 } from '../utils/need-fill-utils';
+import { IdentityFillRow } from './identity/identity-fill-row';
+import { LevelUpConfetti } from './level-up/level-up-confetti';
 import { NEED_FILL_ANIMATION_MS, NeedFillOverlayRow } from './need-fill-overlay-row';
 
 const SLIDE_MS = 320;
 const HOLD_MS = 1200;
 const ROW_STAGGER_MS = 150;
-const HIDDEN_OFFSET = -300;
+const HIDDEN_OFFSET = -560;
 const EDGE_GAP = 10;
+
+interface Shown {
+  identities: IdentityFill[];
+  needs: NeedFill[];
+}
+
+const NOTHING: Shown = { identities: [], needs: [] };
 
 interface Props {
   /** Fills show only while this is true (the Routines screen is in front). */
@@ -34,6 +56,7 @@ interface Props {
 
 /**
  * Slides a card down from just below the headers when a log fills needs: each need's bar fills up while its % counts up.
+ * Identities the log voted for come first, on the same card.
  * A behaviour's side effect that lowers a need shows the same way, draining instead.
  * A log made on the log screen waits until Routines is back in front.
  */
@@ -46,17 +69,29 @@ export function NeedFillOverlayHost({ active, sideNavWidth = 0 }: Props) {
   const previous = useRef<Map<NeedId, number> | undefined>(undefined);
   const previousEffectAt = useRef<Map<NeedId, number | undefined>>(new Map());
   const waiting = useRef<{ fills: NeedFill[]; at: number }>({ fills: [], at: 0 });
-  const [shown, setShown] = useState<NeedFill[]>([]);
+  const [shown, setShown] = useState<Shown>(NOTHING);
+  const [celebrating, setCelebrating] = useState(false);
   const slide = useRef(new Animated.Value(HIDDEN_OFFSET)).current;
-  const showing = shown.length > 0;
+  const showing = shown.needs.length + shown.identities.length > 0;
   const wide = useIsWide();
   const preview = useNeedFillPreviewStore(state => state.preview);
+  const identities = useIdentitiesStore(state => state.identities);
+  const votesWaiting = useIdentityFillStore(state => state.waiting);
+  const appActive = useAppActive();
+  const reduceMotion = useReduceMotion();
+  // Dialogs over Routines would hide the card, so votes wait until they are closed
+  const covered = useLevelUpStore(state => state.showing);
+  const awayOpen = useAwayStore(state => state.open);
+  const votesCanPlay = active && appActive && !covered && !awayOpen;
+
+  useEffect(() => useIdentityFillStore.getState().setInFront(votesCanPlay), [votesCanPlay]);
+  useEffect(() => useIdentityFillStore.getState().setPlaying(shown.identities.length > 0), [shown.identities]);
 
   // A sample from Settings plays as soon as Routines is in front.
   useEffect(() => {
     if (!preview || !active) return;
     useNeedFillPreviewStore.getState().clearPreview();
-    setShown(preview);
+    setShown({ identities: [], needs: preview });
   }, [preview, active]);
 
   // Compare each refresh with the last one; the first only seeds, so app start shows nothing.
@@ -69,16 +104,22 @@ export function NeedFillOverlayHost({ active, sideNavWidth = 0 }: Props) {
     }
     previous.current = new Map(needs.flatMap(need => (need.level == null ? [] : [[need.id, need.level] as const])));
     previousEffectAt.current = new Map(needs.map(need => [need.id, need.lastEffectAt] as const));
-    if (!active || showing || waiting.current.fills.length === 0) return;
+    if (!active || showing) return;
+    const votes = votesCanPlay ? useIdentityFillStore.getState().take() : [];
     const { fills, at } = waiting.current;
     waiting.current = { fills: [], at: 0 };
-    if (Date.now() - at <= NEED_FILL_MAX_AGE_MS) setShown(fills);
-  }, [needs, active, showing, behaviors]);
+    const fresh = Date.now() - at <= NEED_FILL_MAX_AGE_MS ? fills : [];
+    if (votes.length + fresh.length > 0) setShown({ identities: votes, needs: fresh });
+  }, [needs, active, showing, behaviors, votesWaiting, votesCanPlay]);
 
   useEffect(() => {
     if (!showing) return;
     slide.setValue(HIDDEN_OFFSET);
-    const rowsMs = NEED_FILL_ANIMATION_MS + ROW_STAGGER_MS * shown.length;
+    setCelebrating(false);
+    const needsMs = NEED_FILL_ANIMATION_MS + ROW_STAGGER_MS * shown.needs.length;
+    const votesMs = IDENTITY_FLY_MS + IDENTITY_FILL_MS + ROW_STAGGER_MS * shown.identities.length;
+    const ranksUp = shown.identities.some(fill => getFillFrames(fill).ranksUp);
+    const rowsMs = Math.max(shown.identities.length > 0 ? votesMs : 0, needsMs) + (ranksUp ? IDENTITY_RANK_HOLD_MS : 0);
     const run = Animated.sequence([
       Animated.timing(slide, {
         toValue: 0,
@@ -95,32 +136,51 @@ export function NeedFillOverlayHost({ active, sideNavWidth = 0 }: Props) {
       }),
     ]);
     run.start(({ finished }) => {
-      if (finished) setShown([]);
+      if (!finished) return;
+      setShown(NOTHING);
+      setCelebrating(false);
     });
     return () => run.stop();
-  }, [showing, shown.length, slide]);
+  }, [showing, shown, slide]);
 
   if (!showing) return null;
 
   return (
-    <Animated.View
-      pointerEvents="none"
-      style={[
-        styles.card,
-        !wide && sideInsets,
-        wide && [styles.cardWide, { marginLeft: (sideNavWidth - NEED_FILL_WIDE_MAX_WIDTH) / 2 }],
-        { top: insets.top + NEED_FILL_TOP_OFFSET, transform: [{ translateY: slide }] },
-      ]}
-    >
-      {shown.map((fill, index) => (
-        <NeedFillOverlayRow
-          key={fill.needId}
-          fill={fill}
-          config={configs[fill.needId]}
-          delayMs={SLIDE_MS + index * ROW_STAGGER_MS}
-        />
-      ))}
-    </Animated.View>
+    <>
+      {celebrating && !reduceMotion && <LevelUpConfetti />}
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          styles.card,
+          !wide && sideInsets,
+          wide && [styles.cardWide, { marginLeft: (sideNavWidth - NEED_FILL_WIDE_MAX_WIDTH) / 2 }],
+          { top: insets.top + NEED_FILL_TOP_OFFSET, transform: [{ translateY: slide }] },
+        ]}
+      >
+        {shown.identities.map((fill, index) => {
+          const identity = identities.find(({ id }) => id === fill.identityId);
+          return (
+            identity && (
+              <IdentityFillRow
+                key={fill.identityId}
+                identity={identity}
+                fill={fill}
+                delayMs={SLIDE_MS + index * ROW_STAGGER_MS}
+                onRankUp={() => setCelebrating(true)}
+              />
+            )
+          );
+        })}
+        {shown.needs.map((fill, index) => (
+          <NeedFillOverlayRow
+            key={fill.needId}
+            fill={fill}
+            config={configs[fill.needId]}
+            delayMs={SLIDE_MS + index * ROW_STAGGER_MS}
+          />
+        ))}
+      </Animated.View>
+    </>
   );
 }
 

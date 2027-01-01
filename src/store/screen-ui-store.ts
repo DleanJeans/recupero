@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
+import type { IdentityView } from '../types/identity';
 import type { SettingsTab } from '../types/navigation';
 import type { BehaviorSort, DecayOverride } from '../utils/behavior-sort-utils';
 import type { SortPlaceChoice } from '../utils/place-sort-utils';
@@ -35,6 +36,9 @@ interface ScreenUiStore {
   toggleFamilyTreeTurned: () => void;
   /** Inventory place filter open last. */
   inventoryPlace: string;
+  /** How the Identity screen draws its bars. */
+  identityView: IdentityView;
+  setIdentityView: (view: IdentityView) => void;
   setInventoryPlace: (place: string) => void;
   homeSelectedCategoryId: string | null;
   /** Routines > Behaviors order and the decay used to work out XP for it. Resets on app start. */
@@ -93,6 +97,8 @@ export const useScreenUiStore = create<ScreenUiStore>()(
       toggleFamilyTreeTurned: () => set(state => ({ familyTreeTurned: !state.familyTreeTurned })),
       inventoryPlace: '',
       setInventoryPlace: place => set({ inventoryPlace: place }),
+      identityView: 'tubes',
+      setIdentityView: view => set({ identityView: view }),
       homeSelectedCategoryId: null,
       homeBehaviorSort: 'recent',
       setHomeBehaviorSort: sort => set({ homeBehaviorSort: sort }),
@@ -137,6 +143,7 @@ export const useScreenUiStore = create<ScreenUiStore>()(
         adenosineTab,
         dayScreenMetadataRange,
         inventoryPlace,
+        identityView,
       }) => ({
         homeTab,
         socialTab,
@@ -147,6 +154,7 @@ export const useScreenUiStore = create<ScreenUiStore>()(
         adenosineTab,
         dayScreenMetadataRange,
         inventoryPlace,
+        identityView,
       }),
     },
   ),

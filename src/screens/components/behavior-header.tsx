@@ -7,11 +7,12 @@ import { BackButton } from '../../components/back-button';
 import { CooldownBar } from '../../components/cooldown-bar';
 import { DecayBar } from '../../components/decay-bar';
 import { EditableIconTile } from '../../components/editable-icon-tile';
+import { BehaviorVotesChip } from '../../components/identity/behavior-votes-chip';
 import { RankFill } from '../../components/rank-fill';
 import { RankPill } from '../../components/rank-pill';
 import { RenameBehaviorModal } from '../../components/rename-behavior-modal';
-import { StarRow } from '../../components/star-row';
 import { Text } from '../../components/text';
+import { useBehaviorIdentities } from '../../hooks/use-behavior-identities';
 import { showBehaviorLevelUpPreview } from '../../hooks/use-level-up-watch';
 import { useBehaviorStore } from '../../store/behavior-store';
 import { useSettingsStore } from '../../store/settings-store';
@@ -28,7 +29,7 @@ import {
 } from '../../utils/date-utils';
 import { getTimedMsInRange } from '../../utils/log-utils';
 import { getRankAccessibilityLabel } from '../../utils/rank-utils';
-import { getStarLogCountSummary, getThresholds } from '../../utils/star-utils';
+import { getThresholds } from '../../utils/star-utils';
 import { formatDuration, formatElapsedNumeric } from '../../utils/time-utils';
 import {
   getDecayedLogs,
@@ -45,7 +46,6 @@ const CARD_LAYOUT = LinearTransition.duration(220);
 interface Props {
   behavior: BehaviorEntry;
   titleOverride?: string;
-  starMotionEnabled?: boolean;
   onBack?: () => void;
   /** When set, shows a Details button at the right of the title row. */
   onOpenDetails?: () => void;
@@ -56,11 +56,10 @@ interface Props {
 }
 
 /** Behaviour screen header: back button, icon tile, name + category, and a
- *  stats card showing one row of labelled chips (XP, stars, cooldown, decay, time). */
+ *  stats card showing one row of labelled chips (XP, target and votes, cooldown, decay, time). */
 export function BehaviorHeader({
   behavior,
   titleOverride,
-  starMotionEnabled = false,
   onBack,
   onOpenDetails,
   hideStats = false,
@@ -84,10 +83,6 @@ export function BehaviorHeader({
   const now = Date.now();
   const effectiveXp = getEffectiveXp(behavior, now, dayCutoffHour);
   const todayStr = toDateString(new Date(now), dayCutoffHour);
-  const starSummary = useMemo(
-    () => getStarLogCountSummary(behavior, todayStr, todayStr, dayCutoffHour),
-    [behavior, dayCutoffHour, todayStr],
-  );
 
   const lostXp = useMemo(
     () =>
@@ -111,11 +106,12 @@ export function BehaviorHeader({
   const color = getBehaviorTypeColor(behavior.type);
   const name = titleOverride ?? behavior.name;
   const hasStars = getThresholds(behavior) != null;
+  const votes = useBehaviorIdentities(behavior.id).length > 0;
   const cooldownActive = isCooldownActive(behavior);
   const hasLastLog = behavior.lastTimestamp != null;
   const showDecay = behavior.xpEnabled && behavior.xpDecay && effectiveXp > 0;
   const showNav = part !== 'stats';
-  const hasStats = part !== 'nav' && !hideStats && (behavior.xpEnabled || hasStars || hasLastLog);
+  const hasStats = part !== 'nav' && !hideStats && (behavior.xpEnabled || hasStars || votes || hasLastLog);
 
   return (
     <View style={[styles.container, part === 'stats' && styles.containerStats]}>
@@ -203,16 +199,10 @@ export function BehaviorHeader({
                 behaviorId={behavior.id}
               />
             )}
-            {hasStars && (
-              <View style={styles.chip}>
-                <StarRow
-                  behavior={behavior}
-                  size={12}
-                  motionEnabled={starMotionEnabled}
-                />
-                {starSummary && <Text style={[styles.chipText, styles.starChipText]}>{starSummary}</Text>}
-              </View>
-            )}
+            <BehaviorVotesChip
+              behavior={behavior}
+              todayStr={todayStr}
+            />
             {cooldownActive ? (
               <CooldownBar
                 behavior={behavior}
@@ -383,9 +373,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '600',
     fontVariant: ['tabular-nums'],
-  },
-  starChipText: {
-    color: Colors.star.filled,
   },
   miniTrack: {
     width: 40,

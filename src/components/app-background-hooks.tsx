@@ -12,6 +12,7 @@ import { useCravingAutoEnd } from '../hooks/use-craving-auto-end';
 import { useDeadlockAccountSync } from '../hooks/use-deadlock-account-sync';
 import { useDeadlockSync } from '../hooks/use-deadlock-sync';
 import { useGoogleHealthSync } from '../hooks/use-google-health-sync';
+import { useIdentityFillWatch } from '../hooks/use-identity-fill-watch';
 import { useIncomingFiles } from '../hooks/use-incoming-files';
 import { useInventoryBuyTasks } from '../hooks/use-inventory-buy-tasks';
 import { useLevelUpWatch } from '../hooks/use-level-up-watch';
@@ -72,6 +73,7 @@ export function AppBackgroundHooks({ storesReady, navigationRef }: Props) {
   useInventoryBuyTasks(storesReady);
   useAwayReport(storesReady);
   useLevelUpWatch(storesReady);
+  useIdentityFillWatch(storesReady);
   useCravingAutoEnd(storesReady);
   useRestTimer(storesReady);
   return null;

@@ -10,7 +10,6 @@ interface Props {
   behavior: BehaviorEntry;
   titleOverride?: string;
   children: React.ReactNode;
-  summaryStarMotionEnabled?: boolean;
   /** Override back button press. When omitted, defaults to goBack(). */
   onBack?: () => void;
   /** Shows a Details button in the header. */
@@ -28,7 +27,6 @@ export function BehaviorScreenLayout({
   behavior,
   titleOverride,
   children,
-  summaryStarMotionEnabled,
   onBack,
   onOpenDetails,
   hideStats,
@@ -41,7 +39,6 @@ export function BehaviorScreenLayout({
         <BehaviorHeader
           behavior={behavior}
           titleOverride={titleOverride}
-          starMotionEnabled={summaryStarMotionEnabled}
           onBack={onBack}
           onOpenDetails={onOpenDetails}
           hideStats={hideStats}
