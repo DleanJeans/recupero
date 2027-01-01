@@ -44,6 +44,13 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2027-01-01',
     items: [
       {
+        text: 'Changing the day cutoff in Settings now only takes effect when you tap Save.',
+        ticket: 'REC-189',
+        screen: 'Settings',
+        params: { tab: 'general' },
+        linkPhrase: 'Settings',
+      },
+      {
         text: "An identity's votes list shows a behavior logged several times in a day as one row, like ×4.",
         ticket: 'REC-183',
       },

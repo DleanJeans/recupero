@@ -1,40 +1,43 @@
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { type GestureResponderEvent, StyleSheet, View } from 'react-native';
+import { Button } from '../../../components/button';
 import { Text } from '../../../components/text';
+import { useDiscardGuard } from '../../../hooks/use-discard-guard';
 import { useSettingsStore } from '../../../store/settings-store';
 import { Colors } from '../../../utils/colors';
+import {
+  clampCutoffHour,
+  formatCutoffHour,
+  MAX_CUTOFF_HOUR,
+  MIN_CUTOFF_HOUR,
+  nextCutoffDraft,
+} from '../../../utils/day-cutoff-utils';
 
-const MIN_CUTOFF_HOUR = 0;
-const MAX_CUTOFF_HOUR = 8;
 const THUMB_SIZE = 24;
-
-function formatCutoffHour(hour: number, timeFormat: '12h' | '24h'): string {
-  if (timeFormat === '24h') return `${String(hour).padStart(2, '0')}:00`;
-  if (hour === 0) return 'Midnight';
-  if (hour === 12) return 'Noon';
-  return `${hour % 12} AM`;
-}
-
-function clampCutoffHour(hour: number): number {
-  return Math.max(MIN_CUTOFF_HOUR, Math.min(MAX_CUTOFF_HOUR, Math.round(hour)));
-}
 
 export function DayCutoffPicker() {
   const { dayCutoffHour, setDayCutoffHour, timeFormat } = useSettingsStore();
   const sliderRef = useRef<View>(null);
   const [trackX, setTrackX] = useState(0);
   const [trackWidth, setTrackWidth] = useState(0);
-  const label = useMemo(() => formatCutoffHour(dayCutoffHour, timeFormat), [dayCutoffHour, timeFormat]);
-  const progress = dayCutoffHour / MAX_CUTOFF_HOUR;
+  // A drag or tap only previews: the cut-off moves days around, so nothing is saved until Save
+  const [draft, setDraft] = useState<number | null>(null);
+  const hour = draft ?? dayCutoffHour;
+  const dirty = hour !== dayCutoffHour;
+  useDiscardGuard(dirty);
+  const label = useMemo(() => formatCutoffHour(hour, timeFormat), [hour, timeFormat]);
+  const progress = hour / MAX_CUTOFF_HOUR;
   const thumbLeft = trackWidth > 0 ? progress * trackWidth - THUMB_SIZE / 2 : -THUMB_SIZE / 2;
+
+  const preview = useCallback((next: number) => setDraft(nextCutoffDraft(next, dayCutoffHour)), [dayCutoffHour]);
 
   const updateFromX = useCallback(
     (x: number) => {
       if (trackWidth <= 0) return;
-      const nextValue = clampCutoffHour((x / trackWidth) * MAX_CUTOFF_HOUR);
-      if (nextValue !== dayCutoffHour) setDayCutoffHour(nextValue);
+      preview((x / trackWidth) * MAX_CUTOFF_HOUR);
     },
-    [dayCutoffHour, setDayCutoffHour, trackWidth],
+    [preview, trackWidth],
   );
 
   const handleResponder = useCallback(
@@ -57,7 +60,7 @@ export function DayCutoffPicker() {
       <View style={styles.card}>
         <View style={styles.valueRow}>
           <Text style={styles.label}>Start new day at</Text>
-          <Text style={styles.value}>{label}</Text>
+          <Text style={[styles.value, dirty && styles.valueUnsaved]}>{label}</Text>
         </View>
 
         <View
@@ -66,14 +69,14 @@ export function DayCutoffPicker() {
           accessible
           accessibilityRole="adjustable"
           accessibilityLabel="Day cutoff"
-          accessibilityValue={{ min: MIN_CUTOFF_HOUR, max: MAX_CUTOFF_HOUR, now: dayCutoffHour, text: label }}
+          accessibilityValue={{ min: MIN_CUTOFF_HOUR, max: MAX_CUTOFF_HOUR, now: hour, text: label }}
           accessibilityActions={[{ name: 'decrement' }, { name: 'increment' }]}
           onAccessibilityAction={event => {
             if (event.nativeEvent.actionName === 'increment') {
-              setDayCutoffHour(clampCutoffHour(dayCutoffHour + 1));
+              preview(hour + 1);
             }
             if (event.nativeEvent.actionName === 'decrement') {
-              setDayCutoffHour(clampCutoffHour(dayCutoffHour - 1));
+              preview(hour - 1);
             }
           }}
           onLayout={measureSlider}
@@ -91,6 +94,32 @@ export function DayCutoffPicker() {
 
         <View style={styles.rangeRow}>
           <Text style={styles.rangeLabel}>{formatCutoffHour(MIN_CUTOFF_HOUR, timeFormat)}</Text>
+          {dirty ? (
+            <View style={styles.actions}>
+              <Button
+                variant="icon"
+                onPress={() => setDraft(null)}
+                accessibilityLabel="Undo"
+              >
+                <MaterialCommunityIcons
+                  name="undo"
+                  size={22}
+                  color={Colors.text.light}
+                />
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                style={styles.save}
+                onPress={() => {
+                  setDayCutoffHour(hour);
+                  setDraft(null);
+                }}
+              >
+                Save
+              </Button>
+            </View>
+          ) : null}
           <Text style={styles.rangeLabel}>{formatCutoffHour(MAX_CUTOFF_HOUR, timeFormat)}</Text>
         </View>
       </View>
@@ -113,7 +142,8 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.bg.card,
     borderRadius: 8,
     paddingHorizontal: 14,
-    paddingVertical: 14,
+    paddingTop: 14,
+    paddingBottom: 4,
   },
   valueRow: {
     flexDirection: 'row',
@@ -155,10 +185,25 @@ const styles = StyleSheet.create({
     borderWidth: 3,
     borderColor: Colors.bg.card,
   },
+  valueUnsaved: { color: Colors.type.neutral },
+  // Always as tall as its buttons, so nothing below moves when they show
   rangeRow: {
     flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'space-between',
+    minHeight: 44,
   },
+  actions: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 8,
+    pointerEvents: 'box-none',
+  },
+  save: { paddingHorizontal: 18 },
   rangeLabel: {
     color: Colors.text.faint,
     fontSize: 12,
