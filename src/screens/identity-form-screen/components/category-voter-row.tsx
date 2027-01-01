@@ -2,13 +2,15 @@ import React from 'react';
 import { CueSegmentedControl } from '../../../components/cues/cue-segmented-control';
 import { useBehaviorStore } from '../../../store/behavior-store';
 import { useSettingsStore } from '../../../store/settings-store';
+import type { BehaviorEntry } from '../../../types/behavior';
 import type { IdentityVoter } from '../../../types/identity';
 import {
-  formatVotes,
+  formatVotesLeft,
   getCategoryVotes,
   getVotingBehaviors,
   hasTimedLogs,
   LOG_VOTE_MODES,
+  withoutDecay,
 } from '../../../utils/identity-utils';
 import { VoterCard } from './voter-card';
 import { VoterLengthField } from './voter-length-field';
@@ -27,13 +29,13 @@ export function CategoryVoterRow({ voter, voters, onChange, onRemove }: Props) {
   const behaviors = useBehaviorStore(state => state.behaviors);
   const dayCutoffHour = useSettingsStore(state => state.dayCutoffHour);
   const members = getVotingBehaviors(voter, voters, behaviors);
-  const votes = getCategoryVotes(voter, members, dayCutoffHour).length;
+  const countVotes = (entries: BehaviorEntry[]) => getCategoryVotes(voter, entries, dayCutoffHour).length;
   return (
     <VoterCard
       icon={category?.emoji}
       fallback="📁"
       name={category ? `All of ${category.name}` : 'Deleted category'}
-      detail={`${formatVotes(votes)} · ${members.length} ${members.length === 1 ? 'behavior' : 'behaviors'}`}
+      detail={`${formatVotesLeft(countVotes(members), countVotes(members.map(withoutDecay)))} · ${members.length} ${members.length === 1 ? 'behavior' : 'behaviors'}`}
       onRemove={onRemove}
     >
       <CueSegmentedControl

@@ -77,7 +77,7 @@ export function IdentityScreen() {
             <Text style={styles.emptyTitle}>Who do you want to be?</Text>
             <Text style={styles.emptyText}>
               Write it as “I'm someone who takes care of my body” and pick the behaviors that prove it. Every log is a
-              vote that fills its bar, and the logs you already have count too.
+              vote that fills its bar until the log decays, and the logs you already have count too.
             </Text>
             <Button
               variant="primary"

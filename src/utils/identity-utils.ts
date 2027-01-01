@@ -4,6 +4,8 @@ import type { Identity, IdentityVote, IdentityVoter, VoteMode } from '../types/i
 import { addDaysToDateString, getDayStartTimestamp, toDateString } from './date-utils';
 import { getTargetVotes } from './identity-target-utils';
 import { getLogDurationMs } from './log-utils';
+import { getWakeIndexVersion } from './wake-bonus-utils';
+import { getDecayedLogs } from './xp-utils';
 
 export const IDENTITY_COLORS = ['#4ade80', '#60a5fa', '#b388ff', '#f472b6', '#fb923c', '#fbbf24', '#2dd4bf'];
 export const DEFAULT_IDENTITY_ICON = '🧭';
@@ -102,26 +104,45 @@ function firstOfEachDay<T extends { timestamp: number }>(items: readonly T[], da
   return [...firstOfDay.values()];
 }
 
+/** Decay goes by days or hours, so votes worked out this recently still hold. */
+export const VOTE_DECAY_CHECK_MS = 5 * 60_000;
+
+/** Everything that decides which logs have decayed. Empty for a behaviour without decay. */
+function getDecayKey({ xpEnabled, xpDecay }: BehaviorEntry, dayCutoffHour: number, now: number): string {
+  if (!xpEnabled || !xpDecay) return '';
+  return [JSON.stringify(xpDecay), dayCutoffHour, getWakeIndexVersion(), Math.floor(now / VOTE_DECAY_CHECK_MS)].join(
+    '|',
+  );
+}
+
 /** Votes by log list: log lists are never changed in place, so a list only has to be gone through once. */
 const voteCache = new WeakMap<LogEntry[], Map<string, IdentityVote[]>>();
+/** Kept for one list: enough for every rule, while old decay checks are dropped. */
+const MAX_CACHED_RULES = 24;
 
+/** Logs that lost their XP to decay no longer vote. */
 function getLogVotes(
-  { id, logs }: BehaviorEntry,
+  behavior: BehaviorEntry,
   { mode, minMinutes }: VoteRule,
   dayCutoffHour: number,
+  now: number,
 ): IdentityVote[] {
+  const { id, logs } = behavior;
+  const decayKey = getDecayKey(behavior, dayCutoffHour, now);
   const perDay = mode === 'day';
-  const key = `${perDay ? `day${dayCutoffHour}` : 'log'}-${minMinutes ?? 0}`;
+  const key = `${perDay ? `day${dayCutoffHour}` : 'log'}-${minMinutes ?? 0}-${decayKey}`;
   let cached = voteCache.get(logs);
   if (!cached) voteCache.set(logs, (cached = new Map()));
   const known = cached.get(key);
   if (known) return known;
-  const counted = logs.filter(log => canVote(log) && isLongEnough(log, minMinutes));
+  const decayed = new Set(decayKey ? getDecayedLogs(behavior, now, dayCutoffHour).map(log => log.id) : []);
+  const counted = logs.filter(log => canVote(log) && isLongEnough(log, minMinutes) && !decayed.has(log.id));
   const votes = (perDay ? firstOfEachDay(counted, dayCutoffHour) : counted).map(log => ({
     id: log.id,
     behaviorId: id,
     timestamp: log.timestamp,
   }));
+  if (cached.size >= MAX_CACHED_RULES) cached.clear();
   cached.set(key, votes);
   return votes;
 }
@@ -129,14 +150,15 @@ function getLogVotes(
 /** Cravings ridden out, with or without doing something else instead. */
 const isRiddenOut = (craving: CravingLog) => craving.outcome === 'resisted' || craving.outcome === 'redirected';
 
-/** What one behaviour gives by a voter's rule. Every old log counts too. */
+/** What one behaviour gives by a voter's rule. Old logs count too, until they decay. */
 export function getVoterVotes(
   behavior: BehaviorEntry,
   rule: VoteRule,
   cravings: readonly CravingLog[],
   dayCutoffHour: number,
+  now = Date.now(),
 ): IdentityVote[] {
-  if (rule.mode !== 'urge') return getLogVotes(behavior, rule, dayCutoffHour);
+  if (rule.mode !== 'urge') return getLogVotes(behavior, rule, dayCutoffHour, now);
   return cravings
     .filter(craving => craving.behaviorId === behavior.id && isRiddenOut(craving))
     .map(craving => ({
@@ -177,8 +199,9 @@ export function getCategoryVotes(
   voter: IdentityVoter,
   members: readonly BehaviorEntry[],
   dayCutoffHour: number,
+  now = Date.now(),
 ): IdentityVote[] {
-  const votes = members.flatMap(behavior => getLogVotes(behavior, voter, dayCutoffHour));
+  const votes = members.flatMap(behavior => getLogVotes(behavior, voter, dayCutoffHour, now));
   const counted = voter.mode === 'day' ? firstOfEachDay(votes, dayCutoffHour) : votes;
   return counted.map(vote => ({ ...vote, voterId: voter.behaviorId }));
 }
@@ -190,13 +213,14 @@ export function getIdentityVotes(
   cravings: readonly CravingLog[],
   dayCutoffHour: number,
   categories: readonly Category[],
+  now = Date.now(),
 ): IdentityVote[] {
   return voters
     .flatMap(voter => {
       if (voter.mode === 'target') return getTargetVotes(voter, behaviors, categories, dayCutoffHour);
       const found = getVotingBehaviors(voter, voters, behaviors);
-      if (voter.categoryId) return getCategoryVotes(voter, found, dayCutoffHour);
-      return found.flatMap(behavior => getVoterVotes(behavior, voter, cravings, dayCutoffHour));
+      if (voter.categoryId) return getCategoryVotes(voter, found, dayCutoffHour, now);
+      return found.flatMap(behavior => getVoterVotes(behavior, voter, cravings, dayCutoffHour, now));
     })
     .sort((a, b) => b.timestamp - a.timestamp);
 }
@@ -250,6 +274,13 @@ export function getVoterName(behavior: BehaviorEntry, hidePrivate: boolean): str
   return hidePrivate && behavior.private ? 'Private' : behavior.name;
 }
 
+/** The behaviour as if its logs never decayed, to tell how many votes decay took. */
+export const withoutDecay = (behavior: BehaviorEntry): BehaviorEntry => ({ ...behavior, xpDecay: undefined });
+
+/** "12 votes · 5 decayed" */
+export const formatVotesLeft = (left: number, all: number) =>
+  `${formatVotes(left)}${all > left ? ` · ${all - left} decayed` : ''}`;
+
 export const formatVotes = (count: number) => `${count} ${count === 1 ? 'vote' : 'votes'}`;
 export const formatTodayVotes = (today: number) => (today > 0 ? `+${today} today` : 'None yet today');
 
@@ -266,13 +297,14 @@ export function formatBehaviorVotes(
   dateStr: string,
   dayCutoffHour: number,
   isToday = true,
+  now = Date.now(),
 ): string {
   let everyLog = 0;
   let any = 0;
   for (const { voters } of identities) {
     const voter = findLogVoter(voters, behavior);
     if (!voter) continue;
-    const count = countVotesOnDay(getLogVotes(behavior, voter, dayCutoffHour), dateStr, dayCutoffHour);
+    const count = countVotesOnDay(getLogVotes(behavior, voter, dayCutoffHour, now), dateStr, dayCutoffHour);
     any = Math.max(any, count);
     if (voter.mode === 'log') everyLog = Math.max(everyLog, count);
   }

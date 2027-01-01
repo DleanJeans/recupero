@@ -56,8 +56,8 @@ export function getIdentityFills(
   const today = toDateString(new Date(now), dayCutoffHour);
   const fills: IdentityFill[] = [];
   for (const { id, voters } of identities) {
-    const before = getIdentityVotes(voters, previous.behaviors, previous.cravings, dayCutoffHour, categories);
-    const after = getIdentityVotes(voters, current.behaviors, current.cravings, dayCutoffHour, categories);
+    const before = getIdentityVotes(voters, previous.behaviors, previous.cravings, dayCutoffHour, categories, now);
+    const after = getIdentityVotes(voters, current.behaviors, current.cravings, dayCutoffHour, categories, now);
     const gained = after.length - before.length;
     if (gained < 0 || gained > MAX_FILL_VOTES) continue;
     const known = new Set(before.map(vote => vote.id));

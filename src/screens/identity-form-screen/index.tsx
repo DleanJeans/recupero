@@ -319,7 +319,7 @@ export function IdentityFormScreen() {
             ))}
             <Button onPress={() => setPicking('behaviors')}>+ Add behaviors or categories</Button>
             {targets.length > 0 && <Button onPress={() => setPicking('target')}>+ Add a daily target</Button>}
-            <Text style={styles.hint}>Logs you already have count too.</Text>
+            <Text style={styles.hint}>Logs you already have count too, until they decay.</Text>
           </View>
         </ColumnFlow>
         <FormActions

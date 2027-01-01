@@ -4,7 +4,8 @@ import { useCravingsStore } from '../store/cravings-store';
 import { useIdentitiesStore } from '../store/identities-store';
 import { useSettingsStore } from '../store/settings-store';
 import type { Identity, IdentityVote, IdentityVoter } from '../types/identity';
-import { getIdentityStats, getIdentityVotes, type IdentityStats } from '../utils/identity-utils';
+import { getIdentityStats, getIdentityVotes, type IdentityStats, VOTE_DECAY_CHECK_MS } from '../utils/identity-utils';
+import { useNow } from './use-now';
 import { useTodayStr } from './use-today-str';
 
 export interface IdentityWithVotes {
@@ -21,13 +22,21 @@ export function useIdentityVotes(): IdentityWithVotes[] {
   const cravings = useCravingsStore(state => state.cravings);
   const dayCutoffHour = useSettingsStore(state => state.dayCutoffHour);
   const today = useTodayStr();
+  const checked = useNow(VOTE_DECAY_CHECK_MS);
   return useMemo(
     () =>
       identities.map(identity => {
-        const votes = getIdentityVotes(identity.voters, behaviors, cravings, dayCutoffHour, categories);
+        const votes = getIdentityVotes(
+          identity.voters,
+          behaviors,
+          cravings,
+          dayCutoffHour,
+          categories,
+          Math.max(checked, Date.now()),
+        );
         return { identity, votes, stats: getIdentityStats(votes, today, dayCutoffHour) };
       }),
-    [identities, behaviors, cravings, dayCutoffHour, categories, today],
+    [identities, behaviors, cravings, dayCutoffHour, categories, today, checked],
   );
 }
 
@@ -38,8 +47,16 @@ export function useVotesOf(voters: readonly IdentityVoter[]): { votes: IdentityV
   const cravings = useCravingsStore(state => state.cravings);
   const dayCutoffHour = useSettingsStore(state => state.dayCutoffHour);
   const today = useTodayStr();
+  const checked = useNow(VOTE_DECAY_CHECK_MS);
   return useMemo(() => {
-    const votes = getIdentityVotes(voters, behaviors, cravings, dayCutoffHour, categories);
+    const votes = getIdentityVotes(
+      voters,
+      behaviors,
+      cravings,
+      dayCutoffHour,
+      categories,
+      Math.max(checked, Date.now()),
+    );
     return { votes, stats: getIdentityStats(votes, today, dayCutoffHour) };
-  }, [voters, behaviors, cravings, dayCutoffHour, categories, today]);
+  }, [voters, behaviors, cravings, dayCutoffHour, categories, today, checked]);
 }

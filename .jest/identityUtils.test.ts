@@ -7,6 +7,7 @@ import { getTubeLayout } from '../src/utils/identity-layout-utils';
 import {
   cleanIdentityText,
   formatBehaviorVotes,
+  formatVotesLeft,
   getDefaultVoteMode,
   getIdentitiesOfBehavior,
   getIdentityStats,
@@ -17,7 +18,9 @@ import {
   makeCategoryVoter,
   replaceIdentityRest,
   splitIdentityText,
+  withoutDecay,
 } from '../src/utils/identity-utils';
+import { getDecayedLogs } from '../src/utils/xp-utils';
 
 const CUTOFF = 4;
 const at = (day: number, hour: number) => new Date(2027, 0, day, hour).getTime();
@@ -186,6 +189,37 @@ describe('a shortest log', () => {
     const nap = log('nap', at(2, 15), { endTimestamp: at(2, 16) });
     const after = { behaviors: [behavior('sleep', [night('long', 2, 8), nap])], cravings: [] };
     expect(getIdentityFills([me], before, after, at(2, 17), CUTOFF)).toEqual([]);
+  });
+});
+
+describe('logs that decayed', () => {
+  const daily = { xpEnabled: true, xpDecay: { every: 1, unit: 'days' } } as const;
+  // The 3rd and 4th were missed: the two oldest days are gone
+  const logs = [log('a', at(1, 9)), log('a2', at(1, 12)), log('b', at(2, 9)), log('c', at(5, 9)), log('d', at(6, 9))];
+  const read = behavior('read', logs, daily);
+  const voter = { behaviorId: 'read', mode: 'log' } as const;
+  const ids = (entry: BehaviorEntry, now: number) =>
+    getIdentityVotes([voter], [entry], [], CUTOFF, [], now).map(({ id }) => id);
+
+  it('no longer vote, and more go as time passes', () => {
+    const decayed = new Set(getDecayedLogs(read, at(6, 10), CUTOFF).map(({ id }) => id));
+    expect(decayed.size).toBe(3);
+    expect(ids(read, at(6, 10))).toEqual(['d', 'c']);
+    expect(ids(read, at(8, 10))).toEqual(['d']);
+    expect(ids(read, at(6, 10))).toEqual(['d', 'c']);
+  });
+
+  it('keep voting without decay or with XP off', () => {
+    expect(ids(withoutDecay(read), at(6, 10))).toHaveLength(5);
+    expect(ids({ ...read, xpEnabled: undefined }, at(6, 10))).toHaveLength(5);
+    expect(formatVotesLeft(2, 5)).toBe('2 votes · 3 decayed');
+    expect(formatVotesLeft(1, 1)).toBe('1 vote');
+  });
+
+  it('a new log after a gap still fills the bar by one', () => {
+    const before = { behaviors: [{ ...read, logs: logs.slice(0, 3) }], cravings: [] };
+    const after = { behaviors: [{ ...read, logs: logs.slice(0, 4) }], cravings: [] };
+    expect(getIdentityFills([identity([voter])], before, after, at(5, 9), CUTOFF)).toMatchObject([{ from: 0, to: 1 }]);
   });
 });
 

@@ -44,6 +44,12 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2027-01-01',
     items: [
       {
+        text: 'Logs that have decayed no longer count as votes on the Identity screen.',
+        ticket: 'REC-183',
+        screen: 'Identity',
+        linkPhrase: 'Identity screen',
+      },
+      {
         text: 'A whole category can vote for an identity: pick its chip under Add behaviors on New identity, then All of it.',
         ticket: 'REC-183',
         screen: 'IdentityForm',

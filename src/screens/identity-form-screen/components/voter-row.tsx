@@ -4,7 +4,14 @@ import { useCravingsStore } from '../../../store/cravings-store';
 import { useSettingsStore } from '../../../store/settings-store';
 import type { BehaviorEntry } from '../../../types/behavior';
 import type { IdentityVoter } from '../../../types/identity';
-import { formatVotes, getVoterName, getVoterVotes, hasTimedLogs, LOG_VOTE_MODES } from '../../../utils/identity-utils';
+import {
+  formatVotesLeft,
+  getVoterName,
+  getVoterVotes,
+  hasTimedLogs,
+  LOG_VOTE_MODES,
+  withoutDecay,
+} from '../../../utils/identity-utils';
 import { VoterCard } from './voter-card';
 import { VoterLengthField } from './voter-length-field';
 
@@ -26,12 +33,13 @@ export function VoterRow({ behavior, voter, onChange, onRemove }: Props) {
   const name = getVoterName(behavior, hidePrivate);
   const hasUrges =
     mode === 'urge' || behavior.type === 'undesirable' || cravings.some(craving => craving.behaviorId === behavior.id);
+  const countVotes = (entry: BehaviorEntry) => getVoterVotes(entry, voter, cravings, dayCutoffHour).length;
   return (
     <VoterCard
       icon={behavior.icon}
       fallback="⏱️"
       name={name}
-      detail={formatVotes(getVoterVotes(behavior, voter, cravings, dayCutoffHour).length)}
+      detail={formatVotesLeft(countVotes(behavior), countVotes(withoutDecay(behavior)))}
       onRemove={onRemove}
     >
       <CueSegmentedControl
