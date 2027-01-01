@@ -44,6 +44,12 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2027-01-01',
     items: [
       {
+        text: 'Journal words like “her” can link to someone or something, shown with their icon: tap one to see the name.',
+        ticket: 'REC-177',
+        screen: 'Journal',
+        linkPhrase: 'Journal',
+      },
+      {
         text: 'Adenosine’s bar now shows only today: it starts when you first wake up and fills by your usual bedtime.',
         ticket: 'REC-176',
         screen: 'Adenosine',

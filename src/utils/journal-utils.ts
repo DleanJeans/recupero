@@ -128,14 +128,16 @@ export function getPersonMentions(
   personId: string,
   nameOf?: JournalNameOf,
 ): JournalMention[] {
-  const needle = `recupero://person/${personId})`;
+  const needle = `recupero://person/${personId}`;
+  const linked = (text: string) =>
+    text.includes(needle) && findJournalLinks(text).some(link => link.type === 'person' && link.id === personId);
   return pages
-    .filter(page => page.text.includes(needle))
+    .filter(page => linked(page.text))
     .sort((a, b) => b.id.localeCompare(a.id))
     .flatMap(page =>
       page.text
         .split('\n')
-        .filter(line => line.includes(needle))
+        .filter(linked)
         .map(line => ({ date: page.id, snippet: plainJournalLine(line, nameOf) })),
     );
 }

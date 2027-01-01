@@ -26,6 +26,10 @@ export interface JournalRef {
   done?: boolean;
   /** The item was deleted: the name written in the page is shown in grey. */
   gone?: boolean;
+  /** Picture drawn in place of the emoji, when the item's icon is one. */
+  image?: { uri: string; x?: number; y?: number; zoom?: number; rotation?: number };
+  /** Hidden while "Hide private behaviors" is on: a linked word is hidden too. */
+  private?: boolean;
 }
 
 /** By `<type>/<id>`. */

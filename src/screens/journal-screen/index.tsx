@@ -21,7 +21,7 @@ import { useJournalRefs } from '../../hooks/use-journal-refs';
 import { useJournalResume } from '../../hooks/use-journal-resume';
 import { useKeyboardVisible } from '../../hooks/use-keyboard-visible';
 import { useLinkTargets } from '../../hooks/use-link-targets';
-import type { AtQuery, LinkPart, OpenBoxLine } from '../../journal-editor/messages';
+import type { AtQuery, LinkPart, OpenBoxLine, WordRange } from '../../journal-editor/messages';
 import { useBehaviorStore } from '../../store/behavior-store';
 import { EMPTY_PERSON, usePeopleStore } from '../../store/people-store';
 import { useSettingsStore } from '../../store/settings-store';
@@ -35,6 +35,8 @@ import {
   canCreateFromQuery,
   findOpenTaskForLine,
   getJournalPickerItems,
+  getJournalWordItems,
+  getPagePeople,
   JOURNAL_TYPE_LABELS,
   type JournalPickerItem,
 } from '../../utils/journal-ref-utils';
@@ -49,6 +51,9 @@ import { JournalProgress } from './components/journal-progress';
 import { JournalStampSheet, type TappedStamp } from './components/journal-stamp-sheet';
 import { JournalToolbar } from './components/journal-toolbar';
 import { JournalWeekStrip } from './components/journal-week-strip';
+import { JournalWordBar } from './components/journal-word-bar';
+import { JournalWordList } from './components/journal-word-list';
+import { JournalWordSheet } from './components/journal-word-sheet';
 
 const NOTICE_MS = 2800;
 const PAGE_MAX_WIDTH = 720;
@@ -86,6 +91,11 @@ export function JournalScreen() {
   const [openLink, setOpenLink] = useState<{ pos: number; link: LinkPart }>();
   const [notice, setNotice] = useState<string>();
   const [openStamp, setOpenStamp] = useState<TappedStamp>();
+  /** A "him" or "her" just typed, and selected words the Link button was pressed on. */
+  const [pronoun, setPronoun] = useState<WordRange>();
+  const [picked, setPicked] = useState<{ word: WordRange; range?: string }>();
+  const [searchWord, setSearchWord] = useState<WordRange>();
+  const selected = useRef<string>(undefined);
   const places = useJournalPlaces(focused);
 
   // Opened again with another day, e.g. from a person's mentions
@@ -137,6 +147,28 @@ export function JournalScreen() {
     if (!id) return;
     insertLink(type, id, name);
     setNotice(type === 'task' ? `"${name}" is on your Tasks for today` : `New ${type}: ${name}`);
+  };
+
+  // ── Linked words ──
+  const pagePeople = useMemo(
+    () => (pronoun ? getPagePeople(page?.text ?? '', targets.people) : []),
+    [pronoun, page?.text, targets.people],
+  );
+  const wordItems = useMemo(
+    () => (picked ? getJournalWordItems(picked.word.text, '', page?.text ?? '', targets, linkOptions) : []),
+    [picked, page?.text, targets, linkOptions],
+  );
+  const linkWord = (word: WordRange, type: JournalLinkType, id: string) => {
+    showRef(type, id);
+    const link = formatJournalLink(type, id, word.text, undefined, true);
+    editor.current?.run({ type: 'linkWord', ...word, link });
+    setPronoun(undefined);
+    setPicked(undefined);
+    setSearchWord(undefined);
+  };
+  const searchFor = (word: WordRange) => {
+    editor.current?.run({ type: 'blur' });
+    setSearchWord(word);
   };
 
   // ── Checkboxes ──
@@ -199,6 +231,19 @@ export function JournalScreen() {
         if (event.at?.query !== at?.query) setSelectedIndex(0);
         setBoxLine(event.line);
         setAt(event.at);
+        setPronoun(event.word);
+        selected.current = event.range?.join();
+        // Typing or moving on drops the words the list was for
+        if (picked && picked.range !== selected.current) setPicked(undefined);
+        break;
+      case 'linkWord':
+        setPicked({ word: event.word, range: selected.current });
+        break;
+      case 'go':
+        editor.current?.run({ type: 'blur' });
+        if (event.link.type === 'task') navigation.navigate('Tasks');
+        else if (event.link.type === 'person') navigation.navigate('Person', { personId: event.link.id });
+        else navigation.navigate('BehaviorLog', { behaviorId: event.link.id });
         break;
       case 'listKey':
         if (event.key === 'enter') pickItem(items[selectedIndex]);
@@ -353,13 +398,28 @@ export function JournalScreen() {
               {notice}
             </Text>
           ) : null}
-          {listOpen ? (
+          {picked ? (
+            <JournalWordList
+              word={picked.word.text}
+              items={wordItems}
+              onPick={item => linkWord(picked.word, item.type, item.id)}
+              onSearch={() => searchFor(picked.word)}
+              onClose={() => setPicked(undefined)}
+            />
+          ) : listOpen ? (
             <JournalLinkList
               items={items}
               selectedIndex={selectedIndex}
               createName={createName}
               onPick={pickItem}
               onCreate={createItem}
+            />
+          ) : pronoun && pagePeople.length > 0 ? (
+            <JournalWordBar
+              word={pronoun.text}
+              people={pagePeople}
+              onPick={person => linkWord(pronoun, 'person', person.id)}
+              onOther={() => searchFor(pronoun)}
             />
           ) : boxLine ? (
             <JournalLineBar
@@ -387,6 +447,15 @@ export function JournalScreen() {
         <JournalLinkSheet
           {...sheet}
           onClose={() => setOpenLink(undefined)}
+        />
+      ) : null}
+      {searchWord ? (
+        <JournalWordSheet
+          word={searchWord.text}
+          text={page?.text ?? ''}
+          options={linkOptions}
+          onPick={item => linkWord(searchWord, item.type, item.id)}
+          onClose={() => setSearchWord(undefined)}
         />
       ) : null}
       {openStamp ? (

@@ -27,6 +27,7 @@ import {
   BOX_PATTERN,
   findJournalLinks,
   findJournalStamps,
+  findTypedPronoun,
   formatJournalLink,
   formatJournalStamp,
   formatStampRange,
@@ -38,7 +39,15 @@ import {
   plainJournalLine,
   stripJournalStamps,
 } from '../utils/journal-text-utils';
-import type { AtQuery, JournalEditorCommand, JournalEditorEvent, JournalTool, LinkPart, OpenBoxLine } from './messages';
+import type {
+  AtQuery,
+  JournalEditorCommand,
+  JournalEditorEvent,
+  JournalTool,
+  LinkPart,
+  OpenBoxLine,
+  WordRange,
+} from './messages';
 import { journalTheme } from './theme';
 
 /**
@@ -67,6 +76,11 @@ const MAX_QUERY_WORDS = 4;
 /** A line stamped before the place was known still gets it, up to this long after. */
 const PLACE_LATE_SECONDS = 120;
 const DEFAULT_PLACE_ICON = '📍';
+/** The picture in a chip, in px. */
+const PHOTO_PX = 18;
+/** Longest run of selected text that can become a linked word. */
+const MAX_WORD_LENGTH = 60;
+const BUBBLE_GAP = 6;
 
 const INLINE: ReadonlyArray<[pattern: RegExp, markLength: number, className: string]> = [
   [/\*\*([^*\n]+)\*\*/g, 2, 'jr-bold'],
@@ -76,7 +90,48 @@ const INLINE: ReadonlyArray<[pattern: RegExp, markLength: number, className: str
   [/`([^`\n]+)`/g, 1, 'jr-code'],
 ];
 
-const linkPart = ({ type, id, logId, label, tag }: JournalLink): LinkPart => ({ type, id, logId, label, tag });
+const linkPart = ({ type, id, logId, label, tag, word }: JournalLink): LinkPart => ({
+  type,
+  id,
+  logId,
+  label,
+  tag,
+  ...(word ? { word } : {}),
+});
+
+/** An item's picture, cropped as its icon is. Falls back to the emoji when it can't be loaded. */
+function photoElement(
+  { uri, x = 0.5, y = 0.5, zoom = 1, rotation = 0 }: NonNullable<JournalRef['image']>,
+  icon: string,
+) {
+  const box = document.createElement('span');
+  box.className = 'jr-photo';
+  const img = document.createElement('img');
+  img.alt = '';
+  img.onload = () => {
+    const scale = (PHOTO_PX / Math.min(img.naturalWidth, img.naturalHeight)) * zoom;
+    const width = img.naturalWidth * scale;
+    const height = img.naturalHeight * scale;
+    Object.assign(img.style, {
+      width: `${width}px`,
+      height: `${height}px`,
+      left: `${PHOTO_PX / 2 - x * width}px`,
+      top: `${PHOTO_PX / 2 - y * height}px`,
+      transformOrigin: `${x * width}px ${y * height}px`,
+      transform: `rotate(${rotation}deg)`,
+    });
+  };
+  img.onerror = () => box.replaceWith(icon);
+  img.src = uri;
+  box.appendChild(img);
+  return box;
+}
+
+/** The emoji or picture in front of a name. */
+const iconNodes = (ref: JournalRef | undefined): (Node | string)[] => {
+  if (ref?.image) return [photoElement(ref.image, ref.icon), ' '];
+  return ref?.icon ? [`${ref.icon} `] : [];
+};
 
 /** A line with words gets a time, unless it is a heading. */
 const takesStamp = (text: string) => !/^#{1,3} /.test(text) && hasJournalWords(text) && !findJournalStamps(text).length;
@@ -251,34 +306,125 @@ export function createJournalEditor(parent: HTMLElement, send: (event: JournalEd
     }
   }
 
+  // ── The name bubble of a linked word ──
+
+  let bubble: { element: HTMLElement; pinned: boolean } | null = null;
+
+  function closeBubble() {
+    bubble?.element.remove();
+    bubble = null;
+  }
+
+  /** Puts `insert` where the link that starts at `pos` is. */
+  function replaceLink(pos: number, insert: (link: JournalLink) => string) {
+    const line = view.state.doc.lineAt(Math.min(pos, view.state.doc.length));
+    const link = findJournalLinks(line.text).find(item => line.from + item.at === pos);
+    if (link) view.dispatch({ changes: { from: pos, to: pos + link.length, insert: insert(link) } });
+  }
+
+  /** Who or what a linked word stands for. A pinned bubble (a tap) also has its actions. */
+  function showBubble(chip: HTMLElement, link: JournalLink, pinned: boolean) {
+    closeBubble();
+    const ref = refOf(link);
+    const gone = ref?.gone === true;
+    const element = document.createElement('div');
+    element.className = 'jr-bubble';
+    element.setAttribute('role', pinned ? 'dialog' : 'tooltip');
+    const name = document.createElement('div');
+    name.className = 'jr-bubble-name';
+    name.append(...(gone ? [`Deleted ${link.type}`] : [...iconNodes(ref), ref?.label ?? link.label]));
+    element.appendChild(name);
+    if (pinned) {
+      const actions = document.createElement('div');
+      actions.className = 'jr-bubble-actions';
+      const add = (label: string, run: (pos: number) => void) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = label;
+        button.onmousedown = event => event.preventDefault();
+        button.onclick = () => {
+          const pos = view.posAtDOM(chip);
+          closeBubble();
+          run(pos);
+        };
+        actions.appendChild(button);
+      };
+      if (!gone) {
+        add('Open', () => send({ type: 'go', link: linkPart(link) }));
+        if (!ref?.private) {
+          add('Show name', pos =>
+            replaceLink(pos, old => formatJournalLink(old.type, old.id, ref?.label || old.label, old.logId)),
+          );
+        }
+      }
+      add('Unlink', pos => replaceLink(pos, old => old.label));
+      element.appendChild(actions);
+    }
+    view.dom.appendChild(element);
+    bubble = { element, pinned };
+    // Above the word, or under it on the first lines
+    const page = view.dom.getBoundingClientRect();
+    const word = chip.getBoundingClientRect();
+    const above = word.top - page.top - element.offsetHeight - BUBBLE_GAP;
+    const left = Math.min(word.left - page.left, page.width - element.offsetWidth - BUBBLE_GAP);
+    element.style.left = `${Math.max(BUBBLE_GAP, left)}px`;
+    element.style.top = `${above >= 0 ? above : word.bottom - page.top + BUBBLE_GAP}px`;
+  }
+
+  const canHover = () => window.matchMedia?.('(hover: hover)').matches === true;
+
+  /** A tap anywhere else closes the bubble. */
+  const onOutside = (event: Event) => {
+    const target = event.target as HTMLElement;
+    if (bubble && !bubble.element.contains(target) && !target.closest?.('.jr-word')) closeBubble();
+  };
+
   class LinkWidget extends WidgetType {
     readonly link: JournalLink;
+    readonly ref: JournalRef | undefined;
     readonly text: string;
     readonly gone: boolean;
     constructor(link: JournalLink) {
       super();
       const ref = refOf(link);
       this.link = link;
+      this.ref = ref;
       this.gone = ref?.gone === true;
       if (link.tag) this.text = this.gone ? 'Deleted task' : ref?.done ? '✓ Done' : `✅ ${ref?.note ?? 'Task'}`;
-      else this.text = `${ref?.icon ? `${ref.icon} ` : ''}${ref && !this.gone ? ref.label : link.label}`;
+      else if (link.word) this.text = ref?.private ? ref.label : link.label;
+      else this.text = ref && !this.gone ? ref.label : link.label;
     }
     eq(other: LinkWidget) {
       return (
         other.text === this.text &&
         other.gone === this.gone &&
+        other.ref?.icon === this.ref?.icon &&
+        JSON.stringify(other.ref?.image) === JSON.stringify(this.ref?.image) &&
+        other.ref?.label === this.ref?.label &&
+        other.link.word === this.link.word &&
         other.link.id === this.link.id &&
         other.link.type === this.link.type &&
         other.link.logId === this.link.logId
       );
     }
     toDOM(target: EditorView) {
+      const { link } = this;
       const chip = document.createElement('span');
-      chip.className = `jr-${this.link.type}${this.link.tag ? ' jr-tag' : ''}${this.gone ? ' jr-gone' : ''}`;
-      chip.textContent = this.text;
+      chip.className = `jr-${link.type}${link.tag ? ' jr-tag' : ''}${link.word ? ' jr-word' : ''}${this.gone ? ' jr-gone' : ''}`;
+      chip.append(...(link.tag ? [] : iconNodes(this.ref)), this.text);
       chip.setAttribute('role', 'button');
       chip.onmousedown = event => event.preventDefault();
-      chip.onclick = () => send({ type: 'open', pos: target.posAtDOM(chip), link: linkPart(this.link) });
+      if (!link.word) {
+        chip.onclick = () => send({ type: 'open', pos: target.posAtDOM(chip), link: linkPart(link) });
+        return chip;
+      }
+      chip.onclick = () => showBubble(chip, link, true);
+      chip.onmouseenter = () => {
+        if (canHover() && !bubble?.pinned) showBubble(chip, link, false);
+      };
+      chip.onmouseleave = () => {
+        if (bubble && !bubble.pinned) closeBubble();
+      };
       return chip;
     }
     ignoreEvent() {
@@ -555,10 +701,30 @@ export function createJournalEditor(parent: HTMLElement, send: (event: JournalEd
     else if (tool === 'undo') undo(view);
     else {
       const { from, to } = view.state.selection.main;
+      if (from !== to) {
+        const word = readSelectedWord();
+        if (word) send({ type: 'linkWord', word });
+        return;
+      }
       const insert = /\S/.test(view.state.sliceDoc(Math.max(0, from - 1), from)) ? ' @' : '@';
       dismissedAt = -1;
       view.dispatch({ changes: { from, to, insert }, selection: { anchor: from + insert.length }, userEvent: 'input' });
     }
+  }
+
+  /** The selected words, when they can be linked: on one line, with no link or time among them. */
+  function readSelectedWord(): WordRange | null {
+    const { from, to } = view.state.selection.main;
+    const raw = view.state.sliceDoc(from, to);
+    const text = raw.trim();
+    const start = from + raw.indexOf(text);
+    const end = start + text.length;
+    const line = view.state.doc.lineAt(start);
+    if (!text || end > line.to || text.length > MAX_WORD_LENGTH || /[[\]<>]/.test(text)) return null;
+    const taken = [...findJournalLinks(line.text).map(link => [link.at, link.length])];
+    for (const stamp of findJournalStamps(line.text)) taken.push([stamp.index, stamp.length]);
+    const overlaps = taken.some(([at, length]) => start < line.from + at + length && end > line.from + at);
+    return overlaps ? null : { from: start, to: end, text };
   }
 
   const listKey = (name: 'up' | 'down' | 'enter' | 'escape') => () => {
@@ -715,11 +881,30 @@ export function createJournalEditor(parent: HTMLElement, send: (event: JournalEd
     return text ? { pos: line.from, text } : null;
   }
 
+  /** A "him" or "her" right before the caret. */
+  function readPronoun(): WordRange | undefined {
+    const { head, empty } = view.state.selection.main;
+    if (!empty || !view.hasFocus) return undefined;
+    const line = view.state.doc.lineAt(head);
+    const found = findTypedPronoun(line.text.slice(0, head - line.from));
+    if (!found || /^[\p{L}\p{N}]/u.test(line.text.slice(head - line.from))) return undefined;
+    const from = line.from + found.at;
+    return { from, to: from + found.word.length, text: found.word };
+  }
+
   function sendCaret() {
     let at = readAt();
     if (!at) dismissedAt = -1;
     else if (at.from === dismissedAt) at = null;
-    const event: JournalEditorEvent = { type: 'caret', line: readOpenBox(), at };
+    const { from, to, empty } = view.state.selection.main;
+    const word = at ? undefined : readPronoun();
+    const event: JournalEditorEvent = {
+      type: 'caret',
+      line: readOpenBox(),
+      at,
+      ...(word ? { word } : {}),
+      ...(!empty && view.hasFocus ? { range: [from, to] as [number, number] } : {}),
+    };
     const text = JSON.stringify(event);
     if (text === lastCaret) return;
     lastCaret = text;
@@ -734,6 +919,7 @@ export function createJournalEditor(parent: HTMLElement, send: (event: JournalEd
   }
 
   const watch = EditorView.updateListener.of(update => {
+    if (update.docChanged || update.selectionSet || update.geometryChanged) closeBubble();
     for (const tr of update.transactions) {
       noteNewLines(tr);
       if (tr.isUserEvent('undo') || tr.isUserEvent('redo')) setTimeout(tidyAfterUndo, 0);
@@ -815,6 +1001,7 @@ export function createJournalEditor(parent: HTMLElement, send: (event: JournalEd
         key = command.key;
         rev = command.rev;
         refs = command.refs;
+        closeBubble();
         listOpen = false;
         lastCaret = '';
         view.setState(makeState(command.text));
@@ -884,7 +1071,7 @@ export function createJournalEditor(parent: HTMLElement, send: (event: JournalEd
             ? {
                 from,
                 to: from + link.length,
-                insert: formatJournalLink('behavior', link.id, link.label, command.logId),
+                insert: formatJournalLink('behavior', link.id, link.label, command.logId, link.word),
               }
             : undefined,
         );
@@ -903,6 +1090,18 @@ export function createJournalEditor(parent: HTMLElement, send: (event: JournalEd
         view.dispatch({ changes: { from: command.pos, to, insert: link.tag ? '' : command.label } });
         break;
       }
+      case 'linkWord': {
+        const { from, to, text, link } = command;
+        if (doc.sliceString(from, to) !== text) break;
+        const grown = link.length - (to - from);
+        view.dispatch({
+          changes: { from, to, insert: link },
+          selection: { anchor: head >= to ? head + grown : from + link.length },
+          userEvent: 'input',
+        });
+        view.focus();
+        break;
+      }
       case 'focus':
         view.focus();
         break;
@@ -917,6 +1116,8 @@ export function createJournalEditor(parent: HTMLElement, send: (event: JournalEd
     if (view.hasFocus) view.dispatch({ effects: EditorView.scrollIntoView(view.state.selection.main.head) });
   };
   window.addEventListener('resize', onResize);
+  document.addEventListener('mousedown', onOutside, true);
+  view.scrollDOM.addEventListener('scroll', closeBubble);
 
   send({ type: 'ready' });
   return {
@@ -925,6 +1126,8 @@ export function createJournalEditor(parent: HTMLElement, send: (event: JournalEd
       writeStamps(true);
       sendChange();
       window.removeEventListener('resize', onResize);
+      document.removeEventListener('mousedown', onOutside, true);
+      closeBubble();
       view.destroy();
     },
   };

@@ -23,21 +23,30 @@ interface JournalLinkListProps {
   /** Name for the Create buttons. Undefined hides them. */
   createName?: string;
   onPick: (item: JournalPickerItem) => void;
-  onCreate: (type: JournalLinkType, name: string) => void;
+  onCreate?: (type: JournalLinkType, name: string) => void;
+  /** Rows shown before the list scrolls. */
+  rows?: number;
 }
 
 /** The list while an "@" is typed, right above the toolbar so the keyboard stays open. */
-export function JournalLinkList({ items, selectedIndex, createName, onPick, onCreate }: JournalLinkListProps) {
+export function JournalLinkList({
+  items,
+  selectedIndex,
+  createName,
+  onPick,
+  onCreate,
+  rows = SHOWN_ROWS,
+}: JournalLinkListProps) {
   const scroll = useRef<ScrollView>(null);
   useEffect(() => {
-    scroll.current?.scrollTo({ y: Math.max(0, selectedIndex - SHOWN_ROWS + 1) * ROW_HEIGHT, animated: false });
-  }, [selectedIndex]);
+    scroll.current?.scrollTo({ y: Math.max(0, selectedIndex - rows + 1) * ROW_HEIGHT, animated: false });
+  }, [selectedIndex, rows]);
 
   return (
     <KeepFocusView style={styles.wrap}>
       <ScrollView
         ref={scroll}
-        style={styles.list}
+        style={[styles.list, { maxHeight: ROW_HEIGHT * rows }]}
         keyboardShouldPersistTaps="always"
       >
         {items.map((item, index) => (
@@ -87,7 +96,7 @@ export function JournalLinkList({ items, selectedIndex, createName, onPick, onCr
                   { backgroundColor: background },
                   pressed && styles.createPressed,
                 ]}
-                onPress={() => onCreate(type, createName)}
+                onPress={() => onCreate?.(type, createName)}
                 accessibilityRole="button"
                 accessibilityLabel={`Create ${createName} as a ${type}`}
               >
@@ -108,7 +117,7 @@ export function JournalLinkList({ items, selectedIndex, createName, onPick, onCr
 
 const styles = StyleSheet.create({
   wrap: { backgroundColor: Colors.bg.darker, borderTopWidth: 1, borderTopColor: Colors.border.default },
-  list: { maxHeight: ROW_HEIGHT * SHOWN_ROWS, flexGrow: 0 },
+  list: { flexGrow: 0 },
   row: { height: ROW_HEIGHT, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14 },
   rowSelected: { backgroundColor: Colors.bg.input },
   icon: { width: 26, alignItems: 'center' },

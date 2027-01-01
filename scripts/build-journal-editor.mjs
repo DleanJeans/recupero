@@ -31,7 +31,7 @@ const result = await build({
 const [output] = Array.isArray(result) ? result : [result];
 const code = output.output.find(chunk => chunk.type === 'chunk').code.replace(/<\/(script)/gi, '<\\/$1');
 
-const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'unsafe-inline';style-src 'unsafe-inline'"><style>html,body,#editor{height:100%;margin:0;background:#121212}*{-webkit-tap-highlight-color:transparent}</style></head><body><div id="editor"></div><script>${code}</script></body></html>`;
+const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'unsafe-inline';style-src 'unsafe-inline';img-src https: http: data: file:"><style>html,body,#editor{height:100%;margin:0;background:#121212}*{-webkit-tap-highlight-color:transparent}</style></head><body><div id="editor"></div><script>${code}</script></body></html>`;
 
 const outFile = path.join(root, 'src/journal-editor/webview-page.generated.ts');
 fs.writeFileSync(

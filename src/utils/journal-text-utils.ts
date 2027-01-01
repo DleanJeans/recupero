@@ -16,6 +16,8 @@ export interface JournalLink {
   logId?: string;
   /** The small task tag at the end of a checkbox line, whose words are the line itself. */
   tag: boolean;
+  /** A word of the writer's own linked to the item ("She"): it is shown as written, not as the item's name. */
+  word?: true;
 }
 
 /** When and where a line was written. Kept at the end of the line, in a comment other Markdown apps don't show. */
@@ -84,26 +86,40 @@ export function formatStampRange(from: number, to: number, pageDate = ''): strin
 /** Label of the link "Make it a task" puts at the end of a checkbox line. */
 export const TASK_TAG = 'task';
 
-const LINK = /\[([^\]\n]*)\]\(recupero:\/\/(task|behavior|person)\/([\w-]+)(?:\?log=([\w-]+))?\)/g;
+const LINK = /\[([^\]\n]*)\]\(recupero:\/\/(task|behavior|person)\/([\w-]+)(?:\?([\w=&-]*))?\)/g;
+/** The mark in a link's address that says its words are the writer's own. */
+const WORD_PARAM = 'as';
 /** A checkbox at the start of a line: "- [ ] ", "[x] " or just "[] ". */
 export const BOX_PATTERN = /^(\s*)(?:[-*] )?\[([ xX]?)\] /;
 
 export const journalRefKey = (type: JournalLinkType, id: string) => `${type}/${id}`;
 
-export function formatJournalLink(type: JournalLinkType, id: string, label: string, logId?: string): string {
-  return `[${label.replace(/[[\]\n]/g, ' ').trim()}](recupero://${type}/${id}${logId ? `?log=${logId}` : ''})`;
+export function formatJournalLink(
+  type: JournalLinkType,
+  id: string,
+  label: string,
+  logId?: string,
+  word?: boolean,
+): string {
+  const params = [word ? WORD_PARAM : '', logId ? `log=${logId}` : ''].filter(Boolean).join('&');
+  return `[${label.replace(/[[\]\n]/g, ' ').trim()}](recupero://${type}/${id}${params ? `?${params}` : ''})`;
 }
 
 export function findJournalLinks(text: string): JournalLink[] {
-  return [...text.matchAll(LINK)].map(match => ({
-    at: match.index,
-    length: match[0].length,
-    label: match[1],
-    type: match[2] as JournalLinkType,
-    id: match[3],
-    logId: match[4],
-    tag: match[2] === 'task' && match[1] === TASK_TAG,
-  }));
+  return [...text.matchAll(LINK)].map(match => {
+    const params = match[4]?.split('&') ?? [];
+    const word = params.includes(WORD_PARAM);
+    return {
+      at: match.index,
+      length: match[0].length,
+      label: match[1],
+      type: match[2] as JournalLinkType,
+      id: match[3],
+      logId: params.find(part => part.startsWith('log='))?.slice(4),
+      tag: !word && match[2] === 'task' && match[1] === TASK_TAG,
+      ...(word ? { word: true as const } : {}),
+    };
+  });
 }
 
 /** The task or behavior a checkbox line is tied to: the first one linked in it. */
@@ -114,11 +130,20 @@ export function getBoxLink(line: string): JournalLink | undefined {
 /** An item's name now, or undefined when it was deleted. */
 export type JournalNameOf = (type: JournalLinkType, id: string) => string | undefined;
 
-/** A link written as a name: the current one, else the one saved with the link. Task tags go. */
+/** A link written as a name: the current one, else the one saved with the link. Task tags go, linked words stay. */
 const writeName = (line: string, nameOf?: JournalNameOf) =>
-  line.replace(LINK, (_match, label: string, type: JournalLinkType, id: string) =>
-    type === 'task' && label === TASK_TAG ? '' : (nameOf?.(type, id) ?? label),
-  );
+  line.replace(LINK, (_match, label: string, type: JournalLinkType, id: string, params?: string) => {
+    if (params?.split('&').includes(WORD_PARAM)) return label;
+    return type === 'task' && label === TASK_TAG ? '' : (nameOf?.(type, id) ?? label);
+  });
+
+const PRONOUN = /(?<![\p{L}\p{N}'’])(he|she|him|her|his|hers|they|them|their) ?$/iu;
+
+/** A "him" or "her" that was just typed at the end of `before`, with where it starts. */
+export function findTypedPronoun(before: string): { at: number; word: string } | undefined {
+  const match = before.match(PRONOUN);
+  return match ? { at: match.index as number, word: match[1] } : undefined;
+}
 
 /** A line without its Markdown marks: links become their names and task tags go. */
 export function plainJournalLine(line: string, nameOf?: JournalNameOf): string {

@@ -2,7 +2,7 @@ import type { JournalLinkType, JournalRef, JournalRefs } from '../types/journal'
 import type { TaskEntry } from '../types/task';
 import { getActiveBehaviors } from './archive-utils';
 import { addDaysToDateString, formatDateDisplay } from './date-utils';
-import { type IconValue, iconText } from './icon-utils';
+import { getIconImageUrl, type IconValue, iconText, parseIcon } from './icon-utils';
 import { findJournalLinks, journalRefKey } from './journal-text-utils';
 import { getPickableTasks, LINK_TYPE_EMOJIS, type LinkTargets, resolveLinkTarget } from './metadata-link-utils';
 import { getOtherNames } from './social-name-utils';
@@ -55,9 +55,12 @@ export function buildJournalRef(
   const target = resolveLinkTarget(type, id, { ...targets, labels: undefined });
   if (!target) return { label: '', icon: '', gone: true };
   if (type === 'behavior' && hidePrivate && targets.behaviors.find(behavior => behavior.id === id)?.private) {
-    return { label: 'Private', icon: '🔒' };
+    return { label: 'Private', icon: '🔒', private: true };
   }
   const ref: JournalRef = { label: target.label, icon: iconText(target.icon) || LINK_TYPE_EMOJIS[type] };
+  const parsed = parseIcon(target.icon);
+  const uri = getIconImageUrl(parsed);
+  if (uri) ref.image = { uri, ...(parsed.kind === 'image' ? parsed.crop : undefined) };
   if (type !== 'task') return ref;
   const task = targets.tasks?.find(item => item.id === id);
   if (!task) return ref;
@@ -147,4 +150,46 @@ export function findOpenTaskForLine(line: string, tasks: ReadonlyArray<TaskEntry
     line,
     tasks.filter(task => !isTaskDone(task)),
   )?.task;
+}
+
+/** The people linked in a page, the last one named first. */
+export function getPagePeople(text: string, people: LinkTargets['people']): LinkTargets['people'] {
+  const ids = findJournalLinks(text)
+    .filter(link => link.type === 'person')
+    .map(link => link.id)
+    .reverse();
+  return [...new Set(ids)].flatMap(id => people.find(person => person.id === id) ?? []);
+}
+
+/**
+ * Who or what some words could be linked to. Without a search: items named like the words, the people already on the
+ * page, then the rest of the usual picks. With `everyone`, all people are listed.
+ */
+export function getJournalWordItems(
+  word: string,
+  search: string,
+  text: string,
+  targets: LinkTargets,
+  options: JournalLinkOptions,
+  everyone = false,
+): JournalPickerItem[] {
+  if (search.trim()) return getJournalPickerItems(search, targets, options);
+  const asPick = (people: LinkTargets['people']) =>
+    people.map(
+      (person): JournalPickerItem => ({
+        type: 'person',
+        id: person.id,
+        label: person.name,
+        shown: targets.labels?.get(person.id),
+        icon: person.emoji,
+        hint: JOURNAL_TYPE_LABELS.person,
+      }),
+    );
+  const picks = [
+    ...getJournalPickerItems(word, targets, options),
+    ...asPick(getPagePeople(text, targets.people)),
+    ...(everyone ? asPick(targets.people) : []),
+    ...getJournalPickerItems('', targets, options),
+  ];
+  return [...new Map(picks.map(item => [`${item.type}/${item.id}`, item])).values()];
 }

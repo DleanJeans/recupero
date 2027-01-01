@@ -13,7 +13,14 @@ export type JournalTool =
   | 'quote'
   | 'undo';
 
-export type LinkPart = Pick<JournalLink, 'type' | 'id' | 'logId' | 'label' | 'tag'>;
+export type LinkPart = Pick<JournalLink, 'type' | 'id' | 'logId' | 'label' | 'tag' | 'word'>;
+
+/** Words of the page that can be linked to an item. */
+export interface WordRange {
+  from: number;
+  to: number;
+  text: string;
+}
 
 /** The checkbox line the caret is in, when it has words and isn't tied to a task or behavior yet. */
 export interface OpenBoxLine {
@@ -40,7 +47,12 @@ export type JournalEditorEvent =
   /** `rev` is the last text from the app the editor had when this was typed. */
   | { type: 'change'; key: string; text: string; rev: number }
   | { type: 'focus'; focused: boolean }
-  | { type: 'caret'; line: OpenBoxLine | null; at: AtQuery | null }
+  /** `word` is a "him" or "her" just typed; `range` is what is selected. */
+  | { type: 'caret'; line: OpenBoxLine | null; at: AtQuery | null; word?: WordRange; range?: [number, number] }
+  /** The Link button was pressed with words selected. */
+  | { type: 'linkWord'; word: WordRange }
+  /** "Open" in a linked word's name bubble. */
+  | { type: 'go'; link: LinkPart }
   /** A checkbox tied to a task or behavior was tapped. The app answers with a `tick` or new `refs`. */
   | { type: 'toggle'; pos: number; link: LinkPart; on: boolean }
   /** A linked name was tapped. */
@@ -69,5 +81,7 @@ export type JournalEditorCommand =
   /** Ticks or unticks the box of the line that holds `pos`, and sets or clears the log its behavior link remembers. */
   | { type: 'tick'; pos: number; on: boolean; logId?: string }
   | { type: 'unlink'; pos: number; label: string }
+  /** Links these words, if they are still where they were, by putting `link` in their place. */
+  | ({ type: 'linkWord'; link: string } & WordRange)
   | { type: 'focus' }
   | { type: 'blur' };
