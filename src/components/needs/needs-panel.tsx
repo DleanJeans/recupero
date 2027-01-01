@@ -127,6 +127,7 @@ export function NeedsPanel({ title = 'Needs', onlyIds }: NeedsPanelProps = {}) {
               : formatNextCraving(need.level, need.config, now, ts => formatTime(ts))
         }
         timerNames={need.timerBehaviorNames}
+        stayPlaceName={need.stayPlaceName}
         paused={need.pause != null}
         onPress={() =>
           need.id === 'tidiness' ? navigation.navigate('Tidiness') : navigation.navigate('Need', { needId: need.id })

@@ -11,6 +11,7 @@ import { EmojiPicker, type EmojiPickerHandle } from '../../../components/emoji-p
 import { PersonJournalMentions } from '../../../components/journal/person-journal-mentions';
 import { ContactLogDialog } from '../../../components/needs/contact-log-dialog';
 import { ContactTimerBar } from '../../../components/needs/contact-timer-bar';
+import { HouseholdSheet } from '../../../components/people/household-sheet';
 import { SafeAreaView } from '../../../components/safe-area-view';
 import { SidebarMenuButton } from '../../../components/sidebar/sidebar-menu-button';
 import { Text, TextInput } from '../../../components/text';
@@ -145,6 +146,16 @@ export function PersonProfile({ personId, chatName, photo, panel, onClose }: Per
     setDraft(current => ({ ...current, placeId: picked.placeId }));
     usePlacePickStore.getState().setPicked(null);
   }, [picked, route.key]);
+
+  // Places can change who lives where while this page is open
+  const storedPlaceId = person?.placeId;
+  const seenPlaceId = useRef(storedPlaceId);
+  useEffect(() => {
+    if (seenPlaceId.current === storedPlaceId) return;
+    seenPlaceId.current = storedPlaceId;
+    setDraft(current => ({ ...current, placeId: storedPlaceId }));
+  }, [storedPlaceId]);
+  const [householdOpen, setHouseholdOpen] = useState(false);
 
   const openPlaces = (request: Omit<PlacePickRequest, 'personName' | 'token'>) => {
     usePlacePickStore.getState().ask({ ...request, me: isMe, personName: draft.name.trim(), token: route.key });
@@ -432,7 +443,8 @@ export function PersonProfile({ personId, chatName, photo, panel, onClose }: Per
           onSaveAddress={saveAddressAsPlace}
           onRemoveAddress={() => set({ address: '', lat: undefined, lng: undefined })}
           onOpen={() => openPlaces({ mode: 'view', placeId: draft.placeId })}
-          onUnlink={() => set({ placeId: undefined })}
+          onUnlink={() => set({ placeId: '' })}
+          onHousehold={() => setHouseholdOpen(true)}
         />
         <PreferenceRows
           value={draft.preferences}
@@ -501,6 +513,13 @@ export function PersonProfile({ personId, chatName, photo, panel, onClose }: Per
             logContact(contact.id, pendingKind, endTs, 'manual', startTs);
             setPendingKind(undefined);
           }}
+        />
+      ) : null}
+      {householdOpen && draft.placeId ? (
+        <HouseholdSheet
+          placeId={draft.placeId}
+          exceptId={linkId ?? 'new'}
+          onClose={() => setHouseholdOpen(false)}
         />
       ) : null}
     </SafeAreaView>

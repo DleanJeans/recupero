@@ -268,6 +268,8 @@ export type NeedEvent =
       startTs?: number;
       /** A behaviour's side effect (see NeedEffect), not a refill. */
       effect?: boolean;
+      /** Time at someone's home (see home-stay-utils.ts): the place's id. */
+      stay?: string;
     }
   | { ts: number; kind: 'set'; level: number; behaviorId?: string; checkIn?: boolean; logId?: string }
   /** A "down to" side effect: the level drops to `level` if it is above it, and is never raised. */
@@ -949,6 +951,8 @@ export interface NeedRefillEntry {
   update?: boolean;
   /** A "how do you feel" check-in; only listed for today. */
   checkIn?: boolean;
+  /** Time at someone's home: the place's name. */
+  placeName?: string;
   /** The amount was typed in by the user instead of the usual refill. */
   custom?: boolean;
   ts: number;
@@ -971,6 +975,8 @@ export function getNeedRefillHistory(
   updates: NeedCheckIn[] = [],
   /** Unit of the source's field (e.g. "kcal"): top-ups are then labelled in it instead of %. */
   sourceUnit?: string,
+  /** Time at people's homes. */
+  stays: readonly NeedRefillEntry[] = [],
 ): { entries: NeedRefillEntry[]; today: boolean } {
   const checkIns: NeedRefillEntry[] = updates
     .filter(entry => entry.amount == null && isToday(entry.ts))
@@ -1012,6 +1018,7 @@ export function getNeedRefillHistory(
       });
     }
   }
+  all.push(...stays);
   all.sort((a, b) => b.ts - a.ts);
   const todays = [...all.filter(entry => isToday(entry.ts)), ...checkIns].sort((a, b) => b.ts - a.ts);
   if (todays.length > 0) return { entries: todays, today: true };

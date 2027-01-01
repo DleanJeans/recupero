@@ -1,8 +1,13 @@
 import { useSyncExternalStore } from 'react';
 import { useBehaviorStore } from '../store/behavior-store';
+import { useCuesStore } from '../store/cues-store';
 import { useNeedsStore } from '../store/needs-store';
+import { usePeopleStore } from '../store/people-store';
+import { useSunlightStore } from '../store/sunlight-store';
 import { useTidinessStore } from '../store/tidiness-store';
 import { useTimerStore } from '../store/timer-store';
+import { readHomeStayInput } from '../utils/home-stay-source';
+import { readHomeStays } from '../utils/home-stay-utils';
 import { computeNeedSnapshots, isRunning, type NeedSnapshot } from '../utils/need-level-utils';
 import { createSharedSnapshotSource } from '../utils/shared-snapshot-source';
 
@@ -34,6 +39,8 @@ function readInput() {
     // Not read below, but a change gives readers a new value (order and emojis show in the needs panel).
     needOrder,
     emojiOverrides,
+    // Time at people's homes is read where it's worked out
+    ...readHomeStayInput(),
   ] as const;
 }
 
@@ -73,6 +80,7 @@ const needLevelsSource = createSharedSnapshotSource<Input, NeedLevels>({
         parkedTimers,
         tidySpots,
         tidyMarks,
+        homeStays: readHomeStays(now),
       },
       now,
     );
@@ -85,6 +93,9 @@ const needLevelsSource = createSharedSnapshotSource<Input, NeedLevels>({
       useNeedsStore.subscribe(onChange),
       useTimerStore.subscribe(onChange),
       useTidinessStore.subscribe(onChange),
+      usePeopleStore.subscribe(onChange),
+      useCuesStore.subscribe(onChange),
+      useSunlightStore.subscribe(onChange),
     ];
     return () => {
       for (const unsubscribe of unsubscribers) unsubscribe();

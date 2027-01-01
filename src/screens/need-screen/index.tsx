@@ -27,6 +27,7 @@ import { ScreenFrame } from '../../components/screen-frame';
 import { Text, TextInput } from '../../components/text';
 import { wideContentStyle } from '../../components/wide-container';
 import { DEFAULT_ROUTE } from '../../data/sidebar-screens';
+import { useHomeStays } from '../../hooks/use-home-stays';
 import { useNeedLevels } from '../../hooks/use-need-levels';
 import { useIsLandscape, useIsWide, useMeasuredWidth } from '../../hooks/use-wide-layout';
 import { useBehaviorStore } from '../../store/behavior-store';
@@ -39,6 +40,7 @@ import { getActiveBehaviors } from '../../utils/archive-utils';
 import { kcalToPercent } from '../../utils/calorie-balance-utils';
 import { Colors } from '../../utils/colors';
 import { toDateString } from '../../utils/date-utils';
+import { getHomeStayEntries } from '../../utils/home-stay-utils';
 import {
   applyHoursTarget,
   findMetadataField,
@@ -115,6 +117,7 @@ export function NeedScreen() {
     () => (need ? getRefillBehaviorIds(need.config, behaviors, need.source, now) : []),
     [behaviors, need, now],
   );
+  const homeStays = useHomeStays(now);
   const history = useMemo(() => {
     if (!need) return undefined;
     const today = toDateString(new Date(now), dayCutoffHour);
@@ -125,8 +128,9 @@ export function NeedScreen() {
       ts => toDateString(new Date(ts), dayCutoffHour) === today,
       checkIns.filter(entry => entry.needId === need.id),
       need.id === 'hunger' && need.source ? 'kcal' : undefined,
+      need.id === 'social' ? getHomeStayEntries(homeStays) : [],
     );
-  }, [behaviors, checkIns, dayCutoffHour, need, now]);
+  }, [behaviors, checkIns, dayCutoffHour, homeStays, need, now]);
   const suggestedIds = useMemo(
     () => (need ? getSuggestedRefillIds(need.id, need.config, behaviors).filter(id => !refillIds.includes(id)) : []),
     [behaviors, need, refillIds],
@@ -262,6 +266,7 @@ export function NeedScreen() {
         <>
           <CueSectionLabel>People · last contact</CueSectionLabel>
           <PeopleStrip now={now} />
+          <Text style={styles.hint}>Also fills while you stay at a place where one of them lives.</Text>
         </>
       ) : null}
 
@@ -404,6 +409,29 @@ export function NeedScreen() {
                         color={Colors.text.faint}
                       />
                     </Pressable>
+                  </View>
+                );
+              }
+              if (entry.placeName) {
+                return (
+                  <View
+                    key={entry.logId}
+                    style={styles.historyRow}
+                  >
+                    <Ionicons
+                      name="home-outline"
+                      size={17}
+                      color={Colors.cue.location}
+                      style={styles.historyIcon}
+                    />
+                    <Text
+                      style={styles.historyName}
+                      numberOfLines={1}
+                    >
+                      {`At ${entry.placeName}`}
+                    </Text>
+                    <Text style={styles.historyAmount}>{entry.amountLabel}</Text>
+                    <Text style={styles.historyTime}>{time}</Text>
                   </View>
                 );
               }
@@ -1106,6 +1134,10 @@ const styles = StyleSheet.create({
   historyEmoji: {
     width: 20,
     fontSize: 15,
+    textAlign: 'center',
+  },
+  historyIcon: {
+    width: 20,
     textAlign: 'center',
   },
   historyName: {

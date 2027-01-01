@@ -3,6 +3,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import type { ContactKind, ContactTimer, Person, PersonContact, PersonGroup, PersonTie } from '../types/person';
+import { applyHousehold } from '../utils/household-utils';
 import { ME_ID, withSharedFeeling } from '../utils/people-map-utils';
 import { CONTACT_AMOUNTS, DEFAULT_NUDGE_DAYS } from '../utils/people-utils';
 import { useNeedsStore } from './needs-store';
@@ -43,6 +44,8 @@ interface PeopleStore {
   addPerson: (draft: PersonDraft) => string | undefined;
   updatePerson: (personId: string, draft: PersonDraft) => void;
   removePerson: (personId: string) => void;
+  /** Sets who lives at a saved place and who doesn't ("me" is you). Anyone not in the map is left alone. */
+  setHousehold: (placeId: string, lives: ReadonlyMap<string, boolean>) => void;
   /** Records a contact and tops up the Social need by how much that kind of contact counts. */
   logContact: (
     personId: string,
@@ -95,6 +98,16 @@ export const usePeopleStore = create<PeopleStore>()(
             person.id === personId ? { ...person, ...draft, name: draft.name.trim() || person.name } : person,
           ),
         })),
+      setHousehold: (placeId, lives) =>
+        set(state => {
+          // You may not have saved a profile yet
+          const noSelf = state.selfProfile.length === 0 && lives.get(ME_ID);
+          const self = noSelf ? [{ ...EMPTY_PERSON, id: ME_ID, createdAt: Date.now() }] : state.selfProfile;
+          return {
+            people: applyHousehold(state.people, placeId, lives),
+            selfProfile: applyHousehold(self, placeId, lives),
+          };
+        }),
       removePerson: personId =>
         set(state => ({
           people: state.people.filter(person => person.id !== personId),

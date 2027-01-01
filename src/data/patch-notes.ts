@@ -44,6 +44,19 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2027-01-01',
     items: [
       {
+        text: 'Places can be home to several people: tap a place, then pick everyone who lives there at once.',
+        ticket: 'REC-175',
+        screen: 'SavedPlaces',
+        linkPhrase: 'Places',
+      },
+      {
+        text: 'Social now fills by itself while you stay at a place where someone you know lives.',
+        ticket: 'REC-175',
+        screen: 'Need',
+        params: { needId: 'social' },
+        linkPhrase: 'Social',
+      },
+      {
         text: 'Social’s Map: Add ties now opens on the right, with the map still in view.',
         ticket: 'REC-168',
         screen: 'Social',

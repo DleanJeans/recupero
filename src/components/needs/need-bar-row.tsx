@@ -25,14 +25,26 @@ interface NeedBarRowProps {
   detail: string;
   /** Behaviors whose running timers are filling this need; shown with a timer icon before `detail`. */
   timerNames?: string[];
+  /** The place someone you know lives at, while being there fills this need; shown like a timer, with a home icon. */
+  stayPlaceName?: string;
   /** Greyed out, with a pause sign instead of the level: it doesn't fall, nudge or hurt right now. */
   paused?: boolean;
   onPress: () => void;
 }
 
 /** One Sims-style need: name, level bar with a tick at the craving line, and when it next craves. */
-export function NeedBarRow({ needId, config, level, detail, timerNames, paused, onPress }: NeedBarRowProps) {
+export function NeedBarRow({
+  needId,
+  config,
+  level,
+  detail,
+  timerNames,
+  stayPlaceName,
+  paused,
+  onPress,
+}: NeedBarRowProps) {
   const info = NEED_INFO[needId];
+  const fillingNames = [...(timerNames ?? []), ...(stayPlaceName ? [stayPlaceName] : [])];
   const tone = level == null || paused ? undefined : getNeedLevelTone(level, config.cravingLine);
   const color = tone ? NEED_TONE_COLORS[tone] : Colors.text.faint;
   const isFocused = useIsFocused();
@@ -110,10 +122,10 @@ export function NeedBarRow({ needId, config, level, detail, timerNames, paused, 
           </Text>
         )}
       </View>
-      {timerNames != null && timerNames.length > 0 ? (
+      {fillingNames.length > 0 ? (
         <View style={styles.timerDetail}>
           <Ionicons
-            name="stopwatch-outline"
+            name={timerNames?.length ? 'stopwatch-outline' : 'home-outline'}
             size={12}
             color={Colors.typeText.desirable}
           />
@@ -121,7 +133,7 @@ export function NeedBarRow({ needId, config, level, detail, timerNames, paused, 
             style={[styles.detail, styles.timerText]}
             numberOfLines={1}
           >
-            {timerNames.join(', ')} · {detail}
+            {fillingNames.join(', ')} · {detail}
           </Text>
         </View>
       ) : (

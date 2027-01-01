@@ -3,8 +3,11 @@ import * as Notifications from 'expo-notifications';
 import { useEffect, useRef } from 'react';
 import { useBehaviorStore } from '../store/behavior-store';
 import { useNeedsStore } from '../store/needs-store';
+import { useSunlightStore } from '../store/sunlight-store';
 import { useTidinessStore } from '../store/tidiness-store';
 import type { RootStackParamList } from '../types/navigation';
+import '../utils/home-stay-source';
+import { readHomeStays, withHomeStays } from '../utils/home-stay-utils';
 import { dismissRefilledNeedNudges, syncNeedNudges } from '../utils/need-notifications';
 import { getNeedPausedRanges } from '../utils/need-pause-utils';
 import {
@@ -46,7 +49,9 @@ function buildNudgeInputs(now: number): NeedNudgeInput[] {
     }
     const config = needs[id];
     const source = getNeedMetadataSource(id, config, categories);
-    const events = getNeedEvents(id, config, behaviors, checkIns, source, getNeedLookbackStart(config, now));
+    const since = getNeedLookbackStart(config, now);
+    const logs = getNeedEvents(id, config, behaviors, checkIns, source, since);
+    const events = withHomeStays(id, config, logs, readHomeStays(now), since);
     const state = simulateNeed(events, getDecayPerHour(config), now, getNeedPausedRanges(config));
     const refills = getRefillBehaviorIds(config, behaviors, source, now, 2).map(behaviorId => ({
       id: behaviorId,
@@ -89,7 +94,12 @@ export function useNeedNudges(ready: boolean, navigationRef: NavigationContainer
     const unsubscribeTidiness = useTidinessStore.subscribe((state, previous) => {
       if (state.spots !== previous.spots || state.marks !== previous.marks) sync();
     });
+    // Arriving at or leaving someone's home
+    const unsubscribeSunlight = useSunlightStore.subscribe((state, previous) => {
+      if (state.events !== previous.events) sync();
+    });
     return () => {
+      unsubscribeSunlight();
       unsubscribeBehaviors();
       unsubscribeNeeds();
       unsubscribeTidiness();

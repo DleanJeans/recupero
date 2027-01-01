@@ -14,6 +14,7 @@ import type {
   NeedPause,
   NeedRefill,
 } from '../types/need';
+import { readHomeStays, withHomeStays } from '../utils/home-stay-utils';
 import { addEffectSample, EFFECT_MIN_GAP, findEffectCandidates, forecastEffect } from '../utils/need-effect-utils';
 import { emptyRateHistory, NEED_CHART_COLORS, type NeedRatePoint } from '../utils/need-history-utils';
 import { endNeedPause, getNeedPausedRanges, getPausedMs, startNeedPause } from '../utils/need-pause-utils';
@@ -196,14 +197,16 @@ function getCurrentNeedState(
 ) {
   const config = withoutEffects ? { ...state.needs[needId], effects: undefined } : state.needs[needId];
   const { behaviors, categories } = useBehaviorStore.getState();
-  const events = getNeedEvents(
+  const since = getNeedLookbackStart(config, now);
+  const logs = getNeedEvents(
     needId,
     config,
     behaviors,
     state.checkIns,
     getNeedMetadataSource(needId, config, categories),
-    getNeedLookbackStart(config, now),
+    since,
   );
+  const events = withHomeStays(needId, config, logs, readHomeStays(now), since);
   return simulateNeed(events, getDecayPerHour(config), now, getNeedPausedRanges(config));
 }
 

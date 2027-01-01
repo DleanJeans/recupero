@@ -19,6 +19,8 @@ interface LivesAtFieldProps {
   onRemoveAddress: () => void;
   onOpen: () => void;
   onUnlink: () => void;
+  /** Picks everyone else who lives there. */
+  onHousehold: () => void;
 }
 
 /** Where a person lives: one of the saved places, which are added and edited on the Places screen. */
@@ -31,6 +33,7 @@ export function LivesAtField({
   onRemoveAddress,
   onOpen,
   onUnlink,
+  onHousehold,
 }: LivesAtFieldProps) {
   const card = (icon: string, title: string, detail: string, onRemove: () => void, removeLabel: string) => (
     <View style={styles.card}>
@@ -78,7 +81,10 @@ export function LivesAtField({
     <View style={styles.field}>
       <Text style={styles.label}>LIVES AT</Text>
       {place ? (
-        card(getPlaceEmoji(place), place.name, place.address || 'Opens in Places', onUnlink, 'Unlink place')
+        <>
+          {card(getPlaceEmoji(place), place.name, place.address || 'Opens in Places', onUnlink, 'Unlink place')}
+          <Button onPress={onHousehold}>Who else lives here?</Button>
+        </>
       ) : address ? (
         <>
           {card('📍', address, 'Saved address, not a place yet', onRemoveAddress, 'Remove address')}

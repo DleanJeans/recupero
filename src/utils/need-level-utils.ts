@@ -1,6 +1,7 @@
 import type { TimerSession } from '../store/timer-store';
 import type { BehaviorEntry, Category } from '../types/behavior';
 import type { NeedCheckIn, NeedConfig, NeedId, NeedMetadataSource, NeedPause } from '../types/need';
+import { HOME_STAY_FULL_MINUTES, type HomeStay, withHomeStays } from './home-stay-utils';
 import { getActiveNeedPause, getNeedPausedRanges } from './need-pause-utils';
 import {
   getBehaviorRefill,
@@ -48,10 +49,12 @@ export interface NeedSnapshot extends NeedState {
   id: NeedId;
   config: NeedConfig;
   source?: NeedMetadataSource;
-  /** Set while a running timer fills this need by duration: time left until it is full. */
+  /** Set while a running timer (or a stay at someone's home) fills this need: time left until it is full. */
   timerFullInMs?: number;
   /** Names of the running timers that fill this need by duration. */
   timerBehaviorNames?: string[];
+  /** Set while you're at someone's home, which fills Social: the place's name. */
+  stayPlaceName?: string;
   /** Set while the need is paused: its level stands still. */
   pause?: NeedPause;
 }
@@ -67,6 +70,8 @@ export interface NeedLevelInput {
   parkedTimers: TimerSession[];
   tidySpots: Parameters<typeof getTidinessNeedOverride>[0];
   tidyMarks: Parameters<typeof getTidinessNeedOverride>[1];
+  /** Time at people's homes. */
+  homeStays?: readonly HomeStay[];
 }
 
 /** Level of every enabled need at `now`, in need order. */
@@ -82,6 +87,7 @@ export function computeNeedSnapshots(
     parkedTimers,
     tidySpots,
     tidyMarks,
+    homeStays = [],
   }: NeedLevelInput,
   now: number,
 ): NeedSnapshot[] {
@@ -105,7 +111,9 @@ export function computeNeedSnapshots(
     }
     const config = configs[id];
     const source = getNeedMetadataSource(id, config, categories);
-    const events = getNeedEvents(id, config, logged, checkIns, source, getNeedLookbackStart(config, now));
+    const since = getNeedLookbackStart(config, now);
+    const logs = getNeedEvents(id, config, logged, checkIns, source, since);
+    const events = withHomeStays(id, config, logs, homeStays, since);
     const state = simulateNeed(events, getDecayPerHour(config), now, getNeedPausedRanges(config));
     const filling = timers
       .filter(timer => timer.end >= now)
@@ -116,11 +124,14 @@ export function computeNeedSnapshots(
           : undefined;
         return behavior && refill?.mode === 'duration' ? [{ name: behavior.name, refill }] : [];
       });
-    const timerFullInMs = getTimerFullInMs(
-      state.level,
-      filling.map(item => item.refill),
-    );
-    const timerBehaviorNames = timerFullInMs == null ? undefined : filling.map(item => item.name);
-    return { id, config, source, timerFullInMs, timerBehaviorNames, pause, ...state };
+    const stay = id === 'social' && !pause ? homeStays.find(item => item.ongoing) : undefined;
+    const timerFullInMs = getTimerFullInMs(state.level, [
+      ...filling.map(item => item.refill),
+      ...(stay ? [{ mode: 'duration' as const, fullMinutes: HOME_STAY_FULL_MINUTES }] : []),
+    ]);
+    const timerBehaviorNames =
+      timerFullInMs == null || filling.length === 0 ? undefined : filling.map(item => item.name);
+    const stayPlaceName = timerFullInMs == null ? undefined : stay?.placeName;
+    return { id, config, source, timerFullInMs, timerBehaviorNames, stayPlaceName, pause, ...state };
   });
 }

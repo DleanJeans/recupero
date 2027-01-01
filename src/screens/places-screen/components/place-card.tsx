@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { BehaviorIcon } from '../../../components/behavior-icon';
 import { Button } from '../../../components/button';
 import { IconTile } from '../../../components/icon-tile';
@@ -21,6 +21,10 @@ interface PlaceCardProps {
   lastHere?: string;
   /** "2:55 PM" or "yesterday, 11:36 PM", when you're there now. */
   hereSince?: string;
+  /** "Ana and Ben live here", and whether being here fills Social. */
+  home: { text?: string; fillsSocial: boolean };
+  /** Picks who lives here. */
+  onHousehold?: () => void;
   bottomInset: number;
   onClose: () => void;
   onLogs: () => void;
@@ -39,6 +43,8 @@ export function PlaceCard({
   sunlightOn,
   lastHere,
   hereSince,
+  home,
+  onHousehold,
   bottomInset,
   onClose,
   onLogs,
@@ -98,6 +104,40 @@ export function PlaceCard({
           {week && <Text style={styles.nowTime}>{formatPlaceDuration(week.days[week.days.length - 1])}</Text>}
         </View>
       )}
+
+      {home.text || onHousehold ? (
+        <Pressable
+          onPress={onHousehold}
+          disabled={!onHousehold}
+          style={({ pressed }) => [styles.household, pressed && styles.pressed]}
+          accessibilityRole="button"
+          accessibilityLabel={home.text ? `${home.text}, change` : 'Add who lives here'}
+        >
+          <Ionicons
+            name="people-outline"
+            size={20}
+            color={Colors.cue.location}
+          />
+          <View style={styles.copy}>
+            <Text
+              style={styles.householdText}
+              numberOfLines={2}
+            >
+              {home.text ?? 'Add who lives here'}
+            </Text>
+            {home.fillsSocial && week && sunlightOn ? (
+              <Text style={styles.small}>Social fills while you're here</Text>
+            ) : null}
+          </View>
+          {onHousehold ? (
+            <Ionicons
+              name={home.text ? 'create-outline' : 'add'}
+              size={18}
+              color={Colors.text.light}
+            />
+          ) : null}
+        </Pressable>
+      ) : null}
 
       {!week ? (
         <View style={styles.note}>
@@ -245,6 +285,18 @@ const styles = StyleSheet.create({
   nowDot: { width: 9, height: 9, borderRadius: 5, backgroundColor: '#2f8df5' },
   nowText: { flex: 1, color: '#8fc6f7', fontSize: 14, fontWeight: '600' },
   nowTime: { color: Colors.text.primary, fontSize: 14, fontWeight: '700' },
+  household: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    minHeight: 46,
+    backgroundColor: Colors.bg.input,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  householdText: { color: Colors.text.primary, fontSize: 14, fontWeight: '600' },
+  pressed: { opacity: 0.6 },
   note: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   noteText: { flex: 1, color: Colors.text.secondary, fontSize: 14 },
   week: { flexDirection: 'row', alignItems: 'flex-end', gap: 18 },

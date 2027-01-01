@@ -17,6 +17,8 @@ import {
   getCooledDownItems,
   isAwayReportEmpty,
 } from '../utils/away-report-utils';
+import '../utils/home-stay-source';
+import { readHomeStays } from '../utils/home-stay-utils';
 import { computeNeedSnapshots } from '../utils/need-level-utils';
 import { getEffectiveXp, XP_DECAY_RULE } from '../utils/xp-utils';
 
@@ -51,6 +53,7 @@ function readCurrent(now: number, past = false) {
       parkedTimers: past ? [] : timer.parked,
       tidySpots: tidiness.spots,
       tidyMarks: past ? tidiness.marks.filter(mark => mark.ts <= now) : tidiness.marks,
+      homeStays: readHomeStays(now),
     },
     now,
   ).map(need => ({ id: need.id, level: need.level, cravingLine: need.config.cravingLine }));

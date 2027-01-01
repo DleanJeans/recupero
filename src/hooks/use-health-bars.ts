@@ -5,6 +5,7 @@ import { useCuesStore } from '../store/cues-store';
 import { useHealthBarsStore } from '../store/health-bars-store';
 import { useHealthStore } from '../store/health-store';
 import { useNeedsStore } from '../store/needs-store';
+import { usePeopleStore } from '../store/people-store';
 import { useSettingsStore } from '../store/settings-store';
 import { useSunlightStore } from '../store/sunlight-store';
 import { useTidinessStore } from '../store/tidiness-store';
@@ -15,6 +16,8 @@ import { withSyncedCardio } from '../utils/cardio-days-utils';
 import { getDayStartTimestamp, toDateString } from '../utils/date-utils';
 import { buildHealthInput, getHealthSunlight } from '../utils/health-input';
 import { type HealthCheckpoint, HealthReplay } from '../utils/health-replay';
+import '../utils/home-stay-source';
+import { readHomeStays } from '../utils/home-stay-utils';
 import { getRunningTimers } from '../utils/need-level-utils';
 import { runSliced } from '../utils/run-sliced';
 
@@ -66,6 +69,7 @@ function readInput(now: number) {
     timers: getRunningTimers(lockedBehaviorId, startTimestamp, stopTimestamp, parked, now),
     azmByDay: withSyncedCardio(useHealthStore.getState().azmByDay, useHealthBarsStore.getState().cardioDays),
     sunlight: readSunlight(now, dayCutoffHour),
+    homeStays: readHomeStays(now),
     targetSleepHours: useWakeBonusStore.getState().targetSleepHours,
     hidePrivate,
     todayStart: getDayStartTimestamp(toDateString(new Date(now), dayCutoffHour), dayCutoffHour),
@@ -119,6 +123,7 @@ function start() {
     watch(useHealthStore, 'azmByDay'),
     watch(useHealthBarsStore, 'needTargets', 'rates', 'cardioDays'),
     watch(useWakeBonusStore, 'targetSleepHours'),
+    watch(usePeopleStore, 'people'),
     watch(useSunlightStore, 'enabled', 'events', 'manualSessions', 'deletedRanges', 'pause', 'pauses'),
   ];
   tickTimer = setInterval(schedule, TICK_MS);

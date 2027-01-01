@@ -7,6 +7,7 @@ import type { CopingUrge } from '../types/urge';
 import { getAdenosineSleeps } from './adenosine-utils';
 import { getHealthWorkouts, getNeedHealthTarget, getTargetBars } from './health-bar-utils';
 import type { HealthInput, HealthNeedTrack } from './health-replay';
+import { type HomeStay, withHomeStays } from './home-stay-utils';
 import type { NeedRatePoint } from './need-history-utils';
 import { getNeedPausedRanges } from './need-pause-utils';
 import {
@@ -85,13 +86,26 @@ export interface HealthSource {
   timers: RunningTimerSpan[];
   azmByDay: Record<string, number>;
   sunlight: HealthSunStretch[];
+  /** Time at people's homes, which fills Social. */
+  homeStays?: readonly HomeStay[];
   targetSleepHours: number;
   hidePrivate: boolean;
   todayStart: number;
 }
 
 function getNeedTracks(source: HealthSource): HealthNeedTrack[] {
-  const { behaviors, categories, checkIns, marks, needs, rateHistory, settings, spots, timers } = source;
+  const {
+    behaviors,
+    categories,
+    checkIns,
+    marks,
+    needs,
+    rateHistory,
+    settings,
+    spots,
+    timers,
+    homeStays = [],
+  } = source;
   const logged = withTimerLogs(behaviors, timers);
   const tracks: HealthNeedTrack[] = [];
   for (const id of NEED_IDS) {
@@ -113,9 +127,10 @@ function getNeedTracks(source: HealthSource): HealthNeedTrack[] {
     }
     const metadata = getNeedMetadataSource(id, config, categories);
     const rates = rateHistory[id] ?? [];
+    const logs = getNeedEvents(id, config, logged, checkIns, metadata, Number.NEGATIVE_INFINITY);
     tracks.push({
       ...base,
-      events: getNeedEvents(id, config, logged, checkIns, metadata, Number.NEGATIVE_INFINITY),
+      events: withHomeStays(id, config, logs, homeStays, Number.NEGATIVE_INFINITY),
       rates,
       defaultEmptyHours: rates.length > 0 ? DEFAULT_NEED_CONFIGS[id].emptyHours : config.emptyHours,
       currentEmptyHours: config.emptyHours,

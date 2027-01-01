@@ -3,12 +3,15 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, BackHandler, type LayoutChangeEvent, Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { HouseholdSheet } from '../../components/people/household-sheet';
 import { SafeAreaView } from '../../components/safe-area-view';
 import { Text } from '../../components/text';
 import { useDiscardGuard } from '../../hooks/use-discard-guard';
 import { useKeyboardVisible } from '../../hooks/use-keyboard-visible';
+import { usePersonLabel } from '../../hooks/use-person-labels';
 import { useBehaviorStore } from '../../store/behavior-store';
 import { useCuesStore } from '../../store/cues-store';
+import { usePeopleStore } from '../../store/people-store';
 import { usePlacePickStore } from '../../store/place-pick-store';
 import { useSettingsStore } from '../../store/settings-store';
 import type { SavedPlace } from '../../types/cue';
@@ -17,9 +20,11 @@ import { Colors } from '../../utils/colors';
 import { getPlaceEmoji, placeCueRef } from '../../utils/cue-utils';
 import { confirmDiscard } from '../../utils/discard-guard-utils';
 import { distanceMeters, findPlaceAtPoint, type GeoPoint } from '../../utils/geofence-utils';
+import { describeResidents, getResidentIds } from '../../utils/household-utils';
 import { getCurrentPoint } from '../../utils/location-utils';
 import { resumeNeedsWithoutHome } from '../../utils/need-pause-sync';
 import { openDirectionsInMaps } from '../../utils/open-in-maps';
+import { ME_ID } from '../../utils/people-map-utils';
 import { type PlaceSearchResult, searchAddresses } from '../../utils/place-search';
 import {
   clusterPins,
@@ -84,6 +89,16 @@ export function PlacesScreen() {
   const personName = picking?.me ? 'You' : picking?.personName || 'They';
   const theyLive = picking?.personName ? `${picking.personName} lives` : 'they live';
   const whereLives = picking?.me ? 'you live' : theyLive;
+
+  const people = usePeopleStore(state => state.people);
+  const self = usePeopleStore(state => state.selfProfile[0]);
+  const labelOf = usePersonLabel();
+  const [householdId, setHouseholdId] = useState<string>();
+  const describeHome = (placeId: string) => {
+    const residentIds = getResidentIds(placeId, people, self);
+    const names = people.filter(person => residentIds.includes(person.id)).map(labelOf);
+    return { text: describeResidents(names, residentIds.includes(ME_ID)), fillsSocial: names.length > 0 };
+  };
 
   const selected = draft ? undefined : places.find(place => place.id === selectedId);
   const mode = draft ? 'edit' : selected ? 'place' : 'list';
@@ -392,6 +407,9 @@ export function PlacesScreen() {
         onClose={() => setSelectedId(undefined)}
         onLogs={() => navigation.navigate('CueLogs', { cueRef: placeCueRef(selected.id) })}
         onEdit={editSelected}
+        home={describeHome(selected.id)}
+        // While a place is being chosen for someone, their page saves who lives where
+        onHousehold={picking ? undefined : () => setHouseholdId(selected.id)}
         onDirections={() => openDirectionsInMaps(undefined, selected)}
         useLabel={`${personName} ${picking?.personName && !picking.me ? 'lives' : 'live'} here`}
         onUse={picking ? () => linkToPerson(selected.id) : undefined}
@@ -495,6 +513,12 @@ export function PlacesScreen() {
           </PlacesSheet>
         )}
       </View>
+      {householdId ? (
+        <HouseholdSheet
+          placeId={householdId}
+          onClose={() => setHouseholdId(undefined)}
+        />
+      ) : null}
     </SafeAreaView>
   );
 }
