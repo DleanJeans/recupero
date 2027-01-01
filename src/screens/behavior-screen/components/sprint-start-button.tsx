@@ -6,6 +6,7 @@ import { Text } from '../../../components/text';
 import { useSprintScores } from '../../../hooks/use-sprint-scores';
 import type { BehaviorEntry } from '../../../types/behavior';
 import { Colors } from '../../../utils/colors';
+import { confirmTurnOffTwoMinute } from '../../../utils/sprint-turn-off';
 
 interface Props {
   behavior: BehaviorEntry;
@@ -16,7 +17,7 @@ interface Props {
   onPress: () => void;
 }
 
-/** Full-width "2-min timer · best 32" above the Log row. */
+/** Full-width "2-min timer · best 32" above the Log row. Long press offers to turn it off for this behaviour. */
 export function SprintStartButton({ behavior, hasTimer, inline, onPress }: Props) {
   const { scores } = useSprintScores(behavior);
   // The side panel is narrow on a phone in landscape
@@ -27,6 +28,8 @@ export function SprintStartButton({ behavior, hasTimer, inline, onPress }: Props
       variant="primary"
       style={[styles.button, !inline && styles.floating]}
       onPress={onPress}
+      onLongPress={() => confirmTurnOffTwoMinute(behavior)}
+      accessibilityHint="Long press to turn it off for this behavior"
       accessibilityLabel={label}
     >
       <Ionicons
