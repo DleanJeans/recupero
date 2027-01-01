@@ -29,8 +29,10 @@ function plan() {
   startWakeIndexSync();
   const { hidePrivate, timeFormat } = useSettingsStore.getState();
   const now = Date.now();
-  return planCooldownAlerts(useBehaviorStore.getState().behaviors, {
+  const { behaviors, categories } = useBehaviorStore.getState();
+  return planCooldownAlerts(behaviors, {
     now,
+    categories,
     sleep: getUsualSleep(getWakeIndex()?.anchors ?? [], now),
     hidePrivate,
     runningIds: getRunningTimerIds(useTimerStore.getState()),
@@ -72,7 +74,7 @@ export function useCooldownAlerts(
     syncSoon();
 
     const unsubscribeBehaviors = useBehaviorStore.subscribe((state, previous) => {
-      if (state.behaviors === previous.behaviors) return;
+      if (state.behaviors === previous.behaviors && state.categories === previous.categories) return;
       const before = new Map(previous.behaviors.map(behavior => [behavior.id, behavior]));
       for (const behavior of state.behaviors) {
         const old = before.get(behavior.id);

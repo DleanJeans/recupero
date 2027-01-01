@@ -39,10 +39,28 @@ describe('cooldown alerts', () => {
     expect(alert).toMatchObject({
       id: 'cooldown:Gym',
       at: at(25, 18),
-      title: 'Gym is ready again',
-      body: '2 days of rest done',
+      title: 'Gym is off cooldown',
+      body: 'Log it again',
       actions: true,
     });
+  });
+
+  it('invites you to log for XP, and keeps the rest wording for workouts', () => {
+    const categories = [
+      { id: 'sets', name: 'Workout', emoji: 'x', restTimer: { seconds: 90 } },
+      { id: 'arms', name: 'Arms', emoji: 'x', muscles: ['biceps' as const] },
+    ];
+    const content = (over: Partial<BehaviorEntry>) =>
+      planCooldownAlerts([behavior('Push-ups', over)], { now: at(24, 12), categories, formatTime })[0];
+    expect(content({ xpEnabled: true })).toMatchObject({
+      title: 'Push-ups is off cooldown',
+      body: 'Log it again for XP',
+    });
+    const workout = { title: 'Recovered and ready for Push-ups', body: '2 days of rest done' };
+    expect(content({ categoryId: 'sets' })).toMatchObject(workout);
+    expect(content({ categoryId: 'arms' })).toMatchObject(workout);
+    expect(content({ muscles: ['chest'] })).toMatchObject(workout);
+    expect(content({ categoryId: 'arms', muscles: false })).toMatchObject({ title: 'Push-ups is off cooldown' });
   });
 
   it('gives a limit no buttons', () => {

@@ -41,6 +41,15 @@ export interface PatchNotesDay {
  */
 export const PATCH_NOTES: PatchNotesDay[] = [
   {
+    date: '2027-01-02',
+    items: [
+      {
+        text: 'Cooldown notifications only talk about rest for workouts; others say they’re off cooldown.',
+        ticket: 'REC-191',
+      },
+    ],
+  },
+  {
     date: '2027-01-01',
     items: [
       { text: 'The rest timer no longer slides under the Add behavior button on Routines.', ticket: 'REC-190' },

@@ -1,5 +1,7 @@
-import type { BehaviorEntry } from '../types/behavior';
+import type { BehaviorEntry, Category } from '../types/behavior';
 import { isCooldownActive } from './cooldown-utils';
+import { resolveBehaviorMuscles } from './muscle-utils';
+import { getBehaviorRestSeconds } from './rest-timer-utils';
 import type { WakeAnchor } from './wake-bonus-utils';
 
 /** "Cooldown reached" alerts: what to say and when. Scheduling itself is in cooldown-notifications.ts. */
@@ -116,12 +118,26 @@ export interface CooldownAlert {
   actions: boolean;
 }
 
-export function getCooldownAlertContent(behavior: BehaviorEntry): Pick<CooldownAlert, 'title' | 'body' | 'actions'> {
+/** A workout trains muscles or has a rest timer between sets: only there does "rest" make sense. */
+export function isWorkoutBehavior(behavior: BehaviorEntry, categories: readonly Category[]): boolean {
+  return (
+    resolveBehaviorMuscles(behavior, categories).length > 0 || getBehaviorRestSeconds(behavior, categories) != null
+  );
+}
+
+export function getCooldownAlertContent(
+  behavior: BehaviorEntry,
+  categories: readonly Category[] = [],
+): Pick<CooldownAlert, 'title' | 'body' | 'actions'> {
   const length = formatCooldownLength(behavior.cooldownMinutes);
   if (behavior.cooldownType === 'limit') {
     return { title: `${behavior.name} limit is over`, body: `You held off for ${length}`, actions: false };
   }
-  return { title: `${behavior.name} is ready again`, body: `${length} of rest done`, actions: true };
+  if (isWorkoutBehavior(behavior, categories)) {
+    return { title: `Recovered and ready for ${behavior.name}`, body: `${length} of rest done`, actions: true };
+  }
+  const body = behavior.xpEnabled ? 'Log it again for XP' : 'Log it again';
+  return { title: `${behavior.name} is off cooldown`, body, actions: true };
 }
 
 interface PlanOptions {
@@ -130,6 +146,8 @@ interface PlanOptions {
   hidePrivate?: boolean;
   /** Behaviors with a timer running: you're already doing them. */
   runningIds?: ReadonlySet<string>;
+  /** Tells workouts apart, for their wording. */
+  categories?: readonly Category[];
   /** The app is on screen, so whatever already ended has been seen. */
   active?: boolean;
   formatTime: (ts: number) => string;
@@ -138,7 +156,7 @@ interface PlanOptions {
 /** Every alert to have scheduled now, soonest first. Cooldowns ending in one night share an alert at wake-up time. */
 export function planCooldownAlerts(
   behaviors: readonly BehaviorEntry[],
-  { now, sleep, hidePrivate = false, runningIds, active = true, formatTime }: PlanOptions,
+  { now, sleep, hidePrivate = false, runningIds, categories = [], active = true, formatTime }: PlanOptions,
 ): CooldownAlert[] {
   const slots = new Map<
     string,
@@ -167,7 +185,7 @@ export function planCooldownAlerts(
         behaviorIds: items.map(item => item.behavior.id),
       };
       const id = `${COOLDOWN_ID_PREFIX}${key}`;
-      if (items.length === 1) return { id, at, data, ...getCooldownAlertContent(items[0].behavior) };
+      if (items.length === 1) return { id, at, data, ...getCooldownAlertContent(items[0].behavior, categories) };
       const lines = items.map(
         ({ behavior, endsAt }) =>
           `${behavior.name} · ${behavior.cooldownType === 'limit' ? 'limit over' : 'ready'} ${formatTime(endsAt)}`,

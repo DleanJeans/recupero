@@ -1,5 +1,5 @@
 import * as Notifications from 'expo-notifications';
-import type { BehaviorEntry } from '../types/behavior';
+import type { BehaviorEntry, Category } from '../types/behavior';
 import {
   COOLDOWN_ID_PREFIX,
   COOLDOWN_LATER_ACTION_ID,
@@ -69,13 +69,17 @@ export async function syncCooldownAlerts(alerts: CooldownAlert[]): Promise<void>
 }
 
 /** "Later": the same alert again in half an hour. */
-export async function snoozeCooldownAlert(behavior: BehaviorEntry, now: number): Promise<void> {
+export async function snoozeCooldownAlert(
+  behavior: BehaviorEntry,
+  categories: readonly Category[],
+  now: number,
+): Promise<void> {
   await setup();
   await schedule({
     id: `${SNOOZE_ID_PREFIX}${behavior.id}`,
     at: now + SNOOZE_MINUTES * 60_000,
     data: { kind: COOLDOWN_NOTIFICATION_KIND, behaviorIds: [behavior.id] },
-    ...getCooldownAlertContent(behavior),
+    ...getCooldownAlertContent(behavior, categories),
   });
 }
 

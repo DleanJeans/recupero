@@ -146,7 +146,7 @@ export async function handleBackgroundNotificationAction(
     const behavior = useBehaviorStore.getState().behaviors.find(item => item.id === data.behaviorIds[0]);
     if (!behavior) return;
     if (actionIdentifier === COOLDOWN_TIMER_ACTION_ID) await startTimer(behavior.id, now);
-    else await snoozeCooldownAlert(behavior, now);
+    else await snoozeCooldownAlert(behavior, useBehaviorStore.getState().categories, now);
     return;
   }
   if (!isReminderNotificationData(data)) return;
