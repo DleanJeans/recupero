@@ -43,6 +43,13 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2027-01-01',
     items: [
+      {
+        text: 'Social’s Map: Open profile now shows the profile on the right instead of full screen.',
+        ticket: 'REC-168',
+        screen: 'Social',
+        web: true,
+        linkPhrase: 'Map',
+      },
       { text: 'The Hide red switch on the log list is now called Hide decayed.', ticket: 'REC-30' },
       {
         text: 'Add ties: Done now saves the names you picked a relation for, instead of asking to discard.',
