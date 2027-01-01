@@ -17,27 +17,29 @@ export interface IdentityWithVotes {
 export function useIdentityVotes(): IdentityWithVotes[] {
   const identities = useIdentitiesStore(state => state.identities);
   const behaviors = useBehaviorStore(state => state.behaviors);
+  const categories = useBehaviorStore(state => state.categories);
   const cravings = useCravingsStore(state => state.cravings);
   const dayCutoffHour = useSettingsStore(state => state.dayCutoffHour);
   const today = useTodayStr();
   return useMemo(
     () =>
       identities.map(identity => {
-        const votes = getIdentityVotes(identity.voters, behaviors, cravings, dayCutoffHour);
+        const votes = getIdentityVotes(identity.voters, behaviors, cravings, dayCutoffHour, categories);
         return { identity, votes, stats: getIdentityStats(votes, today, dayCutoffHour) };
       }),
-    [identities, behaviors, cravings, dayCutoffHour, today],
+    [identities, behaviors, cravings, dayCutoffHour, categories, today],
   );
 }
 
 /** The votes some voters would give, e.g. while an identity is being edited. */
 export function useVotesOf(voters: readonly IdentityVoter[]): { votes: IdentityVote[]; stats: IdentityStats } {
   const behaviors = useBehaviorStore(state => state.behaviors);
+  const categories = useBehaviorStore(state => state.categories);
   const cravings = useCravingsStore(state => state.cravings);
   const dayCutoffHour = useSettingsStore(state => state.dayCutoffHour);
   const today = useTodayStr();
   return useMemo(() => {
-    const votes = getIdentityVotes(voters, behaviors, cravings, dayCutoffHour);
+    const votes = getIdentityVotes(voters, behaviors, cravings, dayCutoffHour, categories);
     return { votes, stats: getIdentityStats(votes, today, dayCutoffHour) };
-  }, [voters, behaviors, cravings, dayCutoffHour, today]);
+  }, [voters, behaviors, cravings, dayCutoffHour, categories, today]);
 }

@@ -45,6 +45,12 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     items: [
       { text: 'The behaviour search dialog now has category chips to narrow the list.', ticket: 'REC-185' },
       {
+        text: 'Reaching a daily target, like Protein, can vote for an identity. Add one on New identity or when editing one.',
+        ticket: 'REC-183',
+        screen: 'IdentityForm',
+        linkPhrase: 'New identity',
+      },
+      {
         text: 'An identity can count only long enough logs, like Sleep of 7h or longer. Set it on New identity or when editing one.',
         ticket: 'REC-183',
         screen: 'IdentityForm',

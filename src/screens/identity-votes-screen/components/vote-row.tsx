@@ -9,7 +9,7 @@ import { formatTime } from '../../../utils/time-utils';
 
 interface Props {
   vote: IdentityVote;
-  behavior: BehaviorEntry;
+  icon: BehaviorEntry['icon'];
   name: string;
   first: boolean;
   last: boolean;
@@ -17,7 +17,7 @@ interface Props {
 }
 
 /** One vote: the log that gave it and when. */
-export const VoteRow = React.memo(function VoteRow({ vote, behavior, name, first, last, onPress }: Props) {
+export const VoteRow = React.memo(function VoteRow({ vote, icon, name, first, last, onPress }: Props) {
   const label = vote.urge ? `Resisted ${name}` : name;
   return (
     <Pressable
@@ -25,10 +25,12 @@ export const VoteRow = React.memo(function VoteRow({ vote, behavior, name, first
       onPress={() => onPress(vote)}
       accessibilityRole="button"
       accessibilityLabel={`${label}, ${formatTime(vote.timestamp)}`}
-      accessibilityHint={vote.urge ? 'Opens Cravings' : 'Opens this log'}
+      accessibilityHint={
+        vote.urge ? 'Opens Cravings' : vote.reachedBy ? 'Opens the log that reached it' : 'Opens this log'
+      }
     >
       <IconTile
-        value={behavior.icon}
+        value={icon}
         fallback="⏱️"
         size={34}
         radius={10}

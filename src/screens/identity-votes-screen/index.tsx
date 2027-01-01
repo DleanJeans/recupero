@@ -17,6 +17,7 @@ import type { IdentityVote } from '../../types/identity';
 import type { RootStackParamList } from '../../types/navigation';
 import { Colors } from '../../utils/colors';
 import { describeDay } from '../../utils/date-utils';
+import { findTarget, getTargetName } from '../../utils/identity-target-utils';
 import { formatVotes, getVoterName, groupVotesByDay } from '../../utils/identity-utils';
 import { DETAILS_SIDE_PANE_WIDTH, WIDE_CONTENT_MAX } from '../../utils/wide-layout-utils';
 import { IdentityHero } from './components/identity-hero';
@@ -35,6 +36,7 @@ export function IdentityVotesScreen() {
     useCallback(state => state.identities.find(item => item.id === identityId), [identityId]),
   );
   const behaviors = useBehaviorStore(state => state.behaviors);
+  const categories = useBehaviorStore(state => state.categories);
   const hidePrivate = useSettingsStore(state => state.hidePrivate);
   const dayCutoffHour = useSettingsStore(state => state.dayCutoffHour);
   const { votes, stats } = useVotesOf(identity?.voters ?? NO_VOTERS);
@@ -43,18 +45,31 @@ export function IdentityVotesScreen() {
   const voters = useMemo(
     () =>
       new Map(
-        (identity?.voters ?? []).flatMap(({ behaviorId }) => {
+        (identity?.voters ?? []).flatMap(voter => {
+          const { behaviorId } = voter;
+          const found = voter.mode === 'target' && findTarget(voter, categories);
+          if (found)
+            return [
+              [behaviorId, { id: behaviorId, icon: found.category.emoji, name: getTargetName(found.field) }] as const,
+            ];
           const behavior = behaviors.find(item => item.id === behaviorId);
-          return behavior ? [[behaviorId, { behavior, name: getVoterName(behavior, hidePrivate) }] as const] : [];
+          return behavior
+            ? [
+                [
+                  behaviorId,
+                  { id: behaviorId, icon: behavior.icon, name: getVoterName(behavior, hidePrivate) },
+                ] as const,
+              ]
+            : [];
         }),
       ),
-    [identity?.voters, behaviors, hidePrivate],
+    [identity?.voters, behaviors, categories, hidePrivate],
   );
   const filters = useMemo(
     () =>
       [...voters.values()].map(voter => ({
         ...voter,
-        count: votes.filter(vote => vote.behaviorId === voter.behavior.id).length,
+        count: votes.filter(vote => vote.behaviorId === voter.id).length,
       })),
     [voters, votes],
   );
@@ -65,7 +80,10 @@ export function IdentityVotesScreen() {
   const openVote = useCallback(
     (vote: IdentityVote) => {
       if (vote.urge) navigation.navigate('Cravings');
-      else navigation.navigate('BehaviorLog', { behaviorId: vote.behaviorId, initialMode: 'log', logId: vote.id });
+      else {
+        const { behaviorId, logId } = vote.reachedBy ?? { behaviorId: vote.behaviorId, logId: vote.id };
+        navigation.navigate('BehaviorLog', { behaviorId, initialMode: 'log', logId });
+      }
     },
     [navigation],
   );
@@ -113,7 +131,7 @@ export function IdentityVotesScreen() {
         return (
           <VoteRow
             vote={item}
-            behavior={voter.behavior}
+            icon={voter.icon}
             name={voter.name}
             first={index === 0}
             last={index === section.data.length - 1}

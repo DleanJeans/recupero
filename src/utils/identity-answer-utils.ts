@@ -1,5 +1,6 @@
-import type { BehaviorEntry, BehaviorType } from '../types/behavior';
+import type { BehaviorEntry, BehaviorType, Category } from '../types/behavior';
 import type { IdentityVoter } from '../types/identity';
+import { type DailyTarget, getDailyTargets, makeTargetVoter } from './identity-target-utils';
 import { cleanIdentityText, getDefaultVoteMode, hasTimedLogs } from './identity-utils';
 
 /** Longest description that is sent: a search takes only so much. */
@@ -134,6 +135,7 @@ const SAME_WORDS: Record<string, string> = {
   jog: 'run',
   takeout: 'food',
   takeaway: 'food',
+  calori: 'calory',
 };
 
 function stem(word: string): string {
@@ -179,13 +181,37 @@ const LENGTH =
 /** "Sleep 7+ hours" → "Sleep", at least 420 minutes; of "7-8 hours" the 7 counts. "Under 2 hours" is no minimum. */
 export function splitHabitLength(habit: string): { name: string; minMinutes?: number } {
   const match = habit.match(LENGTH);
-  if (!match || /\b(?:under|less|below|max|maximum|limit|most|within|only|up to|no more)\b/i.test(habit)) {
-    return { name: habit };
-  }
+  if (!match || LIMIT.test(habit)) return { name: habit };
   const amount = NUMBER_WORDS[match[1].toLowerCase()] ?? Number(match[1]);
   const minMinutes = Math.round(amount * (/^h/i.test(match[2]) ? 60 : 1));
   const name = habit.replace(match[0], ' ').replace(/\s+/g, ' ').trim();
   return minMinutes > 0 && name ? { name, minMinutes } : { name: habit };
+}
+
+/** Keeping under something isn't reaching a target. */
+const LIMIT = /\b(?:under|less|below|max|maximum|limit|most|within|only|up to|no more)\b/i;
+/** "150g", "2 litres", "10,000", "1.6 g" */
+const AMOUNT = /\b\d[\d.,]*\+?\s*(?:g|grams?|mg|ml|l|lit(?:er|re)s?|oz|cups?|glasses)?\b\+?/gi;
+const TARGET_WORDS = /\b(?:targets?|goals?|hit|reach|meet|enough|intake|quota)\b/gi;
+
+/** The daily target a habit is about: "hit protein target" and "eat 150g of protein" are Protein. The amount is the
+ *  user's own, whatever Google says. */
+function findHabitTarget(
+  habit: string,
+  targets: readonly DailyTarget[],
+  behaviors: readonly BehaviorEntry[],
+): DailyTarget | undefined {
+  const bare = habit.replace(AMOUNT, ' ').replace(TARGET_WORDS, ' ');
+  if (bare === habit || LIMIT.test(habit)) return undefined;
+  const words = getNameWords(bare);
+  const countLogs = ({ category, field }: DailyTarget) =>
+    behaviors
+      .filter(({ categoryId }) => categoryId === category.id)
+      .reduce((sum, { logs }) => sum + logs.filter(({ metadata }) => metadata?.[field.key] != null).length, 0);
+  return targets
+    .map(target => ({ target, likeness: getLikeness(words, getNameWords(target.field.label)) }))
+    .filter(({ likeness }) => likeness >= MIN_LIKENESS)
+    .sort((a, b) => b.likeness - a.likeness || countLogs(b.target) - countLogs(a.target))[0]?.target;
 }
 
 /** A habit Google suggested that no behaviour matches. It is made with the identity when `on`. */
@@ -195,17 +221,25 @@ export interface SuggestedHabit {
   on: boolean;
 }
 
-/** Finds the user's own behaviours for the habits in an answer. Ones to avoid vote by being resisted. */
+/** Finds the user's own behaviours and daily targets for the habits in an answer. Ones to avoid vote by being resisted. */
 export function matchHabits(
   { habits, avoid }: Pick<IdentityAnswer, 'habits' | 'avoid'>,
   behaviors: readonly BehaviorEntry[],
+  categories: readonly Category[] = [],
 ): { voters: IdentityVoter[]; suggested: SuggestedHabit[] } {
   const named = behaviors
     .filter(behavior => behavior.archivedAt == null)
     .map(behavior => ({ behavior, words: getNameWords(behavior.name) }));
   const voters: IdentityVoter[] = [];
   const suggested: SuggestedHabit[] = [];
+  const targets = getDailyTargets(categories);
   const add = (name: string, resist: boolean) => {
+    const target = resist ? undefined : findHabitTarget(name, targets, behaviors);
+    if (target) {
+      const voter = makeTargetVoter(target.category.id, target.field.key);
+      if (voters.every(({ behaviorId }) => behaviorId !== voter.behaviorId)) voters.push(voter);
+      return;
+    }
     const { name: bare, minMinutes } = splitHabitLength(name);
     const words = getNameWords(bare);
     const [best] = named

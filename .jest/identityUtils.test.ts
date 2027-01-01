@@ -68,14 +68,14 @@ describe('getIdentityVotes', () => {
   const water = behavior('water', [log('a', at(1, 9)), log('b', at(1, 12)), log('c', at(2, 2)), log('d', at(2, 8))]);
 
   it('counts every log, or the first of each day by the cut-off', () => {
-    const count = (mode: 'log' | 'day') => getIdentityVotes([{ behaviorId: 'water', mode }], [water], [], CUTOFF);
+    const count = (mode: 'log' | 'day') => getIdentityVotes([{ behaviorId: 'water', mode }], [water], [], CUTOFF, []);
     expect(count('log').map(vote => vote.id)).toEqual(['d', 'c', 'b', 'a']);
     // 2 AM still belongs to the day before
     expect(count('day').map(vote => vote.id)).toEqual(['d', 'a']);
   });
   it('leaves out logs made for the ingredients of a meal', () => {
     const egg = behavior('egg', [log('a', at(1, 9)), log('b', at(1, 9), { batchBehaviorId: 'meal' })]);
-    expect(getIdentityVotes([{ behaviorId: 'egg', mode: 'log' }], [egg], [], CUTOFF)).toHaveLength(1);
+    expect(getIdentityVotes([{ behaviorId: 'egg', mode: 'log' }], [egg], [], CUTOFF, [])).toHaveLength(1);
   });
   it('counts only ridden-out urges in urge mode, not the logs', () => {
     const smoke = behavior('smoke', [log('x', at(1, 9))]);
@@ -85,14 +85,14 @@ describe('getIdentityVotes', () => {
       craving('g', 'gaveIn', at(1, 12)),
       craving('open', undefined, at(1, 13)),
     ];
-    const votes = getIdentityVotes([{ behaviorId: 'smoke', mode: 'urge' }], [smoke], cravings, CUTOFF);
+    const votes = getIdentityVotes([{ behaviorId: 'smoke', mode: 'urge' }], [smoke], cravings, CUTOFF, []);
     expect(votes.map(vote => vote.id)).toEqual(['d', 'r']);
   });
   it('drops the votes of a deleted behavior', () => {
-    expect(getIdentityVotes([{ behaviorId: 'gone', mode: 'log' }], [water], [], CUTOFF)).toEqual([]);
+    expect(getIdentityVotes([{ behaviorId: 'gone', mode: 'log' }], [water], [], CUTOFF, [])).toEqual([]);
   });
   it('counts today and groups by day', () => {
-    const votes = getIdentityVotes([{ behaviorId: 'water', mode: 'log' }], [water], [], CUTOFF);
+    const votes = getIdentityVotes([{ behaviorId: 'water', mode: 'log' }], [water], [], CUTOFF, []);
     expect(getIdentityStats(votes, '2027-01-02', CUTOFF)).toEqual({ level: 0, at: 4, of: 10, count: 4, today: 1 });
     expect(groupVotesByDay(votes, CUTOFF).map(day => [day.title, day.data.length])).toEqual([
       ['2027-01-02', 1],
@@ -145,13 +145,15 @@ describe('a shortest log', () => {
   const voter = { behaviorId: 'sleep', mode: 'log', minMinutes: 420 } as const;
 
   it('lets only long enough logs vote, by time asleep when it is known', () => {
-    expect(getIdentityVotes([voter], [sleep], [], CUTOFF).map(({ id }) => id)).toEqual(['exact', 'long']);
-    expect(getIdentityVotes([{ ...voter, minMinutes: undefined }], [sleep], [], CUTOFF)).toHaveLength(4);
+    expect(getIdentityVotes([voter], [sleep], [], CUTOFF, []).map(({ id }) => id)).toEqual(['exact', 'long']);
+    expect(getIdentityVotes([{ ...voter, minMinutes: undefined }], [sleep], [], CUTOFF, [])).toHaveLength(4);
   });
 
   it('votes once a day with the first long enough log', () => {
     const naps = behavior('sleep', [night('nap', 1, 1), log('night', at(1, 12), { endTimestamp: at(1, 20) })]);
-    expect(getIdentityVotes([{ ...voter, mode: 'day' }], [naps], [], CUTOFF).map(({ id }) => id)).toEqual(['night']);
+    expect(getIdentityVotes([{ ...voter, mode: 'day' }], [naps], [], CUTOFF, []).map(({ id }) => id)).toEqual([
+      'night',
+    ]);
   });
 
   it("says no vote for a day whose log was too short, and doesn't say it already voted", () => {

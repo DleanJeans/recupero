@@ -19,8 +19,9 @@ export function useIdentityFillWatch(enabled: boolean) {
         behaviors: useBehaviorStore.getState().behaviors,
         cravings: useCravingsStore.getState().cravings,
       };
+      const { categories } = useBehaviorStore.getState();
       const { dayCutoffHour } = useSettingsStore.getState();
-      const fills = getIdentityFills(identities, previous, current, Date.now(), dayCutoffHour);
+      const fills = getIdentityFills(identities, previous, current, Date.now(), dayCutoffHour, categories);
       if (fills.length > 0) useIdentityFillStore.getState().add(fills);
     };
     const stopBehaviors = useBehaviorStore.subscribe((state, before) => {

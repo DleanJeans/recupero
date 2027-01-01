@@ -3,6 +3,7 @@ import type { NativeStackNavigationProp, NativeStackScreenProps } from '@react-n
 import React, { useCallback, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AppIcon } from '../../components/app-icon';
 import { Button } from '../../components/button';
 import { ColumnFlow } from '../../components/column-flow';
 import { CueScreenHeader } from '../../components/cues/cue-screen-header';
@@ -26,6 +27,7 @@ import {
   matchHabits,
   type SuggestedHabit,
 } from '../../utils/identity-answer-utils';
+import { formatTargetGoal, getDailyTargets, getTargetName, makeTargetVoter } from '../../utils/identity-target-utils';
 import {
   cleanIdentityText,
   DEFAULT_IDENTITY_ICON,
@@ -35,8 +37,10 @@ import {
   IDENTITY_STARTERS,
 } from '../../utils/identity-utils';
 import { StackBehaviorPickerModal } from '../behavior-screen/components/stack-behavior-picker-modal';
+import { OptionPickerModal } from '../project-node-form-screen/components/option-picker-modal';
 import { DescribeCard } from './components/describe-card';
 import { SuggestedHabitRow } from './components/suggested-habit-row';
+import { TargetRow } from './components/target-row';
 import { VoterRow } from './components/voter-row';
 
 type IdentityFormRoute = NativeStackScreenProps<RootStackParamList, 'IdentityForm'>['route'];
@@ -60,13 +64,14 @@ export function IdentityFormScreen() {
   const updateIdentity = useIdentitiesStore(state => state.updateIdentity);
   const removeIdentity = useIdentitiesStore(state => state.removeIdentity);
   const behaviors = useBehaviorStore(state => state.behaviors);
+  const categories = useBehaviorStore(state => state.categories);
   const [text, setText] = useState(existing?.text ?? '');
   const [icon, setIcon] = useState(existing?.icon ?? DEFAULT_IDENTITY_ICON);
   const [color, setColor] = useState(existing?.color ?? IDENTITY_COLORS[count % IDENTITY_COLORS.length]);
   const [voters, setVoters] = useState<IdentityVoter[]>(existing?.voters ?? []);
   const addBehavior = useBehaviorStore(state => state.addBehavior);
   const hidePrivate = useSettingsStore(state => state.hidePrivate);
-  const [picking, setPicking] = useState(false);
+  const [picking, setPicking] = useState<'behaviors' | 'target'>();
   const [description, setDescription] = useState('');
   const [filled, setFilled] = useState<Filled | null>(null);
   const [habits, setHabits] = useState<SuggestedHabit[]>([]);
@@ -114,7 +119,7 @@ export function IdentityFormScreen() {
     // Asking again starts from what was there before the first answer
     const before = filled?.before ?? { text, icon, voters };
     const pickable = hidePrivate ? behaviors.filter(behavior => !behavior.private) : behaviors;
-    const found = matchHabits(answer, pickable);
+    const found = matchHabits(answer, pickable, categories);
     setFilled({ before, sayings: [answer.text, ...answer.others] });
     setText(answer.text);
     setIcon(answer.icon ?? before.icon);
@@ -134,8 +139,19 @@ export function IdentityFormScreen() {
     setFilled(null);
   };
 
+  const removeVoter = (id: string) => setVoters(current => current.filter(({ behaviorId }) => behaviorId !== id));
+  const targets = getDailyTargets(categories)
+    .map(target => ({ ...target, voter: makeTargetVoter(target.category.id, target.field.key) }))
+    .filter(({ voter }) => voters.every(({ behaviorId }) => behaviorId !== voter.behaviorId));
+
+  const addTarget = (id: string) => {
+    setPicking(undefined);
+    const picked = targets.find(({ voter }) => voter.behaviorId === id);
+    if (picked) setVoters(current => [...current, picked.voter]);
+  };
+
   const addVoters = (ids: string[]) => {
-    setPicking(false);
+    setPicking(undefined);
     setVoters(current => [
       ...current,
       ...ids.flatMap(id => {
@@ -250,6 +266,15 @@ export function IdentityFormScreen() {
             <CueSectionLabel>What counts as a vote</CueSectionLabel>
             {voters.map(voter => {
               const { behaviorId } = voter;
+              if (voter.mode === 'target') {
+                return (
+                  <TargetRow
+                    key={behaviorId}
+                    voter={voter}
+                    onRemove={() => removeVoter(behaviorId)}
+                  />
+                );
+              }
               const behavior = behaviors.find(item => item.id === behaviorId);
               if (!behavior) return null;
               return (
@@ -258,7 +283,7 @@ export function IdentityFormScreen() {
                   behavior={behavior}
                   voter={voter}
                   onChange={next => setVoters(current => current.map(item => (item === voter ? next : item)))}
-                  onRemove={() => setVoters(current => current.filter(voter => voter.behaviorId !== behaviorId))}
+                  onRemove={() => removeVoter(behaviorId)}
                 />
               );
             })}
@@ -271,7 +296,8 @@ export function IdentityFormScreen() {
                 }
               />
             ))}
-            <Button onPress={() => setPicking(true)}>+ Add behaviors</Button>
+            <Button onPress={() => setPicking('behaviors')}>+ Add behaviors</Button>
+            {targets.length > 0 && <Button onPress={() => setPicking('target')}>+ Add a daily target</Button>}
             <Text style={styles.hint}>Logs you already have count too.</Text>
           </View>
         </ColumnFlow>
@@ -283,11 +309,31 @@ export function IdentityFormScreen() {
         />
       </ScrollView>
       <StackBehaviorPickerModal
-        visible={picking}
+        visible={picking === 'behaviors'}
         excludeIds={voters.map(({ behaviorId }) => behaviorId)}
-        onClose={() => setPicking(false)}
+        onClose={() => setPicking(undefined)}
         onPickMany={addVoters}
       />
+      {picking === 'target' && (
+        <OptionPickerModal
+          title="Daily targets"
+          options={targets.map(({ category, field, voter }) => ({
+            id: voter.behaviorId,
+            label: getTargetName(field),
+            leading: (
+              <AppIcon
+                value={category.emoji}
+                fallback="🎯"
+                size={22}
+              />
+            ),
+            subtitle: `${category.name} · ${formatTargetGoal(field)} a day`,
+          }))}
+          emptyText="No daily targets left."
+          onPick={addTarget}
+          onClose={() => setPicking(undefined)}
+        />
+      )}
     </SafeAreaView>
   );
 }

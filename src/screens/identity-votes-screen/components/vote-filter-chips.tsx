@@ -1,13 +1,15 @@
 import React from 'react';
 import { Pressable, ScrollView, StyleSheet } from 'react-native';
-import { BehaviorIcon } from '../../../components/behavior-icon';
+import { AppIcon } from '../../../components/app-icon';
 import { Text } from '../../../components/text';
 import type { BehaviorEntry } from '../../../types/behavior';
 import { Colors } from '../../../utils/colors';
 import { formatVotes } from '../../../utils/identity-utils';
 
 export interface VoteFilter {
-  behavior: BehaviorEntry;
+  /** Id of the behaviour or target. */
+  id: string;
+  icon: BehaviorEntry['icon'];
   name: string;
   count: number;
 }
@@ -37,19 +39,20 @@ export function VoteFilterChips({ total, filters, selectedId, onSelect }: Props)
       >
         <Text style={[styles.label, !selectedId && styles.labelOn]}>All {formatVotes(total)}</Text>
       </Pressable>
-      {filters.map(({ behavior, name, count }) => {
-        const selected = behavior.id === selectedId;
+      {filters.map(({ id, icon, name, count }) => {
+        const selected = id === selectedId;
         return (
           <Pressable
-            key={behavior.id}
+            key={id}
             style={[styles.chip, selected && styles.chipOn]}
-            onPress={() => onSelect(selected ? undefined : behavior.id)}
+            onPress={() => onSelect(selected ? undefined : id)}
             accessibilityRole="button"
             accessibilityState={{ selected }}
             accessibilityLabel={`${name}, ${formatVotes(count)}`}
           >
-            <BehaviorIcon
-              behavior={behavior}
+            <AppIcon
+              value={icon}
+              fallback="⏱️"
               size={15}
             />
             <Text

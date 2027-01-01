@@ -1,7 +1,8 @@
-import type { BehaviorEntry, LogEntry } from '../types/behavior';
+import type { BehaviorEntry, Category, LogEntry } from '../types/behavior';
 import type { CravingLog } from '../types/craving';
 import type { Identity, IdentityVote, IdentityVoter, VoteMode } from '../types/identity';
 import { addDaysToDateString, getDayStartTimestamp, toDateString } from './date-utils';
+import { getTargetVotes } from './identity-target-utils';
 import { getLogDurationMs } from './log-utils';
 
 export const IDENTITY_COLORS = ['#4ade80', '#60a5fa', '#b388ff', '#f472b6', '#fb923c', '#fbbf24', '#2dd4bf'];
@@ -127,9 +128,11 @@ export function getIdentityVotes(
   behaviors: readonly BehaviorEntry[],
   cravings: readonly CravingLog[],
   dayCutoffHour: number,
+  categories: readonly Category[],
 ): IdentityVote[] {
   return voters
     .flatMap(voter => {
+      if (voter.mode === 'target') return getTargetVotes(voter, behaviors, categories, dayCutoffHour);
       const behavior = behaviors.find(item => item.id === voter.behaviorId);
       return behavior ? getVoterVotes(behavior, voter, cravings, dayCutoffHour) : [];
     })

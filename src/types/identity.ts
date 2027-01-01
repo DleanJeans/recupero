@@ -3,12 +3,16 @@
  * - log: every log is a vote
  * - day: the first log of a day is a vote, the rest of that day adds nothing
  * - urge: every craving for it that was ridden out is a vote, its logs are not
+ * - target: every day that reaches a daily target is a vote
  */
-export type VoteMode = 'log' | 'day' | 'urge';
+export type VoteMode = 'log' | 'day' | 'urge' | 'target';
 
 export interface IdentityVoter {
   behaviorId: string;
   mode: VoteMode;
+  /** Mode `target`: each day this field's total reaches its daily goal votes. `behaviorId` is then the target's own id
+   *  (see makeTargetVoter), which no behaviour has. */
+  target?: { categoryId: string; fieldKey: string };
   /** Only logs at least this long vote, e.g. 420 for nights of 7 hours. Undefined = any length. Not used by `urge`. */
   minMinutes?: number;
 }
@@ -37,4 +41,6 @@ export interface IdentityVote {
   timestamp: number;
   /** Set when the vote is a ridden-out urge instead of a log. */
   urge?: true;
+  /** A day's target voted: the log that reached it. `behaviorId` is then the target's id. */
+  reachedBy?: { behaviorId: string; logId: string };
 }

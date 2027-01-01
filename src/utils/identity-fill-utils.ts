@@ -1,4 +1,4 @@
-import type { BehaviorEntry } from '../types/behavior';
+import type { BehaviorEntry, Category } from '../types/behavior';
 import type { CravingLog } from '../types/craving';
 import type { Identity, IdentityVoter } from '../types/identity';
 import { toDateString } from './date-utils';
@@ -44,18 +44,20 @@ export function getIdentityFills(
   current: VoteSource,
   now: number,
   dayCutoffHour: number,
+  categories: readonly Category[] = [],
 ): IdentityFill[] {
   const today = toDateString(new Date(now), dayCutoffHour);
   const fills: IdentityFill[] = [];
   for (const { id, voters } of identities) {
-    const before = getIdentityVotes(voters, previous.behaviors, previous.cravings, dayCutoffHour);
-    const after = getIdentityVotes(voters, current.behaviors, current.cravings, dayCutoffHour);
+    const before = getIdentityVotes(voters, previous.behaviors, previous.cravings, dayCutoffHour, categories);
+    const after = getIdentityVotes(voters, current.behaviors, current.cravings, dayCutoffHour, categories);
     const gained = after.length - before.length;
     if (gained < 0 || gained > MAX_FILL_VOTES) continue;
     const known = new Set(before.map(vote => vote.id));
+    const newest = after.find(vote => !known.has(vote.id));
     const source =
       gained > 0
-        ? after.find(vote => !known.has(vote.id))?.behaviorId
+        ? (newest?.reachedBy ?? newest)?.behaviorId
         : voters.find(voter => {
             const { behaviorId, mode } = voter;
             const behavior = mode === 'day' && current.behaviors.find(item => item.id === behaviorId);
