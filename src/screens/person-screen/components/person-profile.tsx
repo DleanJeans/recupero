@@ -21,7 +21,7 @@ import { usePersonLabel } from '../../../hooks/use-person-labels';
 import { useTypedDate } from '../../../hooks/use-typed-date';
 import { useIsLandscape, useIsWide } from '../../../hooks/use-wide-layout';
 import { useCuesStore } from '../../../store/cues-store';
-import { usePanelProfileStore } from '../../../store/panel-profile-store';
+import { useMapPanelStore } from '../../../store/map-panel-store';
 import { EMPTY_PERSON, type PersonDraft, usePeopleStore } from '../../../store/people-store';
 import { type PlacePickRequest, usePlacePickStore } from '../../../store/place-pick-store';
 import { useSeenNamesStore } from '../../../store/seen-names-store';
@@ -133,10 +133,10 @@ export function PersonProfile({ personId, chatName, photo, panel, onClose }: Per
   // The panel can also be left without closing a screen (another person, another tab), which asks too
   useEffect(() => {
     if (!panel) return;
-    usePanelProfileStore.getState().setDirty(dirty);
-    return () => usePanelProfileStore.getState().setDirty(false);
+    useMapPanelStore.getState().setDirty('profile', dirty);
+    return () => useMapPanelStore.getState().setDirty('profile', false);
   }, [panel, dirty]);
-  const back = panel ? () => usePanelProfileStore.getState().leave(onClose) : onClose;
+  const back = panel ? () => useMapPanelStore.getState().leave(onClose) : onClose;
 
   const place = useCuesStore(state => state.places.find(item => item.id === draft.placeId));
   const picked = usePlacePickStore(state => state.picked);
@@ -353,7 +353,12 @@ export function PersonProfile({ personId, chatName, photo, panel, onClose }: Per
 
         {contact ? <PersonChatTime personId={contact.id} /> : null}
         {contact ? <PersonJournalMentions personId={contact.id} /> : null}
-        {linkId && (contact || hasPeople) ? <PersonTies personId={linkId} /> : null}
+        {linkId && (contact || hasPeople) ? (
+          <PersonTies
+            personId={linkId}
+            panel={panel}
+          />
+        ) : null}
         {linkId ? <PersonGroups personId={linkId} /> : null}
 
         <View style={styles.nameRow}>

@@ -1,12 +1,15 @@
-import React, { useRef, useState } from 'react';
+import { Ionicons } from '@expo/vector-icons';
+import React, { useEffect, useRef, useState } from 'react';
 import { Keyboard, type TextInput as RNTextInput, StyleSheet, View } from 'react-native';
 import { KeyboardAwareScrollView, KeyboardStickyView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useDiscardGuard } from '../../hooks/use-discard-guard';
 import { useMinuteTick } from '../../hooks/use-minute-tick';
 import { useModEnter } from '../../hooks/use-mod-enter';
 import { usePersonLabel } from '../../hooks/use-person-labels';
 import { useSideBySide } from '../../hooks/use-side-by-side';
 import { useIsLandscape, useIsWide } from '../../hooks/use-wide-layout';
+import { useMapPanelStore } from '../../store/map-panel-store';
 import { EMPTY_PERSON, usePeopleStore } from '../../store/people-store';
 import {
   formFromTie,
@@ -55,11 +58,17 @@ interface Picked {
 interface AddTiesScreenProps {
   /** Whose ties are being added (you when left out). */
   anchorId?: string;
+  /** Beside the Map on web: one column with its own Back, and no tree, as the map is right there. */
+  panel?: boolean;
+  /** Someone clicked on that map: their ties are added next. */
+  mapPick?: { id: string };
+  /** After a Save, with whose ties they were and who was tied to them. */
+  onSaved?: (ids: string[]) => void;
   onClose: () => void;
 }
 
 /** Add ties quickly: collect several names with the same relation, save them together, and carry on. */
-export function AddTiesScreen({ anchorId: startId, onClose }: AddTiesScreenProps) {
+export function AddTiesScreen({ anchorId: startId, panel, mapPick, onSaved, onClose }: AddTiesScreenProps) {
   const people = usePeopleStore(state => state.people);
   const ties = usePeopleStore(state => state.ties);
   const groups = usePeopleStore(state => state.groups);
@@ -70,7 +79,7 @@ export function AddTiesScreen({ anchorId: startId, onClose }: AddTiesScreenProps
   const wide = useIsWide();
   const landscape = useIsLandscape();
   const column = wideContentStyle(wide, NARROW_CONTENT_MAX, landscape);
-  const columns = useSideBySide(COLUMNS_MIN_WIDTH);
+  const columns = useSideBySide(COLUMNS_MIN_WIDTH) && !panel;
   const search = useRef<RNTextInput>(null);
   const [anchorId, setAnchorId] = useState(startId ?? ME_ID);
   const [choosingAnchor, setChoosingAnchor] = useState(false);
@@ -127,6 +136,18 @@ export function AddTiesScreen({ anchorId: startId, onClose }: AddTiesScreenProps
     clearQuery();
   };
 
+  useEffect(() => {
+    if (mapPick) chooseAnchor(mapPick.id);
+  }, [mapPick]);
+
+  // The modal can't be left without closing it; the panel can, so it asks about names that are only picked
+  const unsaved = !!panel && picked.length > 0;
+  useDiscardGuard(unsaved);
+  useEffect(() => {
+    useMapPanelStore.getState().setDirty('ties', unsaved);
+    return () => useMapPanelStore.getState().setDirty('ties', false);
+  }, [unsaved]);
+
   /** Saves the picked names, when there are some and a relation for them. */
   const commit = () => {
     if (!relation || !picked.length) return false;
@@ -158,6 +179,7 @@ export function AddTiesScreen({ anchorId: startId, onClose }: AddTiesScreenProps
     setPicked([]);
     setChoices({});
     setImpliedPicks({});
+    onSaved?.([anchorId, ...otherIds]);
     return true;
   };
 
@@ -168,7 +190,7 @@ export function AddTiesScreen({ anchorId: startId, onClose }: AddTiesScreenProps
 
   useModEnter(() => {
     if (!choosingAnchor) save();
-  }, columns);
+  }, columns || !!panel);
 
   const close = () => {
     if (picked.length) confirmDiscard(onClose);
@@ -307,8 +329,8 @@ export function AddTiesScreen({ anchorId: startId, onClose }: AddTiesScreenProps
     </Button>
   );
 
-  // Landscape has the room to keep Done beside Save; portrait keeps it in the top bar
-  const doneInFooter = landscape;
+  // Landscape and the panel have the room to keep Done beside Save; portrait keeps it in the top bar
+  const doneInFooter = landscape || !!panel;
   const topDone = doneInFooter ? undefined : (
     <Button
       variant="icon"
@@ -398,7 +420,7 @@ export function AddTiesScreen({ anchorId: startId, onClose }: AddTiesScreenProps
           footer={
             <>
               {footerButtons}
-              <Text style={styles.keys}>{`Enter adds a name · ${modKey()} Enter saves`}</Text>
+              <Text style={styles.keys}>{keysHint()}</Text>
             </>
           }
           tree={
@@ -412,12 +434,8 @@ export function AddTiesScreen({ anchorId: startId, onClose }: AddTiesScreenProps
     );
   }
 
-  return (
-    <FullScreenModal
-      title="Add ties"
-      onClose={close}
-      rightContent={topDone}
-    >
+  const body = (
+    <>
       <KeyboardAwareScrollView
         style={styles.flex}
         contentContainerStyle={[styles.content, column]}
@@ -454,9 +472,44 @@ export function AddTiesScreen({ anchorId: startId, onClose }: AddTiesScreenProps
       </KeyboardAwareScrollView>
       <KeyboardStickyView offset={{ opened: insets.bottom }}>
         <View style={[styles.footer, { paddingBottom: 12 + insets.bottom }]}>
-          <View style={column}>{footerButtons}</View>
+          <View style={[styles.footerColumn, column]}>
+            {footerButtons}
+            {panel ? <Text style={styles.keys}>{keysHint()}</Text> : null}
+          </View>
         </View>
       </KeyboardStickyView>
+    </>
+  );
+
+  if (panel) {
+    return (
+      <View style={styles.panel}>
+        <View style={styles.panelHeader}>
+          <Button
+            variant="icon"
+            onPress={close}
+            accessibilityLabel="Back"
+          >
+            <Ionicons
+              name="chevron-back"
+              size={28}
+              color={Colors.text.primary}
+            />
+          </Button>
+          <Text style={styles.title}>Add ties</Text>
+        </View>
+        {body}
+      </View>
+    );
+  }
+
+  return (
+    <FullScreenModal
+      title="Add ties"
+      onClose={close}
+      rightContent={topDone}
+    >
+      {body}
     </FullScreenModal>
   );
 }
@@ -465,12 +518,16 @@ export function AddTiesScreen({ anchorId: startId, onClose }: AddTiesScreenProps
 const COLUMNS_MIN_WIDTH = 1100;
 const MAX_ANCHOR_CHIPS = 4;
 const modKey = () => (/Mac/.test(globalThis.navigator?.userAgent ?? '') ? '⌘' : 'Ctrl');
+const keysHint = () => `Enter adds a name · ${modKey()} Enter saves`;
 
 /** The newest names kept under "Added". */
 const MAX_ADDED = 12;
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  panel: { flex: 1, backgroundColor: Colors.bg.primary },
+  panelHeader: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 8 },
+  footerColumn: { gap: 6 },
   done: { paddingHorizontal: 8 },
   footerRow: { flexDirection: 'row', gap: 8 },
   header: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, overflow: 'hidden' },
