@@ -9,6 +9,9 @@ export interface AnswerPage {
   text: string;
 }
 
+/** Tells the page that its answer was read, so it stays on it instead of trying AI Mode. */
+export const ANSWER_READ_SCRIPT = 'window.__recuperoAnswerRead = true; true;';
+
 /**
  * Runs inside Google's page and posts its text over and over, as the answer is written bit by bit. With no AI Overview
  * it taps AI Mode, and opens its address if that did nothing.
@@ -29,7 +32,7 @@ export const getAnswerPageScript = (aiModeUrl: string) => `
     var text = document.body ? document.body.innerText : '';
     var robot = /^\\/sorry/.test(location.pathname);
     var mode = inAiMode();
-    if (!robot && !mode && !left && location.pathname === '/search') {
+    if (!robot && !mode && !left && !window.__recuperoAnswerRead && location.pathname === '/search') {
       var has = /AI Overview/i.test(text) && !/AI Overview is not available|can.t generate an AI overview/i.test(text);
       if (has && !seen) seen = Date.now();
       if (has ? Date.now() - seen > ${UNREADABLE_OVERVIEW_MS} : Date.now() - opened > ${NO_OVERVIEW_MS}) goToAiMode();

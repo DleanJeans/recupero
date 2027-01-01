@@ -44,6 +44,18 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2027-01-01',
     items: [
       {
+        text: 'On New identity, Ask Google now keeps the page open and shows what it read until you tap Use this.',
+        ticket: 'REC-183',
+        screen: 'IdentityForm',
+        linkPhrase: 'New identity',
+      },
+      {
+        text: 'On New identity, Ask Google no longer fills in "Highlight start" instead of your identity.',
+        ticket: 'REC-183',
+        screen: 'IdentityForm',
+        linkPhrase: 'New identity',
+      },
+      {
         text: 'The sidebar now shows today’s total under Project time.',
         ticket: 'REC-184',
         screen: 'ProjectTime',

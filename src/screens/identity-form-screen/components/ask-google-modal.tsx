@@ -5,9 +5,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
 import { Button } from '../../../components/button';
 import { FullScreenModal } from '../../../components/full-screen-modal';
+import { IconTile } from '../../../components/icon-tile';
 import { Text } from '../../../components/text';
 import { Colors } from '../../../utils/colors';
-import { type AnswerPage, getAnswerPageScript, parseAnswerPage } from '../../../utils/identity-answer-page';
+import {
+  ANSWER_READ_SCRIPT,
+  type AnswerPage,
+  getAnswerPageScript,
+  parseAnswerPage,
+} from '../../../utils/identity-answer-page';
 import {
   getIdentityAiModeUrl,
   getIdentitySearchUrl,
@@ -15,6 +21,7 @@ import {
   isAnswerComplete,
   parseIdentityAnswer,
 } from '../../../utils/identity-answer-utils';
+import { DEFAULT_IDENTITY_ICON, IDENTITY_PREFIX } from '../../../utils/identity-utils';
 
 /** Past this the page is left for the user to copy from. It is still read meanwhile. */
 const GIVE_UP_MS = 30_000;
@@ -33,31 +40,18 @@ interface Props {
   onClose: () => void;
 }
 
-/** Google inside the app, asked to turn the description into an identity. Closes itself with the answer. */
+/** Google inside the app, asked to turn the description into an identity. Shows what it read, for the user to confirm. */
 export function AskGoogleModal({ description, onAnswer, onPaste, onClose }: Props) {
   const insets = useSafeAreaInsets();
   const [attempt, setAttempt] = useState(0);
   const [place, setPlace] = useState<AnswerPage['place']>('search');
   const [gaveUp, setGaveUp] = useState(false);
-  const lastRead = useRef('');
-  const partial = useRef<IdentityAnswer | null>(null);
-  const done = useRef(false);
-
-  const finish = (answer: IdentityAnswer) => {
-    if (done.current) return;
-    done.current = true;
-    onAnswer(answer);
-  };
-  const finishRef = useRef(finish);
-  finishRef.current = finish;
+  const [answer, setAnswer] = useState<IdentityAnswer | null>(null);
+  const webRef = useRef<WebView>(null);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: every attempt gets its own time
   useEffect(() => {
-    const timer = setTimeout(() => {
-      // Google left a line out: what there is beats asking the user to copy it
-      if (partial.current) finishRef.current(partial.current);
-      else setGaveUp(true);
-    }, GIVE_UP_MS);
+    const timer = setTimeout(() => setGaveUp(true), GIVE_UP_MS);
     return () => clearTimeout(timer);
   }, [attempt]);
 
@@ -65,24 +59,23 @@ export function AskGoogleModal({ description, onAnswer, onPaste, onClose }: Prop
     const page = parseAnswerPage(data);
     if (!page) return;
     setPlace(page.place);
-    const answer = parseIdentityAnswer(page.text);
-    partial.current = answer?.text.startsWith('who') ? answer : null;
-    if (!answer || !isAnswerComplete(answer)) return;
-    // The same twice in a row: it isn't being written any more
-    const read = JSON.stringify(answer);
-    if (read === lastRead.current) finish(answer);
-    lastRead.current = read;
+    const read = parseIdentityAnswer(page.text);
+    if (!read) return;
+    if (isAnswerComplete(read)) webRef.current?.injectJavaScript(ANSWER_READ_SCRIPT);
+    // The page is read over and over: only a change is worth drawing
+    setAnswer(current => (JSON.stringify(current) === JSON.stringify(read) ? current : read));
   };
 
   const retry = () => {
-    lastRead.current = '';
-    partial.current = null;
+    setAnswer(null);
     setPlace('search');
     setGaveUp(false);
     setAttempt(value => value + 1);
   };
 
-  const stuck = gaveUp && place !== 'robot-check';
+  // An answer that Google left a line out of is offered only once waiting for the rest is over
+  const ready = answer != null && (gaveUp || isAnswerComplete(answer)) ? answer : null;
+  const stuck = gaveUp && !ready && place !== 'robot-check';
   return (
     <FullScreenModal
       title="Ask Google"
@@ -90,6 +83,7 @@ export function AskGoogleModal({ description, onAnswer, onPaste, onClose }: Prop
     >
       <WebView
         key={attempt}
+        ref={webRef}
         source={{ uri: getIdentitySearchUrl(description) }}
         injectedJavaScript={getAnswerPageScript(getIdentityAiModeUrl(description))}
         onMessage={event => readPage(event.nativeEvent.data)}
@@ -98,20 +92,46 @@ export function AskGoogleModal({ description, onAnswer, onPaste, onClose }: Prop
         style={styles.web}
       />
       <View style={[styles.footer, { paddingBottom: 14 + insets.bottom }]}>
-        <View style={styles.status}>
-          {stuck ? (
-            <Ionicons
-              name="alert-circle-outline"
-              size={22}
-              color={Colors.type.neutral}
+        {ready ? (
+          <View style={styles.status}>
+            <IconTile
+              value={ready.icon ?? DEFAULT_IDENTITY_ICON}
+              size={46}
+              radius={13}
+              emojiSize={25}
             />
-          ) : (
-            <ActivityIndicator color={Colors.type.neutral} />
-          )}
-          <Text style={styles.statusText}>
-            {stuck ? "Couldn't read the answer. Copy it above, then paste it here." : PLACE_STATUS[place]}
-          </Text>
-        </View>
+            <View style={styles.found}>
+              <Text style={styles.prefix}>{IDENTITY_PREFIX}</Text>
+              <Text
+                style={styles.sentence}
+                numberOfLines={2}
+              >
+                {ready.text}
+              </Text>
+            </View>
+            <Button
+              variant="primary"
+              onPress={() => onAnswer(ready)}
+            >
+              Use this
+            </Button>
+          </View>
+        ) : (
+          <View style={styles.status}>
+            {stuck ? (
+              <Ionicons
+                name="alert-circle-outline"
+                size={22}
+                color={Colors.type.neutral}
+              />
+            ) : (
+              <ActivityIndicator color={Colors.type.neutral} />
+            )}
+            <Text style={styles.statusText}>
+              {stuck ? "Couldn't read the answer. Copy it above, then paste it here." : PLACE_STATUS[place]}
+            </Text>
+          </View>
+        )}
         {stuck && (
           <View style={styles.buttons}>
             <Button
@@ -145,6 +165,9 @@ const styles = StyleSheet.create({
   },
   status: { flexDirection: 'row', alignItems: 'center', gap: 11 },
   statusText: { flex: 1, color: Colors.text.primary, fontSize: 15, lineHeight: 20 },
+  found: { flex: 1, minWidth: 0 },
+  prefix: { color: Colors.text.light, fontSize: 13 },
+  sentence: { color: Colors.text.primary, fontSize: 16, fontWeight: '600', lineHeight: 21 },
   buttons: { flexDirection: 'row', gap: 8 },
   button: { flex: 1 },
 });

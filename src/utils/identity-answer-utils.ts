@@ -14,7 +14,7 @@ export function getIdentityQuestion(description: string): string {
   return [
     `Turn this into an identity: "${text}". Answer in English, only in this format, one line each.`,
     "Identity: I'm someone who… (6 words or fewer)",
-    'Or: two other ways to say it, separated by /',
+    'Or: two other ways to say it, each starting with "who", separated by /',
     'Emoji: one',
     'Do: three short habits, separated by commas',
     'Avoid: one habit to resist',
@@ -40,6 +40,11 @@ const LABEL = /(?:^|[\s•*_>–—-])(Identity|Or|Emoji|Do|Avoid)[*_]*\s*[:：]
 const EMOJI =
   /\p{RI}\p{RI}|\p{Extended_Pictographic}[\uFE0F\u{1F3FB}-\u{1F3FF}]*(?:\u200D\p{Extended_Pictographic}[\uFE0F\u{1F3FB}-\u{1F3FF}]*)*/u;
 
+/** Google puts "Highlight start" and "Highlight end" around the part it highlights, for screen readers. Nobody sees
+ *  them, but they are in the page's text, on lines of their own. */
+const dropHighlightMarks = (page: string) =>
+  page.replace(/\s*\bHighlight start\b\s*/gi, ' ').replace(/\s*\bHighlight end\b/gi, '');
+
 /** "**I'm a person who cooks.**" → "who cooks". */
 function cleanSaying(raw: string): string {
   const bare = raw.replace(/[*_"“”[\]]/g, '').replace(/\s+/g, ' ');
@@ -49,6 +54,9 @@ function cleanSaying(raw: string): string {
 
 /** The question is on the page too: its own example lines aren't an answer. */
 const isSaying = (text: string) => /\p{L}+\s+\p{L}/u.test(text) && !/words or fewer|…$|\.\.\.$|other ways/i.test(text);
+
+/** Reads on from "I'm someone". */
+const fitsPrefix = (text: string) => /^(?:who|whose|whom|that|people|others)\b/i.test(text);
 
 function splitHabits(raw: string): string[] {
   return raw
@@ -69,7 +77,8 @@ function splitHabits(raw: string): string[] {
 const firstLine = (text: string) => text.trim().split('\n')[0];
 
 /** Reads the newest answer out of a whole page or a copied text. Null when there is none. */
-export function parseIdentityAnswer(page: string): IdentityAnswer | null {
+export function parseIdentityAnswer(pageText: string): IdentityAnswer | null {
+  const page = dropHighlightMarks(pageText);
   const labels = [...page.matchAll(LABEL)].map(match => ({
     name: match[1],
     start: match.index,
@@ -87,15 +96,16 @@ export function parseIdentityAnswer(page: string): IdentityAnswer | null {
       const value = page.slice(end, next?.start);
       values[name] = last ? firstLine(value) : value;
     }
-    const text = cleanSaying(firstLine(values.Identity));
-    if (!isSaying(text)) continue;
+    const said = cleanSaying(firstLine(values.Identity));
+    if (!isSaying(said)) continue;
+    const others = (values.Or ?? '')
+      .split(/[/;\n]|,\s*(?=who\b)|\bor\b(?=\s+(?:who|i['’]m)\b)/i)
+      .map(cleanSaying)
+      .filter(other => isSaying(other) && fitsPrefix(other));
+    const text = fitsPrefix(said) ? said : (others[0] ?? said);
     return {
       text,
-      others: (values.Or ?? '')
-        .split(/[/;\n]|,\s*(?=who\b)|\bor\b(?=\s+(?:who|i['’]m)\b)/i)
-        .map(cleanSaying)
-        .filter((other, index, all) => isSaying(other) && other !== text && all.indexOf(other) === index)
-        .slice(0, 3),
+      others: [...new Set(others)].filter(other => other !== text).slice(0, 3),
       icon: values.Emoji?.match(EMOJI)?.[0],
       habits: splitHabits(values.Do ?? ''),
       avoid: splitHabits(values.Avoid ?? '').slice(0, 2),

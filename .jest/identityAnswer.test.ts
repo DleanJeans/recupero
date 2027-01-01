@@ -1,5 +1,5 @@
 import type { BehaviorEntry } from '../src/types/behavior';
-import { getAnswerPageScript, parseAnswerPage } from '../src/utils/identity-answer-page';
+import { ANSWER_READ_SCRIPT, getAnswerPageScript, parseAnswerPage } from '../src/utils/identity-answer-page';
 import {
   getIdentityAiModeUrl,
   getIdentityQuestion,
@@ -59,6 +59,21 @@ describe('parseIdentityAnswer', () => {
 **Avoid:** Ordering food.`;
     expect(parseIdentityAnswer(markdown)).toEqual(PARSED);
     expect(parseIdentityAnswer(ANSWER.replace(/\n/g, ' '))).toEqual(PARSED);
+  });
+
+  it("leaves out Google's hidden marks around highlighted text", () => {
+    const page = ANSWER.replace("Identity: I'm someone who cooks real food", x =>
+      x.replace('Identity: ', 'Identity: \nHighlight start\n').concat('\nHighlight end\n'),
+    ).replace('ordering food', '\nHighlight start\nordering food\nHighlight end\nShow more');
+    expect(parseIdentityAnswer(page)).toEqual(PARSED);
+    expect(parseIdentityAnswer('Identity:\nHighlight start\n')).toBeNull();
+  });
+
+  it('only offers wordings that read on from "I\'m someone"', () => {
+    const page = ANSWER.replace('who eats well at home', 'former lifter rebuilding size');
+    expect(parseIdentityAnswer(page)?.others).toEqual(['who looks after my body']);
+    const noun = ANSWER.replace("I'm someone who cooks real food", 'Lean comeback lifter');
+    expect(parseIdentityAnswer(noun)?.text).toBe('who eats well at home');
   });
 
   it('knows an answer that is still being written', () => {
@@ -126,7 +141,7 @@ describe('the script in the page', () => {
     const document = { body: { innerText: text }, querySelector: () => link };
     const window = { ReactNativeWebView: { postMessage: (data: string) => posts.push(data) } };
     new Function('window', 'document', 'location', getAnswerPageScript('https://ai.mode'))(window, document, location);
-    return { posts, location };
+    return { posts, location, window };
   };
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
@@ -149,6 +164,15 @@ describe('the script in the page', () => {
     expect(click).not.toHaveBeenCalled();
     vi.advanceTimersByTime(5000);
     expect(click).toHaveBeenCalledTimes(1);
+  });
+
+  it('stays on an AI Overview that was read, for the user to confirm', () => {
+    const click = vi.fn();
+    const { location, window } = run('?q=a', `AI Overview\n${ANSWER}`, { click });
+    new Function('window', ANSWER_READ_SCRIPT)(window);
+    vi.advanceTimersByTime(60000);
+    expect(click).not.toHaveBeenCalled();
+    expect(location.href).toBe('');
   });
 
   it('only reads in AI Mode', () => {
