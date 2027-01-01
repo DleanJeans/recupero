@@ -250,6 +250,24 @@ export interface VoteDay {
 }
 
 /** Votes (newest first) by day; `title` is the date. */
+export interface VoteStack {
+  /** The newest of them. */
+  vote: IdentityVote;
+  times: number;
+}
+
+/** A day's votes with the ones a behaviour gave more than once in one, placed where its newest was. */
+export function stackVotes(votes: readonly IdentityVote[]): VoteStack[] {
+  const stacks = new Map<string, VoteStack>();
+  for (const vote of votes) {
+    const key = `${vote.behaviorId}|${vote.urge ?? false}`;
+    const stack = stacks.get(key);
+    if (stack) stack.times += 1;
+    else stacks.set(key, { vote, times: 1 });
+  }
+  return [...stacks.values()];
+}
+
 export function groupVotesByDay(votes: readonly IdentityVote[], dayCutoffHour: number): VoteDay[] {
   const days: VoteDay[] = [];
   for (const vote of votes) {

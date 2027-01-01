@@ -44,6 +44,10 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2027-01-01',
     items: [
       {
+        text: "An identity's votes list shows a behavior logged several times in a day as one row, like ×4.",
+        ticket: 'REC-183',
+      },
+      {
         text: 'The Journal screen now leaves more space between lines written further apart in time.',
         ticket: 'REC-186',
         screen: 'Journal',

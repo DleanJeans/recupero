@@ -18,7 +18,7 @@ import type { RootStackParamList } from '../../types/navigation';
 import { Colors } from '../../utils/colors';
 import { describeDay } from '../../utils/date-utils';
 import { findTarget, getTargetName } from '../../utils/identity-target-utils';
-import { formatVotes, getVoterName, groupVotesByDay } from '../../utils/identity-utils';
+import { formatVotes, getVoterName, groupVotesByDay, stackVotes } from '../../utils/identity-utils';
 import { DETAILS_SIDE_PANE_WIDTH, WIDE_CONTENT_MAX } from '../../utils/wide-layout-utils';
 import { IdentityHero } from './components/identity-hero';
 import { VoteFilterChips } from './components/vote-filter-chips';
@@ -84,12 +84,14 @@ export function IdentityVotesScreen() {
       groupVotesByDay(
         selectedId ? votes.filter(vote => (vote.voterId ?? vote.behaviorId) === selectedId) : votes,
         dayCutoffHour,
-      ),
+      ).map(({ title, data }) => ({ title, count: data.length, data: stackVotes(data) })),
     [votes, selectedId, dayCutoffHour],
   );
   const openVote = useCallback(
-    (vote: IdentityVote) => {
+    (vote: IdentityVote, times: number) => {
       if (vote.urge) navigation.navigate('Cravings');
+      // Several logs: the behaviour's log list has them all
+      else if (times > 1 && !vote.reachedBy) navigation.navigate('BehaviorLog', { behaviorId: vote.behaviorId });
       else {
         const { behaviorId, logId } = vote.reachedBy ?? { behaviorId: vote.behaviorId, logId: vote.id };
         navigation.navigate('BehaviorLog', { behaviorId, initialMode: 'log', logId });
@@ -108,7 +110,7 @@ export function IdentityVotesScreen() {
     <SectionList
       style={styles.list}
       sections={days}
-      keyExtractor={vote => vote.id}
+      keyExtractor={({ vote }) => vote.id}
       stickySectionHeadersEnabled={false}
       contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32 + insets.bottom }}
       ListHeaderComponent={
@@ -132,18 +134,20 @@ export function IdentityVotesScreen() {
       renderSectionHeader={({ section }) => (
         <View style={styles.day}>
           <Text style={styles.dayName}>{describeDay(section.title, dayCutoffHour)}</Text>
-          <Text style={styles.dayCount}>{formatVotes(section.data.length)}</Text>
+          <Text style={styles.dayCount}>{formatVotes(section.count)}</Text>
         </View>
       )}
       renderItem={({ item, index, section }) => {
-        const behavior = item.voterId ? behaviors.find(({ id }) => id === item.behaviorId) : undefined;
+        const { vote, times } = item;
+        const behavior = vote.voterId ? behaviors.find(({ id }) => id === vote.behaviorId) : undefined;
         const voter = behavior
           ? { icon: behavior.icon, name: getVoterName(behavior, hidePrivate) }
-          : voters.get(item.behaviorId);
+          : voters.get(vote.behaviorId);
         if (!voter) return null;
         return (
           <VoteRow
-            vote={item}
+            vote={vote}
+            times={times}
             icon={voter.icon}
             name={voter.name}
             first={index === 0}

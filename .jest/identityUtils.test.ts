@@ -18,6 +18,7 @@ import {
   makeCategoryVoter,
   replaceIdentityRest,
   splitIdentityText,
+  stackVotes,
   withoutDecay,
 } from '../src/utils/identity-utils';
 import { getDecayedLogs } from '../src/utils/xp-utils';
@@ -220,6 +221,23 @@ describe('logs that decayed', () => {
     const before = { behaviors: [{ ...read, logs: logs.slice(0, 3) }], cravings: [] };
     const after = { behaviors: [{ ...read, logs: logs.slice(0, 4) }], cravings: [] };
     expect(getIdentityFills([identity([voter])], before, after, at(5, 9), CUTOFF)).toMatchObject([{ from: 0, to: 1 }]);
+  });
+});
+
+describe('votes of one day', () => {
+  it('stacks the ones a behavior gave more than once', () => {
+    const vote = (id: string, behaviorId: string) => ({ id, behaviorId, timestamp: 0 });
+    const stacks = stackVotes([
+      vote('1', 'squat'),
+      vote('2', 'sleep'),
+      vote('3', 'squat'),
+      { ...vote('4', 'squat'), urge: true },
+    ]);
+    expect(stacks.map(({ vote: { id }, times }) => [id, times])).toEqual([
+      ['1', 2],
+      ['2', 1],
+      ['4', 1],
+    ]);
   });
 });
 

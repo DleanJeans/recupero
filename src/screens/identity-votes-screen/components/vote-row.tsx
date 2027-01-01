@@ -9,24 +9,33 @@ import { formatTime } from '../../../utils/time-utils';
 
 interface Props {
   vote: IdentityVote;
+  /** Votes the behaviour gave that day. More than one shows as ×4 in place of the time. */
+  times: number;
   icon: BehaviorEntry['icon'];
   name: string;
   first: boolean;
   last: boolean;
-  onPress: (vote: IdentityVote) => void;
+  onPress: (vote: IdentityVote, times: number) => void;
 }
 
 /** One vote: the log that gave it and when. */
-export const VoteRow = React.memo(function VoteRow({ vote, icon, name, first, last, onPress }: Props) {
+export const VoteRow = React.memo(function VoteRow({ vote, times, icon, name, first, last, onPress }: Props) {
   const label = vote.urge ? `Resisted ${name}` : name;
+  const when = times > 1 ? `×${times}` : formatTime(vote.timestamp);
   return (
     <Pressable
       style={({ pressed }) => [styles.row, first && styles.first, last && styles.last, pressed && styles.pressed]}
-      onPress={() => onPress(vote)}
+      onPress={() => onPress(vote, times)}
       accessibilityRole="button"
-      accessibilityLabel={`${label}, ${formatTime(vote.timestamp)}`}
+      accessibilityLabel={`${label}, ${times > 1 ? `${times} votes` : when}`}
       accessibilityHint={
-        vote.urge ? 'Opens Cravings' : vote.reachedBy ? 'Opens the log that reached it' : 'Opens this log'
+        vote.urge
+          ? 'Opens Cravings'
+          : times > 1
+            ? 'Opens its logs'
+            : vote.reachedBy
+              ? 'Opens the log that reached it'
+              : 'Opens this log'
       }
     >
       <IconTile
@@ -46,7 +55,7 @@ export const VoteRow = React.memo(function VoteRow({ vote, icon, name, first, la
         style={styles.time}
         numberOfLines={1}
       >
-        {formatTime(vote.timestamp)}
+        {when}
       </Text>
     </Pressable>
   );
