@@ -366,7 +366,7 @@ export function PersonProfile({ personId, chatName, photo, panel, onClose }: Per
             forPhoto
           />
           <TextInput
-            style={[styles.input, styles.flex]}
+            style={[styles.input, styles.nameInput]}
             value={draft.name}
             onChangeText={name => set({ name })}
             placeholder={isMe ? 'Your name' : 'Name'}
@@ -530,6 +530,8 @@ const styles = StyleSheet.create({
     fontSize: 15,
   },
   nameRow: { flexDirection: 'row', gap: 8 },
+  // A web input has a width of its own, which ran past the narrow panel beside the Map
+  nameInput: { flex: 1, minWidth: 0 },
   emojiInput: { height: 46, borderRadius: 10 },
   kinds: { flexDirection: 'row', gap: 8 },
   kindColumn: { flex: 1, gap: 4 },

@@ -76,6 +76,8 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   input: {
     flex: 1,
+    // A web input has a width of its own, which ran past the narrow panel beside the Map
+    minWidth: 0,
     backgroundColor: Colors.bg.input,
     color: Colors.text.primary,
     borderRadius: 10,
