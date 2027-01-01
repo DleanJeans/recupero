@@ -50,6 +50,14 @@ export const PATCH_NOTES: PatchNotesDay[] = [
         linkPhrase: 'Adenosine graph',
       },
       {
+        text: 'Import in Settings now loads your backup file. Before, your data stayed as it was.',
+        ticket: 'REC-155',
+        screen: 'Settings',
+        web: true,
+        linkPhrase: 'Settings',
+        params: { tab: 'app' },
+      },
+      {
         text: 'The Places map should no longer look skewed until you drag the sidebar.',
         ticket: 'REC-170',
         screen: 'SavedPlaces',
