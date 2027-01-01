@@ -71,6 +71,11 @@ export function PeopleMap() {
   const landscape = useIsLandscape();
   const mode = useScreenUiStore(state => state.socialMapMode);
   const setMode = useScreenUiStore(state => state.setSocialMapMode);
+  const treeTurned = useScreenUiStore(state => state.familyTreeTurned);
+  const toggleTreeTurned = useScreenUiStore(state => state.toggleFamilyTreeTurned);
+  // Only for a tall window: a wide one already has the room
+  const canTurn = mode === 'tree' && !landscape;
+  const turned = canTurn && treeTurned;
   const [filter, setFilter] = useState<LinesFilter>('group');
   const [focusId, setFocusId] = useState<string>();
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
@@ -205,6 +210,8 @@ export function PeopleMap() {
           myStrength={myStrength}
           fitTo={fitTo}
           fitKey={fit.key}
+          turned={turned}
+          onToggleTurn={canTurn ? toggleTreeTurned : undefined}
           onPressPerson={openPerson}
           onPressLine={openLine}
           onPressBubble={openGroup}

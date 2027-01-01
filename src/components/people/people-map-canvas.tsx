@@ -14,6 +14,7 @@ import {
   type MapLine,
   ME_ID,
   type Point,
+  turnPoint,
 } from '../../utils/people-map-utils';
 import { Button } from '../button';
 import { CircleGuide, MapLineView, PlainSegment, SectorEdge } from './map-line';
@@ -38,6 +39,10 @@ interface PeopleMapCanvasProps {
   /** The map fits these points whenever fitKey changes. */
   fitTo: Point[];
   fitKey: string;
+  /** The map is drawn turned 90° clockwise; the buttons stay upright. */
+  turned?: boolean;
+  /** Shows the turn button when set. */
+  onToggleTurn?: () => void;
   onPressPerson: (personId: string) => void;
   onPressLine: (line: MapLine) => void;
   onPressBubble: (groupId: string) => void;
@@ -57,6 +62,8 @@ export function PeopleMapCanvas({
   myStrength,
   fitTo,
   fitKey,
+  turned = false,
+  onToggleTurn,
   onPressPerson,
   onPressLine,
   onPressBubble,
@@ -89,18 +96,21 @@ export function PeopleMapCanvas({
   }, []);
 
   const fit = useCallback(
-    (points: Point[]) => moveTo(fitPoints(points, view, { padding: 40, minScale: MIN_SCALE, maxScale: 1.6 })),
-    [moveTo, view],
+    (points: Point[]) => {
+      const drawn = turned ? points.map(turnPoint) : points;
+      moveTo(fitPoints(drawn, view, { padding: 40, minScale: MIN_SCALE, maxScale: 1.6 }));
+    },
+    [moveTo, view, turned],
   );
 
   const corners: Point[] = [
     { x: 0, y: 0 },
     { x: layout.width, y: layout.height },
   ];
-  // Refit only when asked (fitKey) or when the window changes size
+  // Refit only when asked (fitKey), when the map is turned or when the window changes size
   useEffect(() => {
     if (view.width > 0) fit(fitTo.length ? fitTo : corners);
-  }, [fitKey, view.width, view.height]);
+  }, [fitKey, turned, view.width, view.height]);
 
   const zoomBy = (factor: number) => {
     const now = target.current;
@@ -141,7 +151,12 @@ export function PeopleMapCanvas({
   const gesture = Gesture.Simultaneous(pan, pinch);
 
   const contentStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: tx.value }, { translateY: ty.value }, { scale: scale.value }],
+    transform: [
+      { translateX: tx.value },
+      { translateY: ty.value },
+      { scale: scale.value },
+      { rotate: turned ? '90deg' : '0deg' },
+    ],
   }));
 
   const onLayout = (event: LayoutChangeEvent) => {
@@ -266,6 +281,20 @@ export function PeopleMapCanvas({
         </View>
       </GestureDetector>
       <View style={styles.zoom}>
+        {onToggleTurn ? (
+          <Button
+            variant="icon"
+            onPress={onToggleTurn}
+            style={styles.zoomButton}
+            accessibilityLabel={turned ? 'Turn the tree upright' : 'Turn the tree 90°'}
+          >
+            <Ionicons
+              name={turned ? 'phone-portrait-outline' : 'phone-landscape-outline'}
+              size={18}
+              color={Colors.text.secondary}
+            />
+          </Button>
+        ) : null}
         <Button
           variant="icon"
           onPress={() => zoomBy(1.3)}

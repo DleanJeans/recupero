@@ -30,6 +30,9 @@ interface ScreenUiStore {
   setSocialTab: (tab: SocialTab) => void;
   socialMapMode: SocialMapMode;
   setSocialMapMode: (mode: SocialMapMode) => void;
+  /** Family tree turned 90°, to look at it with the phone held sideways. */
+  familyTreeTurned: boolean;
+  toggleFamilyTreeTurned: () => void;
   /** Inventory place filter open last. */
   inventoryPlace: string;
   setInventoryPlace: (place: string) => void;
@@ -86,6 +89,8 @@ export const useScreenUiStore = create<ScreenUiStore>()(
       setSocialTab: tab => set({ socialTab: tab }),
       socialMapMode: 'tree',
       setSocialMapMode: mode => set({ socialMapMode: mode }),
+      familyTreeTurned: false,
+      toggleFamilyTreeTurned: () => set(state => ({ familyTreeTurned: !state.familyTreeTurned })),
       inventoryPlace: '',
       setInventoryPlace: place => set({ inventoryPlace: place }),
       homeSelectedCategoryId: null,
@@ -126,6 +131,7 @@ export const useScreenUiStore = create<ScreenUiStore>()(
         homeTab,
         socialTab,
         socialMapMode,
+        familyTreeTurned,
         taskScreenTab,
         settingsTab,
         adenosineTab,
@@ -135,6 +141,7 @@ export const useScreenUiStore = create<ScreenUiStore>()(
         homeTab,
         socialTab,
         socialMapMode,
+        familyTreeTurned,
         taskScreenTab,
         settingsTab,
         adenosineTab,
