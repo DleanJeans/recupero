@@ -10,7 +10,8 @@ import { ScreenTitleIcon } from '../../components/sidebar/screen-title-icon';
 import { Text } from '../../components/text';
 import { wideContentStyle } from '../../components/wide-container';
 import { useAdenosine } from '../../hooks/use-adenosine';
-import { useIsLandscape, useIsWide, useMeasuredWidth } from '../../hooks/use-wide-layout';
+import { useAdenosineGraphPlay } from '../../hooks/use-adenosine-graph-play';
+import { useIsLandscape, useIsWide } from '../../hooks/use-wide-layout';
 import { useAdenosineStore } from '../../store/adenosine-store';
 import {
   ADENOSINE_LOOKBACK_CHOICES,
@@ -60,9 +61,11 @@ export function AdenosineScreen() {
   const howY = useRef(0);
   const howRef = useRef<View>(null);
   const panesY = useRef(0);
+  const graphRef = useRef<View>(null);
+  const graphLayout = useRef({ y: 0, height: 0 });
+  const viewHeight = useRef(0);
   const wide = useIsWide();
   const landscape = useIsLandscape();
-  const [width, onLayout] = useMeasuredWidth();
   // Wide windows: Now and Sleeps on the left; the chart, settings and How it works on the right.
   const twoPane = landscape;
   const { label } = PANEL_EXTRA_ROWS.adenosine;
@@ -86,16 +89,20 @@ export function AdenosineScreen() {
     const trend = splitAtBreaks(linePoints).flatMap(part =>
       movingAverageTrend(part, MS_PER_DAY).map((point, i) => ({ ...point, breakBefore: i === 0 })),
     );
+    const unlogged = getGapBridges(trend);
     const perDay = getChangePerUnit(trend, MS_PER_DAY);
     // Label by what is shown: with little data in a long look-back, dates would repeat.
     const shownDays = (now - start) / MS_PER_DAY;
     return {
       start,
-      points: linePoints,
-      trend,
+      series: [
+        { key: 'buildup', color: RAW_LINE_COLOR, points: linePoints, width: 1.5 },
+        { key: 'trend', color: Colors.type.neutral, points: trend, width: 3 },
+        // Days with no sleep logged: dotted across, so the graph doesn't look broken.
+        { key: 'unlogged', color: Colors.type.neutral, points: unlogged, width: 2, dotted: true },
+      ],
       perDay: perDay == null ? undefined : describeHoursPerDay(perDay),
-      // Days with no sleep logged: dotted across, so the graph doesn't look broken.
-      unlogged: getGapBridges(trend),
+      hasGaps: unlogged.length > 0,
       yMax: Math.ceil(top / 4) * 4,
       // Sleep bands only while they're wide enough to see.
       shade:
@@ -118,9 +125,25 @@ export function AdenosineScreen() {
     };
   }, [points, sleeps, from, now, maxHours, lookbackDays]);
 
+  const scrollToGraph = () => {
+    if (Platform.OS === 'web') {
+      (graphRef.current as unknown as HTMLElement | null)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    const { y, height } = graphLayout.current;
+    const middle = (twoPane ? panesY.current : 0) + y + height / 2;
+    scrollRef.current?.scrollTo({ y: Math.max(0, middle - viewHeight.current / 2), animated: true });
+  };
+  const { reveal, replayLastNight, playFromLeft, onSyncPress, onTouch } = useAdenosineGraphPlay({
+    sleeps,
+    start: chart.start,
+    end: now,
+    scrollToGraph,
+  });
+
   const chartBlock = (
     <>
-      {chart.points.length > 1 && (
+      {chart.series[0].points.length > 1 && (
         <>
           <View style={styles.chartHeader}>
             <CueSectionLabel>{chartTitle}</CueSectionLabel>
@@ -133,33 +156,47 @@ export function AdenosineScreen() {
               </Text>
             )}
           </View>
-          <View style={styles.card}>
-            <NeedLineChart
-              xMin={chart.start}
-              xMax={now}
-              yMin={0}
-              yMax={chart.yMax}
-              height={140}
-              series={[
-                { key: 'buildup', color: RAW_LINE_COLOR, points: chart.points, width: 1.5 },
-                { key: 'trend', color: Colors.type.neutral, points: chart.trend, width: 3 },
-                { key: 'unlogged', color: Colors.type.neutral, points: chart.unlogged, width: 2, dotted: true },
-              ]}
-              guideY={maxHours}
-              guideColor={Colors.type.undesirable}
-              shade={chart.shade}
-              xLabels={chart.xLabels}
-            />
+          <View
+            ref={graphRef}
+            style={styles.card}
+            onLayout={event => {
+              graphLayout.current = event.nativeEvent.layout;
+            }}
+          >
+            <Pressable
+              onPress={replayLastNight}
+              accessibilityRole="button"
+              accessibilityLabel="Replay last night on the graph"
+            >
+              <NeedLineChart
+                xMin={chart.start}
+                xMax={now}
+                yMin={0}
+                yMax={chart.yMax}
+                height={140}
+                series={chart.series}
+                guideY={maxHours}
+                guideColor={Colors.type.undesirable}
+                shade={chart.shade}
+                xLabels={chart.xLabels}
+                reveal={reveal}
+              />
+            </Pressable>
             <Text style={styles.chartHint}>
               Shaded = asleep · dashed line = max · bright line = daily trend
-              {chart.unlogged.length > 0 && ' · dotted = no sleep logged'}
+              {chart.hasGaps && ' · dotted = no sleep logged'}
             </Text>
           </View>
         </>
       )}
     </>
   );
-  const settingsBlock = <AdenosineSettingsCard dataNote={describeAdenosineData(adenosine, formatShortDate)} />;
+  const settingsBlock = (
+    <AdenosineSettingsCard
+      dataNote={describeAdenosineData(adenosine, formatShortDate)}
+      onPlayGraph={playFromLeft}
+    />
+  );
   const sleepsBlock = (
     <>
       {sleeps.length > 0 && <CueSectionLabel>Sleeps</CueSectionLabel>}
@@ -177,7 +214,7 @@ export function AdenosineScreen() {
         <CueSectionLabel>How it works</CueSectionLabel>
       </View>
       <AdenosineHowItWorks />
-      {!twoPane && <FitbitConnectRow />}
+      {!twoPane && <FitbitConnectRow onSyncPress={onSyncPress} />}
     </>
   );
 
@@ -223,7 +260,17 @@ export function AdenosineScreen() {
     >
       <ScrollView
         ref={scrollRef}
-        onLayout={onLayout}
+        onLayout={event => {
+          viewHeight.current = event.nativeEvent.layout.height;
+        }}
+        // A wheel or the keyboard scrolls without a touch.
+        onScroll={onTouch}
+        scrollEventThrottle={100}
+        // Sees every touch and takes none.
+        onStartShouldSetResponderCapture={() => {
+          onTouch();
+          return false;
+        }}
         contentContainerStyle={[
           styles.content,
           wideContentStyle(wide, undefined, landscape),
@@ -239,7 +286,7 @@ export function AdenosineScreen() {
           >
             <View style={styles.pane}>
               <AdenosineNowCard adenosine={adenosine} />
-              <FitbitConnectRow />
+              <FitbitConnectRow onSyncPress={onSyncPress} />
               {sleepsBlock}
             </View>
             <View style={styles.pane}>

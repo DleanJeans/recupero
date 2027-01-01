@@ -1,8 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import { type LayoutChangeEvent, Pressable, StyleSheet, View } from 'react-native';
+import type { SharedValue } from 'react-native-reanimated';
 import { dropCrowdedEnds, getDotsAlong, simplifyPolyline, splitAtBreaks, thinPoints } from '../../../utils/chart-utils';
 import { Colors } from '../../../utils/colors';
 import { Text } from '../../text';
+import { LineReveal } from './line-reveal';
 
 export interface ChartPoint {
   /** X value: a timestamp, or any number when the axis isn't time. */
@@ -47,6 +49,8 @@ interface NeedLineChartProps {
   /** Shaded x ranges, e.g. quiet hours. */
   shade?: ReadonlyArray<{ from: number; to: number }>;
   xLabels?: ReadonlyArray<{ x: number; label: string }>;
+  /** Share of the width the lines are drawn to (0 to 1), to animate them from left to right. Omit for still lines. */
+  reveal?: SharedValue<number>;
 }
 
 const MAX_POINTS = 360;
@@ -78,6 +82,7 @@ export function NeedLineChart({
   onDotPress,
   shade,
   xLabels,
+  reveal,
 }: NeedLineChartProps) {
   const [width, setWidth] = useState(0);
   const onLayout = (event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width);
@@ -137,6 +142,22 @@ export function NeedLineChart({
     // sx/sy only depend on the values below.
   }, [series, width, height, xMin, xMax, yMin, yMax]);
 
+  const lines = segments.map(segment => (
+    <View
+      key={segment.key}
+      style={{
+        position: 'absolute',
+        left: segment.left,
+        top: segment.top,
+        width: segment.length,
+        height: segment.w,
+        borderRadius: segment.w / 2,
+        backgroundColor: segment.color,
+        transform: [{ rotate: `${segment.angle}rad` }],
+      }}
+    />
+  ));
+
   return (
     <View>
       <View
@@ -158,21 +179,16 @@ export function NeedLineChart({
                   style={[styles.dash, { left: i * DASH * 2, top: sy(guideY), backgroundColor: guideColor }]}
                 />
               ))}
-            {segments.map(segment => (
-              <View
-                key={segment.key}
-                style={{
-                  position: 'absolute',
-                  left: segment.left,
-                  top: segment.top,
-                  width: segment.length,
-                  height: segment.w,
-                  borderRadius: segment.w / 2,
-                  backgroundColor: segment.color,
-                  transform: [{ rotate: `${segment.angle}rad` }],
-                }}
-              />
-            ))}
+            {reveal ? (
+              <LineReveal
+                reveal={reveal}
+                width={width}
+              >
+                {lines}
+              </LineReveal>
+            ) : (
+              lines
+            )}
             {dots?.map(dot => (
               <Pressable
                 key={dot.key}

@@ -7,6 +7,7 @@ import {
   ADENOSINE_CLEAR_CHOICES,
   ADENOSINE_LOOKBACK_CHOICES,
   ADENOSINE_MAX_HOURS_CHOICES,
+  type AdenosineModel,
   DEFAULT_ADENOSINE_SETTINGS,
   formatAdenosineHours,
   NAP_MAX_HOURS,
@@ -20,9 +21,11 @@ import { AdenosineLookbackRuler } from './adenosine-lookback-ruler';
 interface AdenosineSettingsCardProps {
   /** What the look-back window read, shown under its choices. */
   dataNote: string;
+  /** Called with a change that plays the graph's lines from the left: the buildup model or a look-back chip. */
+  onPlayGraph: () => void;
 }
 
-export function AdenosineSettingsCard({ dataNote }: AdenosineSettingsCardProps) {
+export function AdenosineSettingsCard({ dataNote, onPlayGraph }: AdenosineSettingsCardProps) {
   const { model, maxHours, clearPerHour, lookbackDays, countNaps, useAsleepTime, enabled, update } =
     useAdenosineStore();
   const curve = model === 'curve';
@@ -32,6 +35,11 @@ export function AdenosineSettingsCard({ dataNote }: AdenosineSettingsCardProps) 
   const lookbackLabel = formatLookback(lookbackDays);
   // A chip tap moves the ruler even when its value is already the saved one (the ruler is still gliding).
   const [chipTaps, setChipTaps] = useState(0);
+  const pickModel = (next: AdenosineModel) => {
+    if (next === model) return;
+    onPlayGraph();
+    update({ model: next });
+  };
   const importOlder = async () => {
     setImporting(true);
     setImportResult(undefined);
@@ -53,12 +61,12 @@ export function AdenosineSettingsCard({ dataNote }: AdenosineSettingsCardProps) 
         <Choice
           label="Straight line"
           active={!curve}
-          onPress={() => update({ model: 'linear' })}
+          onPress={() => pickModel('linear')}
         />
         <Choice
           label="Research curve"
           active={curve}
-          onPress={() => update({ model: 'curve' })}
+          onPress={() => pickModel('curve')}
         />
       </View>
       <Text style={styles.settingLabel}>Red (max) at</Text>
@@ -103,6 +111,7 @@ export function AdenosineSettingsCard({ dataNote }: AdenosineSettingsCardProps) 
             active={choice.days === lookbackDays}
             onPress={() => {
               setChipTaps(taps => taps + 1);
+              if (choice.days !== lookbackDays) onPlayGraph();
               update({ lookbackDays: choice.days });
             }}
           />

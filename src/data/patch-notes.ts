@@ -68,6 +68,18 @@ export const PATCH_NOTES: PatchNotesDay[] = [
         screen: 'Social',
         linkPhrase: 'Family tree',
       },
+      {
+        text: 'Adenosine scrolls to its graph and draws last night’s lines after new Fitbit sleep. Tap the graph to replay.',
+        ticket: 'REC-165',
+        screen: 'Adenosine',
+        linkPhrase: 'Adenosine',
+      },
+      {
+        text: 'Changing Buildup follows or a quick Look back button draws the Adenosine graph again from the left.',
+        ticket: 'REC-165',
+        screen: 'Adenosine',
+        linkPhrase: 'Adenosine graph',
+      },
     ],
   },
   {

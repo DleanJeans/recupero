@@ -69,6 +69,8 @@ export interface AdenosineSleep {
   asleepHours: number;
   behaviorId: string;
   logId: string;
+  /** Has a wearable's details, so it came from (or was filled in by) a sync. */
+  synced?: boolean;
 }
 
 export interface AdenosineSleepResult extends AdenosineSleep {
@@ -133,6 +135,7 @@ export function getAdenosineSleeps(
         asleepHours: Math.min(asleep, lengthHours),
         behaviorId: behavior.id,
         logId: log.id,
+        ...(log.sleep && { synced: true }),
       });
     }
   }
@@ -221,6 +224,7 @@ export function simulateAdenosine(
       // The leftover of an overlapping log belongs to the same sleep, not a row of its own.
       previous.asleepHours += asleepHours;
       previous.end = end;
+      if (sleep.synced) previous.synced = true;
     } else sleeps.push({ ...sleep, start, end, asleepHours });
     lastEnd = end;
   }

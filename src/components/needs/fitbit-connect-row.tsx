@@ -8,8 +8,13 @@ import { formatTime } from '../../utils/time-utils';
 import { Button } from '../button';
 import { Text } from '../text';
 
+interface FitbitConnectRowProps {
+  /** Called as Sync now is pressed, before the sync starts. */
+  onSyncPress?: () => void;
+}
+
 /** Compact Fitbit (Google Health) Connect / Sync now row; the full options live in Needs settings. */
-export function FitbitConnectRow() {
+export function FitbitConnectRow({ onSyncPress }: FitbitConnectRowProps) {
   const connected = useHealthStore(state => state.tokens != null);
   const syncing = useHealthStore(state => state.syncing);
   const lastSyncAt = useHealthStore(state => state.lastSyncAt);
@@ -33,7 +38,10 @@ export function FitbitConnectRow() {
       {connected ? (
         <Pressable
           style={({ pressed }) => [styles.row, pressed && styles.pressed]}
-          onPress={() => syncGoogleHealth({ force: true })}
+          onPress={() => {
+            onSyncPress?.();
+            syncGoogleHealth({ force: true });
+          }}
           disabled={syncing}
           accessibilityRole="button"
         >

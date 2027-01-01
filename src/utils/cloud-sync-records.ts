@@ -111,6 +111,8 @@ export const DEVICE_ONLY_FIELDS: Record<string, readonly string[]> = {
   'recupero-sidebar': ['open', 'phoneView'],
   // Which apps this phone reads, and names not to log: only matched names leave the phone
   'recupero-name-tracking': ['apps', 'ignored', 'syncedUntil'],
+  // The last sleep this screen's graph played
+  'recupero-adenosine': ['seenSleepEnd'],
   // The dashboard on screen
   'recupero-dashboards': ['activeId'],
   // Only the levels sync: the XP, the dialogs waiting and the wake-up bonus key are this device's
