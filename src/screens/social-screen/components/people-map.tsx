@@ -192,7 +192,18 @@ export function PeopleMap() {
           style={styles.legend}
         >
           {mode === 'tree' ? (
-            <Text style={styles.legendText}>Tap a person to see how they get along</Text>
+            <>
+              <Text style={styles.legendText}>Tap a person to see how they get along</Text>
+              {layout.segments.some(segment => segment.broken) ? (
+                <>
+                  <View style={styles.broken}>
+                    <View style={styles.brokenPart} />
+                    <View style={styles.brokenPart} />
+                  </View>
+                  <Text style={styles.legendText}>Ex-partners</Text>
+                </>
+              ) : null}
+            </>
           ) : (
             <>
               <View style={[styles.swatch, { backgroundColor: FEELING_COLORS[2] }]} />
@@ -297,6 +308,8 @@ const styles = StyleSheet.create({
   },
   legendText: { color: Colors.text.light, fontSize: 11, marginRight: 4 },
   swatch: { width: 16, height: 3, borderRadius: 2 },
+  broken: { flexDirection: 'row', gap: 4 },
+  brokenPart: { width: 7, height: 1.6, backgroundColor: Colors.text.muted },
   thin: { height: 1.5, backgroundColor: Colors.text.light },
   thick: { height: 6, backgroundColor: Colors.text.light },
   empty: { gap: 10, alignItems: 'flex-start', padding: 16 },

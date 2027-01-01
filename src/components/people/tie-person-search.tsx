@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { forwardRef } from 'react';
 import { type TextInput as RNTextInput, StyleSheet, View } from 'react-native';
-import { isSameName, type SearchPerson, searchPeople } from '../../utils/add-ties-utils';
+import { getNewNameKind, isSameName, type SearchPerson, searchPeople } from '../../utils/add-ties-utils';
 import { Colors } from '../../utils/colors';
 import { Text, TextInput } from '../text';
 import { TieChip } from './tie-chip';
@@ -11,7 +11,7 @@ interface TiePersonSearchProps {
   onQueryChange: (query: string) => void;
   /** Who can be picked. */
   candidates: SearchPerson[];
-  /** Already picked or otherwise taken, so their name isn't offered as a new one. */
+  /** Already picked or otherwise taken, so a name like theirs is offered as another one. */
   takenNames: string[];
   /** How someone is already linked, shown beside their name. */
   linkOf: (personId: string) => string | undefined;
@@ -30,13 +30,14 @@ export const TiePersonSearch = forwardRef<RNTextInput, TiePersonSearchProps>(fun
   const hits = searchPeople(candidates, query, id => linkOf(id) != null);
   const shown = hits.slice(0, name ? MAX_HITS : MAX_UNTYPED);
   const more = hits.length - shown.length;
-  const known = [...candidates.map(person => person.name), ...takenNames];
-  const canAdd = !!onAddNew && !!name && !known.some(other => isSameName(other, name));
+  const newKind = onAddNew
+    ? getNewNameKind(name, [...candidates.map(person => person.name), ...takenNames])
+    : undefined;
 
   const submit = () => {
-    const exact = candidates.find(person => isSameName(person.name, name));
+    const exact = hits.find(person => isSameName(person.name, name));
     if (exact) onPick(exact);
-    else if (name && !hits.length && canAdd) onAddNew?.(name);
+    else if (!hits.length && newKind === 'new') onAddNew?.(name);
   };
 
   return (
@@ -67,14 +68,14 @@ export const TiePersonSearch = forwardRef<RNTextInput, TiePersonSearchProps>(fun
         {shown.map(person => (
           <TieChip
             key={person.id}
-            label={person.name}
+            label={person.label ?? person.name}
             extra={linkOf(person.id)}
             onPress={() => onPick(person)}
           />
         ))}
-        {canAdd ? (
+        {newKind ? (
           <TieChip
-            label={`+ Add new “${name}”`}
+            label={newKind === 'another' ? `+ Add another “${name}”` : `+ Add new “${name}”`}
             add
             onPress={() => onAddNew?.(name)}
           />

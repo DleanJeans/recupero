@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { SheetDialog } from '../../../components/sheet-dialog';
 import { Text, TextInput } from '../../../components/text';
 import type { MatchedNameRow } from '../../../hooks/use-name-rows';
+import { usePersonLabel } from '../../../hooks/use-person-labels';
 import { useBehaviorStore } from '../../../store/behavior-store';
 import { useNameTrackingStore } from '../../../store/name-tracking-store';
 import { usePeopleStore } from '../../../store/people-store';
@@ -30,6 +31,7 @@ export function MatchNameSheet({ row, onClose, onPicked }: MatchNameSheetProps) 
   const people = usePeopleStore(state => state.people);
   const behaviors = useBehaviorStore(state => state.behaviors);
   const [query, setQuery] = useState('');
+  const labelOf = usePersonLabel();
   const linked = useNameTrackingStore(state => [...state.links, ...state.ignored].some(link => link.id === row.id));
 
   const pick = (target: NameTarget | undefined) => {
@@ -104,7 +106,7 @@ export function MatchNameSheet({ row, onClose, onPicked }: MatchNameSheetProps) 
   }
 
   const { target } = row;
-  const found = people.filter(person => matchesName(person, query));
+  const found = people.filter(person => matchesName({ ...person, label: labelOf(person) }, query));
   return (
     <SheetDialog
       title={row.name}
@@ -133,7 +135,7 @@ export function MatchNameSheet({ row, onClose, onPicked }: MatchNameSheetProps) 
           <MatchOption
             key={person.id}
             icon={person.emoji}
-            label={person.name}
+            label={labelOf(person)}
             hint="In People"
             selected={target?.type === 'person' && target.personId === person.id}
             onPress={() => pick({ type: 'person', personId: person.id })}

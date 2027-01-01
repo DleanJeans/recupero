@@ -7,6 +7,7 @@ import { Button } from '../../../components/button';
 import { PersonTieRows } from '../../../components/people/person-tie-rows';
 import { TieEditorSheet } from '../../../components/people/tie-editor-sheet';
 import { Text } from '../../../components/text';
+import { usePersonLabel } from '../../../hooks/use-person-labels';
 import { usePeopleStore } from '../../../store/people-store';
 import { Colors } from '../../../utils/colors';
 import { ME_ID } from '../../../utils/people-map-utils';
@@ -45,6 +46,7 @@ export function PersonMapPanel({
   const myEmoji = usePeopleStore(state => getSelfEmoji(state.selfProfile[0]));
   const [open, setOpen] = useState(initialTie);
   const me = personId === ME_ID;
+  const labelOf = usePersonLabel();
   const groupNames = groups.filter(group => group.memberIds.includes(personId)).map(group => group.name);
   const toggle = (tieId: string | undefined, otherId: string) =>
     setOpen(current => (current?.tieId === tieId && current?.otherId === otherId ? undefined : { tieId, otherId }));
@@ -76,7 +78,7 @@ export function PersonMapPanel({
           style={styles.title}
           numberOfLines={1}
         >
-          {me ? 'You' : (person?.name ?? 'Someone')}
+          {me ? 'You' : person ? labelOf(person) : 'Someone'}
         </Text>
         <Button
           variant="icon"

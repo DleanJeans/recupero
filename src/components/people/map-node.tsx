@@ -2,6 +2,7 @@ import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Colors } from '../../utils/colors';
 import type { MapBox, MapBubble, MapFold, Point } from '../../utils/people-map-utils';
+import { getMapLabelSize } from '../../utils/person-label-utils';
 import { AppIcon } from '../app-icon';
 import { BlackAndWhite } from '../black-and-white';
 import { Text } from '../text';
@@ -75,7 +76,7 @@ export function MapNode({ point, name, emoji, me, deceased, focused, dim, showLa
         >
           <Text
             numberOfLines={1}
-            style={[styles.label, me && styles.labelMe]}
+            style={[styles.label, me && styles.labelMe, name.endsWith(')') && { fontSize: getMapLabelSize(name) }]}
           >
             {name}
           </Text>

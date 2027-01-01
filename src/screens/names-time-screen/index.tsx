@@ -17,6 +17,7 @@ import type { RootStackParamList } from '../../types/navigation';
 import { Colors } from '../../utils/colors';
 import { getDayStartTimestamp, toDateString } from '../../utils/date-utils';
 import { getChatParts, getProjectParts } from '../../utils/name-tracking-utils';
+import { getPersonLabels } from '../../utils/person-label-utils';
 import { getSubColor, SUB_COLORS } from '../../utils/sub-behavior-utils';
 import { NARROW_CONTENT_MAX } from '../../utils/wide-layout-utils';
 import { SettingsRow } from '../chats-projects-screen/components/settings-row';
@@ -32,6 +33,7 @@ export function NamesTimeScreen() {
   const dayCutoffHour = useSettingsStore(state => state.dayCutoffHour);
   const behaviors = useBehaviorStore(state => state.behaviors);
   const people = usePeopleStore(state => state.people);
+  const labels = usePeopleStore(state => getPersonLabels(state.people, state.ties));
   const links = useNameTrackingStore(state => state.links);
   const ignored = useNameTrackingStore(state => state.ignored);
   const { sessions } = useNameSessions();
@@ -40,11 +42,11 @@ export function NamesTimeScreen() {
   const projects = useMemo(() => getProjectParts(behaviors, getSubColor, from, now), [behaviors, from, now]);
   const chats = useMemo(
     () =>
-      getChatParts(sessions ?? [], [...links, ...ignored], people, from, now).map((part, index) => ({
+      getChatParts(sessions ?? [], [...links, ...ignored], people, from, now, labels).map((part, index) => ({
         ...part,
         color: part.key ? CHAT_COLORS[index % CHAT_COLORS.length] : undefined,
       })),
-    [sessions, links, ignored, people, from, now],
+    [sessions, links, ignored, people, from, now, labels],
   );
 
   return (

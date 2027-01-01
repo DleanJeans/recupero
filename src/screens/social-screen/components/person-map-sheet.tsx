@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { Button } from '../../../components/button';
 import { PersonTieRows } from '../../../components/people/person-tie-rows';
 import { SheetDialog } from '../../../components/sheet-dialog';
+import { usePersonLabel } from '../../../hooks/use-person-labels';
 import { usePeopleStore } from '../../../store/people-store';
 import { ME_ID } from '../../../utils/people-map-utils';
 import { describeDeath } from '../../../utils/person-life-utils';
@@ -31,10 +32,11 @@ export function PersonMapSheet({
   const person = usePeopleStore(state => state.people.find(item => item.id === personId));
   const groups = usePeopleStore(state => state.groups);
   const me = personId === ME_ID;
+  const labelOf = usePersonLabel();
   const groupNames = groups.filter(group => group.memberIds.includes(personId)).map(group => group.name);
   return (
     <SheetDialog
-      title={me ? 'You' : (person?.name ?? 'Someone')}
+      title={me ? 'You' : person ? labelOf(person) : 'Someone'}
       hint={[
         !me && person?.deceased ? describeDeath(person) : '',
         groupNames.length ? groupNames.join(', ') : me ? '' : 'In no group yet: add one from their profile.',

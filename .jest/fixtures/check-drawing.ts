@@ -71,7 +71,7 @@ export function findMistakes({ ids, ties }: TestFamily, drawing: FamilyDrawing):
 function isPartner(ties: PersonTie[], id: string, parents: string[]) {
   return ties.some(
     tie =>
-      tie.kind === 'partner' &&
+      (tie.kind === 'partner' || tie.kind === 'ex-partner') &&
       [tie.aId, tie.bId].includes(id) &&
       parents.some(parent => [tie.aId, tie.bId].includes(parent)),
   );

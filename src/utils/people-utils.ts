@@ -106,17 +106,22 @@ export function getPersonMatchKeys(person: Person): string[] {
   return keys;
 }
 
-/** Finds the person a chat sender name (or phone number) belongs to. Exact match on name, nickname or phone. */
+/**
+ * Finds the person a chat sender name (or phone number) belongs to. Exact match on name, nickname or phone. When two
+ * people share the name, the one it was assigned to.
+ */
 export function matchPersonBySender(sender: string, people: Person[]): Person | undefined {
   const text = sender.trim().toLowerCase();
   if (!text) return undefined;
   const digits = text.replace(/\D/g, '');
   const phoneLike = digits.length >= 6 && /^[+\d\s()-]+$/.test(text);
-  return people.find(person =>
+  const found = people.filter(person =>
     getPersonMatchKeys(person).some(
       key => key === text || (phoneLike && key.length >= 6 && digits.endsWith(key.slice(-9))),
     ),
   );
+  const isAssigned = (person: Person) => person.socials?.some(social => social.name.trim().toLowerCase() === text);
+  return found.find(isAssigned) ?? found[0];
 }
 
 export interface ChatEvent {

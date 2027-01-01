@@ -20,6 +20,8 @@ export interface Segment {
   y1: number;
   x2: number;
   y2: number;
+  /** Between two who were partners: drawn as a broken line. */
+  broken?: boolean;
 }
 
 export interface GridSpot {
@@ -31,13 +33,16 @@ export interface GridSpot {
 export const GENERATIONS_ABOVE: Partial<Record<TieKind, number>> = {
   parent: 1,
   partner: 0,
+  'ex-partner': 0,
   sibling: 0,
+  'step-sibling': 0,
   grandparent: 2,
   'aunt-uncle': 1,
   cousin: 0,
 };
 /** Ties that say outright where someone sits. A grandparent, aunt or cousin tie only places who these don't reach. */
-const DIRECT_KINDS: ReadonlySet<TieKind> = new Set(['parent', 'partner', 'sibling']);
+const DIRECT_KINDS: ReadonlySet<TieKind> = new Set(['parent', 'partner', 'ex-partner', 'sibling']);
+const isCoupleTie = (tie: PersonTie) => tie.kind === 'partner' || tie.kind === 'ex-partner';
 
 /**
  * The ties, plus parent ties that follow from being brother or sister: a sibling with no parents of their own on the
@@ -74,6 +79,9 @@ export function withSharedParents(ties: PersonTie[]): PersonTie[] {
 
 type Pair = [number, number];
 
+const hasPair = (pairs: Pair[], a: number, b: number) =>
+  pairs.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
+
 /** Parents and the children they have together. Everyone in it sits on two rows next to each other. */
 interface Family {
   /** The children's row. */
@@ -96,6 +104,8 @@ interface Model {
   chainOf: number[];
   /** Partners who can't sit side by side, as someone's third partner. */
   apart: Pair[];
+  /** Couples who were partners and aren't any more. */
+  exes: Pair[];
 }
 
 // ── 1. Generations ──
@@ -168,7 +178,7 @@ function getRows(ids: string[], ties: PersonTie[], rootId?: string): Map<string,
  */
 function settleRows(start: Map<string, number>, ties: PersonTie[]): Map<string, number> {
   const parentTies = ties.filter(tie => tie.kind === 'parent');
-  const couples = ties.filter(tie => tie.kind === 'partner').map(tie => [tie.aId, tie.bId]);
+  const couples = ties.filter(isCoupleTie).map(tie => [tie.aId, tie.bId]);
   const parentsOf = new Map<string, string[]>();
   for (const tie of parentTies) parentsOf.set(tie.bId, [...(parentsOf.get(tie.bId) ?? []), tie.aId]);
   for (const parents of parentsOf.values())
@@ -230,12 +240,15 @@ function buildModel(memberIds: string[], ties: PersonTie[], rootId?: string): Mo
   });
   const families = [...byParents.values()];
 
-  // Partners first, then two with a child together, set as partners or not
+  // Partners first, then exes, then two with a child together, set as partners or not
   const couples: Pair[] = [];
-  const isCouple = (a: number, b: number) => couples.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
-  for (const tie of links) {
+  const exes: Pair[] = [];
+  const isCouple = (a: number, b: number) => hasPair(couples, a, b);
+  for (const tie of [...links].sort((a, b) => Number(a.kind === 'ex-partner') - Number(b.kind === 'ex-partner'))) {
     const [a, b] = [index(tie.aId), index(tie.bId)];
-    if (tie.kind === 'partner' && rowOf[a] === rowOf[b] && !isCouple(a, b)) couples.push([a, b]);
+    if (!isCoupleTie(tie) || rowOf[a] !== rowOf[b] || isCouple(a, b)) continue;
+    couples.push([a, b]);
+    if (tie.kind === 'ex-partner') exes.push([a, b]);
   }
   for (const { parents } of families) {
     const joined = new Set(parents.slice(0, 1));
@@ -324,7 +337,7 @@ function buildModel(memberIds: string[], ties: PersonTie[], rootId?: string): Mo
     for (const member of chain) chainOf[member] = chains.length;
     chains.push(chain);
   });
-  return { ids, rowOf, families, chains, chainOf, apart };
+  return { ids, rowOf, families, chains, chainOf, apart, exes };
 }
 
 // ── 3. Order ──
@@ -964,7 +977,7 @@ export function drawFamily(
 ): FamilyDrawing {
   if (!memberIds.length) return { positions: new Map(), segments: [], width: 0, height: 0 };
   const { model, x, rowCount } = planFamily(memberIds, ties, rootId);
-  const { ids, rowOf, chains, apart } = model;
+  const { ids, rowOf, chains, apart, exes } = model;
   const branches = planBranches(model, x, rowCount);
   // Whole pixels: a thin line drawn between two comes out thicker or thinner than the next
   const px = (col: number) => Math.round(col * metrics.col);
@@ -980,22 +993,26 @@ export function drawFamily(
 
   const across: (Segment & { of: unknown })[] = [];
   const upright: (Segment & { of: unknown })[] = [];
-  const level = (of: unknown, x1: number, x2: number, at: number) => {
-    if (Math.abs(x1 - x2) > 0.5) across.push({ x1: Math.min(x1, x2), y1: at, x2: Math.max(x1, x2), y2: at, of });
+  const level = (of: unknown, x1: number, x2: number, at: number, broken = false) => {
+    if (Math.abs(x1 - x2) > 0.5)
+      across.push({ x1: Math.min(x1, x2), y1: at, x2: Math.max(x1, x2), y2: at, of, broken });
   };
   const drop = (of: unknown, at: number, y1: number, y2: number) => {
     if (y2 - y1 > 0.5) upright.push({ x1: at, y1, x2: at, y2, of });
   };
 
   for (const chain of chains) {
-    for (let i = 1; i < chain.length; i++) level(chain, px(x[chain[i - 1]]), px(x[chain[i]]), y(chain[i]));
+    for (let i = 1; i < chain.length; i++) {
+      const [a, b] = [chain[i - 1], chain[i]];
+      level(chain, px(x[a]), px(x[b]), y(b), hasPair(exes, a, b));
+    }
   }
   // Partners with someone between them are joined over the heads
   const over = Math.min(metrics.barBottom - 6, metrics.row / 2);
   apart.forEach(([a, b], i) => {
     const side = Math.sign(x[b] - x[a]) * 6;
     const at = y(a) - over - (i % 2) * 5;
-    level(apart[i], px(x[a]) + side, px(x[b]) - side, at);
+    level(apart[i], px(x[a]) + side, px(x[b]) - side, at, hasPair(exes, a, b));
     drop(apart[i], px(x[a]) + side, at, y(a));
     drop(apart[i], px(x[b]) - side, at, y(b));
   });
@@ -1026,7 +1043,13 @@ export function drawFamily(
     }
   });
 
-  const segments: Segment[] = across.map(({ x1, y1, x2, y2 }) => ({ x1, y1, x2, y2 }));
+  const segments: Segment[] = across.map(({ x1, y1, x2, y2, broken }) => ({
+    x1,
+    y1,
+    x2,
+    y2,
+    ...(broken ? { broken } : {}),
+  }));
   for (const line of upright) {
     const cuts = across
       .filter(bar => bar.of !== line.of && bar.x1 + 1 < line.x1 && bar.x2 - 1 > line.x1)

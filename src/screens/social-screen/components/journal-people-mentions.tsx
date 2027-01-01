@@ -6,6 +6,7 @@ import { AppIcon } from '../../../components/app-icon';
 import { CueSectionLabel } from '../../../components/cues/cue-section-label';
 import { Text } from '../../../components/text';
 import { useJournalNameOf } from '../../../hooks/use-journal-name-of';
+import { usePersonLabel } from '../../../hooks/use-person-labels';
 import { useJournalStore } from '../../../store/journal-store';
 import { usePeopleStore } from '../../../store/people-store';
 import { useSettingsStore } from '../../../store/settings-store';
@@ -24,6 +25,7 @@ export function JournalPeopleMentions() {
   const hidden = useSettingsStore(state => state.hidePrivate);
   const dayCutoffHour = useSettingsStore(state => state.dayCutoffHour);
   const nameOf = useJournalNameOf();
+  const labelOf = usePersonLabel();
   const mentions = useMemo(() => getLatestPeopleMentions(pages, people, SHOWN, nameOf), [pages, people, nameOf]);
   if (hidden || mentions.length === 0) return null;
   return (
@@ -35,7 +37,7 @@ export function JournalPeopleMentions() {
           style={({ pressed }) => [styles.row, pressed && styles.pressed]}
           onPress={() => navigation.navigate('Journal', { date })}
           accessibilityRole="button"
-          accessibilityLabel={`${person.name}, ${describeDay(date, dayCutoffHour)}: ${snippet}`}
+          accessibilityLabel={`${labelOf(person)}, ${describeDay(date, dayCutoffHour)}: ${snippet}`}
         >
           <AppIcon
             value={person.emoji}

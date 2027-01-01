@@ -2,6 +2,7 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { usePersonLabel } from '../../hooks/use-person-labels';
 import { useTick } from '../../hooks/use-tick';
 import { usePeopleStore } from '../../store/people-store';
 import type { RootStackParamList } from '../../types/navigation';
@@ -27,6 +28,7 @@ interface PeopleStripProps {
 export function PeopleStrip({ now }: PeopleStripProps) {
   const people = usePeopleStore(state => state.people);
   const living = useMemo(() => people.filter(person => !person.deceased), [people]);
+  const labelOf = usePersonLabel();
   const contacts = usePeopleStore(state => state.contacts);
   const contactTimer = usePeopleStore(state => state.contactTimer);
   const tickNow = useTick(contactTimer != null);
@@ -49,7 +51,7 @@ export function PeopleStrip({ now }: PeopleStripProps) {
               style={({ pressed }) => [styles.chip, pressed && styles.pressed]}
               onPress={() => navigation.navigate('Person', { personId: person.id })}
               accessibilityRole="button"
-              accessibilityLabel={`${person.name}, last contact ${formatDaysSince(days)}`}
+              accessibilityLabel={`${labelOf(person)}, last contact ${formatDaysSince(days)}`}
             >
               <AppIcon
                 value={person.emoji}
@@ -63,7 +65,7 @@ export function PeopleStrip({ now }: PeopleStripProps) {
                 adjustsFontSizeToFit
                 minimumFontScale={0.7}
               >
-                {person.name}
+                {labelOf(person)}
               </Text>
               <Text
                 style={[styles.days, { color }]}

@@ -53,6 +53,21 @@ export const PATCH_NOTES: PatchNotesDay[] = [
         screen: 'Social',
         linkPhrase: 'Family tree',
       },
+      {
+        text: 'Two people with the same name show their partner after it, like “Anna (Tom)”. The saved name stays Anna.',
+        ticket: 'REC-164',
+        screen: 'Social',
+      },
+      {
+        text: 'Add ties: type a name you already have to add another person with it.',
+        ticket: 'REC-164',
+      },
+      {
+        text: 'New ties: Ex-partner, a broken line on the Family tree, and Step sibling.',
+        ticket: 'REC-164',
+        screen: 'Social',
+        linkPhrase: 'Family tree',
+      },
     ],
   },
   {

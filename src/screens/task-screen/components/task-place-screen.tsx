@@ -6,6 +6,7 @@ import { AppIcon } from '../../../components/app-icon';
 import { Button } from '../../../components/button';
 import { FullScreenModal } from '../../../components/full-screen-modal';
 import { Text } from '../../../components/text';
+import { usePersonLabel } from '../../../hooks/use-person-labels';
 import { usePeopleStore } from '../../../store/people-store';
 import type { SavedPlace } from '../../../types/cue';
 import type { OneOffPlace } from '../../../types/task';
@@ -45,6 +46,7 @@ export function TaskPlaceScreen({
 }: TaskPlaceScreenProps) {
   const insets = useSafeAreaInsets();
   const people = usePeopleStore(state => state.people);
+  const labelOf = usePersonLabel();
   // A person linked to a saved place is already in the list above
   const homes = people.filter(
     person => person.lat != null && person.lng != null && !places.some(place => place.id === person.placeId),
@@ -93,7 +95,7 @@ export function TaskPlaceScreen({
         {onPickPerson && homes.length > 0 && <Text style={styles.heading}>Contacts' homes</Text>}
         {onPickPerson &&
           homes.map(person => {
-            const name = `${person.name}'s home`;
+            const name = `${labelOf(person)}'s home`;
             const selected = oneOffPlace?.lat === person.lat && oneOffPlace?.lng === person.lng;
             return (
               <Pressable

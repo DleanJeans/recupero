@@ -71,7 +71,9 @@ export interface ContactTimer {
 export type TieKind =
   | 'parent'
   | 'partner'
+  | 'ex-partner'
   | 'sibling'
+  | 'step-sibling'
   | 'grandparent'
   | 'aunt-uncle'
   | 'cousin'

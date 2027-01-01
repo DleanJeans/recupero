@@ -11,7 +11,7 @@ export interface TestFamily {
 /**
  * Builds a family from lines like:
  * `Bob + Eve > Tim, Zoe` (partners and their children), `Bob & Ann > Lea` (children together, not set as partners),
- * `Eve > Kai` (one parent), `Bob = Sam` (brother or sister), `Una ^ Tim` (aunt or uncle of).
+ * `Bob / Joy > Mo` (ex-partners and their children), `Tim ~ Mo` (step siblings), `Eve > Kai` (one parent), `Bob = Sam` (brother or sister), `Una ^ Tim` (aunt or uncle of).
  */
 export function readFamily(text: string): TestFamily {
   const ids = new Set<string>();
@@ -26,9 +26,11 @@ export function readFamily(text: string): TestFamily {
   };
   for (const line of text.split('\n').filter(item => item.trim())) {
     const [left, right] = line.split('>');
-    const pair = /[+&=^]/.exec(left)?.[0];
+    const pair = /[+&=^/~]/.exec(left)?.[0];
     const people = (pair ? left.split(pair) : [left]).map(person);
     if (pair === '+') for (let i = 1; i < people.length; i++) add(people[i - 1], 'partner', people[i]);
+    if (pair === '/') add(people[0], 'ex-partner', people[1]);
+    if (pair === '~') add(people[0], 'step-sibling', people[1]);
     if (pair === '=') for (let i = 1; i < people.length; i++) add(people[i - 1], 'sibling', people[i]);
     if (pair === '^') add(people[0], 'aunt-uncle', people[1]);
     for (const kid of right?.split(',').map(person) ?? []) for (const parent of people) add(parent, 'parent', kid);
@@ -113,6 +115,22 @@ export const HARD_SHAPES: Record<string, TestFamily> = {
     Mom + Stan
     Stan > You
     Mom + Stan > Kit`),
+  'divorced, both with someone new': readFamily(`
+    Mom / Dad > You, Ann
+    Mom + Stan > Kit
+    Stan / Una > Lou
+    Dad + Bea > Moe
+    Opa + Oma > Mom, Joe
+    You ~ Lou`),
+  'two exes and a partner': readFamily(`
+    Dad / Ann > You
+    Dad / Bea > Kit
+    Dad + Cat > Lou`),
+  'an ex without children': readFamily(`
+    Mom + Dad > You
+    Opa + Oma > Mom, Joe
+    Joe / Una
+    Joe + Pia > Kit`),
   'brothers and sisters without parents': readFamily(`
     You = Ann
     Ann = Bob

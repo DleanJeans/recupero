@@ -1,7 +1,14 @@
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Colors } from '../../utils/colors';
-import { FEELING_COLORS, type MapLine, type Point, type Segment, STRENGTH_WIDTHS } from '../../utils/people-map-utils';
+import {
+  FEELING_COLORS,
+  getBrokenDashes,
+  type MapLine,
+  type Point,
+  type Segment,
+  STRENGTH_WIDTHS,
+} from '../../utils/people-map-utils';
 
 /** Tall enough to tap a thin line. */
 const HIT_HEIGHT = 18;
@@ -29,7 +36,7 @@ interface MapLineViewProps {
 
 /**
  * One line between two people: colour for how they get along (two halves when they feel differently), width for
- * how strong it is, or a plain grey dashed line. A tall see-through band around it takes the tap.
+ * how strong it is, or a plain grey dashed line. Ex-partners' has gaps. A tall see-through band around it takes the tap.
  */
 export function MapLineView({ line, from, to, onPress }: MapLineViewProps) {
   const { cx, cy, length, angle } = geometry(from, to);
@@ -50,6 +57,22 @@ export function MapLineView({ line, from, to, onPress }: MapLineViewProps) {
         ))}
       </View>
     );
+  } else if (line.broken) {
+    body = getBrokenDashes(length).map(({ at, size }) => (
+      <View
+        key={at}
+        style={[
+          styles.dash,
+          {
+            left: at,
+            width: size,
+            height: width,
+            marginTop: -width / 2,
+            backgroundColor: at + size / 2 > length / 2 ? backColor : FEELING_COLORS[line.feeling],
+          },
+        ]}
+      />
+    ));
   } else {
     body = (
       <View style={[styles.bar, { height: width, borderRadius: width / 2 }]}>
@@ -84,11 +107,21 @@ interface PlainSegmentProps {
   segment: Segment;
 }
 
-/** A plain grey family-tree line (always level or upright). */
+/** A plain grey family-tree line (always level or upright), with gaps between two who were partners. */
 export function PlainSegment({ segment }: PlainSegmentProps) {
   const left = Math.min(segment.x1, segment.x2);
   const top = Math.min(segment.y1, segment.y2);
   const level = Math.abs(segment.y1 - segment.y2) < 0.5;
+  if (segment.broken) {
+    const width = Math.abs(segment.x2 - segment.x1);
+    return getBrokenDashes(width).map(({ at, size }) => (
+      <View
+        key={at}
+        pointerEvents="none"
+        style={[styles.plain, { left: left + at, top: top - PLAIN_WIDTH / 2, width: size, height: PLAIN_WIDTH }]}
+      />
+    ));
+  }
   return (
     <View
       pointerEvents="none"
@@ -154,6 +187,7 @@ const styles = StyleSheet.create({
   bar: { flexDirection: 'row', overflow: 'hidden' },
   flex: { flex: 1 },
   dashes: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  dash: { position: 'absolute', top: '50%' },
   plain: { position: 'absolute', backgroundColor: PLAIN_COLOR },
   ring: { position: 'absolute', borderWidth: 1, borderStyle: 'dashed', borderColor: Colors.border.default },
   edge: { position: 'absolute', height: 1.5, backgroundColor: '#1f1f1f' },

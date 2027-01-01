@@ -12,6 +12,7 @@ import { SafeAreaView } from '../../components/safe-area-view';
 import { SidebarMenuButton } from '../../components/sidebar/sidebar-menu-button';
 import { Text } from '../../components/text';
 import { wideContentStyle } from '../../components/wide-container';
+import { usePersonLabel } from '../../hooks/use-person-labels';
 import { useIsLandscape, useIsWide } from '../../hooks/use-wide-layout';
 import { EMPTY_PERSON, usePeopleStore } from '../../store/people-store';
 import type { RootStackParamList } from '../../types/navigation';
@@ -31,6 +32,7 @@ export function SharedPhotoScreen() {
   const landscape = useIsLandscape();
   const column = wideContentStyle(wide, NARROW_CONTENT_MAX, landscape);
   const people = usePeopleStore(state => state.people);
+  const labelOf = usePersonLabel();
   const updatePerson = usePeopleStore(state => state.updatePerson);
   const self = usePeopleStore(state => state.selfProfile[0]);
   const saveSelf = usePeopleStore(state => state.saveSelf);
@@ -115,7 +117,7 @@ export function SharedPhotoScreen() {
               style={styles.name}
               numberOfLines={1}
             >
-              {person.name}
+              {labelOf(person)}
             </Text>
           </Pressable>
         ))}
@@ -138,7 +140,7 @@ export function SharedPhotoScreen() {
             variant="primary"
             onPress={confirm}
           >
-            {`Use for ${chosen.id === ME_ID ? 'you' : chosen.name}`}
+            {`Use for ${chosen.id === ME_ID ? 'you' : labelOf(chosen)}`}
           </Button>
         </View>
       ) : null}

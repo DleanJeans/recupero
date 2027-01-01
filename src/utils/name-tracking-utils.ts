@@ -3,6 +3,7 @@ import type { BehaviorEntry, SubBehavior } from '../types/behavior';
 import type { ChatTime, NameKind, NameLink, NameMark, NameSession, NameTarget, SentMark } from '../types/name-tracking';
 import type { Person, PersonContact } from '../types/person';
 import { CHAT_SESSION_GAP_MS, matchPersonBySender } from './people-utils';
+import type { PersonLabels } from './person-label-utils';
 import { getOtherSubId, getSubBehaviors, SUB_COLORS, type SubMark } from './sub-behavior-utils';
 
 export type NameAppId = 'messenger' | 'whatsapp' | 'claude' | 'duet';
@@ -366,6 +367,7 @@ export function getChatParts(
   people: Person[],
   from: number,
   to: number,
+  labels?: PersonLabels,
 ): TimePart[] {
   const parts = new Map<string, TimePart>();
   for (const session of sessions) {
@@ -375,7 +377,8 @@ export function getChatParts(
     if (target?.type === 'ignored') continue;
     const person = target?.type === 'person' ? people.find(item => item.id === target.personId) : undefined;
     const key = person?.id ?? (target?.type === 'group' ? nameLinkId('chat', session.name) : '');
-    const label = person?.name ?? (key ? `${session.name} (group)` : 'Not matched yet');
+    const label =
+      (person && (labels?.get(person.id) ?? person.name)) ?? (key ? `${session.name} (group)` : 'Not matched yet');
     const part = parts.get(key) ?? { key, label, ms: 0 };
     part.ms += ms;
     parts.set(key, part);

@@ -5,6 +5,7 @@ import { AppIcon } from '../../../components/app-icon';
 import { Button } from '../../../components/button';
 import { SocialIcon } from '../../../components/social-icon';
 import { Text } from '../../../components/text';
+import { usePersonLabel } from '../../../hooks/use-person-labels';
 import { Colors } from '../../../utils/colors';
 import type { DetectedName } from '../../../utils/detected-name-utils';
 import { formatDaysSince, getDaysSince } from '../../../utils/people-utils';
@@ -26,6 +27,7 @@ const seenAgo = (at: number, now: number) => {
 /** A detected name, its apps and who it is. Someone not in People gets Ignore and Assign buttons; holding a row reassigns. */
 export function DetectedNameRow({ row, now, onOpen, onAssign, onIgnore }: DetectedNameRowProps) {
   const { name, apps, person, at } = row;
+  const labelOf = usePersonLabel();
   return (
     <Pressable
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
@@ -58,7 +60,7 @@ export function DetectedNameRow({ row, now, onOpen, onAssign, onIgnore }: Detect
             style={styles.who}
             numberOfLines={1}
           >
-            {`${person?.name ?? 'Not in People'} · ${seenAgo(at, now)}`}
+            {`${person ? labelOf(person) : 'Not in People'} · ${seenAgo(at, now)}`}
           </Text>
         </View>
       </View>

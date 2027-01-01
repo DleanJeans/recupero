@@ -4,6 +4,7 @@ import type { TaskEntry } from '../types/task';
 import { buildQuickLogMetadata } from './checklist-utils';
 import type { IconValue } from './icon-utils';
 import { isLinkMetadataField } from './metadata-calculation-utils';
+import type { PersonLabels } from './person-label-utils';
 
 export type LinkFieldType = Exclude<MetadataFieldType, 'number'>;
 
@@ -27,6 +28,8 @@ export interface LinkTargets {
   tasks: ReadonlyArray<TaskEntry> | undefined;
   behaviors: ReadonlyArray<BehaviorEntry>;
   people: ReadonlyArray<Person>;
+  /** What to call people who share a name. */
+  labels?: PersonLabels;
 }
 
 export interface LinkTarget {
@@ -56,7 +59,7 @@ export function resolveLinkTarget(
     return behavior ? { label: behavior.name, icon: behavior.icon } : undefined;
   }
   const person = targets.people.find(candidate => candidate.id === key);
-  return person ? { label: person.name, icon: person.emoji } : undefined;
+  return person ? { label: targets.labels?.get(key) ?? person.name, icon: person.emoji } : undefined;
 }
 
 export interface LogLinkChip {

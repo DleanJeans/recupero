@@ -31,7 +31,9 @@ export const STRENGTH_WIDTHS: Record<number, number> = { 1: 1.6, 2: 3.4, 3: 6 };
 export const TIE_KIND_LABELS: Record<TieKind, string> = {
   parent: 'Parent',
   partner: 'Partner',
+  'ex-partner': 'Ex-partner',
   sibling: 'Sibling',
+  'step-sibling': 'Step sibling',
   grandparent: 'Grandparent',
   'aunt-uncle': 'Aunt/Uncle',
   cousin: 'Cousin',
@@ -52,7 +54,9 @@ export const RELATION_CHOICES: RelationChoice[] = [
   'parent',
   'child',
   'partner',
+  'ex-partner',
   'sibling',
+  'step-sibling',
   'grandparent',
   'grandchild',
   'aunt-uncle',
@@ -69,11 +73,21 @@ export const RELATION_LABELS: Record<RelationChoice, string> = {
   grandchild: 'Grandchild',
   'niece-nephew': 'Niece/Nephew',
 };
-/** Kinds drawn as the family tree's plain lines (parent and partner) or implied by where people sit on it. */
+/** One takes the place of the other: after a divorce a partner is an ex-partner, not both. */
+const REPLACES: Partial<Record<RelationChoice, RelationChoice>> = {
+  partner: 'ex-partner',
+  'ex-partner': 'partner',
+  sibling: 'step-sibling',
+  'step-sibling': 'sibling',
+};
+export const replacesRelation = (relation: RelationChoice, old: RelationChoice) => REPLACES[relation] === old;
+/** Kinds drawn as the family tree's plain lines (parents and couples) or implied by where people sit on it. */
 export const FAMILY_KINDS: TieKind[] = [
   'parent',
   'partner',
+  'ex-partner',
   'sibling',
+  'step-sibling',
   'grandparent',
   'aunt-uncle',
   'cousin',
@@ -362,8 +376,9 @@ const CIRCLE_HALF = 260;
 /** Adds a drawn family to the map with its top left at x0, y0. */
 function placeDrawing(map: Pick<MapLayout, 'positions' | 'segments'>, drawing: FamilyDrawing, x0: number, y0: number) {
   for (const [id, point] of drawing.positions) map.positions.set(id, { x: x0 + point.x, y: y0 + point.y });
-  for (const { x1, y1, x2, y2 } of drawing.segments) {
-    map.segments.push({ x1: x0 + x1, y1: y0 + y1, x2: x0 + x2, y2: y0 + y2 });
+  for (const { x1, y1, x2, y2, broken } of drawing.segments) {
+    const moved = { x1: x0 + x1, y1: y0 + y1, x2: x0 + x2, y2: y0 + y2 };
+    map.segments.push(broken ? { ...moved, broken } : moved);
   }
 }
 
@@ -554,6 +569,8 @@ export interface MapLine {
   strength: number;
   /** A plain dashed line: friends, or relatives in two separate trees, on the family tree. */
   dashed: boolean;
+  /** Ex-partners: their line has gaps, in its own colours. */
+  broken?: boolean;
   /** Faded while someone else is tapped. */
   dim: boolean;
 }
@@ -620,7 +637,9 @@ export function getMapLines({ mode, filter, focusId, positions, ties, mapGroups,
       dashed: false,
       dim: !!focus && !hit,
     };
-    const family = findTies(ties, tie.aId, tie.bId).some(other => FAMILY_KINDS.includes(other.kind));
+    const kinds = findTies(ties, tie.aId, tie.bId).map(other => other.kind);
+    if (kinds.includes('ex-partner') && !kinds.includes('partner')) line.broken = true;
+    const family = kinds.some(kind => FAMILY_KINDS.includes(kind));
     if (mode === 'tree') {
       if (hit) lines.push(line);
       else if (!family || treeOf(tie.aId) !== treeOf(tie.bId)) lines.push({ ...line, dashed: true });
@@ -647,6 +666,19 @@ export function getDashes(from: Point, to: Point, dash = 5, gap = 5): Segment[] 
     dashes.push({ x1: from.x + ux * d, y1: from.y + uy * d, x2: from.x + ux * end, y2: from.y + uy * end });
   }
   return dashes;
+}
+
+/**
+ * Where the dashes of a broken line go, from its start. One is right in the middle, so a child's line has something
+ * to hang from.
+ */
+export function getBrokenDashes(length: number): { at: number; size: number }[] {
+  const [size, gap] = length < 60 ? [4, 3] : [8, 6];
+  const half = Math.floor((length / 2 - size / 2) / (size + gap));
+  return Array.from({ length: half * 2 + 1 }, (_, i) => ({
+    at: length / 2 + (i - half) * (size + gap) - size / 2,
+    size,
+  }));
 }
 
 /** Scale and shift that fit the points in a window of this size, centred. */

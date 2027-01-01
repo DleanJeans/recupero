@@ -17,6 +17,7 @@ import { Text, TextInput } from '../../components/text';
 import { wideContentStyle } from '../../components/wide-container';
 import { useDiscardGuard, useFormChanged } from '../../hooks/use-discard-guard';
 import { useMinuteTick } from '../../hooks/use-minute-tick';
+import { usePersonLabel } from '../../hooks/use-person-labels';
 import { useTypedDate } from '../../hooks/use-typed-date';
 import { useIsLandscape, useIsWide } from '../../hooks/use-wide-layout';
 import { useCuesStore } from '../../store/cues-store';
@@ -77,6 +78,7 @@ export function PersonScreen() {
   // Kept so the page doesn't change while it slides away after Delete
   const [opened] = useState(stored);
   const person = stored ?? opened;
+  const labelOf = usePersonLabel();
   // Someone you keep in touch with, as opposed to yourself or a person not saved yet
   const contact = isMe ? undefined : person;
   // Ties and groups save by themselves, so your own are there before your profile is
@@ -218,7 +220,7 @@ export function PersonScreen() {
         style={styles.title}
         numberOfLines={1}
       >
-        {isMe ? 'You' : person ? person.name : personId ? 'Person' : 'Add a person'}
+        {isMe ? 'You' : person ? labelOf(person) : personId ? 'Person' : 'Add a person'}
       </Text>
       <SidebarMenuButton spot="end" />
     </View>
@@ -435,7 +437,7 @@ export function PersonScreen() {
       </KeyboardStickyView>
       {contact && contactTimer?.personId === contact.id && timerEndTs != null ? (
         <ContactLogDialog
-          personName={contact.name}
+          personName={labelOf(contact)}
           kind={contactTimer.kind}
           initialStartTs={contactTimer.startTs}
           initialEndTs={timerEndTs}
@@ -449,7 +451,7 @@ export function PersonScreen() {
       ) : null}
       {contact && pendingKind ? (
         <ContactLogDialog
-          personName={contact.name}
+          personName={labelOf(contact)}
           kind={pendingKind}
           onClose={() => setPendingKind(undefined)}
           onConfirm={(startTs, endTs) => {

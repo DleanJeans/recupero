@@ -5,6 +5,7 @@ import { CheckboxRow } from '../../../components/checkbox-row';
 import { AddTieDetails } from '../../../components/people/add-tie-details';
 import { TieChip } from '../../../components/people/tie-chip';
 import { Text } from '../../../components/text';
+import { usePersonLabel } from '../../../hooks/use-person-labels';
 import { usePeopleStore } from '../../../store/people-store';
 import {
   formFromTie,
@@ -34,7 +35,11 @@ export function MyTieField({ personId, name, value, onChange }: MyTieFieldProps)
   const tie = personId ? findTies(ties, ME_ID, personId)[0] : undefined;
   const current = personId ? getMyRelations(personId, ties) : [];
   const shown = value.relations ?? current;
-  const nameOf = (id: string) => people.find(person => person.id === id)?.name ?? 'Someone';
+  const labelOf = usePersonLabel();
+  const nameOf = (id: string) => {
+    const person = people.find(one => one.id === id);
+    return person ? labelOf(person) : 'Someone';
+  };
   const implied = shown
     .filter(relation => !current.includes(relation))
     .flatMap(relation => getImpliedTies(ME_ID, relation, ties, nameOf))

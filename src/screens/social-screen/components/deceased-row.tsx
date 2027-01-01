@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { AppIcon } from '../../../components/app-icon';
 import { BlackAndWhite } from '../../../components/black-and-white';
 import { Text } from '../../../components/text';
+import { usePersonLabel } from '../../../hooks/use-person-labels';
 import type { Person } from '../../../types/person';
 import { Colors } from '../../../utils/colors';
 import { describeDeath } from '../../../utils/person-life-utils';
@@ -14,13 +15,14 @@ interface DeceasedRowProps {
 
 /** Someone who has died: when, and nothing about keeping in touch. */
 export function DeceasedRow({ person, onOpen }: DeceasedRowProps) {
+  const name = usePersonLabel()(person);
   const detail = describeDeath(person);
   return (
     <Pressable
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
       onPress={onOpen}
       accessibilityRole="button"
-      accessibilityLabel={`${person.name}, ${detail}`}
+      accessibilityLabel={`${name}, ${detail}`}
     >
       <BlackAndWhite
         size={36}
@@ -38,7 +40,7 @@ export function DeceasedRow({ person, onOpen }: DeceasedRowProps) {
           style={styles.name}
           numberOfLines={1}
         >
-          {person.name}
+          {name}
         </Text>
         <Text
           style={styles.detail}

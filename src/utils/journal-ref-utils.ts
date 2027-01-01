@@ -51,7 +51,8 @@ export function buildJournalRef(
   targets: LinkTargets,
   { today, hidePrivate }: JournalLinkOptions,
 ): JournalRef {
-  const target = resolveLinkTarget(type, id, targets);
+  // The page reads as it was written, so without the partner after a shared name
+  const target = resolveLinkTarget(type, id, { ...targets, labels: undefined });
   if (!target) return { label: '', icon: '', gone: true };
   if (type === 'behavior' && hidePrivate && targets.behaviors.find(behavior => behavior.id === id)?.private) {
     return { label: 'Private', icon: '🔒' };
@@ -66,7 +67,10 @@ export function buildJournalRef(
 export interface JournalPickerItem {
   type: JournalLinkType;
   id: string;
+  /** The name that goes into the page. */
   label: string;
+  /** What the list shows when it is more than that, for two people who share a name. */
+  shown?: string;
   icon?: IconValue;
   hint: string;
 }
@@ -85,6 +89,7 @@ export function getJournalPickerItems(
       type: 'person',
       id: person.id,
       label: person.name,
+      shown: targets.labels?.get(person.id),
       icon: person.emoji,
       hint: JOURNAL_TYPE_LABELS.person,
     }),
@@ -118,7 +123,7 @@ export function getJournalPickerItems(
   const rank = (item: JournalPickerItem) => {
     const name = normalizeTaskText(item.label);
     if (name === wanted) return 0;
-    if (name.startsWith(wanted)) return 1;
+    if (name.startsWith(wanted) || normalizeTaskText(item.shown ?? '').startsWith(wanted)) return 1;
     if (name.includes(wanted)) return 2;
     return item.type === 'person' && normalizeTaskText(nicknames.get(item.id) ?? '').includes(wanted) ? 3 : -1;
   };

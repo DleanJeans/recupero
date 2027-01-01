@@ -9,6 +9,7 @@ import {
   ME_ID,
   type RelationChoice,
   relationTo,
+  replacesRelation,
 } from './people-map-utils';
 
 /** A tie as one of its two people sees it: what the other is to them, and how they get along. */
@@ -108,6 +109,10 @@ export function getImpliedTies(
   const siblingsOf = (id: string) =>
     unique([...either(id, 'sibling'), ...parentsOf(id).flatMap(parent => to(parent, 'parent'))], id);
 
+  const exesOf = (id: string) => unique(either(id, 'ex-partner'), id);
+  const partnersOf = (id: string) => unique(either(id, 'partner'), id);
+  const hasBothParents = (id: string) => parentsOf(id).length >= 2;
+
   const possessive = (id: string) => (id === ME_ID ? 'your' : `${nameOf(id)}'s`);
   const names = (ids: string[]) => {
     const all = ids.map(possessive);
@@ -128,11 +133,16 @@ export function getImpliedTies(
           },
         ]
       : [];
-  const oneEach = (ids: string[], word: string, pair: (id: string, other: string) => [string, string, TieKind]) =>
+  const oneEach = (
+    ids: string[],
+    word: string,
+    pair: (id: string, other: string) => [string, string, TieKind],
+    checked = ids.length === 1,
+  ) =>
     ids.map(id => ({
       id: `${word}:${id}`,
       label: `Also ${possessive(id)} ${word}`,
-      checked: ids.length === 1,
+      checked,
       pairs: (other: string) => {
         const [aId, bId, kind] = pair(id, other);
         return [{ aId, bId, kind }];
@@ -140,12 +150,27 @@ export function getImpliedTies(
     }));
 
   switch (relation) {
-    case 'sibling':
-      return together(parentsOf(anchorId), 'child', (parent, other) => [parent, other]);
+    case 'sibling': {
+      const parents = parentsOf(anchorId);
+      // Parents who split up may have had children apart: one box each
+      if (parents.some(parent => exesOf(parent).some(ex => parents.includes(ex))))
+        return oneEach(parents, 'child', (parent, other) => [parent, other, 'parent'], true);
+      return together(parents, 'child', (parent, other) => [parent, other]);
+    }
+    case 'step-sibling': {
+      const parents = parentsOf(anchorId);
+      const stepParents = unique(parents.flatMap(partnersOf), anchorId).filter(id => !parents.includes(id));
+      return oneEach(stepParents, 'child', (parent, other) => [parent, other, 'parent']);
+    }
     case 'parent':
-      return together(siblingsOf(anchorId), 'parent', (sibling, other) => [other, sibling]);
+      // A half-brother with both his parents already there doesn't get a third
+      return together(
+        siblingsOf(anchorId).filter(id => !hasBothParents(id)),
+        'parent',
+        (sibling, other) => [other, sibling],
+      );
     case 'child':
-      return oneEach(unique(either(anchorId, 'partner'), anchorId), 'child', (partner, other) => [
+      return oneEach(unique([...partnersOf(anchorId), ...exesOf(anchorId)], anchorId), 'child', (partner, other) => [
         partner,
         other,
         'parent',
@@ -187,14 +212,17 @@ interface PlanInput {
 
 /**
  * The ties to add and change so that everyone picked is `relation` to the anchor, plus the implied ones ticked. A
- * tie already there stays: a new relation goes beside it.
+ * tie already there stays and a new relation goes beside it, except that Ex-partner takes the place of Partner, and
+ * Step sibling of Sibling, or the other way round.
  */
 export function planTies({ anchorId, otherIds, relation, choices, implied, ties, contacts, now }: PlanInput) {
   const adds: TieDraft[] = [];
   const updates: { id: string; draft: TieDraft }[] = [];
   for (const otherId of otherIds) {
     const linked = findTies(ties, anchorId, otherId);
-    const existing = linked.find(tie => relationTo(tie, anchorId) === relation);
+    const existing =
+      linked.find(tie => relationTo(tie, anchorId) === relation) ??
+      linked.find(tie => replacesRelation(relation, relationTo(tie, anchorId)));
     // How they get along is already known from their other tie
     const known = existing ?? linked[0];
     const base = known ? formFromTie(known, anchorId) : NEW_TIE;
@@ -235,12 +263,17 @@ export function foldName(name: string): string {
   return name.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[đĐ]/g, 'd').toLowerCase().trim();
 }
 
-/** Whether the search finds them, by their name, a nickname or the name they go by on an app. */
+/**
+ * Whether the search finds them, by their name, a nickname or the name they go by on an app. "ha tuan" finds
+ * "Hà (Tuấn)", but "tuan" alone doesn't.
+ */
 export function matchesName(
-  person: { name: string; nicknames?: string; socials?: { name: string }[] },
+  person: { name: string; label?: string; nicknames?: string; socials?: { name: string }[] },
   query: string,
 ): boolean {
   const wanted = foldName(query);
+  const plain = (text: string) => text.replace(/[()]/g, '');
+  if (person.label && foldName(plain(person.label)).startsWith(plain(wanted))) return true;
   const names = [person.name, person.nicknames ?? '', ...(person.socials ?? []).map(social => social.name)];
   return names.some(name => foldName(name).includes(wanted));
 }
@@ -253,7 +286,10 @@ export function isSameName(a: string, b: string): boolean {
 
 export interface SearchPerson {
   id: string;
+  /** The saved name: what a typed one is compared with. */
   name: string;
+  /** What shows, when it is more than the name: "Hà (Tuấn)". */
+  label?: string;
   emoji: string;
   nicknames?: string;
 }
@@ -267,16 +303,33 @@ export function searchPeople(candidates: SearchPerson[], query: string, isLinked
     .sort((a, b) => Number(starts(b)) - Number(starts(a)) || Number(isLinked(a.id)) - Number(isLinked(b.id)));
 }
 
-/** Who Enter picks in the wide screen's people list: that name, else the first hit. None means it is a new person. */
-export function pickOnEnter(candidates: SearchPerson[], query: string): SearchPerson | undefined {
+/**
+ * Who Enter picks in the wide screen's people list: that name, else the first hit. Of two with that name, one who
+ * isn't picked yet. None means it is a new person.
+ */
+export function pickOnEnter(
+  candidates: SearchPerson[],
+  query: string,
+  isPicked: (id: string) => boolean = () => false,
+): SearchPerson | undefined {
   if (!query.trim()) return undefined;
-  return candidates.find(person => isSameName(person.name, query)) ?? searchPeople(candidates, query, () => false)[0];
+  const named = candidates.filter(person => isSameName(person.name, query));
+  return named.find(person => !isPicked(person.id)) ?? named[0] ?? searchPeople(candidates, query, () => false)[0];
+}
+
+/**
+ * Whether a typed name can be added. "another" when someone already has it: then it takes a tap, never Enter, so
+ * nobody is added twice by accident.
+ */
+export function getNewNameKind(name: string, takenNames: string[]): 'new' | 'another' | undefined {
+  if (!name.trim() || isSameName(name, 'You')) return undefined;
+  return takenNames.some(taken => isSameName(taken, name)) ? 'another' : 'new';
 }
 
 /** The relations by generation, for the wide screen. */
 export const RELATION_ROWS: { title: string; relations: RelationChoice[] }[] = [
   { title: 'Older', relations: ['grandparent', 'parent', 'aunt-uncle'] },
-  { title: 'Same age', relations: ['partner', 'sibling', 'cousin'] },
+  { title: 'Same age', relations: ['partner', 'ex-partner', 'sibling', 'step-sibling', 'cousin'] },
   { title: 'Younger', relations: ['child', 'niece-nephew', 'grandchild'] },
   { title: 'Other', relations: ['in-law', 'relative', 'friend', 'other'] },
 ];
@@ -298,10 +351,12 @@ export function getMyRelations(personId: string, ties: PersonTie[]): RelationCho
   return findTies(ties, ME_ID, personId).map(tie => relationTo(tie, ME_ID));
 }
 
-/** Picks or unpicks one relation. Back to how it was counts as untouched. */
+/** Picks or unpicks one relation. Picking Ex-partner unpicks Partner. Back to how it was counts as untouched. */
 export function toggleRelation(edit: MyTieEdit, current: RelationChoice[], relation: RelationChoice): MyTieEdit {
   const wanted = edit.relations ?? current;
-  const next = wanted.includes(relation) ? wanted.filter(item => item !== relation) : [...wanted, relation];
+  const next = wanted.includes(relation)
+    ? wanted.filter(item => item !== relation)
+    : [...wanted.filter(item => !replacesRelation(relation, item)), relation];
   const same = next.length === current.length && next.every(item => current.includes(item));
   return { ...edit, relations: same ? undefined : next, implied: {} };
 }
@@ -318,7 +373,7 @@ export function planMyTie(
   const linked = findTies(ties, ME_ID, personId);
   const current = getMyRelations(personId, ties);
   const wanted = edit.relations ?? current;
-  const removes = linked.filter(tie => !wanted.includes(relationTo(tie, ME_ID))).map(tie => tie.id);
+  const unwanted = linked.filter(tie => !wanted.includes(relationTo(tie, ME_ID))).map(tie => tie.id);
   const adds: TieDraft[] = [];
   const updates: { id: string; draft: TieDraft }[] = [];
   let all = ties;
@@ -337,10 +392,15 @@ export function planMyTie(
       now,
     });
     adds.push(...plan.adds);
-    all = [...all, ...plan.adds.map((draft, i) => ({ ...draft, id: `${relation}-${i}`, createdAt: now }))];
+    // Partner that became Ex-partner
+    updates.push(...plan.updates);
+    const changed = all.map(tie => ({ ...tie, ...plan.updates.find(update => update.id === tie.id)?.draft }));
+    all = [...changed, ...plan.adds.map((draft, i) => ({ ...draft, id: `${relation}-${i}`, createdAt: now }))];
   }
+  const isChanged = (tieId: string) => updates.some(update => update.id === tieId);
+  const removes = unwanted.filter(tieId => !isChanged(tieId));
   // How you get along belongs to the pair, so changing one kept tie changes them all
-  const kept = linked.find(tie => !removes.includes(tie.id));
+  const kept = linked.find(tie => !removes.includes(tie.id) && !isChanged(tie.id));
   if (kept && Object.keys(edit.choices).length) {
     const plan = planTies({
       anchorId: ME_ID,

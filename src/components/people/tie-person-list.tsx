@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { forwardRef } from 'react';
 import { Pressable, type TextInput as RNTextInput, ScrollView, StyleSheet, View } from 'react-native';
-import { isSameName, pickOnEnter, type SearchPerson, searchPeople } from '../../utils/add-ties-utils';
+import { getNewNameKind, pickOnEnter, type SearchPerson, searchPeople } from '../../utils/add-ties-utils';
 import { Colors } from '../../utils/colors';
 import { AppIcon } from '../app-icon';
 import { Text, TextInput } from '../text';
@@ -12,7 +12,7 @@ interface TiePersonListProps {
   /** Everyone who can be picked, the picked ones included. */
   candidates: SearchPerson[];
   pickedIds: ReadonlySet<string>;
-  /** Names taken by someone not in the list, so they aren't offered as new. */
+  /** Names taken by someone not in the list, so one like it is offered as another. */
   takenNames: string[];
   /** How someone is already linked, shown beside their name. */
   linkOf: (personId: string) => string | undefined;
@@ -30,13 +30,14 @@ export const TiePersonList = forwardRef<RNTextInput, TiePersonListProps>(functio
 ) {
   const name = query.trim();
   const hits = searchPeople(candidates, query, id => linkOf(id) != null);
-  const known = [...candidates.map(person => person.name), ...takenNames];
-  const canAdd = !!onAddNew && !!name && !known.some(other => isSameName(other, name));
-  const next = pickOnEnter(candidates, query);
+  const newKind = onAddNew
+    ? getNewNameKind(name, [...candidates.map(person => person.name), ...takenNames])
+    : undefined;
+  const next = pickOnEnter(candidates, query, id => pickedIds.has(id));
 
   const submit = () => {
     if (next) onPick(next);
-    else if (canAdd) onAddNew?.(name);
+    else if (newKind === 'new') onAddNew?.(name);
   };
 
   return (
@@ -86,7 +87,7 @@ export const TiePersonList = forwardRef<RNTextInput, TiePersonListProps>(functio
                 style={styles.name}
                 numberOfLines={1}
               >
-                {person.name}
+                {person.label ?? person.name}
               </Text>
               {note ? (
                 <Text
@@ -99,10 +100,10 @@ export const TiePersonList = forwardRef<RNTextInput, TiePersonListProps>(functio
             </Pressable>
           );
         })}
-        {canAdd ? (
+        {newKind ? (
           <Pressable
             onPress={() => onAddNew?.(name)}
-            style={[styles.row, !next && styles.rowNext]}
+            style={[styles.row, !next && newKind === 'new' && styles.rowNext]}
             accessibilityRole="button"
           >
             <Ionicons
@@ -114,7 +115,9 @@ export const TiePersonList = forwardRef<RNTextInput, TiePersonListProps>(functio
             <Text
               style={styles.add}
               numberOfLines={1}
-            >{`Add new “${name}”`}</Text>
+            >
+              {newKind === 'another' ? `Add another “${name}”` : `Add new “${name}”`}
+            </Text>
           </Pressable>
         ) : null}
       </ScrollView>

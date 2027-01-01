@@ -15,6 +15,7 @@ import {
   resolveLinkTarget,
 } from '../../../utils/metadata-link-utils';
 import { getLastContactTs, sortPeopleByContact } from '../../../utils/people-utils';
+import { getPersonLabels } from '../../../utils/person-label-utils';
 import { orderTasksForLog } from '../../../utils/task-match-utils';
 import { StackBehaviorPickerModal } from './stack-behavior-picker-modal';
 
@@ -47,9 +48,10 @@ export function LinkMetadataRow({
   const behaviors = useBehaviorStore(state => state.behaviors);
   const people = usePeopleStore(state => state.people);
   const contacts = usePeopleStore(state => state.contacts);
+  const labels = usePeopleStore(state => getPersonLabels(state.people, state.ties));
   const addPerson = usePeopleStore(state => state.addPerson);
 
-  const target = resolveLinkTarget(type, value, { tasks, behaviors, people });
+  const target = resolveLinkTarget(type, value, { tasks, behaviors, people, labels });
   const hasValue = value !== '';
 
   const items = useMemo(() => {
@@ -65,10 +67,15 @@ export function LinkMetadataRow({
     if (type === 'person') {
       return sortPeopleByContact(people, contacts)
         .reverse()
-        .map(person => ({ id: person.id, label: person.name, icon: person.emoji }));
+        .map(person => ({
+          id: person.id,
+          label: labels.get(person.id) ?? person.name,
+          name: person.name,
+          icon: person.emoji,
+        }));
     }
     return [];
-  }, [type, tasks, people, contacts, behaviorId, notes]);
+  }, [type, tasks, people, labels, contacts, behaviorId, notes]);
 
   const setValue = (id: string) => {
     onChange(prev => ({ ...prev, [field.key]: id }));

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import { usePersonLabel } from '../../hooks/use-person-labels';
 import { usePeopleStore } from '../../store/people-store';
 import { Colors } from '../../utils/colors';
 import { ME_ID } from '../../utils/people-map-utils';
@@ -33,6 +34,7 @@ export function GroupEditorSheet({ groupId, addPersonId, onClose }: GroupEditorS
   const removeGroup = usePeopleStore(state => state.removeGroup);
   const people = usePeopleStore(state => state.people);
   const myEmoji = usePeopleStore(state => getSelfEmoji(state.selfProfile[0]));
+  const labelOf = usePersonLabel();
   const choices = [{ id: ME_ID, name: 'You', emoji: myEmoji }, ...people];
   const [memberIds, setMemberIds] = useState<string[]>(group?.memberIds ?? (addPersonId ? [addPersonId] : []));
   const toggleMember = (personId: string) => {
@@ -112,7 +114,7 @@ export function GroupEditorSheet({ groupId, addPersonId, onClose }: GroupEditorS
                     style={[styles.chipText, on && styles.chipTextOn]}
                     numberOfLines={1}
                   >
-                    {person.name}
+                    {labelOf(person)}
                   </Text>
                 </Pressable>
               );

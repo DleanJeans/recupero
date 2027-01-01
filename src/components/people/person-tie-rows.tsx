@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useMinuteTick } from '../../hooks/use-minute-tick';
+import { usePersonLabel } from '../../hooks/use-person-labels';
 import { usePeopleStore } from '../../store/people-store';
 import { Colors } from '../../utils/colors';
 import {
@@ -42,6 +43,7 @@ export function PersonTieRows({ personId, onEdit, open, openContent }: PersonTie
   const myEmoji = usePeopleStore(state => getSelfEmoji(state.selfProfile[0]));
   const contacts = usePeopleStore(state => state.contacts);
   const now = useMinuteTick();
+  const labelOf = usePersonLabel();
   const rows = useMemo(() => {
     const myStrength = (id: string) => getMyLink(id, ties, contacts, now).strength;
     const list: Row[] = ties
@@ -70,7 +72,7 @@ export function PersonTieRows({ personId, onEdit, open, openContent }: PersonTie
     <View style={styles.list}>
       {rows.map(row => {
         const other = people.find(person => person.id === row.otherId);
-        const name = row.otherId === ME_ID ? 'You' : (other?.name ?? 'Someone');
+        const name = row.otherId === ME_ID ? 'You' : other ? labelOf(other) : 'Someone';
         const isOpen = open != null && open.tieId === row.tieId && open.otherId === row.otherId;
         return (
           <React.Fragment key={row.key}>

@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { type LayoutChangeEvent, Pressable, StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
+import { usePersonLabel } from '../../hooks/use-person-labels';
 import type { Person } from '../../types/person';
 import { Colors } from '../../utils/colors';
 import {
@@ -62,6 +63,7 @@ export function PeopleMapCanvas({
   onPressFold,
   onPressBackground,
 }: PeopleMapCanvasProps) {
+  const labelOf = usePersonLabel();
   const [view, setView] = useState({ width: 0, height: 0 });
   const [zoom, setZoom] = useState(1);
   const scale = useSharedValue(1);
@@ -235,7 +237,7 @@ export function PeopleMapCanvas({
                 <MapNode
                   key={id}
                   point={point}
-                  name={me ? 'You' : (person?.name ?? '')}
+                  name={person && !me ? labelOf(person) : 'You'}
                   emoji={me ? myEmoji : (person?.emoji ?? '🧑')}
                   me={me}
                   deceased={!me && person?.deceased}

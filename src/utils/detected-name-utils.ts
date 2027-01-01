@@ -46,8 +46,10 @@ export function assignSocialName(people: Person[], personId: string, name: strin
       const kept = socials.filter(social => !same(social));
       return kept.length === socials.length ? [] : [{ ...person, socials: kept }];
     }
-    // Their own name or a nickname needs no row
-    if ([person.name, ...person.nicknames.split(',')].some(other => other.trim().toLowerCase() === key)) return [];
+    // Their own name or a nickname needs no row, unless someone else has that name too
+    const shared = people.some(other => other.id !== personId && other.name.trim().toLowerCase() === key);
+    if (!shared && [person.name, ...person.nicknames.split(',')].some(other => other.trim().toLowerCase() === key))
+      return [];
     const added = apps.filter(app => !socials.some(social => social.app === app && same(social)));
     if (added.length === 0) return [];
     return [{ ...person, socials: [...socials, ...added.map(app => ({ app, name: name.trim() }))] }];

@@ -5,6 +5,7 @@ import { AppIcon } from '../../../components/app-icon';
 import { Button } from '../../../components/button';
 import { CONTACT_TONE_COLORS } from '../../../components/needs/contact-tone-colors';
 import { Text } from '../../../components/text';
+import { usePersonLabel } from '../../../hooks/use-person-labels';
 import { useCuesStore } from '../../../store/cues-store';
 import { usePeopleStore } from '../../../store/people-store';
 import type { ContactKind } from '../../../types/person';
@@ -25,6 +26,7 @@ interface PersonRowProps {
 /** Someone you keep in touch with: how long it has been against their nudge days. Log opens the ways to be in touch. */
 export function PersonRow({ status, onOpen }: PersonRowProps) {
   const { person, tone } = status;
+  const name = usePersonLabel()(person);
   const logContact = usePeopleStore(state => state.logContact);
   const [logging, setLogging] = useState(false);
   const color = CONTACT_TONE_COLORS[tone];
@@ -39,7 +41,7 @@ export function PersonRow({ status, onOpen }: PersonRowProps) {
           style={({ pressed }) => [styles.person, pressed && styles.pressed]}
           onPress={onOpen}
           accessibilityRole="button"
-          accessibilityLabel={`${person.name}, ${describeLastContact(status)}, profile ${profileCount} filled`}
+          accessibilityLabel={`${name}, ${describeLastContact(status)}, profile ${profileCount} filled`}
         >
           <AppIcon
             value={person.emoji}
@@ -52,7 +54,7 @@ export function PersonRow({ status, onOpen }: PersonRowProps) {
               style={styles.name}
               numberOfLines={1}
             >
-              {person.name}
+              {name}
             </Text>
             <Text
               style={styles.detail}
@@ -91,7 +93,7 @@ export function PersonRow({ status, onOpen }: PersonRowProps) {
         <Button
           variant="icon"
           onPress={() => setLogging(open => !open)}
-          accessibilityLabel={logging ? 'Cancel' : `Log contact with ${person.name}`}
+          accessibilityLabel={logging ? 'Cancel' : `Log contact with ${name}`}
         >
           <Ionicons
             name={logging ? 'close' : 'chatbubble-ellipses-outline'}
@@ -111,7 +113,7 @@ export function PersonRow({ status, onOpen }: PersonRowProps) {
                 setLogging(false);
               }}
               accessibilityRole="button"
-              accessibilityLabel={`Log ${CONTACT_LABELS[kind]} with ${person.name}`}
+              accessibilityLabel={`Log ${CONTACT_LABELS[kind]} with ${name}`}
             >
               <Text
                 style={styles.kindText}

@@ -46,7 +46,7 @@ export function JournalLinkList({ items, selectedIndex, createName, onPick, onCr
             style={({ pressed }) => [styles.row, (pressed || index === selectedIndex) && styles.rowSelected]}
             onPress={() => onPick(item)}
             accessibilityRole="button"
-            accessibilityLabel={`${item.label}, ${item.hint}`}
+            accessibilityLabel={`${item.shown ?? item.label}, ${item.hint}`}
           >
             <View style={styles.icon}>
               <AppIcon
@@ -59,7 +59,7 @@ export function JournalLinkList({ items, selectedIndex, createName, onPick, onCr
               style={styles.name}
               numberOfLines={1}
             >
-              {item.label}
+              {item.shown ?? item.label}
             </Text>
             <Text
               style={styles.hint}

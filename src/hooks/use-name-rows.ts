@@ -10,6 +10,7 @@ import {
   resolveChat,
   resolveSub,
 } from '../utils/name-tracking-utils';
+import { getPersonLabels } from '../utils/person-label-utils';
 import { useNameSessions } from './use-name-sessions';
 
 /** A name with what it is matched to now, by hand or by itself. */
@@ -25,6 +26,7 @@ export function useNameRows() {
   const links = useNameTrackingStore(state => state.links);
   const ignored = useNameTrackingStore(state => state.ignored);
   const people = usePeopleStore(state => state.people);
+  const labels = usePeopleStore(state => getPersonLabels(state.people, state.ties));
   const behaviors = useBehaviorStore(state => state.behaviors);
 
   const rows = useMemo(() => {
@@ -34,7 +36,8 @@ export function useNameRows() {
       const target = resolveChat(row.name, row.group, all, people);
       if (!target) return row;
       const person = target.type === 'person' ? people.find(item => item.id === target.personId) : undefined;
-      return { ...row, target, matchLabel: person?.name ?? (target.type === 'ignored' ? 'Ignored' : 'Group') };
+      const name = person && (labels.get(person.id) ?? person.name);
+      return { ...row, target, matchLabel: name ?? (target.type === 'ignored' ? 'Ignored' : 'Group') };
     });
     const tracking = getProjectBehaviors(behaviors);
     const projects = buildNameRows('project', seen, all).map((row): MatchedNameRow => {
@@ -46,7 +49,7 @@ export function useNameRows() {
       return { ...row, target: { type: 'sub', subIds: subs.map(sub => sub.id) }, matchLabel: subs[0].name };
     });
     return { people: chats, projects };
-  }, [sessions, links, ignored, people, behaviors]);
+  }, [sessions, links, ignored, people, labels, behaviors]);
 
   return { ...rows, sessions, reload };
 }

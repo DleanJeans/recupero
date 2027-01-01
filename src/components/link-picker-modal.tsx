@@ -11,6 +11,8 @@ import { Text, TextInput } from './text';
 export interface LinkPickerItem {
   id: string;
   label: string;
+  /** The saved name, when the label says more: "Hà" for "Hà (Tuấn)". */
+  name?: string;
   /** Icon value (emoji, mix, image). */
   icon?: IconValue;
   /** Small muted line under the label. */
@@ -52,7 +54,7 @@ export function LinkPickerModal({
   const canCreate =
     onCreate != null &&
     trimmed.length > 0 &&
-    !items.some(item => item.label.trim().toLowerCase() === trimmed.toLowerCase());
+    !items.some(item => (item.name ?? item.label).trim().toLowerCase() === trimmed.toLowerCase());
 
   const handleCreate = () => {
     const id = onCreate?.(trimmed);

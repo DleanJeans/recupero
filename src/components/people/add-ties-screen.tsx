@@ -4,6 +4,7 @@ import { KeyboardAwareScrollView, KeyboardStickyView } from 'react-native-keyboa
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useMinuteTick } from '../../hooks/use-minute-tick';
 import { useModEnter } from '../../hooks/use-mod-enter';
+import { usePersonLabel } from '../../hooks/use-person-labels';
 import { useSideBySide } from '../../hooks/use-side-by-side';
 import { useIsLandscape, useIsWide } from '../../hooks/use-wide-layout';
 import { EMPTY_PERSON, usePeopleStore } from '../../store/people-store';
@@ -47,6 +48,8 @@ interface Picked {
   key: string;
   id?: string;
   name: string;
+  /** "Hà (Tuấn)", for someone whose name isn't enough. */
+  label: string;
 }
 
 interface AddTiesScreenProps {
@@ -62,6 +65,7 @@ export function AddTiesScreen({ anchorId: startId, onClose }: AddTiesScreenProps
   const groups = usePeopleStore(state => state.groups);
   const myEmoji = usePeopleStore(state => getSelfEmoji(state.selfProfile[0]));
   const now = useMinuteTick();
+  const labelOf = usePersonLabel();
   const insets = useSafeAreaInsets();
   const wide = useIsWide();
   const landscape = useIsLandscape();
@@ -79,9 +83,13 @@ export function AddTiesScreen({ anchorId: startId, onClose }: AddTiesScreenProps
   const [added, setAdded] = useState<{ id: string; relation: string }[]>([]);
 
   const me: SearchPerson = { id: ME_ID, name: 'You', emoji: myEmoji };
-  const everyone: SearchPerson[] = [me, ...people];
-  const nameOf = (id: string) => everyone.find(person => person.id === id)?.name ?? 'Someone';
+  const everyone: SearchPerson[] = [me, ...people.map(person => ({ ...person, label: labelOf(person) }))];
+  const nameOf = (id: string) => {
+    const person = everyone.find(one => one.id === id);
+    return person?.label ?? person?.name ?? 'Someone';
+  };
   const anchorName = nameOf(anchorId);
+  const rawAnchorName = everyone.find(person => person.id === anchorId)?.name ?? '';
   const anchors = anchorName === 'You' ? 'your' : `${anchorName}'s`;
   const linkOf = (id: string) => {
     const labels = findTies(ties, anchorId, id).map(tie => RELATION_LABELS[relationTo(tie, anchorId)]);
@@ -102,11 +110,11 @@ export function AddTiesScreen({ anchorId: startId, onClose }: AddTiesScreenProps
 
   const clearQuery = () => setQuery('');
   const pick = (person: SearchPerson) => {
-    setPicked(current => [...current, { key: person.id, id: person.id, name: person.name }]);
+    setPicked(current => [...current, { key: person.id, id: person.id, name: person.name, label: nameOf(person.id) }]);
     clearQuery();
   };
   const addNew = (name: string) => {
-    setPicked(current => [...current, { key: `new:${name}`, name }]);
+    setPicked(current => [...current, { key: `new:${name}:${Date.now()}`, name, label: name }]);
     clearQuery();
   };
   const unpick = (key: string) => setPicked(current => current.filter(one => one.key !== key));
@@ -177,9 +185,9 @@ export function AddTiesScreen({ anchorId: startId, onClose }: AddTiesScreenProps
     picked.length === 0
       ? 'They are'
       : picked.length === 1
-        ? `${picked[0].name} ${picked[0].id === ME_ID ? 'are' : 'is'}`
+        ? `${picked[0].label} ${picked[0].id === ME_ID ? 'are' : 'is'}`
         : `${picked.length} people are each`;
-  const otherName = picked.length === 1 ? picked[0].name : 'them';
+  const otherName = picked.length === 1 ? picked[0].label : 'them';
   const candidates = choosingAnchor
     ? everyone
     : everyone.filter(person => person.id !== anchorId && !picked.some(one => one.id === person.id));
@@ -215,10 +223,10 @@ export function AddTiesScreen({ anchorId: startId, onClose }: AddTiesScreenProps
   const pickedChips = picked.map(one => (
     <TieChip
       key={one.key}
-      label={one.name}
+      label={one.label}
       extra={one.id ? '✕' : 'new ✕'}
       on
-      accessibilityLabel={`Remove ${one.name}`}
+      accessibilityLabel={`Remove ${one.label}`}
       onPress={() => unpick(one.key)}
     />
   ));
@@ -346,7 +354,7 @@ export function AddTiesScreen({ anchorId: startId, onClose }: AddTiesScreenProps
               onQueryChange={setQuery}
               candidates={choosingAnchor ? everyone : everyone.filter(person => person.id !== anchorId)}
               pickedIds={pickedIds}
-              takenNames={[anchorName, ...picked.map(one => one.name)]}
+              takenNames={[rawAnchorName, ...picked.map(one => one.name)]}
               linkOf={choosingAnchor ? () => undefined : linkOf}
               placeholder={choosingAnchor ? 'Whose ties?' : 'Search or type a new name'}
               onPick={person => {
@@ -421,7 +429,7 @@ export function AddTiesScreen({ anchorId: startId, onClose }: AddTiesScreenProps
           query={query}
           onQueryChange={setQuery}
           candidates={candidates}
-          takenNames={[anchorName, ...picked.map(one => one.name)]}
+          takenNames={[rawAnchorName, ...picked.map(one => one.name)]}
           linkOf={choosingAnchor ? () => undefined : linkOf}
           placeholder={choosingAnchor ? 'Whose ties?' : 'Search or type a new name'}
           onPick={choosingAnchor ? person => chooseAnchor(person.id) : pick}

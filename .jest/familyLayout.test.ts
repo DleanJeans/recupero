@@ -149,4 +149,18 @@ describe('random families', () => {
     }
     expect(wrong).toEqual([]);
   });
+
+  it('draws exes as truly, with every other couple split up', () => {
+    const wrong: string[] = [];
+    for (let seed = 0; seed < 150; seed++) {
+      const { ids, ties } = grow(seed);
+      const split = ties.map((tie, i) =>
+        tie.kind === 'partner' && i % 2 ? { ...tie, kind: 'ex-partner' as const } : tie,
+      );
+      const family = { ids, ties: split };
+      const mistakes = findMistakes(family, draw(family));
+      if (mistakes.length) wrong.push(`family ${seed}: ${mistakes.slice(0, 3).join('; ')}`);
+    }
+    expect(wrong).toEqual([]);
+  });
 });

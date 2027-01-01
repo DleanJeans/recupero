@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useMinuteTick } from '../../hooks/use-minute-tick';
+import { usePersonLabel } from '../../hooks/use-person-labels';
 import { usePeopleStore } from '../../store/people-store';
 import { buildTie, formFromTie, type TieForm } from '../../utils/add-ties-utils';
 import { Colors } from '../../utils/colors';
@@ -42,6 +43,7 @@ export function TieEditorSheet({ tieId, aId, bId, onClose, inline }: TieEditorSh
   const updateTie = usePeopleStore(state => state.updateTie);
   const removeTie = usePeopleStore(state => state.removeTie);
   const now = useMinuteTick();
+  const labelOf = usePersonLabel();
   // Fixed while open, so Remove doesn't change what is on screen
   const [{ editingId, fromId, otherId, initial }] = useState(() => {
     const from = aId ?? ME_ID;
@@ -56,7 +58,10 @@ export function TieEditorSheet({ tieId, aId, bId, onClose, inline }: TieEditorSh
   const [draft, setDraft] = useState<TieForm>(initial);
   const [confirmRemove, setConfirmRemove] = useState(false);
   const set = (patch: Partial<TieForm>) => setDraft(current => ({ ...current, ...patch }));
-  const nameOf = (id: string) => (id === ME_ID ? 'You' : (people.find(person => person.id === id)?.name ?? 'Someone'));
+  const nameOf = (id: string) => {
+    const person = people.find(one => one.id === id);
+    return id === ME_ID ? 'You' : person ? labelOf(person) : 'Someone';
+  };
 
   const withMe = fromId === ME_ID || otherId === ME_ID;
   const talks = withMe ? countRecentTalks(fromId === ME_ID ? otherId : fromId, contacts, now) : 0;
