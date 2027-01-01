@@ -11,6 +11,7 @@ import type {
   BehaviorType,
   Category,
   CategoryRestTimer,
+  CategoryTwoMinute,
   FoodStock,
   LogSource,
   MealBatch,
@@ -184,6 +185,7 @@ interface BehaviorStore {
       batch?: MealBatch;
       meal?: MealRecipe;
       restTimer?: BehaviorRestTimer | undefined;
+      twoMinute?: boolean | undefined;
       muscles?: BehaviorEntry['muscles'];
       queueNext?: BehaviorEntry['queueNext'];
       autoLogPlaces?: BehaviorEntry['autoLogPlaces'];
@@ -224,6 +226,8 @@ interface BehaviorStore {
   setLogSub: (behaviorId: string, logId: string, subId: string | undefined) => void;
   /** Saves how long the user rested before this log (rest timer). */
   setLogRestSec: (behaviorId: string, logId: string, restSec: number) => void;
+  /** Marks a log as a full 2-minute timer of `sprintSec` seconds, so it counts for the best and last scores. */
+  setLogSprintSec: (behaviorId: string, logId: string, sprintSec: number) => void;
   /** Cuts a timed log in two at `at` and tags each part. */
   splitLog: (
     behaviorId: string,
@@ -290,6 +294,7 @@ interface BehaviorStore {
       emoji?: string;
       metadataFields?: MetadataField[];
       restTimer?: CategoryRestTimer | undefined;
+      twoMinute?: CategoryTwoMinute | undefined;
       muscles?: Muscle[] | undefined;
     },
   ) => void;
@@ -783,6 +788,14 @@ export const useBehaviorStore = create<BehaviorStore>()(
         set(state => ({
           behaviors: state.behaviors.map(b =>
             b.id !== behaviorId ? b : { ...b, logs: b.logs.map(log => (log.id === logId ? { ...log, restSec } : log)) },
+          ),
+        })),
+      setLogSprintSec: (behaviorId, logId, sprintSec) =>
+        set(state => ({
+          behaviors: state.behaviors.map(b =>
+            b.id !== behaviorId
+              ? b
+              : { ...b, logs: b.logs.map(log => (log.id === logId ? { ...log, sprintSec } : log)) },
           ),
         })),
       splitLog: (behaviorId, logId, at, firstSubId, secondSubId) =>

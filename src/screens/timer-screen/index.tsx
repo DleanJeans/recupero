@@ -20,8 +20,10 @@ import { isArchived } from '../../utils/archive-utils';
 import { Colors } from '../../utils/colors';
 import { isDrivingBehavior } from '../../utils/drive-estimate-utils';
 import { buildTimerLogMetadata } from '../../utils/metadata-link-utils';
+import { buildSprintLogMetadata } from '../../utils/sprint-utils';
 import { resolveTimerSubId, shouldLogTimerSegment } from '../../utils/timer-utils';
 import { getGridColumns, WIDE_CONTENT_MAX } from '../../utils/wide-layout-utils';
+import { SprintPanel } from './components/sprint-panel';
 import { TimerOtherTimers } from './components/timer-other-timers';
 import { TimerOverlayHidden } from './components/timer-overlay-hidden';
 import { TimerPicker } from './components/timer-picker';
@@ -40,6 +42,7 @@ export function TimerScreen() {
   const stopTimestamp = useTimerStore(state => state.stopTimestamp);
   const pendingLogBehaviorLogCount = useTimerStore(state => state.pendingLogBehaviorLogCount);
   const pausedAt = useTimerStore(state => state.pausedAt);
+  const limitSec = useTimerStore(state => state.limitSec);
   const setLockedBehavior = useTimerStore(state => state.setLockedBehavior);
   const setStart = useTimerStore(state => state.setStart);
   const moveStart = useTimerStore(state => state.moveStart);
@@ -174,6 +177,27 @@ export function TimerScreen() {
     pauseTimer(pausedTimestamp);
   };
 
+  /** Logs the 2-minute timer with its score. Only one that ran the whole time counts for best and last. */
+  const handleLogSprint = (count: string) => {
+    if (!lockedBehaviorId || startTimestamp == null || stopTimestamp == null || limitSec == null) return;
+    const { behaviors: latestBehaviors, categories, logBehavior } = useBehaviorStore.getState();
+    const behavior = latestBehaviors.find(candidate => candidate.id === lockedBehaviorId);
+    if (!behavior) return;
+    const logId = logBehavior(
+      behavior.id,
+      startTimestamp,
+      buildSprintLogMetadata(behavior, categories, count, initialNotes, taskId),
+      stopTimestamp,
+    );
+    const store = useBehaviorStore.getState();
+    if (stopTimestamp - startTimestamp >= limitSec * 1000) store.setLogSprintSec(behavior.id, logId, limitSec);
+    const subId = resolveTimerSubId(behavior, timerSubId);
+    if (subId) store.setLogSub(behavior.id, logId, subId);
+    finishPendingTask([{ id: logId, timestamp: startTimestamp, endTimestamp: stopTimestamp }], startTimestamp);
+    resetTimer();
+    leave();
+  };
+
   const handleDone = () => {
     finishPendingTask(undefined, undefined);
     resetTimer();
@@ -258,7 +282,24 @@ export function TimerScreen() {
         keyboardShouldPersistTaps="handled"
         onLayout={onContentLayout}
       >
-        {lockedBehavior ? (
+        {lockedBehavior && limitSec != null && startTimestamp != null ? (
+          <SprintPanel
+            behavior={lockedBehavior}
+            startTimestamp={startTimestamp}
+            stopTimestamp={stopTimestamp}
+            limitSec={limitSec}
+            onBack={leave}
+            onStopEarly={() => setStop(Date.now())}
+            onDiscard={() => {
+              // Nothing to lose yet during "Get ready"
+              if (stopTimestamp == null && Date.now() < startTimestamp) {
+                resetTimer();
+                leave();
+              } else handleDiscard();
+            }}
+            onLog={handleLogSprint}
+          />
+        ) : lockedBehavior ? (
           <TimerRunningPanel
             behavior={lockedBehavior}
             isRunning={isRunning}
@@ -313,7 +354,8 @@ export function TimerScreen() {
             />
           </>
         )}
-        {!(lockedBehavior && wide) && <TimerOtherTimers />}
+        {/* The 2-min timer keeps its screen to itself unless others are already running */}
+        {!(lockedBehavior && (wide || (limitSec != null && parked.length === 0))) && <TimerOtherTimers />}
       </ScrollView>
     </SafeAreaView>
   );

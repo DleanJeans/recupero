@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { trackEvent } from '../utils/analytics';
+import { getSprintEnd, SPRINT_READY_MS, SPRINT_SECONDS } from '../utils/sprint-time';
 
 /** One timer's state. The store's top-level fields are the timer open on the Timer screen; others wait in `parked`. */
 export interface TimerSession {
@@ -17,6 +18,9 @@ export interface TimerSession {
   taskId?: string;
   /** Sub-behavior the time on the clock is for (see sub-behaviors). */
   subId?: string;
+  /** A timer that ends by itself after this many seconds (the 2-minute timer). Its start can be a few seconds
+   *  ahead: the "Get ready" count. */
+  limitSec?: number;
 }
 
 interface TimerStore {
@@ -52,6 +56,12 @@ interface TimerStore {
   taskId: string | undefined;
   /** Sub-behavior the current segment is for, if the behavior has subs. */
   subId: string | undefined;
+  /** Length of the current timer when it ends by itself. */
+  limitSec: number | undefined;
+  /** Start a timer that ends by itself: counting begins after the "Get ready" seconds. */
+  startSprint: (behaviorId: string, now?: number) => void;
+  /** Stop every self-ending timer (open or parked) whose time is up, at the moment it ran out. */
+  endSprints: (now: number) => void;
   setSub: (subId: string | undefined) => void;
   start: (behaviorId: string, timestamp?: number, initialNotes?: string, appPackage?: string, taskId?: string) => void;
   setLockedBehavior: (behaviorId: string) => void;
@@ -78,6 +88,7 @@ const EMPTY_CURRENT = {
   appPackage: undefined,
   taskId: undefined,
   subId: undefined,
+  limitSec: undefined,
 };
 
 /** True when any timer (open or parked) is counting: started, not stopped, not paused. */
@@ -106,6 +117,7 @@ function currentSession(state: TimerStore): TimerSession | undefined {
     appPackage: state.appPackage,
     taskId: state.taskId,
     subId: state.subId,
+    limitSec: state.limitSec,
   };
 }
 
@@ -153,6 +165,32 @@ export const useTimerStore = create<TimerStore>()(
       appPackage: undefined,
       taskId: undefined,
       subId: undefined,
+      limitSec: undefined,
+      startSprint: (behaviorId, now = Date.now()) => {
+        const state = get();
+        const current = state.lockedBehaviorId !== behaviorId ? currentSession(state) : undefined;
+        set({
+          ...EMPTY_CURRENT,
+          lockedBehaviorId: behaviorId,
+          startTimestamp: now + SPRINT_READY_MS,
+          limitSec: SPRINT_SECONDS,
+          parked: current ? [...state.parked, current] : state.parked,
+        });
+        trackEvent('timer_started', { source: 'manual' });
+      },
+      endSprints: now => {
+        const state = get();
+        const patch: Partial<TimerStore> = {};
+        const end = getSprintEnd(state);
+        if (end != null && end <= now) patch.stopTimestamp = end;
+        const ended = (session: TimerSession) => (getSprintEnd(session) ?? Number.POSITIVE_INFINITY) <= now;
+        if (state.parked.some(ended)) {
+          patch.parked = state.parked.map(session =>
+            ended(session) ? { ...session, stopTimestamp: getSprintEnd(session) } : session,
+          );
+        }
+        if (Object.keys(patch).length > 0) set(patch);
+      },
       setSub: subId => set({ subId }),
       start: (behaviorId, timestamp = Date.now(), initialNotes, appPackage, taskId) => {
         const state = get();
@@ -169,6 +207,7 @@ export const useTimerStore = create<TimerStore>()(
           appPackage,
           taskId,
           subId: undefined,
+          limitSec: undefined,
           startTimestamp: timestamp,
           stopTimestamp: undefined,
           pendingLogBehaviorLogCount: undefined,
@@ -181,7 +220,7 @@ export const useTimerStore = create<TimerStore>()(
         set(state =>
           state.lockedBehaviorId === behaviorId
             ? {}
-            : { lockedBehaviorId: behaviorId, appPackage: undefined, subId: undefined },
+            : { lockedBehaviorId: behaviorId, appPackage: undefined, subId: undefined, limitSec: undefined },
         ),
       setStart: timestamp => set({ startTimestamp: timestamp, stopTimestamp: undefined, pausedAt: undefined }),
       moveStart: timestamp => set(state => (state.startTimestamp == null ? {} : { startTimestamp: timestamp })),
@@ -213,6 +252,7 @@ export const useTimerStore = create<TimerStore>()(
           appPackage: undefined,
           taskId: undefined,
           subId: undefined,
+          limitSec: undefined,
         }),
     }),
     {

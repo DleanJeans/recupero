@@ -11,6 +11,7 @@ import { CategoryCookBatchField } from '../../components/category-picker/categor
 import { CategoryForm } from '../../components/category-picker/category-form';
 import { CategoryMusclesField } from '../../components/category-picker/category-muscles-field';
 import { CategoryRestTimerField } from '../../components/category-picker/category-rest-timer-field';
+import { CategoryTwoMinuteField } from '../../components/category-picker/category-two-minute-field';
 import { ColumnFlow } from '../../components/column-flow';
 import { SafeAreaView } from '../../components/safe-area-view';
 import { ScreenTitle } from '../../components/screen-title';
@@ -18,7 +19,7 @@ import { Text } from '../../components/text';
 import { useDiscardGuard, useFormChanged } from '../../hooks/use-discard-guard';
 import { useBehaviorStore } from '../../store/behavior-store';
 import { useSettingsStore } from '../../store/settings-store';
-import type { CategoryRestTimer, MetadataField, Muscle } from '../../types/behavior';
+import type { CategoryRestTimer, CategoryTwoMinute, MetadataField, Muscle } from '../../types/behavior';
 import type { RootStackParamList } from '../../types/navigation';
 import { Colors } from '../../utils/colors';
 import { getCookBatchCategoryIds, toggleCookBatchCategory } from '../../utils/cook-batch-utils';
@@ -59,6 +60,8 @@ export function CategoryFormScreen() {
   const [metadataResetNonce, setMetadataResetNonce] = useState(0);
   const [restTimer, setRestTimer] = useState<CategoryRestTimer | undefined>(() => category?.restTimer);
   const restTimerChanged = JSON.stringify(restTimer) !== JSON.stringify(category?.restTimer);
+  const [twoMinute, setTwoMinute] = useState<CategoryTwoMinute | undefined>(() => category?.twoMinute);
+  const twoMinuteChanged = JSON.stringify(twoMinute) !== JSON.stringify(category?.twoMinute);
   const [muscles, setMuscles] = useState<Muscle[] | undefined>(() => category?.muscles);
   const musclesChanged = JSON.stringify(muscles) !== JSON.stringify(category?.muscles);
   const [initialCookButton] = useState(() => categoryId != null && readCookCategoryIds().includes(categoryId));
@@ -77,6 +80,7 @@ export function CategoryFormScreen() {
         metadataFieldsChanged ||
         sharedChanged ||
         restTimerChanged ||
+        twoMinuteChanged ||
         musclesChanged ||
         cookButtonChanged));
   const changedSinceOpen = useFormChanged([
@@ -85,6 +89,7 @@ export function CategoryFormScreen() {
     metadataFields,
     sharedTargets,
     restTimer,
+    twoMinute,
     muscles,
     cookButton,
   ]);
@@ -104,6 +109,7 @@ export function CategoryFormScreen() {
         emoji: trimmedEmoji,
         metadataFields: metadata,
         restTimer,
+        twoMinute,
         muscles,
       });
       useBehaviorStore.getState().syncSharedMetadataFields(categoryId, metadataFields, sharedTargets, initialTargets);
@@ -115,7 +121,9 @@ export function CategoryFormScreen() {
     const beforeCount = useBehaviorStore.getState().categories.length;
     addCategory(trimmedName, trimmedEmoji, metadata);
     const newCategory = useBehaviorStore.getState().categories[beforeCount];
-    if (newCategory && (restTimer || muscles)) updateCategory(newCategory.id, { restTimer, muscles });
+    if (newCategory && (restTimer || twoMinute || muscles)) {
+      updateCategory(newCategory.id, { restTimer, twoMinute, muscles });
+    }
     if (newCategory) {
       if (cookButtonChanged) saveCookButton(newCategory.id, cookButton);
       useBehaviorStore.getState().syncSharedMetadataFields(newCategory.id, metadataFields, sharedTargets, {});
@@ -153,6 +161,7 @@ export function CategoryFormScreen() {
     setName(category.name);
     setMetadataFields(category.metadataFields ?? []);
     setRestTimer(category.restTimer);
+    setTwoMinute(category.twoMinute);
     setMuscles(category.muscles);
     setCookButton(initialCookButton);
     setSharedTargets(initialTargets);
@@ -207,6 +216,11 @@ export function CategoryFormScreen() {
                 categoryId={categoryId}
                 value={restTimer}
                 onChange={setRestTimer}
+              />
+              <CategoryTwoMinuteField
+                value={twoMinute}
+                fields={metadataFields}
+                onChange={setTwoMinute}
               />
               <CategoryCookBatchField
                 value={cookButton}

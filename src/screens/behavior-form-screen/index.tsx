@@ -57,6 +57,7 @@ import { BehaviorGroupField } from './components/behavior-group-field';
 import { BehaviorMetadataEditor } from './components/behavior-metadata-editor';
 import { BehaviorMusclesField } from './components/behavior-muscles-field';
 import { BehaviorRestTimerField } from './components/behavior-rest-timer-field';
+import { BehaviorTwoMinuteField } from './components/behavior-two-minute-field';
 import { BehaviorTypePicker } from './components/behavior-type-picker';
 import type { CooldownUnit } from './components/cooldown-input';
 import { CooldownInput } from './components/cooldown-input';
@@ -173,6 +174,7 @@ export function BehaviorFormScreen() {
   };
   const handleCooldownToggle = () => setCooldownEnabled(v => !v);
   const [restTimer, setRestTimer] = useState<BehaviorRestTimer | undefined>(() => behavior?.restTimer);
+  const [twoMinute, setTwoMinute] = useState(() => behavior?.twoMinute);
   const [muscles, setMuscles] = useState<BehaviorEntry['muscles']>(() => behavior?.muscles);
   const [behaviorDefaultMetadata, setBehaviorDefaultMetadata] = useState<Record<string, string>>(() =>
     Object.fromEntries(Object.entries(behavior?.defaultMetadata ?? {}).map(([k, v]) => [k, String(v)])),
@@ -337,6 +339,7 @@ export function BehaviorFormScreen() {
     setRankUpNotify(behavior.rankUpNotifyOff !== true);
     setRestTimer(behavior.restTimer);
     setMuscles(behavior.muscles);
+    setTwoMinute(behavior.twoMinute);
     setBehaviorDefaultMetadata(
       Object.fromEntries(Object.entries(behavior.defaultMetadata ?? {}).map(([k, v]) => [k, String(v)])),
     );
@@ -418,6 +421,7 @@ export function BehaviorFormScreen() {
       rankUpNotify !== (behavior.rankUpNotifyOff !== true) ||
       JSON.stringify(restTimer) !== JSON.stringify(behavior.restTimer) ||
       JSON.stringify(muscles) !== JSON.stringify(behavior.muscles) ||
+      twoMinute !== behavior.twoMinute ||
       defaultMetadataChanged ||
       rateBasis !== getMetadataRateBasis(behavior) ||
       amountFieldKeyToSave !==
@@ -501,6 +505,7 @@ export function BehaviorFormScreen() {
         group: normalizeGroupName(group),
         restTimer,
         muscles,
+        twoMinute,
         ...automation.values,
       });
       useCravingsStore.getState().setAlternatives(behavior.id, alternativeIds);
@@ -539,7 +544,12 @@ export function BehaviorFormScreen() {
       );
       // New behaviours append, so the last one is the one just added.
       const added = useBehaviorStore.getState().behaviors.at(-1);
-      const extras = { ...(muscles !== undefined ? { muscles } : {}), ...automation.values, ...notifySettings };
+      const extras = {
+        ...(muscles !== undefined ? { muscles } : {}),
+        ...(twoMinute !== undefined ? { twoMinute } : {}),
+        ...automation.values,
+        ...notifySettings,
+      };
       if (added && Object.values(extras).some(value => value !== undefined)) {
         useBehaviorStore.getState().updateBehavior(added.id, extras);
       }
@@ -674,6 +684,12 @@ export function BehaviorFormScreen() {
         categoryId={categoryId || undefined}
         value={restTimer}
         onChange={setRestTimer}
+      />
+
+      <BehaviorTwoMinuteField
+        categoryId={categoryId || undefined}
+        value={twoMinute}
+        onChange={setTwoMinute}
       />
 
       <BehaviorMusclesField

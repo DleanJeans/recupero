@@ -22,6 +22,7 @@ export const TIMER_SESSION_FIELDS = [
   'appPackage',
   'taskId',
   'subId',
+  'limitSec',
 ] as const satisfies readonly (keyof TimerSession)[];
 
 /** Fails to compile when TimerSession gets a field TIMER_SESSION_FIELDS doesn't list */

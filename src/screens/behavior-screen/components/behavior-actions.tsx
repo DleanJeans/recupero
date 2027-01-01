@@ -11,10 +11,13 @@ import { useTimerStore } from '../../../store/timer-store';
 import type { RootStackParamList } from '../../../types/navigation';
 import { Colors } from '../../../utils/colors';
 import { prefersTimer } from '../../../utils/log-action-utils';
+import { unlockSprintSound } from '../../../utils/sprint-alerts';
+import { isTwoMinuteOn } from '../../../utils/sprint-utils';
 import { getBehaviorTimers } from '../../../utils/timer-utils';
 import { FabButtonRow } from '../../components/fab-button-row';
 import { SplitLogButton } from '../../components/split-log-button';
 import { BehaviorMoreSheet } from './behavior-more-sheet';
+import { SprintStartButton } from './sprint-start-button';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
@@ -38,7 +41,10 @@ export function BehaviorActions({ behaviorId, onDelete, onEdit, onLog, inline }:
   const [menuOpen, setMenuOpen] = useState(false);
   const timerFirst = useMemo(() => (behavior ? prefersTimer(behavior) : false), [behavior]);
 
+  const twoMinute = useBehaviorStore(state => behavior != null && isTwoMinuteOn(behavior, state.categories));
+
   if (!behavior) return null;
+  const sprint = twoMinute && behavior.archivedAt == null;
   const undesirable = behavior.type === 'undesirable';
   // Undesirable behaviours already lead with Ride it out, so their split stays Log | ⏱.
   const timerMain = timerFirst && !undesirable;
@@ -48,13 +54,27 @@ export function BehaviorActions({ behaviorId, onDelete, onEdit, onLog, inline }:
     else if (useTimerStore.getState().lockedBehaviorId !== behaviorId) useTimerStore.getState().switchTo(behaviorId);
     navigation.navigate('Timer');
   };
+  const handleSprint = () => {
+    unlockSprintSound();
+    if (hasTimer) return handleStartTimer();
+    useTimerStore.getState().startSprint(behaviorId);
+    navigation.navigate('Timer');
+  };
   const handleRideOut = () => navigation.navigate('RideItOut', { behaviorId });
 
   return (
     <>
       {/* The rest between sets shows right above the Log button, where the next set is logged. */}
-      <RestTimerPill style={inline ? styles.restInline : styles.restFloating} />
+      <RestTimerPill style={inline ? styles.restInline : [styles.restFloating, sprint && styles.restAboveSprint]} />
       <FabButtonRow inline={inline}>
+        {sprint && (
+          <SprintStartButton
+            behavior={behavior}
+            hasTimer={hasTimer}
+            inline={inline}
+            onPress={handleSprint}
+          />
+        )}
         <Button
           variant="icon"
           style={styles.iconAction}
@@ -126,6 +146,7 @@ export function BehaviorActions({ behaviorId, onDelete, onEdit, onLog, inline }:
 
 const styles = StyleSheet.create({
   restFloating: { position: 'absolute', left: 0, right: 0, bottom: 76 },
+  restAboveSprint: { bottom: 136 },
   restInline: { marginBottom: 10 },
   iconAction: {
     width: 48,

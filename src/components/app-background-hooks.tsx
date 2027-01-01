@@ -23,6 +23,7 @@ import { usePlaceVisits } from '../hooks/use-place-visits';
 import { useProjectUnlocks } from '../hooks/use-project-unlocks';
 import { useReminderEngine } from '../hooks/use-reminder-engine';
 import { useRestTimer } from '../hooks/use-rest-timer';
+import { useSprintTimer } from '../hooks/use-sprint-timer';
 import { useSunlightDailyTotals } from '../hooks/use-sunlight-daily-totals';
 import { useSunlightTracking } from '../hooks/use-sunlight-tracking';
 import { useTimerNotification } from '../hooks/use-timer-notification';
@@ -76,5 +77,6 @@ export function AppBackgroundHooks({ storesReady, navigationRef }: Props) {
   useIdentityFillWatch(storesReady);
   useCravingAutoEnd(storesReady);
   useRestTimer(storesReady);
+  useSprintTimer(storesReady, navigationRef);
   return null;
 }

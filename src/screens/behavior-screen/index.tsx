@@ -25,6 +25,7 @@ import { BehaviorActions } from './components/behavior-actions';
 import { BehaviorLogList } from './components/behavior-log-list';
 import { BehaviorLogScreen } from './components/behavior-log-screen';
 import { DeadlockSyncCard } from './components/deadlock-sync-card';
+import { SprintStats } from './components/sprint-stats';
 import { SubFilterChips } from './components/sub-filter-chips';
 import { SubTagSheet } from './components/sub-tag-sheet';
 
@@ -215,6 +216,7 @@ export function BehaviorScreen() {
                   part="stats"
                   behavior={shownBehavior ?? behavior}
                 />
+                <SprintStats behavior={shownBehavior ?? behavior} />
                 <BehaviorGroupChips
                   behavior={behavior}
                   onSelect={handleSelectGroupMember}
@@ -257,6 +259,7 @@ export function BehaviorScreen() {
                     part="stats"
                     behavior={shownBehavior ?? behavior}
                   />
+                  <SprintStats behavior={shownBehavior ?? behavior} />
                   <BehaviorGroupChips
                     behavior={behavior}
                     onSelect={handleSelectGroupMember}

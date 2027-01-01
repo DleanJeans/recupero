@@ -9,6 +9,7 @@ import { getDayLineLabels, getNewerLogIds, groupLogsByRecency, hideSectionLogs }
 import { Colors } from '../../../utils/colors';
 import { getLogGapBounds } from '../../../utils/log-utils';
 import { getBehaviorRefill } from '../../../utils/need-utils';
+import { isTwoMinuteOn } from '../../../utils/sprint-utils';
 import { getDecayedLogs, getDecayXpByGap, getShortTargetLogs } from '../../../utils/xp-utils';
 import { BehaviorLogItem } from './behavior-log-item';
 import { BehaviorTimerRows } from './behavior-timer-rows';
@@ -40,6 +41,8 @@ export function BehaviorLogList({ behavior, onEditLog, onTagLog, header, compact
       [behavior.categoryId],
     ),
   );
+  // The 2-min timer button floats above the Log row (wide rows keep the buttons in their side panel)
+  const roomForSprint = useBehaviorStore(state => !compact && isTwoMinuteOn(behavior, state.categories));
   const energyConfig = useNeedsStore(state => state.needs.energy);
   // Only behaviours set (directly or via their category) to refill Energy by duration, e.g. Sleep.
   const energyRefill = useMemo(() => {
@@ -220,8 +223,8 @@ export function BehaviorLogList({ behavior, onEditLog, onTagLog, header, compact
   );
   const allHiddenNote = <Text style={styles.empty}>Every log here is decayed, so all are hidden.</Text>;
   const contentContainerStyle = useMemo(
-    () => [styles.listContent, logs.length === 0 && styles.emptyContainer],
-    [logs.length],
+    () => [styles.listContent, roomForSprint && styles.listRoomForSprint, logs.length === 0 && styles.emptyContainer],
+    [logs.length, roomForSprint],
   );
 
   return (
@@ -246,6 +249,9 @@ const styles = StyleSheet.create({
   },
   listContent: {
     paddingBottom: 80,
+  },
+  listRoomForSprint: {
+    paddingBottom: 140,
   },
   listHeader: {
     paddingBottom: 4,

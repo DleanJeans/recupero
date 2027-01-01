@@ -50,6 +50,10 @@ export const PATCH_NOTES: PatchNotesDay[] = [
         linkPhrase: 'Social screen',
       },
       {
+        text: '2-minute timer: switch it on for a category or behavior, count down, then log your reps and beat your best.',
+        ticket: 'REC-180',
+      },
+      {
         text: 'New Identity screen: “I’m someone who…” bars that fill with every log of the behaviors you pick.',
         ticket: 'REC-179',
         screen: 'Identity',

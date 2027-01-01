@@ -49,9 +49,16 @@ export interface Category {
   goalSkippedDates?: string[];
   /** Rest timer between sets that behaviours in this category inherit (see `BehaviorEntry.restTimer`). Undefined = off. */
   restTimer?: CategoryRestTimer;
+  /** 2-minute timer switched on for its behaviours (see `BehaviorEntry.twoMinute`). Undefined = off. */
+  twoMinute?: CategoryTwoMinute;
   /** "Muscles worked" switched on: the muscles its behaviours train unless they pick their own (see
    *  `BehaviorEntry.muscles`). An empty list = on with no default. Undefined = off. */
   muscles?: Muscle[];
+}
+
+/** `countField`: key of the number field filled in when the 2 minutes end. Undefined = pick one (reps first). */
+export interface CategoryTwoMinute {
+  countField?: string;
 }
 
 /** Category default for the rest timer. `alert: 'buzz'` vibrates without sound; undefined = sound + vibration. */
@@ -104,6 +111,9 @@ export interface LogEntry {
   subId?: string;
   /** Seconds rested before this log, measured from the previous log's rest timer. Undefined = no rest timer ran. */
   restSec?: number;
+  /** Set on a log of a 2-minute timer that ran its full length (the length in seconds). Only these count for its
+   *  best and last scores. Undefined = any other log. */
+  sprintSec?: number;
   /** The note this log had before the one-time "note names a task" migration linked it to that task. Kept so it can be undone. */
   migratedNote?: string;
 }
@@ -383,6 +393,8 @@ export interface BehaviorEntry {
   autoLogPlaces?: AutoLogPlaces;
   /** Rest timer after each log. Undefined = use the category's rest timer (see `BehaviorRestTimer`). */
   restTimer?: BehaviorRestTimer;
+  /** 2-minute timer: on or off for this behaviour. Undefined = follow its category's `twoMinute`. */
+  twoMinute?: boolean;
   /** Muscles each log trains: own list, `false` = none, undefined = its category's `muscles`. */
   muscles?: Muscle[] | false;
   /** Set only on the Routines card that stands for a whole group, so its XP is the members' sum. Never saved. */
