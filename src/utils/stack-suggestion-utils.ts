@@ -98,3 +98,22 @@ export function rankStackSuggestions(
     ...other.map(behavior => ({ behavior, group: 'other' as const })),
   ];
 }
+
+/**
+ * The suggestions the picker lists: ones matching the typed search and the picked category (none = every category),
+ * without the ticked ones, which the picker pins on top whatever the filter says.
+ */
+export function filterStackSuggestions(
+  suggestions: StackSuggestion[],
+  query: string,
+  categoryId: string | null,
+  pickedIds: string[] = [],
+): StackSuggestion[] {
+  const q = query.trim().toLowerCase();
+  return suggestions.filter(
+    ({ behavior }) =>
+      !pickedIds.includes(behavior.id) &&
+      (!categoryId || behavior.categoryId === categoryId) &&
+      (!q || behavior.name.toLowerCase().includes(q)),
+  );
+}

@@ -43,6 +43,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2027-01-01',
     items: [
+      { text: 'The behaviour search dialog now has category chips to narrow the list.', ticket: 'REC-185' },
       {
         text: 'An identity can count only long enough logs, like Sleep of 7h or longer. Set it on New identity or when editing one.',
         ticket: 'REC-183',

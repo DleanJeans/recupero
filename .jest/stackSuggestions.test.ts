@@ -1,5 +1,5 @@
 import type { BehaviorEntry, LogEntry } from '../src/types/behavior';
-import { rankStackSuggestions } from '../src/utils/stack-suggestion-utils';
+import { filterStackSuggestions, rankStackSuggestions } from '../src/utils/stack-suggestion-utils';
 
 const MIN = 60 * 1000;
 const HOUR = 60 * MIN;
@@ -70,5 +70,31 @@ describe('rankStackSuggestions', () => {
     const a = behavior('a', [{ timestamp: t0 }]);
     const b = behavior('b', [{ timestamp: t0 + HOUR }]);
     expect(ids(undefined, [a, b])).toEqual(['b:other', 'a:other']);
+  });
+});
+
+describe('filterStackSuggestions', () => {
+  const list = rankStackSuggestions(
+    [
+      behavior('Walk', [], { categoryId: 'health' }),
+      behavior('Water', [], { categoryId: 'health' }),
+      behavior('Wash', [], { categoryId: 'home' }),
+      behavior('Nap'),
+    ],
+    undefined,
+  );
+  const names = (...args: [string, string | null, string[]?]) =>
+    filterStackSuggestions(list, ...args)
+      .map(({ behavior }) => behavior.id)
+      .sort();
+
+  it('narrows to the picked category and searches inside it', () => {
+    expect(names('', null)).toEqual(['Nap', 'Walk', 'Wash', 'Water']);
+    expect(names('', 'health')).toEqual(['Walk', 'Water']);
+    expect(names(' WA ', 'home')).toEqual(['Wash']);
+  });
+
+  it('leaves out ticked behaviours', () => {
+    expect(names('wa', 'health', ['Walk'])).toEqual(['Water']);
   });
 });

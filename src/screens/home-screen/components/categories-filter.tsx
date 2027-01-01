@@ -4,8 +4,8 @@ import React, { useMemo, useRef, useState } from 'react';
 import type { LayoutChangeEvent } from 'react-native';
 import { PanResponder, Pressable, StyleSheet, View } from 'react-native';
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
-import { AppIcon } from '../../../components/app-icon';
 import { ToggleNamesButton } from '../../../components/category-picker/toggle-names-button';
+import { CategoryPill, categoryPillStyles } from '../../../components/category-pill';
 import { Text } from '../../../components/text';
 import { useBehaviorStore } from '../../../store/behavior-store';
 import { useSettingsStore } from '../../../store/settings-store';
@@ -22,7 +22,6 @@ import { CATEGORY_CHIP_GAP, fitCategoryRow } from '../../../utils/category-row-u
 import { Colors } from '../../../utils/colors';
 
 const CATEGORY_GRID_ANIMATION_DURATION = 240;
-const CATEGORY_CHIP_HEIGHT = 32;
 const MORE_CHIP_WIDTH = 62;
 const SWIPE_ACTIVATE_DISTANCE = 8;
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
@@ -164,7 +163,7 @@ export const CategoriesFilter = React.memo(function CategoriesFilter({ selectedC
           }}
           style={styles.grid}
         >
-          <CategoryChip
+          <CategoryPill
             label="All"
             count={allCount}
             active={selectedCategoryId === null}
@@ -173,7 +172,7 @@ export const CategoriesFilter = React.memo(function CategoriesFilter({ selectedC
             onPress={() => onSelectCategory(null)}
           />
           {visibleCategories.map(category => (
-            <CategoryChip
+            <CategoryPill
               key={category.id}
               icon={category.emoji}
               label={category.name}
@@ -186,7 +185,7 @@ export const CategoriesFilter = React.memo(function CategoriesFilter({ selectedC
             />
           ))}
           {showArchivedChip && (
-            <CategoryChip
+            <CategoryPill
               icon="🗄️"
               label={ARCHIVED_FILTER_LABEL}
               count={archivedCount}
@@ -225,7 +224,7 @@ function CategoryExpandButton({ expanded, hiddenCount, onPress }: CategoryExpand
       accessibilityState={{ expanded }}
       onPress={onPress}
       hitSlop={6}
-      style={({ pressed }) => [styles.chip, styles.toggleChip, pressed && styles.chipPressed]}
+      style={({ pressed }) => [categoryPillStyles.chip, styles.toggleChip, pressed && categoryPillStyles.chipPressed]}
     >
       <Text
         style={styles.toggleLabel}
@@ -233,63 +232,6 @@ function CategoryExpandButton({ expanded, hiddenCount, onPress }: CategoryExpand
       >
         {expanded ? 'Less ▴' : hiddenCount > 0 ? `+${hiddenCount} ▾` : 'More ▾'}
       </Text>
-    </Pressable>
-  );
-}
-
-interface CategoryChipProps {
-  icon?: string;
-  iconOnly?: boolean;
-  label: string;
-  count: number;
-  active: boolean;
-  onPress: () => void;
-  onLongPress?: () => void;
-  onLayout?: (event: LayoutChangeEvent) => void;
-  /** Dashed border, for the Archived chip. */
-  dashed?: boolean;
-}
-
-function CategoryChip({
-  icon,
-  iconOnly = false,
-  label,
-  count,
-  active,
-  onPress,
-  onLongPress,
-  onLayout,
-  dashed = false,
-}: CategoryChipProps) {
-  return (
-    <Pressable
-      accessibilityLabel={`${label}, ${count} behaviors`}
-      accessibilityRole="button"
-      accessibilityState={{ selected: active }}
-      onLongPress={onLongPress}
-      onLayout={onLayout}
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.chip,
-        dashed && styles.chipDashed,
-        active && styles.chipActive,
-        pressed && styles.chipPressed,
-      ]}
-    >
-      {icon ? (
-        <AppIcon
-          value={icon}
-          style={[styles.icon, !active && styles.iconInactive]}
-        />
-      ) : (
-        iconOnly && (
-          <Text style={[styles.chipLabel, active ? styles.chipLabelActive : styles.chipLabelInactive]}>{label}</Text>
-        )
-      )}
-      {!iconOnly && (
-        <Text style={[styles.chipLabel, active ? styles.chipLabelActive : styles.chipLabelInactive]}>{label}</Text>
-      )}
-      <Text style={[styles.count, active ? styles.countActive : styles.countInactive]}>{count}</Text>
     </Pressable>
   );
 }
@@ -321,54 +263,5 @@ const styles = StyleSheet.create({
     gap: CATEGORY_CHIP_GAP,
     width: '100%',
     alignItems: 'center',
-  },
-  chip: {
-    height: CATEGORY_CHIP_HEIGHT,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 11,
-    backgroundColor: Colors.bg.card,
-    borderColor: Colors.border.default,
-    borderRadius: CATEGORY_CHIP_HEIGHT / 2,
-    borderWidth: 1,
-  },
-  chipDashed: {
-    borderStyle: 'dashed',
-    borderColor: Colors.border.light,
-  },
-  chipActive: {
-    backgroundColor: 'rgba(74, 222, 128, 0.12)',
-    borderColor: 'rgba(74, 222, 128, 0.4)',
-  },
-  chipPressed: {
-    opacity: 0.7,
-  },
-  icon: {
-    fontSize: 14,
-  },
-  iconInactive: {
-    opacity: 0.85,
-  },
-  chipLabel: {
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  chipLabelActive: {
-    color: Colors.type.desirable,
-  },
-  chipLabelInactive: {
-    color: Colors.text.muted,
-  },
-  count: {
-    fontSize: 12,
-    fontWeight: '700',
-    fontVariant: ['tabular-nums'],
-  },
-  countActive: {
-    color: Colors.type.desirable,
-  },
-  countInactive: {
-    color: Colors.text.dim,
   },
 });

@@ -7,10 +7,17 @@ import { Button } from '../../../components/button';
 import { Text, TextInput } from '../../../components/text';
 import { useActiveBehaviors } from '../../../hooks/use-active-behaviors';
 import { useKeyboardVisible } from '../../../hooks/use-keyboard-visible';
+import { useBehaviorStore } from '../../../store/behavior-store';
 import type { BehaviorEntry } from '../../../types/behavior';
+import { computeBehaviorCounts } from '../../../utils/behavior-counts';
 import { capitalizeFirst } from '../../../utils/behavior-group-utils';
 import { Colors } from '../../../utils/colors';
-import { rankStackSuggestions, type StackSuggestionGroup } from '../../../utils/stack-suggestion-utils';
+import {
+  filterStackSuggestions,
+  rankStackSuggestions,
+  type StackSuggestionGroup,
+} from '../../../utils/stack-suggestion-utils';
+import { StackPickerCategoryRow } from './stack-picker-category-row';
 
 const GROUP_LABELS: Record<StackSuggestionGroup, string> = {
   stacked: 'Stacked before',
@@ -48,6 +55,8 @@ export function StackBehaviorPickerModal({
   const behaviors = useActiveBehaviors();
   const [query, setQuery] = useState('');
   const [picked, setPicked] = useState<string[]>([]);
+  const [categoryId, setCategoryId] = useState<string | null>(null);
+  const categories = useBehaviorStore(state => state.categories);
   const multiple = onPickMany != null;
 
   const ranked = useMemo(() => {
@@ -56,16 +65,25 @@ export function StackBehaviorPickerModal({
     return rankStackSuggestions(behaviors, current, excludeIds);
   }, [visible, behaviors, behaviorId, excludeIds]);
 
+  const { behaviorCounts, allCount } = useMemo(
+    () => computeBehaviorCounts(ranked.map(({ behavior }) => behavior)),
+    [ranked],
+  );
+  // Only categories with something to pick get a chip.
+  const shownCategories = useMemo(
+    () => categories.filter(category => behaviorCounts[category.id]),
+    [categories, behaviorCounts],
+  );
+  const activeCategory = shownCategories.find(category => category.id === categoryId);
+  const activeCategoryId = activeCategory?.id ?? null;
+
   const rows = useMemo(() => {
-    const q = query.trim().toLowerCase();
     // Ticked behaviours (multi pick) stay on top in tap order, so the selection is always in view.
     const pickedRows: PickerRow[] = picked.flatMap(id => {
       const found = ranked.find(({ behavior }) => behavior.id === id);
       return found ? [{ kind: 'behavior' as const, behavior: found.behavior }] : [];
     });
-    const matches = ranked.filter(
-      ({ behavior }) => !picked.includes(behavior.id) && (!q || behavior.name.toLowerCase().includes(q)),
-    );
+    const matches = filterStackSuggestions(ranked, query, activeCategoryId, picked);
     const showHeaders = matches.some(({ group }) => group !== 'other');
     const result: PickerRow[] = [...pickedRows];
     matches.forEach(({ behavior, group }, index) => {
@@ -75,10 +93,11 @@ export function StackBehaviorPickerModal({
       result.push({ kind: 'behavior', behavior });
     });
     return result;
-  }, [ranked, query, picked]);
+  }, [ranked, query, activeCategoryId, picked]);
 
   const close = () => {
     setQuery('');
+    setCategoryId(null);
     setPicked([]);
     onClose();
   };
@@ -89,6 +108,7 @@ export function StackBehaviorPickerModal({
       return;
     }
     setQuery('');
+    setCategoryId(null);
     onPick?.(id);
   };
 
@@ -109,6 +129,7 @@ export function StackBehaviorPickerModal({
   const handleAdd = () => {
     const ids = picked;
     setQuery('');
+    setCategoryId(null);
     setPicked([]);
     onPickMany?.(ids);
   };
@@ -125,7 +146,7 @@ export function StackBehaviorPickerModal({
           style={StyleSheet.absoluteFill}
           onPress={close}
         />
-        <View style={styles.sheet}>
+        <View style={[styles.sheet, keyboardUp && styles.sheetKeyboardUp]}>
           <TextInput
             style={styles.search}
             placeholder="Search behaviours"
@@ -133,7 +154,17 @@ export function StackBehaviorPickerModal({
             value={query}
             onChangeText={setQuery}
           />
+          {shownCategories.length > 0 && (
+            <StackPickerCategoryRow
+              categories={shownCategories}
+              counts={behaviorCounts}
+              allCount={allCount}
+              selectedId={activeCategoryId}
+              onSelect={setCategoryId}
+            />
+          )}
           <FlatList
+            style={styles.list}
             data={rows}
             keyExtractor={row => (row.kind === 'header' ? `header:${row.group}` : row.behavior.id)}
             keyboardShouldPersistTaps="handled"
@@ -194,7 +225,22 @@ export function StackBehaviorPickerModal({
                 </Pressable>
               ) : null
             }
-            ListEmptyComponent={<Text style={styles.empty}>No behaviours found</Text>}
+            ListEmptyComponent={
+              <View>
+                <Text style={styles.empty}>
+                  {activeCategory ? `No behaviours found in ${activeCategory.name}` : 'No behaviours found'}
+                </Text>
+                {activeCategory ? (
+                  <Pressable
+                    onPress={() => setCategoryId(null)}
+                    accessibilityRole="button"
+                    hitSlop={8}
+                  >
+                    <Text style={styles.searchAll}>Search all categories</Text>
+                  </Pressable>
+                ) : null}
+              </View>
+            }
           />
           {multiple && (
             <Button
@@ -219,13 +265,16 @@ const styles = StyleSheet.create({
     padding: 24,
     backgroundColor: 'rgba(0,0,0,0.6)',
   },
+  // A set height, so filtering never resizes the dialog.
   sheet: {
-    maxHeight: '80%',
+    height: '80%',
     backgroundColor: Colors.bg.card,
     borderRadius: 12,
     padding: 12,
     gap: 8,
   },
+  sheetKeyboardUp: { height: '55%' },
+  list: { flex: 1 },
   search: {
     backgroundColor: Colors.bg.input,
     color: Colors.text.primary,
@@ -290,5 +339,11 @@ const styles = StyleSheet.create({
     color: Colors.text.muted,
     textAlign: 'center',
     paddingVertical: 24,
+  },
+  searchAll: {
+    color: Colors.type.desirable,
+    fontWeight: '600',
+    textAlign: 'center',
+    paddingBottom: 16,
   },
 });
