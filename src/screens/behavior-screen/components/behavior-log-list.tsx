@@ -171,8 +171,8 @@ export function BehaviorLogList({ behavior, onEditLog, onTagLog, header, compact
               <View style={styles.toggles}>
                 {(hideRed || decayedLogIds.size > 0) && (
                   <ListToggle
-                    label="Hide red"
-                    accessibilityLabel="Hide red logs"
+                    label="Hide decayed"
+                    accessibilityLabel="Hide decayed logs"
                     checked={hideRed}
                     onPress={() => setHideRed(!hideRed)}
                   />
@@ -218,7 +218,7 @@ export function BehaviorLogList({ behavior, onEditLog, onTagLog, header, compact
     ),
     [behavior.id, energyRefill, header, logs.length],
   );
-  const allHiddenNote = <Text style={styles.empty}>Every log here is red, so all are hidden.</Text>;
+  const allHiddenNote = <Text style={styles.empty}>Every log here is decayed, so all are hidden.</Text>;
   const contentContainerStyle = useMemo(
     () => [styles.listContent, logs.length === 0 && styles.emptyContainer],
     [logs.length],

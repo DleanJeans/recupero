@@ -43,6 +43,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2027-01-01',
     items: [
+      { text: 'The Hide red switch on the log list is now called Hide decayed.', ticket: 'REC-30' },
       {
         text: 'Add ties: Done now saves the names you picked a relation for, instead of asking to discard.',
         ticket: 'REC-159',
