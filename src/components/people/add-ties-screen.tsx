@@ -307,7 +307,9 @@ export function AddTiesScreen({ anchorId: startId, onClose }: AddTiesScreenProps
     </Button>
   );
 
-  const doneButton = (
+  // Landscape has the room to keep Done beside Save; portrait keeps it in the top bar
+  const doneInFooter = landscape;
+  const topDone = doneInFooter ? undefined : (
     <Button
       variant="icon"
       onPress={done}
@@ -315,6 +317,19 @@ export function AddTiesScreen({ anchorId: startId, onClose }: AddTiesScreenProps
     >
       Done
     </Button>
+  );
+  const footerButtons = doneInFooter ? (
+    <View style={styles.footerRow}>
+      <Button
+        variant="secondary"
+        onPress={done}
+      >
+        Done
+      </Button>
+      <View style={styles.flex}>{saveButton}</View>
+    </View>
+  ) : (
+    saveButton
   );
 
   if (columns) {
@@ -342,7 +357,6 @@ export function AddTiesScreen({ anchorId: startId, onClose }: AddTiesScreenProps
             />
           </View>
         }
-        rightContent={doneButton}
         onClose={close}
       >
         <AddTiesColumns
@@ -383,7 +397,7 @@ export function AddTiesScreen({ anchorId: startId, onClose }: AddTiesScreenProps
           }
           footer={
             <>
-              {saveButton}
+              {footerButtons}
               <Text style={styles.keys}>{`Enter adds a name · ${modKey()} Enter saves`}</Text>
             </>
           }
@@ -402,7 +416,7 @@ export function AddTiesScreen({ anchorId: startId, onClose }: AddTiesScreenProps
     <FullScreenModal
       title="Add ties"
       onClose={close}
-      rightContent={doneButton}
+      rightContent={topDone}
     >
       <KeyboardAwareScrollView
         style={styles.flex}
@@ -440,7 +454,7 @@ export function AddTiesScreen({ anchorId: startId, onClose }: AddTiesScreenProps
       </KeyboardAwareScrollView>
       <KeyboardStickyView offset={{ opened: insets.bottom }}>
         <View style={[styles.footer, { paddingBottom: 12 + insets.bottom }]}>
-          <View style={column}>{saveButton}</View>
+          <View style={column}>{footerButtons}</View>
         </View>
       </KeyboardStickyView>
     </FullScreenModal>
@@ -458,6 +472,7 @@ const MAX_ADDED = 12;
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   done: { paddingHorizontal: 8 },
+  footerRow: { flexDirection: 'row', gap: 8 },
   header: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, overflow: 'hidden' },
   title: { color: Colors.text.primary, fontSize: 20, fontWeight: '700', marginRight: 12 },
   pickedBox: {

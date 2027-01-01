@@ -52,6 +52,10 @@ export const PATCH_NOTES: PatchNotesDay[] = [
       },
       { text: 'Pins on the Places map now sit right on their places.', ticket: 'REC-170', web: true },
       {
+        text: 'Add ties in landscape: Done is now beside Save tie at the bottom.',
+        ticket: 'REC-171',
+      },
+      {
         text: 'In wide windows, tab buttons are only as wide as their words, and the Map fits them on one row.',
         ticket: 'REC-167',
         web: true,

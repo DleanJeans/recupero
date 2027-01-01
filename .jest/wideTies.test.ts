@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import type { PersonTie } from '../src/types/person';
 import { pickOnEnter, RELATION_ROWS, type SearchPerson } from '../src/utils/add-ties-utils';
 import { layoutFamily, withSharedParents } from '../src/utils/family-layout';
@@ -15,6 +16,13 @@ describe('the wide Add ties screen', () => {
     expect(pickOnEnter(people, 'ba')?.id).toBe('Bao');
     expect(pickOnEnter(people, 'Zed')).toBeUndefined();
     expect(pickOnEnter(people, ' ')).toBeUndefined();
+  });
+
+  it('keeps Done beside Save in landscape, and in the top bar only in portrait', () => {
+    const screen = readFileSync('src/components/people/add-ties-screen.tsx', 'utf8');
+    expect(screen).toContain('const doneInFooter = landscape;');
+    expect(screen.match(/\{footerButtons\}/g)).toHaveLength(2);
+    expect(screen.match(/rightContent=\{topDone\}/g)).toHaveLength(1);
   });
 });
 
