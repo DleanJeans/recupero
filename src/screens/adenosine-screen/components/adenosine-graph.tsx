@@ -52,11 +52,13 @@ export function AdenosineGraph({ chart, height, reveal, onReplay }: AdenosineGra
             guideColor={Colors.type.undesirable}
             shade={chart.shade}
             xLabels={chart.xLabels}
+            markX={chart.nowLine}
             reveal={reveal}
           />
         </Pressable>
         <Text style={styles.hint}>
-          Shaded = asleep · dashed line = max · bright line = daily trend
+          Shaded = asleep · red = max · bright = trend
+          {chart.hasTonight && ' · dashed = tonight'}
           {chart.hasGaps && ' · dotted = no sleep logged'}
         </Text>
       </View>

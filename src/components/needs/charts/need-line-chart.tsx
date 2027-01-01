@@ -1,7 +1,14 @@
 import React, { useMemo, useState } from 'react';
 import { type LayoutChangeEvent, Pressable, StyleSheet, View } from 'react-native';
 import type { SharedValue } from 'react-native-reanimated';
-import { dropCrowdedEnds, getDotsAlong, simplifyPolyline, splitAtBreaks, thinPoints } from '../../../utils/chart-utils';
+import {
+  dropCrowdedEnds,
+  getDashesAlong,
+  getDotsAlong,
+  simplifyPolyline,
+  splitAtBreaks,
+  thinPoints,
+} from '../../../utils/chart-utils';
 import { Colors } from '../../../utils/colors';
 import { Text } from '../../text';
 import { LineReveal } from './line-reveal';
@@ -22,6 +29,8 @@ export interface ChartSeries {
   width?: number;
   /** Drawn as a row of dots, e.g. across days with no data. */
   dotted?: boolean;
+  /** Drawn in dashes, e.g. what's still to come. */
+  dashed?: boolean;
 }
 
 export interface ChartDot {
@@ -49,6 +58,8 @@ interface NeedLineChartProps {
   /** Shaded x ranges, e.g. quiet hours. */
   shade?: ReadonlyArray<{ from: number; to: number }>;
   xLabels?: ReadonlyArray<{ x: number; label: string }>;
+  /** Thin upright line, e.g. at now when the lines run past it. */
+  markX?: number;
   /** Share of the width the lines are drawn to (0 to 1), to animate them from left to right. Omit for still lines. */
   reveal?: SharedValue<number>;
 }
@@ -58,6 +69,9 @@ const DASH = 5;
 const DOT = 9;
 /** Spacing of the dots of a dotted series. */
 const DOTTED_STEP = 6;
+/** Length and spacing of the dashes of a dashed series. */
+const DASHED_LENGTH = 6;
+const DASHED_GAP = 4;
 /** Wide enough for a date like "Dec 20" on one line. */
 const LABEL_WIDTH = 44;
 /** Centres of two day names closer than this print on top of each other. */
@@ -82,6 +96,7 @@ export function NeedLineChart({
   onDotPress,
   shade,
   xLabels,
+  markX,
   reveal,
 }: NeedLineChartProps) {
   const [width, setWidth] = useState(0);
@@ -109,6 +124,21 @@ export function NeedLineChart({
       const points = simplifyPolyline(
         thinPoints(line.points, MAX_POINTS).map(point => ({ x: sx(point.x), y: sy(point.y) })),
       );
+      if (line.dashed) {
+        getDashesAlong(points, DASHED_LENGTH, DASHED_GAP).forEach(([from, to], n) => {
+          const length = Math.max(w, Math.hypot(to.x - from.x, to.y - from.y));
+          result.push({
+            key: `${line.key}-${n}`,
+            left: (from.x + to.x) / 2 - length / 2,
+            top: (from.y + to.y) / 2 - w / 2,
+            length,
+            angle: Math.atan2(to.y - from.y, to.x - from.x),
+            color: line.color,
+            w,
+          });
+        });
+        continue;
+      }
       for (let i = 0; i + 1 < points.length; i++) {
         const { x: x1, y: y1 } = points[i];
         const { x: x2, y: y2 } = points[i + 1];
@@ -172,6 +202,7 @@ export function NeedLineChart({
                 style={[styles.shade, { left: sx(range.from), width: Math.max(0, sx(range.to) - sx(range.from)) }]}
               />
             ))}
+            {markX != null && <View style={[styles.mark, { left: sx(markX) }]} />}
             {guideY != null &&
               Array.from({ length: Math.ceil(width / (DASH * 2)) }, (_, i) => (
                 <View
@@ -243,6 +274,13 @@ const styles = StyleSheet.create({
     top: 0,
     bottom: 0,
     backgroundColor: 'rgba(255,255,255,0.04)',
+  },
+  mark: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    width: 1,
+    backgroundColor: 'rgba(255,255,255,0.22)',
   },
   dash: {
     position: 'absolute',

@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { NEED_TONE_COLORS } from '../../../components/needs/need-bar-row';
 import { Text } from '../../../components/text';
 import type { useAdenosine } from '../../../hooks/use-adenosine';
-import { useAdenosineTonight } from '../../../hooks/use-adenosine-tonight';
+import type { useAdenosineTonight } from '../../../hooks/use-adenosine-tonight';
 import { useAdenosineStore } from '../../../store/adenosine-store';
 import {
   ADENOSINE_AMBER_RATIO,
@@ -20,12 +20,12 @@ const STRIPE_MAX = 80;
 
 interface AdenosineNowCardProps {
   adenosine: ReturnType<typeof useAdenosine>;
+  tonight: ReturnType<typeof useAdenosineTonight>;
 }
 
 /** Buildup now as a big number and bar, and what it comes to tonight if you stay up until your usual bedtime. */
-export function AdenosineNowCard({ adenosine }: AdenosineNowCardProps) {
+export function AdenosineNowCard({ adenosine, tonight }: AdenosineNowCardProps) {
   const maxHours = useAdenosineStore(state => state.maxHours);
-  const tonight = useAdenosineTonight(adenosine);
   const { hours } = adenosine;
   if (hours == null) {
     return (

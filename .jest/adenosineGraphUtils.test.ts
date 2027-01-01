@@ -4,6 +4,7 @@ import {
   getNewestSyncedEnd,
   getNewSleepStart,
   getReplayShare,
+  getTonightLines,
   MIN_REPLAY_SHARE,
 } from '../src/utils/adenosine-graph-utils';
 import { DEFAULT_ADENOSINE_SETTINGS, getAdenosineSleeps, simulateAdenosine } from '../src/utils/adenosine-utils';
@@ -16,6 +17,8 @@ const sleep = (startH: number, endH: number, synced = true) => ({
   end: T0 + endH * H,
   ...(synced && { synced }),
 });
+
+import { movingAverageTrend } from '../src/utils/chart-utils';
 
 describe('getLastNightStart', () => {
   it('has nothing without sleep', () => {
@@ -98,4 +101,41 @@ describe('synced sleeps', () => {
 it('remembering the sleep shown starts no Cloud sync', () => {
   expect(onlyDeviceOnlyChange('recupero-adenosine', { maxHours: 16, seenSleepEnd: 2 }, { maxHours: 16 })).toBe(true);
   expect(onlyDeviceOnlyChange('recupero-adenosine', { maxHours: 18 }, { maxHours: 16 })).toBe(false);
+});
+
+describe('getTonightLines', () => {
+  const H = 3_600_000;
+  const linear = { model: 'linear' as const, maxHours: 16, clearPerHour: 2 };
+  // Three days of 16h up, 8h asleep, then 7h up until now.
+  const line = [0, 1, 2].flatMap(day => [
+    { x: day * 24 * H, y: 0 },
+    { x: (day * 24 + 16) * H, y: 16 },
+  ]);
+  line.push({ x: 72 * H, y: 0 }, { x: 79 * H, y: 7 });
+  const trend = movingAverageTrend(line, 24 * H);
+  const now = 79 * H;
+  const bed = 88 * H;
+
+  it('carries both lines on from where they are now, up to bedtime', () => {
+    const tonight = getTonightLines(line, trend, bed, linear);
+    expect(tonight.line[0]).toEqual({ x: now, y: 7 });
+    expect(tonight.line.at(-1)?.x).toBe(bed);
+    expect(tonight.line.at(-1)?.y).toBeCloseTo(16);
+    expect(tonight.trend[0].x).toBe(now);
+    expect(tonight.trend[0].y).toBeCloseTo(trend[trend.length - 1].y);
+    expect(tonight.trend.at(-1)?.x).toBe(bed);
+    expect(tonight.trend.at(-1)?.y).toBeGreaterThan(tonight.trend[0].y);
+  });
+
+  it('bends on the research curve', () => {
+    const { line: ahead } = getTonightLines(line, trend, bed, { ...linear, model: 'curve' });
+    const first = ahead[1].y - ahead[0].y;
+    const last = ahead[ahead.length - 1].y - ahead[ahead.length - 2].y;
+    expect(last).toBeLessThan(first);
+  });
+
+  it('has nothing without a line or once bedtime is here', () => {
+    expect(getTonightLines([], [], bed, linear)).toEqual({ line: [], trend: [] });
+    expect(getTonightLines(line, trend, now, linear)).toEqual({ line: [], trend: [] });
+  });
 });

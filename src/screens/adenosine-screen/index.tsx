@@ -12,6 +12,7 @@ import { wideContentStyle } from '../../components/wide-container';
 import { useAdenosine } from '../../hooks/use-adenosine';
 import { useAdenosineChart } from '../../hooks/use-adenosine-chart';
 import { useAdenosineGraphPlay } from '../../hooks/use-adenosine-graph-play';
+import { useAdenosineTonight } from '../../hooks/use-adenosine-tonight';
 import { useIsLandscape, useIsWide, useMeasuredWidth } from '../../hooks/use-wide-layout';
 import { useHealthStore } from '../../store/health-store';
 import { type AdenosineTab, useScreenUiStore } from '../../store/screen-ui-store';
@@ -46,7 +47,8 @@ export function AdenosineScreen() {
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
   const adenosine = useAdenosine();
-  const chart = useAdenosineChart(adenosine);
+  const tonight = useAdenosineTonight(adenosine);
+  const chart = useAdenosineChart({ ...adenosine, tonightAt: tonight?.at });
   const savedTab = useScreenUiStore(state => state.adenosineTab);
   const setTab = useScreenUiStore(state => state.setAdenosineTab);
   const syncError = useHealthStore(state => state.lastError != null);
@@ -162,7 +164,10 @@ export function AdenosineScreen() {
           <View style={styles.panes}>
             <View style={styles.sidePane}>
               <ScrollView {...scrollProps}>
-                <AdenosineNowCard adenosine={adenosine} />
+                <AdenosineNowCard
+                  adenosine={adenosine}
+                  tonight={tonight}
+                />
                 {sleepsContent}
                 <AdenosineNeedsToggle />
               </ScrollView>
@@ -183,7 +188,10 @@ export function AdenosineScreen() {
         ) : (
           <>
             <View style={styles.now}>
-              <AdenosineNowCard adenosine={adenosine} />
+              <AdenosineNowCard
+                adenosine={adenosine}
+                tonight={tonight}
+              />
             </View>
             <IconTabs
               tabs={TABS}

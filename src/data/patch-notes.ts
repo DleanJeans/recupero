@@ -44,6 +44,12 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2027-01-01',
     items: [
       {
+        text: 'The Adenosine graph now carries on in dashes to your usual bedtime, so you see tonight’s buildup.',
+        ticket: 'REC-166',
+        screen: 'Adenosine',
+        linkPhrase: 'Adenosine graph',
+      },
+      {
         text: 'The Places map should no longer look skewed until you drag the sidebar.',
         ticket: 'REC-170',
         screen: 'SavedPlaces',
