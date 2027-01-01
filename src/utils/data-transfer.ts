@@ -58,7 +58,28 @@ function isPersistedStore(value: string | null | undefined): value is string {
   }
 }
 
-async function writeBackupFile(): Promise<{ file: File; summary: string }> {
+function writeCacheFile(name: string, text: string): File {
+  const file = new File(Paths.cache, name);
+  file.write(text);
+  return file;
+}
+
+/** Hands a file to the person: the share sheet on the phone, a normal download in the browser. */
+async function shareTextFile(name: string, text: string, mimeType: string, dialogTitle: string): Promise<void> {
+  if (Platform.OS !== 'web') {
+    await Sharing.shareAsync(writeCacheFile(name, text).uri, { mimeType, dialogTitle });
+    return;
+  }
+  const url = URL.createObjectURL(new Blob([text], { type: mimeType }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = name;
+  link.click();
+  // Some browsers start reading the file only after the click has finished
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
+async function buildBackup(): Promise<{ name: string; json: string; summary: string }> {
   const [behaviors, settings, shop, cues, checklists, people, projects, inventory, dashboards] = await Promise.all([
     AsyncStorage.getItem(STORAGE_KEYS.behaviors),
     AsyncStorage.getItem(STORAGE_KEYS.settings),
@@ -89,21 +110,18 @@ async function writeBackupFile(): Promise<{ file: File; summary: string }> {
   };
 
   const json = JSON.stringify(data, null, 2);
-  const filename = `recupero-backup-${new Date().toISOString().slice(0, 10)}.json`;
-  const file = new File(Paths.cache, filename);
-
-  file.write(json);
+  const name = `recupero-backup-${new Date().toISOString().slice(0, 10)}.json`;
 
   const behaviorState = behaviors ? JSON.parse(behaviors).state : null;
   const behaviorCount = behaviorState?.behaviors?.length ?? 0;
   const taskCount = behaviorState?.tasks?.length ?? 0;
-  return { file, summary: `${behaviorCount} behaviors and ${taskCount} tasks` };
+  return { name, json, summary: `${behaviorCount} behaviors and ${taskCount} tasks` };
 }
 
 export async function exportToFile(): Promise<{ success: boolean; message: string }> {
   try {
-    const { file, summary } = await writeBackupFile();
-    await Sharing.shareAsync(file.uri, { mimeType: 'application/json', dialogTitle: 'Export Recupero Data' });
+    const { name, json, summary } = await buildBackup();
+    await shareTextFile(name, json, 'application/json', 'Export Recupero Data');
     return { success: true, message: `Exported ${summary}` };
   } catch (error) {
     return { success: false, message: `Export failed: ${error instanceof Error ? error.message : 'Unknown error'}` };
@@ -113,8 +131,8 @@ export async function exportToFile(): Promise<{ success: boolean; message: strin
 /** Exports a backup and opens it straight in the Recupero dev build, which offers to import it. */
 export async function sendToDevBuild(): Promise<{ success: boolean; message: string }> {
   try {
-    const { file, summary } = await writeBackupFile();
-    const opened = await sendFileToDev(file.uri);
+    const { name, json, summary } = await buildBackup();
+    const opened = await sendFileToDev(writeCacheFile(name, json).uri);
     if (!opened) {
       return { success: false, message: 'Recupero Dev is not installed, or it was built before Send to dev existed' };
     }
@@ -128,11 +146,11 @@ export async function sendToDevBuild(): Promise<{ success: boolean; message: str
 export async function exportJournal(): Promise<{ success: boolean; message: string }> {
   try {
     const { pages } = useJournalStore.getState();
-    const file = new File(Paths.cache, `recupero-journal-${new Date().toISOString().slice(0, 10)}.md`);
     const { tasks, behaviors } = useBehaviorStore.getState();
     const targets = { tasks, behaviors, people: usePeopleStore.getState().people };
-    file.write(buildJournalMarkdown(pages, (type, id) => resolveLinkTarget(type, id, targets)?.label));
-    await Sharing.shareAsync(file.uri, { mimeType: 'text/markdown', dialogTitle: 'Export journal' });
+    const markdown = buildJournalMarkdown(pages, (type, id) => resolveLinkTarget(type, id, targets)?.label);
+    const name = `recupero-journal-${new Date().toISOString().slice(0, 10)}.md`;
+    await shareTextFile(name, markdown, 'text/markdown', 'Export journal');
     return { success: true, message: `Exported ${pages.length} pages` };
   } catch (error) {
     return { success: false, message: `Export failed: ${error instanceof Error ? error.message : 'Unknown error'}` };

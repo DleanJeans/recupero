@@ -87,6 +87,14 @@ export const PATCH_NOTES: PatchNotesDay[] = [
         linkPhrase: 'Adenosine graph',
       },
       {
+        text: 'Export in Settings now downloads your backup, and Export journal your pages.',
+        ticket: 'REC-155',
+        screen: 'Settings',
+        web: true,
+        linkPhrase: 'Settings',
+        params: { tab: 'app' },
+      },
+      {
         text: 'Import in Settings now loads your backup file. Before, your data stayed as it was.',
         ticket: 'REC-155',
         screen: 'Settings',
