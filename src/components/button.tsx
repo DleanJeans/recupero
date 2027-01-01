@@ -23,6 +23,9 @@ interface Props {
   style?: StyleProp<ViewStyle>;
   onPress?: (event: GestureResponderEvent) => void;
   onLongPress?: (event: GestureResponderEvent) => void;
+  /** Mouse over and out, on the web */
+  onHoverIn?: () => void;
+  onHoverOut?: () => void;
   disabled?: boolean;
   accessibilityLabel?: string;
   accessibilityHint?: string;
@@ -56,6 +59,8 @@ export function Button({
   style,
   onPress,
   onLongPress,
+  onHoverIn,
+  onHoverOut,
   disabled,
   accessibilityLabel,
   accessibilityHint,
@@ -77,6 +82,8 @@ export function Button({
       ]}
       onPress={onPress}
       onLongPress={onLongPress}
+      onHoverIn={onHoverIn}
+      onHoverOut={onHoverOut}
       disabled={disabled}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}

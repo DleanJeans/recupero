@@ -18,6 +18,7 @@ import { Text } from '../text';
 import { UpdateReadyPill } from '../update-ready-pill';
 import { SideNavItem } from './side-nav-item';
 import { SidebarEditor } from './sidebar-editor';
+import { SidebarHeaderButton } from './sidebar-header-button';
 
 interface SideNavProps {
   activeId: string | undefined;
@@ -108,16 +109,37 @@ export function SideNav({ activeId, onOpen, width, onResize, onOpenSettings, onO
     );
   }
 
+  // The web has All screens and Customize as icons at the top; touch screens keep the named rows at the bottom
+  const topButtons = Platform.OS === 'web';
+
   return (
     <View style={wrapStyle}>
-      {labels && (
-        <View style={styles.header}>
-          <Text
-            style={styles.brand}
-            numberOfLines={1}
-          >
-            Recupero
-          </Text>
+      {(labels || topButtons) && (
+        <View style={[styles.header, styles.titleRow, !labels && styles.headerRail]}>
+          {labels && (
+            <Text
+              style={styles.brand}
+              numberOfLines={1}
+            >
+              Recupero
+            </Text>
+          )}
+          {topButtons && (
+            <View style={labels ? styles.buttons : undefined}>
+              <SidebarHeaderButton
+                icon="apps"
+                label="All screens"
+                rail={!labels}
+                onPress={() => openPanel('all')}
+              />
+              <SidebarHeaderButton
+                icon="options"
+                label="Customize"
+                rail={!labels}
+                onPress={() => setEditing(true)}
+              />
+            </View>
+          )}
         </View>
       )}
       <RunningTimerPill
@@ -173,20 +195,22 @@ export function SideNav({ activeId, onOpen, width, onResize, onOpenSettings, onO
             />
           </>
         )}
-        <View>
-          <SideNavItem
-            icon="apps"
-            label="All screens"
-            labels={labels}
-            onPress={() => openPanel('all')}
-          />
-          <SideNavItem
-            icon="options"
-            label="Customize"
-            labels={labels}
-            onPress={() => setEditing(true)}
-          />
-        </View>
+        {!topButtons && (
+          <View>
+            <SideNavItem
+              icon="apps"
+              label="All screens"
+              labels={labels}
+              onPress={() => openPanel('all')}
+            />
+            <SideNavItem
+              icon="options"
+              label="Customize"
+              labels={labels}
+              onPress={() => setEditing(true)}
+            />
+          </View>
+        )}
         <SidebarAccount
           labels={labels}
           onPress={() => onOpenSettings('general')}
@@ -213,6 +237,10 @@ const styles = StyleSheet.create({
     paddingRight: 10,
   },
   header: { flexDirection: 'row', alignItems: 'center', minHeight: 36, paddingLeft: 10, gap: 8 },
+  // Above the screens list, so a tooltip isn't covered by it
+  titleRow: { zIndex: 3, gap: 4, paddingLeft: 8 },
+  headerRail: { justifyContent: 'center', paddingLeft: 0 },
+  buttons: { flexDirection: 'row' },
   brand: { flex: 1, color: Colors.text.primary, fontSize: 18, fontWeight: '800', letterSpacing: -0.3 },
   scroll: { flex: 1 },
   editor: { paddingBottom: 12 },

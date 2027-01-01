@@ -55,6 +55,11 @@ export const PATCH_NOTES: PatchNotesDay[] = [
         web: true,
         linkPhrase: 'Map',
       },
+      {
+        text: 'All screens and Customize are now icon buttons at the top of the sidebar.',
+        ticket: 'REC-169',
+        web: true,
+      },
       { text: 'The Hide red switch on the log list is now called Hide decayed.', ticket: 'REC-30' },
       {
         text: 'Add ties: Done now saves the names you picked a relation for, instead of asking to discard.',
