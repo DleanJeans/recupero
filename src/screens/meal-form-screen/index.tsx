@@ -248,6 +248,7 @@ export function MealFormScreen() {
           onChange={kind =>
             setPortions(kind === 'pot' ? (portions ?? existing?.meal?.portions ?? DEFAULT_PORTIONS) : undefined)
           }
+          fit
         />
         {portions ? (
           <AmountStepper

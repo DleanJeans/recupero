@@ -1,8 +1,10 @@
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/text';
+import { useIsLandscape } from '../../../hooks/use-wide-layout';
 import { type MealFormSection, useMealFormUiStore } from '../../../store/meal-form-ui-store';
 import { Colors } from '../../../utils/colors';
+import { segmentStyles } from '../../../utils/segment-styles';
 
 type TabKey = Exclude<MealFormSection, 'macros'>;
 const TABS: { key: TabKey; title: string }[] = [
@@ -14,15 +16,16 @@ const TABS: { key: TabKey; title: string }[] = [
 /** Tab bar of the "Tabs" layout: Ingredients (with Macros), Recipe and Portions. Sticks to the top while scrolling. */
 export function MealFormTabs({ counts }: { counts: Record<TabKey, string> }) {
   const tab = useMealFormUiStore(state => state.tab);
+  const landscape = useIsLandscape();
   return (
     <View style={styles.wrap}>
-      <View style={styles.bar}>
+      <View style={[styles.bar, landscape && segmentStyles.fitRow]}>
         {TABS.map(({ key, title }) => {
           const on = tab === key || (key === 'ingredients' && tab === 'macros');
           return (
             <Pressable
               key={key}
-              style={[styles.item, on && styles.itemOn]}
+              style={[styles.item, landscape ? segmentStyles.fitItem : segmentStyles.fill, on && styles.itemOn]}
               onPress={() => useMealFormUiStore.getState().setTab(key)}
               accessibilityRole="tab"
               accessibilityState={{ selected: on }}
@@ -46,7 +49,6 @@ const styles = StyleSheet.create({
   wrap: { backgroundColor: Colors.bg.primary, paddingVertical: 4 },
   bar: { flexDirection: 'row', backgroundColor: Colors.bg.card, borderRadius: 10, padding: 3 },
   item: {
-    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     minHeight: 38,

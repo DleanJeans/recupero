@@ -90,12 +90,14 @@ export function AutoLogPlacesField({ enabled, value, onToggle, onChange }: Props
             value={String(minStayMin)}
             options={STAY_CHOICES}
             onChange={next => onChange({ ...value, minStayMin: Number(next) })}
+            fit
           />
           <Text style={styles.label}>Ignore short trips out</Text>
           <CueSegmentedControl
             value={String(gapMin)}
             options={GAP_CHOICES}
             onChange={next => onChange({ ...value, gapMin: Number(next) })}
+            fit
           />
           <CheckboxRow
             variant="row"

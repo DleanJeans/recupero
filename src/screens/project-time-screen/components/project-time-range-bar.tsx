@@ -50,6 +50,7 @@ export function ProjectTimeRangeBar({ span, firstTs }: Props) {
         options={RANGES}
         value={range}
         onChange={next => setRange(next, 0)}
+        fit
       />
       {range === 'all' ? (
         <Text style={styles.since}>{span.title}</Text>

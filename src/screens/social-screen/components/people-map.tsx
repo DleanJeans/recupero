@@ -10,6 +10,7 @@ import { SegmentedControl } from '../../../components/segmented-control';
 import { Text } from '../../../components/text';
 import { useMinuteTick } from '../../../hooks/use-minute-tick';
 import { useSideBySide } from '../../../hooks/use-side-by-side';
+import { useIsLandscape } from '../../../hooks/use-wide-layout';
 import { usePanelProfileStore } from '../../../store/panel-profile-store';
 import { usePeopleStore } from '../../../store/people-store';
 import { useScreenUiStore } from '../../../store/screen-ui-store';
@@ -67,6 +68,7 @@ export function PeopleMap() {
   const myEmoji = usePeopleStore(state => getSelfEmoji(state.selfProfile[0]));
   const now = useMinuteTick();
   const sidePanel = useSideBySide(PANEL_MIN_WIDTH);
+  const landscape = useIsLandscape();
   const mode = useScreenUiStore(state => state.socialMapMode);
   const setMode = useScreenUiStore(state => state.setSocialMapMode);
   const [filter, setFilter] = useState<LinesFilter>('group');
@@ -168,21 +170,24 @@ export function PeopleMap() {
   const hasKids = (personId: string) => getDescendants([personId], ties).size > 0;
   const map = (
     <>
-      <View style={styles.controls}>
+      <View style={[styles.controls, landscape && styles.oneRow]}>
         <SegmentedControl
           options={MODES}
           value={mode}
           onChange={changeMode}
+          small={landscape}
+          fit
         />
         {mode === 'circle' ? (
           <View style={styles.filterRow}>
             <Text style={styles.filterLabel}>Lines</Text>
-            <View style={styles.filter}>
+            <View style={!landscape && styles.filter}>
               <SegmentedControl
                 options={FILTERS}
                 value={filter}
                 onChange={setFilter}
                 small
+                fit
               />
             </View>
           </View>
@@ -321,6 +326,8 @@ const styles = StyleSheet.create({
   // As wide as the person panel, so the map doesn't move when it turns into the profile
   profile: { width: 380, maxWidth: '100%', borderLeftWidth: 1, borderLeftColor: Colors.border.default },
   controls: { gap: 8, paddingHorizontal: 16, paddingBottom: 8 },
+  // Landscape: both choices share one row, and it wraps when the window is too narrow for them
+  oneRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' },
   filterRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   filterLabel: { color: Colors.text.muted, fontSize: 12 },
   filter: { flex: 1 },

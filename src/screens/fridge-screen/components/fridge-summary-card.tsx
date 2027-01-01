@@ -58,6 +58,7 @@ export function FridgeSummaryCard({ coverage, portions, onSetGoals }: FridgeSumm
             value={range}
             onChange={setRange}
             small
+            fit
           />
         </View>
       )}

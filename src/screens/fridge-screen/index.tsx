@@ -142,6 +142,7 @@ export function FridgeScreen() {
           options={TABS}
           value={tab}
           onChange={setTab}
+          fit
         />
       </View>
       <ScrollView

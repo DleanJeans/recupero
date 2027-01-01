@@ -57,6 +57,7 @@ export function TimeTriggerEditor({ value, onChange }: TimeTriggerEditorProps) {
             onChange({ type: 'time', mode: 'auto', pattern: 'wakeup' });
           }
         }}
+        fit
       />
 
       {value.mode === 'simple' ? (

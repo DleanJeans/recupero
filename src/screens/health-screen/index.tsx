@@ -108,6 +108,7 @@ export function HealthScreen() {
               value={range}
               options={RANGES}
               onChange={setRange}
+              fit
             />
             <HealthChart
               health={health}
@@ -183,6 +184,7 @@ export function HealthScreen() {
             // Kept in the screen's params, so a reload comes back to this bar
             navigation.setParams({ bar: next });
           }}
+          fit
         />
         {renderContent()}
       </ScrollView>

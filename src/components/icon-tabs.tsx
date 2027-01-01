@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import { useIsLandscape } from '../hooks/use-wide-layout';
 import { Colors } from '../utils/colors';
 import { CornerDot } from './corner-dot';
 import { Text } from './text';
@@ -21,7 +22,10 @@ interface IconTabsProps<T extends string> {
   lineColor?: string;
 }
 
-/** Equal-width tabs with the icon over the name; the open one is white and underlined. */
+/**
+ * Equal-width tabs with the icon over the name; the open one is white and underlined. In landscape each tab is only
+ * as wide as its icon and name, side by side from the left.
+ */
 export function IconTabs<T extends string>({
   tabs,
   active,
@@ -29,8 +33,9 @@ export function IconTabs<T extends string>({
   dot,
   lineColor = Colors.bg.card,
 }: IconTabsProps<T>) {
+  const landscape = useIsLandscape();
   return (
-    <View style={styles.row}>
+    <View style={[styles.row, landscape && [styles.fitRow, { borderBottomColor: lineColor }]]}>
       {tabs.map(({ id, label, icon }) => {
         const on = id === active;
         const dotted = dot?.id === id;
@@ -40,7 +45,8 @@ export function IconTabs<T extends string>({
             onPress={() => onChange(id)}
             style={({ pressed }) => [
               styles.tab,
-              { borderBottomColor: on ? Colors.text.primary : lineColor },
+              landscape ? styles.fitTab : styles.fillTab,
+              { borderBottomColor: on ? Colors.text.primary : landscape ? 'transparent' : lineColor },
               pressed && styles.pressed,
             ]}
             accessibilityRole="tab"
@@ -56,7 +62,7 @@ export function IconTabs<T extends string>({
               {dotted && <CornerDot style={styles.dot} />}
             </View>
             <Text
-              style={[styles.label, on && styles.labelOn]}
+              style={[styles.label, landscape && styles.fitLabel, on && styles.labelOn]}
               numberOfLines={1}
             >
               {label}
@@ -70,7 +76,11 @@ export function IconTabs<T extends string>({
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row' },
-  tab: { flex: 1, alignItems: 'center', gap: 3, paddingTop: 8, paddingBottom: 7, borderBottomWidth: 3 },
+  fitRow: { paddingHorizontal: 16, borderBottomWidth: 1 },
+  tab: { alignItems: 'center', gap: 3, paddingTop: 8, paddingBottom: 7, borderBottomWidth: 3 },
+  fillTab: { flex: 1 },
+  fitTab: { flexDirection: 'row', gap: 8, paddingHorizontal: 20 },
+  fitLabel: { fontSize: 14 },
   pressed: { opacity: 0.7 },
   dot: { top: -2, right: -6 },
   label: { color: Colors.text.muted, fontSize: 12, fontWeight: '600' },

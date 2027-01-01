@@ -44,6 +44,11 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2027-01-01',
     items: [
       {
+        text: 'In wide windows, tab buttons are only as wide as their words, and the Map fits them on one row.',
+        ticket: 'REC-167',
+        web: true,
+      },
+      {
         text: 'Social’s Map: Open profile now shows the profile on the right instead of full screen.',
         ticket: 'REC-168',
         screen: 'Social',

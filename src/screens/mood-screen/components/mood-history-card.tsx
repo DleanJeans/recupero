@@ -56,6 +56,7 @@ export function MoodHistoryCard({ data, selected, onSelect }: MoodHistoryCardPro
         value={view}
         options={VIEWS}
         onChange={changeView}
+        fit
       />
       <View style={styles.nav}>
         <Button
