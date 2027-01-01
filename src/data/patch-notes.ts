@@ -44,6 +44,12 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2027-01-01',
     items: [
       {
+        text: 'The sidebar now shows today’s total under Project time.',
+        ticket: 'REC-184',
+        screen: 'ProjectTime',
+        linkPhrase: 'Project time',
+      },
+      {
         text: "On New identity, describe yourself in your own words and let Google's AI fill in the rest.",
         ticket: 'REC-183',
         screen: 'IdentityForm',

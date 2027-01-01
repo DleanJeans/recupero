@@ -205,6 +205,21 @@ export function getProjectTotals(pieces: ProjectPiece[], from: number, to: numbe
   );
 }
 
+/** All the time the Project time screen shows for today; undefined when no behavior counts there. */
+export function getTodayProjectMs(
+  behaviors: BehaviorEntry[],
+  settings: ProjectTimeSettings,
+  now: number,
+  dayCutoffHour: number,
+): number | undefined {
+  const counted = getProjectBehaviorChoices(behaviors, settings).flatMap(choice =>
+    choice.on ? [choice.behavior] : [],
+  );
+  if (counted.length === 0) return undefined;
+  const { from, to } = getProjectTimeSpan('day', 0, now, undefined, dayCutoffHour, false);
+  return getProjectTotals(getProjectPieces(counted, settings), from, to).reduce((sum, total) => sum + total.ms, 0);
+}
+
 /** Time between two moments that more than one log covers, beyond the first. */
 export function getOverlapMs(behaviors: BehaviorEntry[], pieces: ProjectPiece[], from: number, to: number): number {
   let logged = 0;

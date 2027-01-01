@@ -20,11 +20,13 @@ import { formatJournalProgress, getJournalPage } from '../utils/journal-utils';
 import { formatMeasuredAgo } from '../utils/measurement-utils';
 import { formatVnd, getMoneyBalance } from '../utils/money-utils';
 import { getNeedLevelTone, type NeedLevelTone } from '../utils/need-utils';
+import { DEFAULT_PROJECT_TIME, getTodayProjectMs } from '../utils/project-time-utils';
 import { splitProjects } from '../utils/project-utils';
 import { getSidebarTimer } from '../utils/sidebar-value-utils';
 import { getSocialSummary } from '../utils/social-utils';
 import { formatStopwatchDuration } from '../utils/stopwatch-utils';
 import { getUncompletedTaskCountForDate } from '../utils/task-utils';
+import { formatHours } from '../utils/time-utils';
 import { getUrgeTone } from '../utils/urge-utils';
 import { useAdenosine } from './use-adenosine';
 import { useCopingUrges } from './use-coping-urges';
@@ -32,6 +34,7 @@ import { useCustomCueOptions } from './use-custom-cue-options';
 import { useHealthBars } from './use-health-bars';
 import { useIdentityVotes } from './use-identity-votes';
 import { useLowStockCount } from './use-inventory-stock';
+import { useMinuteTick } from './use-minute-tick';
 import { useNeedLevels } from './use-need-levels';
 import { useNewApk } from './use-new-apk';
 import { useSunlight } from './use-sunlight';
@@ -153,6 +156,19 @@ function useProjectsValue(): SidebarValue | undefined {
   return count > 0 ? { text: `${count} active` } : undefined;
 }
 
+/** Today's total on the Project time screen. */
+function useProjectTimeValue(): SidebarValue | undefined {
+  const now = useMinuteTick();
+  const behaviors = useBehaviorStore(state => state.behaviors);
+  const settings = useSettingsStore(state => state.projectTime) ?? DEFAULT_PROJECT_TIME;
+  const dayCutoffHour = useSettingsStore(state => state.dayCutoffHour);
+  const ms = useMemo(
+    () => getTodayProjectMs(behaviors, settings, now, dayCutoffHour),
+    [behaviors, settings, now, dayCutoffHour],
+  );
+  return ms == null ? undefined : { text: `${formatHours(ms)} today` };
+}
+
 function useIdentityValue(): SidebarValue | undefined {
   const identities = useIdentityVotes();
   if (identities.length === 0) return undefined;
@@ -245,6 +261,7 @@ const VALUE_HOOKS: Record<string, () => SidebarValue | undefined> = {
   journal: useJournalValue,
   timer: useTimerValue,
   projects: useProjectsValue,
+  'project-time': useProjectTimeValue,
   identity: useIdentityValue,
   shop: useShopValue,
   needs: useNeedsValue,

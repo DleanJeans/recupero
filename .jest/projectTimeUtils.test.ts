@@ -9,6 +9,7 @@ import {
   getProjects,
   getProjectTimeSpan,
   getProjectTotals,
+  getTodayProjectMs,
   mixColors,
   NO_PROJECT,
   type ProjectTimeSettings,
@@ -243,5 +244,29 @@ describe('small helpers', () => {
   it('mixes a colour into the card', () => {
     expect(mixColors('#ffffff', '#000000', 0.5)).toBe('#808080');
     expect(mixColors('red', '#000000', 0.5)).toBe('red');
+  });
+});
+
+describe("today's total in the sidebar", () => {
+  const two = (logsA: LogEntry[], logsB: LogEntry[] = []) => [
+    behavior('a', ['App'], logsA),
+    behavior('b', ['App'], logsB),
+  ];
+  const today = (behaviors: BehaviorEntry[]) => getTodayProjectMs(behaviors, settings(), at(20), 4);
+
+  it('adds up today over the counted behaviors, overlaps once', () => {
+    const behaviors = two(
+      [log(at(9), at(10), 'a:App'), log(at(-20), at(-19), 'a:App')],
+      [log(at(9, 30), at(11), 'b:App')],
+    );
+    expect(today(behaviors)).toBe(2 * HOUR);
+  });
+
+  it('is 0 with nothing logged today', () => {
+    expect(today(two([log(at(-20), at(-19), 'a:App')]))).toBe(0);
+  });
+
+  it('is missing when no behavior counts', () => {
+    expect(today([behavior('a', ['App'], [log(at(9), at(10), 'a:App')])])).toBeUndefined();
   });
 });
