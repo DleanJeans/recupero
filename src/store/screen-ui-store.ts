@@ -29,6 +29,9 @@ interface ScreenUiStore {
   setHomeTab: (tab: HomeTab) => void;
   socialTab: SocialTab;
   setSocialTab: (tab: SocialTab) => void;
+  /** The side or group Reach out is narrowed to. Resets on app start. */
+  reachOutFilter?: string;
+  setReachOutFilter: (filter: string | undefined) => void;
   socialMapMode: SocialMapMode;
   setSocialMapMode: (mode: SocialMapMode) => void;
   /** Family tree turned 90°, to look at it with the phone held sideways. */
@@ -91,6 +94,8 @@ export const useScreenUiStore = create<ScreenUiStore>()(
       setHomeTab: tab => set({ homeTab: tab }),
       socialTab: 'people',
       setSocialTab: tab => set({ socialTab: tab }),
+      reachOutFilter: undefined,
+      setReachOutFilter: reachOutFilter => set({ reachOutFilter }),
       socialMapMode: 'tree',
       setSocialMapMode: mode => set({ socialMapMode: mode }),
       familyTreeTurned: false,

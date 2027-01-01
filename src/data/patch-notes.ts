@@ -44,6 +44,12 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2027-01-01',
     items: [
       {
+        text: 'Reach out on the Social screen can be narrowed to a parent’s side of the family or one of your groups.',
+        ticket: 'REC-181',
+        screen: 'Social',
+        linkPhrase: 'Social screen',
+      },
+      {
         text: 'New Identity screen: “I’m someone who…” bars that fill with every log of the behaviors you pick.',
         ticket: 'REC-179',
         screen: 'Identity',

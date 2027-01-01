@@ -27,6 +27,7 @@ import { DetectedNamesLink } from './components/detected-names-link';
 import { JournalPeopleMentions } from './components/journal-people-mentions';
 import { PeopleMap } from './components/people-map';
 import { PersonRow } from './components/person-row';
+import { ReachOutSection } from './components/reach-out-section';
 import { SelfRow } from './components/self-row';
 import { SocialTabs } from './components/social-tabs';
 
@@ -131,7 +132,7 @@ export function SocialScreen() {
               </Button>
             </View>
           )}
-          {list('Reach out', reachOut)}
+          <ReachOutSection statuses={reachOut} />
           {list('In touch', inTouch)}
           {deceased.length > 0 && (
             <View style={styles.section}>
