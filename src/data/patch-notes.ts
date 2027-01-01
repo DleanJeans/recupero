@@ -44,6 +44,10 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2027-01-01',
     items: [
       {
+        text: 'Auto-track can now count an app on your Mac too, once the Recupero Mac app is connected.',
+        ticket: 'REC-104',
+      },
+      {
         text: 'Reach out on the Social screen can be narrowed to a parent’s side of the family or one of your groups.',
         ticket: 'REC-181',
         screen: 'Social',
@@ -1085,6 +1089,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2026-12-24',
     items: [
+      'Auto-track app usage can also log an app on your Mac, once the new Recupero Mac app is connected.',
       {
         text: 'New: a Journal with a blank page every day and a goal of 750 words. Open it from the Cues tab or Stats.',
         ticket: 'REC-103',

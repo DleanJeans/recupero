@@ -2,7 +2,9 @@ name: EAS
 
 on:
   push:
-    branches: ["**"]
+    # Work on the Mac app (mac/) sends nothing to the phones
+    branches: ["**", "!mac/**"]
+    paths-ignore: ["mac/**", ".github/workflows/mac.yml"]
   pull_request:
     types: labeled
   workflow_dispatch:

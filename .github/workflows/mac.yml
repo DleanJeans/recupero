@@ -1,0 +1,39 @@
+name: Mac
+
+# Tests and builds the Mac app (mac/). It doesn't touch the phone or web versions.
+on:
+  push:
+    branches: ["**"]
+    paths:
+      - mac/**
+      - .github/workflows/mac.yml
+  workflow_dispatch:
+
+concurrency:
+  group: mac-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: mac
+    steps:
+      - uses: actions/checkout@v6
+      - run: swift --version
+      - run: swift test
+      - name: Build the app
+        env:
+          MAC_GOOGLE_CLIENT_ID: ${{ vars.MAC_GOOGLE_CLIENT_ID }}
+        run: ./scripts/build-app.sh
+      - name: Zip
+        run: ditto -c -k --keepParent build/Recupero.app build/Recupero-mac.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Recupero-mac
+          path: mac/build/Recupero-mac.zip

@@ -6,17 +6,21 @@ import { Button } from '../../../components/button';
 import { CheckboxRow } from '../../../components/checkbox-row';
 import { Text } from '../../../components/text';
 import { useAppUsagePermission } from '../../../hooks/use-app-usage-permission';
-import type { AutoTrackForm, PickedApp } from '../../../hooks/use-auto-track-form';
+import type { AutoTrackForm, PickedApp, PickedMacApp } from '../../../hooks/use-auto-track-form';
+import { useMacUsageStore } from '../../../store/mac-usage-store';
 import { normalizeSiteDomain } from '../../../utils/app-usage-utils';
 import { Colors } from '../../../utils/colors';
 import { AutoTrackSiteInput } from './auto-track-site-input';
+import { MacAppPickerList } from './mac-app-picker-list';
 import { OtherTrackerCard } from './other-tracker-card';
 import { PlatformTile } from './platform-tile';
+import { TrackedAppRow } from './tracked-app-row';
 
 interface AutoTrackFieldProps {
   form: AutoTrackForm;
   categoryId: string | undefined;
   onAppPick: (app: PickedApp) => void;
+  onMacAppPick: (app: PickedMacApp) => void;
   onSiteToggle: () => void;
 }
 
@@ -24,10 +28,12 @@ interface AutoTrackFieldProps {
  * One app and the platforms its time is counted on. The same on every device: an Android phone counts the app and
  * Firefox, a computer's browser extension counts the website, and an iPhone only edits this.
  */
-export function AutoTrackField({ form, categoryId, onAppPick, onSiteToggle }: AutoTrackFieldProps) {
+export function AutoTrackField({ form, categoryId, onAppPick, onMacAppPick, onSiteToggle }: AutoTrackFieldProps) {
   const { usageAccess } = useAppUsagePermission();
   const [pickerOpen, setPickerOpen] = useState(false);
-  const { app, appOn, siteOn, domain } = form;
+  const { app, appOn, macApp, siteOn, domain } = form;
+  const macApps = useMacUsageStore(state => state.apps);
+  const [macPickerOpen, setMacPickerOpen] = useState(false);
   const site = normalizeSiteDomain(domain);
 
   return (
@@ -65,7 +71,9 @@ export function AutoTrackField({ form, categoryId, onAppPick, onSiteToggle }: Au
             <PlatformTile
               platform="mac"
               label="Mac"
-              detail="Soon"
+              detail={macApp?.label ?? (macApps ? 'Choose app' : 'Not connected')}
+              selected={macApp != null}
+              onPress={macApps || macApp ? () => setMacPickerOpen(open => !open) : undefined}
             />
             <PlatformTile
               platform="website"
@@ -80,6 +88,23 @@ export function AutoTrackField({ form, categoryId, onAppPick, onSiteToggle }: Au
               detail="Not possible"
             />
           </View>
+          {(macPickerOpen || macApp) && (
+            <TrackedAppRow
+              place="Mac"
+              label={macApp?.label}
+              onChange={macApps ? () => setMacPickerOpen(open => !open) : undefined}
+              onRemove={() => form.setMacApp(undefined)}
+            />
+          )}
+          {macPickerOpen && macApps && (
+            <MacAppPickerList
+              apps={macApps}
+              onPick={picked => {
+                setMacPickerOpen(false);
+                onMacAppPick({ bundleId: picked.bundleId, label: picked.label });
+              }}
+            />
+          )}
           {siteOn && (
             <AutoTrackSiteInput
               domain={domain}

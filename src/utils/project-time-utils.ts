@@ -51,7 +51,8 @@ function getProjectSubs(behavior: BehaviorEntry) {
   return getSubBehaviors(behavior).filter(sub => sub.id !== otherId && projectKey(sub.name) !== '');
 }
 
-const isAutoTracked = (behavior: BehaviorEntry) => behavior.autoTrackApp != null || behavior.autoTrackSite != null;
+const isAutoTracked = (behavior: BehaviorEntry) =>
+  behavior.autoTrackApp != null || behavior.autoTrackMacApp != null || behavior.autoTrackSite != null;
 
 export interface ProjectBehaviorChoice {
   behavior: BehaviorEntry;

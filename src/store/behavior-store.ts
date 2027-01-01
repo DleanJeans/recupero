@@ -5,6 +5,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import type { AppUsageSession, SiteSession } from '../types/app-usage';
 import type {
   AutoTrackApp,
+  AutoTrackMacApp,
   AutoTrackSite,
   BehaviorEntry,
   BehaviorRestTimer,
@@ -46,6 +47,7 @@ import {
 } from '../utils/journal-log-utils';
 import { countOverlapsOnce } from '../utils/log-overlap-utils';
 import { getLogEndTimestamp } from '../utils/log-utils';
+import { applyMacBlocksToApp, type MacBlock } from '../utils/mac-usage-utils';
 import { syncBatchIngredientLogs } from '../utils/meal-batch-utils';
 import { addMealLog, moveMealIngredientLogs, removeMealIngredientLogs } from '../utils/meal-utils';
 import { mergeBehaviorLogsInto } from '../utils/merge-logs-utils';
@@ -179,6 +181,7 @@ interface BehaviorStore {
       rankUpNotifyOff?: true | undefined;
       moneyReward?: BehaviorEntry['moneyReward'];
       autoTrackApp?: AutoTrackApp | undefined;
+      autoTrackMacApp?: AutoTrackMacApp | undefined;
       autoTrackSite?: AutoTrackSite | undefined;
       autoTrackStopped?: Record<string, number> | undefined;
       group?: string | undefined;
@@ -208,6 +211,8 @@ interface BehaviorStore {
     fallbackStart: number,
     browserId: string,
   ) => void;
+  /** Turns finished time from the Recupero Mac app into logs for behaviors that auto-track the app. */
+  applyMacBlocks: (blocks: MacBlock[]) => void;
   /** One-time (and repeatable) clean-up: joins back-to-back auto logs closer than `gapMs`. */
   mergeCloseAppUsageLogs: (gapMs: number, protectedIds?: ReadonlySet<string>) => void;
   /** Phone and computer time logged at once counts once. Run after cloud sync brings another device's logs. */
@@ -729,12 +734,34 @@ export const useBehaviorStore = create<BehaviorStore>()(
           }),
         }));
       },
+      applyMacBlocks: blocks =>
+        set(state => {
+          const protectedIds = getProtectedLogIds();
+          let changed = false;
+          const behaviors = state.behaviors.map(b => {
+            const app = b.autoTrackMacApp;
+            if (!app || b.archivedAt != null) return b;
+            const { logs, app: next } = applyMacBlocksToApp(b.logs, blocks, app);
+            if (next === app) return b;
+            changed = true;
+            return {
+              ...b,
+              lastTimestamp:
+                logs === b.logs
+                  ? b.lastTimestamp
+                  : Math.max(b.lastTimestamp ?? 0, ...logs.map(log => getLogEndTimestamp(log))),
+              logs: countOverlapsOnce({ ...b, logs }, { protectedIds }),
+              autoTrackMacApp: next,
+            };
+          });
+          return changed ? { behaviors } : state;
+        }),
       countOverlapsOnce: () => {
         const protectedIds = getProtectedLogIds();
         set(state => {
           let changed = false;
           const behaviors = state.behaviors.map(b => {
-            if (!b.autoTrackApp && !b.autoTrackSite) return b;
+            if (!b.autoTrackApp && !b.autoTrackMacApp && !b.autoTrackSite) return b;
             const logs = countOverlapsOnce(b, { protectedIds });
             if (logs === b.logs) return b;
             changed = true;
@@ -840,7 +867,7 @@ export const useBehaviorStore = create<BehaviorStore>()(
         set(state => {
           let changed = false;
           const behaviors = state.behaviors.map(b => {
-            if (!b.autoTrackApp && !b.autoTrackSite) return b;
+            if (!b.autoTrackApp && !b.autoTrackMacApp && !b.autoTrackSite) return b;
             const result = mergeCloseAutoLogs(b.logs, gapMs, protectedIds);
             if (!result.changed) return b;
             changed = true;
@@ -1445,7 +1472,7 @@ export const useBehaviorStore = create<BehaviorStore>()(
           state = {
             ...state,
             behaviors: (state.behaviors ?? []).map(b =>
-              b.autoTrackApp || b.autoTrackSite
+              b.autoTrackApp || b.autoTrackMacApp || b.autoTrackSite
                 ? { ...b, xpEnabled: true as const, durationXpEnabled: true as const }
                 : b,
             ),

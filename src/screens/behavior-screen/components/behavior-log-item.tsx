@@ -105,7 +105,10 @@ export const BehaviorLogItem = React.memo(function BehaviorLogItem({
   const platforms = getLogPlatforms(log);
   /** Auto-tracked behaviours: the odd hand-made log gets a small pencil. */
   const isManual =
-    (behavior.autoTrackApp != null || behavior.autoTrackSite != null || behavior.autoLogPlaces != null) &&
+    (behavior.autoTrackApp != null ||
+      behavior.autoTrackMacApp != null ||
+      behavior.autoTrackSite != null ||
+      behavior.autoLogPlaces != null) &&
     log.source == null;
   const sub = findSub(behavior, log.subId);
   const hasSubs = hasSubBehaviors(behavior);

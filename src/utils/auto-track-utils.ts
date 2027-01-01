@@ -90,6 +90,7 @@ export function moveTracking(
       return {
         ...b,
         autoTrackApp: undefined,
+        autoTrackMacApp: undefined,
         autoTrackSite: undefined,
         autoTrackStopped: getAutoTrackStopped(b.autoTrackStopped, from, {}, now),
       };
@@ -98,6 +99,7 @@ export function moveTracking(
     return {
       ...b,
       autoTrackApp: from.autoTrackApp ?? b.autoTrackApp,
+      autoTrackMacApp: from.autoTrackMacApp ?? b.autoTrackMacApp,
       autoTrackSite: from.autoTrackSite ?? b.autoTrackSite,
       logs: countOverlapsOnce(b, { protectedIds, movedIds }),
     };

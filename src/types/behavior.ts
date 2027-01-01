@@ -252,6 +252,20 @@ export interface AutoTrackApp {
   syncedUntil: number;
 }
 
+/** Automatic logging of time in an app on the Mac, counted by the Recupero Mac app (mac/). */
+export interface AutoTrackMacApp {
+  /** e.g. "com.apple.dt.Xcode" */
+  bundleId: string;
+  /** App name shown in the form, saved so it shows without the Mac. */
+  label: string;
+  /** The latest Mac time turned into logs, from any Mac. */
+  syncedUntil: number;
+  /** Where counting started, before any Mac's time was added. */
+  firstSyncedUntil?: number;
+  /** Per Mac: its time that ended at or before this has already been turned into logs. */
+  macMarks?: Record<string, number>;
+}
+
 /** Automatic logging of time spent on a website, in Firefox for Android and with the browser extension. */
 export interface AutoTrackSite {
   /** Site such as "youtube.com". Subdomains (m.youtube.com) count too. */
@@ -380,6 +394,8 @@ export interface BehaviorEntry {
   };
   /** Opt-in automatic logging of time spent in an Android app. Undefined = feature off. */
   autoTrackApp?: AutoTrackApp;
+  /** Opt-in automatic logging of time spent in a Mac app. Undefined = feature off. */
+  autoTrackMacApp?: AutoTrackMacApp;
   /** Opt-in automatic logging of time spent on a website in Firefox. Undefined = feature off. */
   autoTrackSite?: AutoTrackSite;
   /** When auto-tracking of an app or site was turned off (key: getAutoTrackKey), so turning it on again starts

@@ -158,7 +158,9 @@ export function groupVotesByDay(votes: readonly IdentityVote[], dayCutoffHour: n
  *  by being resisted. */
 export function getDefaultVoteMode(behavior: BehaviorEntry): VoteMode {
   if (behavior.type === 'undesirable') return 'urge';
-  return behavior.autoTrackApp || behavior.autoTrackSite || behavior.autoLogPlaces ? 'day' : 'log';
+  return behavior.autoTrackApp || behavior.autoTrackMacApp || behavior.autoTrackSite || behavior.autoLogPlaces
+    ? 'day'
+    : 'log';
 }
 
 export function getVoterName(behavior: BehaviorEntry, hidePrivate: boolean): string {

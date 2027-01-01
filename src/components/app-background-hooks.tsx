@@ -16,6 +16,7 @@ import { useIdentityFillWatch } from '../hooks/use-identity-fill-watch';
 import { useIncomingFiles } from '../hooks/use-incoming-files';
 import { useInventoryBuyTasks } from '../hooks/use-inventory-buy-tasks';
 import { useLevelUpWatch } from '../hooks/use-level-up-watch';
+import { useMacUsage } from '../hooks/use-mac-usage';
 import { useNameTracking } from '../hooks/use-name-tracking';
 import { useNeedAppOverlayWatches } from '../hooks/use-need-app-overlay-watches';
 import { useNeedNudges } from '../hooks/use-need-nudges';
@@ -59,6 +60,7 @@ export function AppBackgroundHooks({ storesReady, navigationRef }: Props) {
   usePlaceVisits(phoneReady);
   useNeedNudges(storesReady, navigationRef);
   useBrowserExtension(storesReady, navigationRef);
+  useMacUsage(storesReady);
   useChatAutoLog(phoneReady);
   useNameTracking(phoneReady);
   useCheckInNudges(storesReady, navigationRef);

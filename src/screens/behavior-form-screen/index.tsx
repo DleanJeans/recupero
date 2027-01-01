@@ -16,7 +16,7 @@ import { EmojiPicker } from '../../components/emoji-picker';
 import { SafeAreaView } from '../../components/safe-area-view';
 import { ScreenTitle } from '../../components/screen-title';
 import { Text, TextInput } from '../../components/text';
-import { useAutoTrackForm } from '../../hooks/use-auto-track-form';
+import { type PickedMacApp, useAutoTrackForm } from '../../hooks/use-auto-track-form';
 import { useBehaviorAutomationForm } from '../../hooks/use-behavior-automation-form';
 import { useDiscardGuard } from '../../hooks/use-discard-guard';
 import { resyncReminders } from '../../hooks/use-reminder-engine';
@@ -200,6 +200,11 @@ export function BehaviorFormScreen() {
     appFilled.current = { ...appFilled.current, ...fill };
     if (fill.name) setName(fill.name);
     if (fill.icon) setIcon(fill.icon);
+  };
+  const handleMacAppPick = (app: PickedMacApp) => {
+    autoTrack.setMacApp(app);
+    enableDurationXp();
+    if (!nameNow.current.trim()) setName(app.label);
   };
   const handleSiteTrackToggle = () => {
     if (!autoTrack.siteOn) enableDurationXp();
@@ -467,7 +472,7 @@ export function BehaviorFormScreen() {
         .map(([k, v]) => [k, parseDecimalInput(v)] as const)
         .filter((entry): entry is readonly [string, number] => entry[1] != null && entry[1] !== 0),
     );
-    const { autoTrackApp, autoTrackSite, autoTrackStopped } = autoTrack.getValues();
+    const { autoTrackApp, autoTrackMacApp, autoTrackSite, autoTrackStopped } = autoTrack.getValues();
     const notifySettings = {
       cooldownNotify,
       timerLevelBarOff: timerLevelBar ? undefined : (true as const),
@@ -500,6 +505,7 @@ export function BehaviorFormScreen() {
         flatLogXp: flatLogXpToSave,
         moneyReward: moneyRewardConfig,
         autoTrackApp,
+        autoTrackMacApp,
         autoTrackSite,
         autoTrackStopped,
         group: normalizeGroupName(group),
@@ -549,6 +555,7 @@ export function BehaviorFormScreen() {
         ...(twoMinute !== undefined ? { twoMinute } : {}),
         ...automation.values,
         ...notifySettings,
+        ...(autoTrackMacApp ? { autoTrackMacApp } : {}),
       };
       if (added && Object.values(extras).some(value => value !== undefined)) {
         useBehaviorStore.getState().updateBehavior(added.id, extras);
@@ -720,6 +727,7 @@ export function BehaviorFormScreen() {
         form={autoTrack}
         categoryId={categoryId || undefined}
         onAppPick={handleAutoTrackAppChange}
+        onMacAppPick={handleMacAppPick}
         onSiteToggle={handleSiteTrackToggle}
       />
 

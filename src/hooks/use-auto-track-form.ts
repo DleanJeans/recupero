@@ -5,6 +5,12 @@ import { useSettingsStore } from '../store/settings-store';
 import type { BehaviorEntry } from '../types/behavior';
 import { getAutoTrackApp, getAutoTrackSite, getAutoTrackStopped, normalizeSiteDomain } from '../utils/app-usage-utils';
 import { findOtherTrackers, suggestSiteForApp } from '../utils/auto-track-utils';
+import { getAutoTrackMacApp } from '../utils/mac-usage-utils';
+
+export interface PickedMacApp {
+  bundleId: string;
+  label: string;
+}
 
 export interface PickedApp {
   packageName: string;
@@ -17,12 +23,17 @@ export function useAutoTrackForm(behavior: BehaviorEntry | undefined, defaultSit
   const seenSites = useBrowserExtensionStore(s => s.sites);
   const startDomain = behavior ? '' : (defaultSiteDomain ?? '');
   const [enabled, setEnabled] = useState(
-    () => behavior?.autoTrackApp != null || behavior?.autoTrackSite != null || startDomain !== '',
+    () =>
+      behavior?.autoTrackApp != null ||
+      behavior?.autoTrackMacApp != null ||
+      behavior?.autoTrackSite != null ||
+      startDomain !== '',
   );
   const [app, setApp] = useState<PickedApp | undefined>(() => behavior?.autoTrackApp);
   const [appOn, setAppOn] = useState(() => behavior?.autoTrackApp != null);
   const [siteOn, setSiteOn] = useState(() => behavior?.autoTrackSite != null || startDomain !== '');
   const [domain, setDomain] = useState(() => behavior?.autoTrackSite?.domain ?? startDomain);
+  const [macApp, setMacApp] = useState<PickedMacApp | undefined>(() => behavior?.autoTrackMacApp);
   /** Answers to "already counts this": behavior id -> bring its logs here (true) or keep it separate (false). */
   const [answers, setAnswers] = useState<Record<string, boolean>>({});
 
@@ -35,7 +46,8 @@ export function useAutoTrackForm(behavior: BehaviorEntry | undefined, defaultSit
   });
 
   const reset = (saved: BehaviorEntry) => {
-    setEnabled(saved.autoTrackApp != null || saved.autoTrackSite != null);
+    setEnabled(saved.autoTrackApp != null || saved.autoTrackMacApp != null || saved.autoTrackSite != null);
+    setMacApp(saved.autoTrackMacApp);
     setApp(saved.autoTrackApp);
     setAppOn(saved.autoTrackApp != null);
     setSiteOn(saved.autoTrackSite != null);
@@ -69,9 +81,11 @@ export function useAutoTrackForm(behavior: BehaviorEntry | undefined, defaultSit
     const now = Date.now();
     const stopped = behavior?.autoTrackStopped;
     const autoTrackApp = getAutoTrackApp(countedApp, behavior?.autoTrackApp, cutoff, now, stopped);
+    const autoTrackMacApp = getAutoTrackMacApp(enabled ? macApp : undefined, behavior?.autoTrackMacApp, cutoff, now);
     const autoTrackSite = getAutoTrackSite(countedDomain || undefined, behavior?.autoTrackSite, cutoff, now, stopped);
     return {
       autoTrackApp,
+      autoTrackMacApp,
       autoTrackSite,
       autoTrackStopped: behavior
         ? getAutoTrackStopped(stopped, behavior, { autoTrackApp, autoTrackSite }, now)
@@ -86,6 +100,8 @@ export function useAutoTrackForm(behavior: BehaviorEntry | undefined, defaultSit
     appOn,
     toggleApp: () => setAppOn(!appOn),
     pickApp,
+    macApp,
+    setMacApp,
     siteOn,
     toggleSite,
     domain,
@@ -98,6 +114,7 @@ export function useAutoTrackForm(behavior: BehaviorEntry | undefined, defaultSit
     bringInIds: others.filter(other => other.canBringIn && answers[other.behavior.id]).map(o => o.behavior.id),
     changed:
       countedApp?.packageName !== behavior?.autoTrackApp?.packageName ||
+      (enabled ? macApp?.bundleId : undefined) !== behavior?.autoTrackMacApp?.bundleId ||
       (countedDomain || undefined) !== behavior?.autoTrackSite?.domain,
     getValues,
     reset,
