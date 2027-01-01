@@ -8,9 +8,10 @@ import { Text } from '../../../components/text';
 import { useCravingsStore } from '../../../store/cravings-store';
 import { useSettingsStore } from '../../../store/settings-store';
 import type { BehaviorEntry } from '../../../types/behavior';
-import type { VoteMode } from '../../../types/identity';
+import type { IdentityVoter, VoteMode } from '../../../types/identity';
 import { Colors } from '../../../utils/colors';
-import { formatVotes, getVoterName, getVoterVotes } from '../../../utils/identity-utils';
+import { formatVotes, getVoterName, getVoterVotes, hasTimedLogs } from '../../../utils/identity-utils';
+import { VoterLengthField } from './voter-length-field';
 
 const LOG_MODES: ReadonlyArray<{ value: VoteMode; label: string }> = [
   { value: 'log', label: 'Each log' },
@@ -20,13 +21,14 @@ const URGE_MODE = { value: 'urge', label: 'Urge resisted' } as const;
 
 interface Props {
   behavior: BehaviorEntry;
-  mode: VoteMode;
-  onChangeMode: (mode: VoteMode) => void;
+  voter: IdentityVoter;
+  onChange: (voter: IdentityVoter) => void;
   onRemove: () => void;
 }
 
 /** A behaviour that votes for the identity, and what of it counts. */
-export function VoterRow({ behavior, mode, onChangeMode, onRemove }: Props) {
+export function VoterRow({ behavior, voter, onChange, onRemove }: Props) {
+  const { mode } = voter;
   const cravings = useCravingsStore(state => state.cravings);
   const hidePrivate = useSettingsStore(state => state.hidePrivate);
   const dayCutoffHour = useSettingsStore(state => state.dayCutoffHour);
@@ -50,7 +52,9 @@ export function VoterRow({ behavior, mode, onChangeMode, onRemove }: Props) {
           >
             {name}
           </Text>
-          <Text style={styles.votes}>{formatVotes(getVoterVotes(behavior, mode, cravings, dayCutoffHour).length)}</Text>
+          <Text style={styles.votes}>
+            {formatVotes(getVoterVotes(behavior, voter, cravings, dayCutoffHour).length)}
+          </Text>
         </View>
         <Button
           variant="icon"
@@ -67,8 +71,14 @@ export function VoterRow({ behavior, mode, onChangeMode, onRemove }: Props) {
       <CueSegmentedControl
         value={mode}
         options={hasUrges ? [...LOG_MODES, URGE_MODE] : LOG_MODES}
-        onChange={onChangeMode}
+        onChange={next => onChange({ ...voter, mode: next })}
       />
+      {mode !== 'urge' && (voter.minMinutes != null || hasTimedLogs(behavior)) && (
+        <VoterLengthField
+          minMinutes={voter.minMinutes}
+          onChange={minMinutes => onChange({ ...voter, minMinutes })}
+        />
+      )}
     </View>
   );
 }

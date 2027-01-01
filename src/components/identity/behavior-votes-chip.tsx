@@ -8,7 +8,7 @@ import { useSettingsStore } from '../../store/settings-store';
 import type { BehaviorEntry } from '../../types/behavior';
 import type { RootStackParamList } from '../../types/navigation';
 import { Colors } from '../../utils/colors';
-import { countVotingLogs, formatBehaviorVotes } from '../../utils/identity-utils';
+import { formatBehaviorVotes } from '../../utils/identity-utils';
 import { getStarLogCountSummary } from '../../utils/star-utils';
 import { Text } from '../text';
 import { IdentityIcons } from './identity-icons';
@@ -26,7 +26,7 @@ export function BehaviorVotesChip({ behavior, todayStr }: Props) {
   const label = useMemo(() => {
     const target = getStarLogCountSummary(behavior, todayStr, todayStr, dayCutoffHour);
     if (target || identities.length === 0) return target;
-    return formatBehaviorVotes(identities, behavior.id, countVotingLogs(behavior, todayStr, dayCutoffHour));
+    return formatBehaviorVotes(identities, behavior, todayStr, dayCutoffHour);
   }, [behavior, identities, todayStr, dayCutoffHour]);
   if (!label) return null;
 

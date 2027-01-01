@@ -1,8 +1,8 @@
 import type { BehaviorEntry } from '../types/behavior';
 import type { CravingLog } from '../types/craving';
-import type { Identity } from '../types/identity';
+import type { Identity, IdentityVoter } from '../types/identity';
 import { toDateString } from './date-utils';
-import { countVotesOnDay, getIdentityVotes, getVoteProgress, type IdentityStats } from './identity-utils';
+import { canLogVote, countVotesOnDay, getIdentityVotes, getVoteProgress, type IdentityStats } from './identity-utils';
 
 /** More new votes than this at once is an import or a big sync, not something just done. */
 export const MAX_FILL_VOTES = 25;
@@ -31,10 +31,10 @@ export interface VoteSource {
 }
 
 /** Ids of logs made by hand, newest state only where the list changed. */
-const madeByHand = (behavior: BehaviorEntry, before: BehaviorEntry | undefined) => {
+const madeByHand = (behavior: BehaviorEntry, before: BehaviorEntry | undefined, voter: IdentityVoter) => {
   if (!before || before.logs === behavior.logs || behavior.logs.length <= before.logs.length) return false;
   const known = new Set(before.logs.map(log => log.id));
-  return behavior.logs.some(log => !known.has(log.id) && !log.source && !log.batchBehaviorId);
+  return behavior.logs.some(log => !known.has(log.id) && !log.source && canLogVote(log, voter));
 };
 
 /** Bars that a change to the logs or cravings filled. A deleted or moved log fills nothing. */
@@ -56,13 +56,15 @@ export function getIdentityFills(
     const source =
       gained > 0
         ? after.find(vote => !known.has(vote.id))?.behaviorId
-        : voters.find(({ behaviorId, mode }) => {
+        : voters.find(voter => {
+            const { behaviorId, mode } = voter;
             const behavior = mode === 'day' && current.behaviors.find(item => item.id === behaviorId);
             return (
               behavior &&
               madeByHand(
                 behavior,
                 previous.behaviors.find(item => item.id === behaviorId),
+                voter,
               )
             );
           })?.behaviorId;

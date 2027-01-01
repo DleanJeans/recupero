@@ -7,6 +7,7 @@ import {
   isAnswerComplete,
   matchHabits,
   parseIdentityAnswer,
+  splitHabitLength,
 } from '../src/utils/identity-answer-utils';
 
 const DESCRIPTION = 'I keep ordering food.\nI want to cook more';
@@ -117,6 +118,33 @@ describe('matchHabits', () => {
     const { voters, suggested } = matchHabits({ habits: ['Drink water', 'Walk', 'Snack'], avoid: [] }, behaviors);
     expect(voters).toEqual([]);
     expect(suggested.map(({ name }) => name)).toEqual(['Drink water', 'Walk', 'Snack']);
+  });
+});
+
+describe('a habit with a length', () => {
+  it('splits the length off', () => {
+    const sleep = { name: 'Sleep', minMinutes: 420 };
+    expect(splitHabitLength('Sleep 7+ hours')).toEqual(sleep);
+    expect(splitHabitLength('Sleep 7-8 hours')).toEqual(sleep);
+    expect(splitHabitLength('Sleep 7 or more hours').name).not.toBe('');
+    expect(splitHabitLength('Sleep seven hours')).toEqual(sleep);
+    expect(splitHabitLength('Walk 30 min')).toEqual({ name: 'Walk', minMinutes: 30 });
+    expect(splitHabitLength('Scroll under 2 hours')).toEqual({ name: 'Scroll under 2 hours' });
+    expect(splitHabitLength('Do 3 sets')).toEqual({ name: 'Do 3 sets' });
+  });
+
+  it('picks the tracked Sleep and asks for long enough nights', () => {
+    const night = { id: 'n', timestamp: 0, endTimestamp: 8 * 3_600_000, source: 'google-health' as const };
+    const behaviors = [behavior('Sleep', { logs: [night] }), behavior('Walk', { logs: [{ id: 'w', timestamp: 0 }] })];
+    for (const habit of ['Sleep 7+ hours', 'Get at least 7 hours of sleep', 'Sleep 7 or more hours nightly']) {
+      expect(matchHabits({ habits: [habit, 'Walk 30 minutes'], avoid: [] }, behaviors)).toEqual({
+        voters: [
+          { behaviorId: 'Sleep', mode: 'log', minMinutes: 420 },
+          { behaviorId: 'Walk', mode: 'log' },
+        ],
+        suggested: [],
+      });
+    }
   });
 });
 

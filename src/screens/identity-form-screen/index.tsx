@@ -248,19 +248,16 @@ export function IdentityFormScreen() {
           </View>
           <View style={styles.section}>
             <CueSectionLabel>What counts as a vote</CueSectionLabel>
-            {voters.map(({ behaviorId, mode }) => {
+            {voters.map(voter => {
+              const { behaviorId } = voter;
               const behavior = behaviors.find(item => item.id === behaviorId);
               if (!behavior) return null;
               return (
                 <VoterRow
                   key={behaviorId}
                   behavior={behavior}
-                  mode={mode}
-                  onChangeMode={next =>
-                    setVoters(current =>
-                      current.map(voter => (voter.behaviorId === behaviorId ? { behaviorId, mode: next } : voter)),
-                    )
-                  }
+                  voter={voter}
+                  onChange={next => setVoters(current => current.map(item => (item === voter ? next : item)))}
                   onRemove={() => setVoters(current => current.filter(voter => voter.behaviorId !== behaviorId))}
                 />
               );

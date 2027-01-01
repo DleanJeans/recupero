@@ -112,15 +112,56 @@ describe('behavior side', () => {
   it('says what a behavior voted', () => {
     const each = identity([{ behaviorId: 'water', mode: 'log' }]);
     const daily = identity([{ behaviorId: 'water', mode: 'day' }]);
-    expect(formatBehaviorVotes([each], 'water', 1)).toBe('1 vote today');
-    expect(formatBehaviorVotes([daily], 'water', 3)).toBe('Voted today');
-    expect(formatBehaviorVotes([daily], 'water', 0)).toBe('No vote yet today');
-    expect(formatBehaviorVotes([each], 'water', 2, false)).toBe('2 votes');
+    const drunk = (n: number) =>
+      behavior(
+        'water',
+        [...Array(n).keys()].map(i => log(`w${i}`, at(2, 9 + i))),
+      );
+    expect(formatBehaviorVotes([each], drunk(1), '2027-01-02', CUTOFF)).toBe('1 vote today');
+    expect(formatBehaviorVotes([daily], drunk(3), '2027-01-02', CUTOFF)).toBe('Voted today');
+    expect(formatBehaviorVotes([daily], drunk(0), '2027-01-02', CUTOFF)).toBe('No vote yet today');
+    expect(formatBehaviorVotes([each], drunk(2), '2027-01-02', CUTOFF, false)).toBe('2 votes');
     expect(getIdentitiesOfBehavior([identity([{ behaviorId: 'water', mode: 'urge' }])], 'water')).toEqual([]);
   });
   it('tidies the sentence', () => {
     expect(cleanIdentityText("  I'm someone who  finishes things ")).toBe('who finishes things');
     expect(cleanIdentityText('I’m someone who reads')).toBe('who reads');
+  });
+});
+
+describe('a shortest log', () => {
+  const HOUR = 3_600_000;
+  const night = (id: string, day: number, hours: number, asleepMinutes?: number) =>
+    log(id, at(day, 5), {
+      endTimestamp: at(day, 5) + hours * HOUR,
+      ...(asleepMinutes != null && { sleep: { asleepMinutes } }),
+    });
+  const sleep = behavior('sleep', [
+    night('long', 1, 8),
+    night('short', 2, 6),
+    night('awake', 3, 8, 380),
+    night('exact', 4, 9, 420),
+  ]);
+  const voter = { behaviorId: 'sleep', mode: 'log', minMinutes: 420 } as const;
+
+  it('lets only long enough logs vote, by time asleep when it is known', () => {
+    expect(getIdentityVotes([voter], [sleep], [], CUTOFF).map(({ id }) => id)).toEqual(['exact', 'long']);
+    expect(getIdentityVotes([{ ...voter, minMinutes: undefined }], [sleep], [], CUTOFF)).toHaveLength(4);
+  });
+
+  it('votes once a day with the first long enough log', () => {
+    const naps = behavior('sleep', [night('nap', 1, 1), log('night', at(1, 12), { endTimestamp: at(1, 20) })]);
+    expect(getIdentityVotes([{ ...voter, mode: 'day' }], [naps], [], CUTOFF).map(({ id }) => id)).toEqual(['night']);
+  });
+
+  it("says no vote for a day whose log was too short, and doesn't say it already voted", () => {
+    const me = identity([{ ...voter, mode: 'day' }]);
+    expect(formatBehaviorVotes([me], sleep, '2027-01-02', CUTOFF)).toBe('No vote yet today');
+    expect(formatBehaviorVotes([me], sleep, '2027-01-04', CUTOFF)).toBe('Voted today');
+    const before = { behaviors: [behavior('sleep', [night('long', 2, 8)])], cravings: [] };
+    const nap = log('nap', at(2, 15), { endTimestamp: at(2, 16) });
+    const after = { behaviors: [behavior('sleep', [night('long', 2, 8), nap])], cravings: [] };
+    expect(getIdentityFills([me], before, after, at(2, 17), CUTOFF)).toEqual([]);
   });
 });
 

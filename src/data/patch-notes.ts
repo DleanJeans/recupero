@@ -44,6 +44,12 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2027-01-01',
     items: [
       {
+        text: 'An identity can count only long enough logs, like Sleep of 7h or longer. Set it on New identity or when editing one.',
+        ticket: 'REC-183',
+        screen: 'IdentityForm',
+        linkPhrase: 'New identity',
+      },
+      {
         text: 'On New identity, Ask Google now keeps the page open and shows what it read until you tap Use this.',
         ticket: 'REC-183',
         screen: 'IdentityForm',

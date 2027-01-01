@@ -116,6 +116,7 @@ const styles = StyleSheet.create({
   },
   numberInput: {
     flex: 1,
+    minWidth: 0,
     backgroundColor: Colors.bg.elevated,
     color: Colors.text.primary,
     borderRadius: 8,

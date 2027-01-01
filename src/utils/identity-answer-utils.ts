@@ -1,6 +1,6 @@
 import type { BehaviorEntry, BehaviorType } from '../types/behavior';
 import type { IdentityVoter } from '../types/identity';
-import { cleanIdentityText, getDefaultVoteMode } from './identity-utils';
+import { cleanIdentityText, getDefaultVoteMode, hasTimedLogs } from './identity-utils';
 
 /** Longest description that is sent: a search takes only so much. */
 export const MAX_DESCRIPTION = 400;
@@ -119,7 +119,9 @@ export const isAnswerComplete = ({ icon, habits, avoid }: IdentityAnswer) =>
   icon != null && habits.length > 0 && avoid.length > 0;
 
 const SKIPPED_WORDS = new Set(
-  'a an the my your some at to for of and with in on out up more each every daily day new own healthy'.split(' '),
+  'get enough go least regularly consistently good quality a an the my your some at to for of and with in on out up more each every daily day nightly night new own healthy'.split(
+    ' ',
+  ),
 );
 /** Words that mean the same in a habit's name. */
 const SAME_WORDS: Record<string, string> = {
@@ -159,6 +161,33 @@ function getLikeness(a: Set<string>, b: Set<string>): number {
 /** Two words out of three: "cook a meal" is "Cook", but "drink water" isn't "Drink milk". */
 const MIN_LIKENESS = 0.66;
 
+const NUMBER_WORDS: Record<string, number> = {
+  one: 1,
+  two: 2,
+  three: 3,
+  four: 4,
+  five: 5,
+  six: 6,
+  seven: 7,
+  eight: 8,
+  nine: 9,
+  ten: 10,
+};
+const LENGTH =
+  /\b(\d+(?:\.\d+)?|one|two|three|four|five|six|seven|eight|nine|ten)\s*\+?(?:\s*(?:-|–|—|to|or)\s*(?:\d+(?:\.\d+)?|more))?\s*\+?[\s-]*(?:plus\s+)?(hours?|hrs?|h|minutes?|mins?|m)\b\+?/i;
+
+/** "Sleep 7+ hours" → "Sleep", at least 420 minutes; of "7-8 hours" the 7 counts. "Under 2 hours" is no minimum. */
+export function splitHabitLength(habit: string): { name: string; minMinutes?: number } {
+  const match = habit.match(LENGTH);
+  if (!match || /\b(?:under|less|below|max|maximum|limit|most|within|only|up to|no more)\b/i.test(habit)) {
+    return { name: habit };
+  }
+  const amount = NUMBER_WORDS[match[1].toLowerCase()] ?? Number(match[1]);
+  const minMinutes = Math.round(amount * (/^h/i.test(match[2]) ? 60 : 1));
+  const name = habit.replace(match[0], ' ').replace(/\s+/g, ' ').trim();
+  return minMinutes > 0 && name ? { name, minMinutes } : { name: habit };
+}
+
 /** A habit Google suggested that no behaviour matches. It is made with the identity when `on`. */
 export interface SuggestedHabit {
   name: string;
@@ -177,7 +206,8 @@ export function matchHabits(
   const voters: IdentityVoter[] = [];
   const suggested: SuggestedHabit[] = [];
   const add = (name: string, resist: boolean) => {
-    const words = getNameWords(name);
+    const { name: bare, minMinutes } = splitHabitLength(name);
+    const words = getNameWords(bare);
     const [best] = named
       .filter(({ behavior }) => resist || behavior.type !== 'undesirable')
       .map(item => ({ ...item, likeness: getLikeness(words, item.words) }))
@@ -190,7 +220,13 @@ export function matchHabits(
       return;
     }
     if (voters.some(voter => voter.behaviorId === best.behavior.id)) return;
-    voters.push({ behaviorId: best.behavior.id, mode: resist ? 'urge' : getDefaultVoteMode(best.behavior) });
+    const voter: IdentityVoter = {
+      behaviorId: best.behavior.id,
+      mode: resist ? 'urge' : getDefaultVoteMode(best.behavior),
+    };
+    // Logs without a length would never be long enough
+    if (!resist && minMinutes && hasTimedLogs(best.behavior)) voter.minMinutes = minMinutes;
+    voters.push(voter);
   };
   for (const name of habits) add(name, false);
   for (const name of avoid) add(name, true);

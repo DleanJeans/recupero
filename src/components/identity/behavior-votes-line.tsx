@@ -4,7 +4,7 @@ import { useBehaviorIdentities } from '../../hooks/use-behavior-identities';
 import { useSettingsStore } from '../../store/settings-store';
 import type { BehaviorEntry } from '../../types/behavior';
 import { Colors } from '../../utils/colors';
-import { countVotingLogs, formatBehaviorVotes } from '../../utils/identity-utils';
+import { formatBehaviorVotes } from '../../utils/identity-utils';
 import { getThresholds } from '../../utils/star-utils';
 import { Text } from '../text';
 import { IdentityIcons } from './identity-icons';
@@ -21,7 +21,6 @@ export function BehaviorVotesLine({ behavior, dateStr, todayStr }: Props) {
   const identities = useBehaviorIdentities(behavior.id);
   const dayCutoffHour = useSettingsStore(state => state.dayCutoffHour);
   if (identities.length === 0 || getThresholds(behavior)) return null;
-  const logs = countVotingLogs(behavior, dateStr, dayCutoffHour);
   return (
     <View style={styles.row}>
       <IdentityIcons
@@ -32,7 +31,7 @@ export function BehaviorVotesLine({ behavior, dateStr, todayStr }: Props) {
         style={styles.text}
         numberOfLines={1}
       >
-        {formatBehaviorVotes(identities, behavior.id, logs, dateStr === todayStr)}
+        {formatBehaviorVotes(identities, behavior, dateStr, dayCutoffHour, dateStr === todayStr)}
       </Text>
     </View>
   );

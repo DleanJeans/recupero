@@ -2,6 +2,7 @@ import type { BehaviorEntry, LogEntry } from '../types/behavior';
 import type { CravingLog } from '../types/craving';
 import type { Identity, IdentityVote, IdentityVoter, VoteMode } from '../types/identity';
 import { addDaysToDateString, getDayStartTimestamp, toDateString } from './date-utils';
+import { getLogDurationMs } from './log-utils';
 
 export const IDENTITY_COLORS = ['#4ade80', '#60a5fa', '#b388ff', '#f472b6', '#fb923c', '#fbbf24', '#2dd4bf'];
 export const DEFAULT_IDENTITY_ICON = '🧭';
@@ -52,20 +53,37 @@ export function getVoteBar({ at, of, today }: Pick<IdentityStats, 'at' | 'of' | 
   return { fill: at / of, today: Math.min(today, at) / of };
 }
 
+/** What of a behaviour counts. */
+export type VoteRule = Omit<IdentityVoter, 'behaviorId'>;
+
 /** Logs made for an ingredient belong to the meal's log, which votes for itself. */
 const canVote = (log: LogEntry) => log.batchBehaviorId == null;
+
+/** How long a log lasted in minutes: a night counts the time asleep, when a wearable knows it. */
+export const getVotingMinutes = (log: LogEntry) => log.sleep?.asleepMinutes ?? getLogDurationMs(log) / 60_000;
+
+/** Whether a log is long enough to vote. */
+const isLongEnough = (log: LogEntry, minMinutes = 0) => minMinutes <= 0 || getVotingMinutes(log) >= minMinutes;
+
+/** Whether a behaviour's logs have a length, so a shortest one can be asked for. */
+export const hasTimedLogs = ({ logs }: Pick<BehaviorEntry, 'logs'>) => logs.some(log => getVotingMinutes(log) > 0);
 
 /** Votes by log list: log lists are never changed in place, so a list only has to be gone through once. */
 const voteCache = new WeakMap<LogEntry[], Map<string, IdentityVote[]>>();
 
-function getLogVotes({ id, logs }: BehaviorEntry, perDay: boolean, dayCutoffHour: number): IdentityVote[] {
-  const key = perDay ? `day${dayCutoffHour}` : 'log';
+function getLogVotes(
+  { id, logs }: BehaviorEntry,
+  { mode, minMinutes }: VoteRule,
+  dayCutoffHour: number,
+): IdentityVote[] {
+  const perDay = mode === 'day';
+  const key = `${perDay ? `day${dayCutoffHour}` : 'log'}-${minMinutes ?? 0}`;
   let cached = voteCache.get(logs);
   if (!cached) voteCache.set(logs, (cached = new Map()));
   const known = cached.get(key);
   if (known) return known;
   const firstOfDay = new Map<string, LogEntry>();
-  const counted = logs.filter(canVote);
+  const counted = logs.filter(log => canVote(log) && isLongEnough(log, minMinutes));
   if (perDay) {
     for (const log of counted) {
       const day = toDateString(new Date(log.timestamp), dayCutoffHour);
@@ -85,14 +103,14 @@ function getLogVotes({ id, logs }: BehaviorEntry, perDay: boolean, dayCutoffHour
 /** Cravings ridden out, with or without doing something else instead. */
 const isRiddenOut = (craving: CravingLog) => craving.outcome === 'resisted' || craving.outcome === 'redirected';
 
-/** What one behaviour gives in a mode. Every old log counts too. */
+/** What one behaviour gives by a voter's rule. Every old log counts too. */
 export function getVoterVotes(
   behavior: BehaviorEntry,
-  mode: VoteMode,
+  rule: VoteRule,
   cravings: readonly CravingLog[],
   dayCutoffHour: number,
 ): IdentityVote[] {
-  if (mode !== 'urge') return getLogVotes(behavior, mode === 'day', dayCutoffHour);
+  if (rule.mode !== 'urge') return getLogVotes(behavior, rule, dayCutoffHour);
   return cravings
     .filter(craving => craving.behaviorId === behavior.id && isRiddenOut(craving))
     .map(craving => ({
@@ -113,7 +131,7 @@ export function getIdentityVotes(
   return voters
     .flatMap(voter => {
       const behavior = behaviors.find(item => item.id === voter.behaviorId);
-      return behavior ? getVoterVotes(behavior, voter.mode, cravings, dayCutoffHour) : [];
+      return behavior ? getVoterVotes(behavior, voter, cravings, dayCutoffHour) : [];
     })
     .sort((a, b) => b.timestamp - a.timestamp);
 }
@@ -170,21 +188,28 @@ export function getVoterName(behavior: BehaviorEntry, hidePrivate: boolean): str
 export const formatVotes = (count: number) => `${count} ${count === 1 ? 'vote' : 'votes'}`;
 export const formatTodayVotes = (today: number) => (today > 0 ? `+${today} today` : 'None yet today');
 
-/** A behaviour's logs on a day that can vote. */
-export const countVotingLogs = (behavior: BehaviorEntry, dateStr: string, dayCutoffHour: number) =>
-  countVotesOnDay(getLogVotes(behavior, false, dayCutoffHour), dateStr, dayCutoffHour);
-
 /** "3 votes today" under a behaviour, or "Voted today" where only the first log counts. Another day leaves "today" out. */
 export function formatBehaviorVotes(
   identities: readonly Identity[],
-  behaviorId: string,
-  logsThatDay: number,
+  behavior: BehaviorEntry,
+  dateStr: string,
+  dayCutoffHour: number,
   isToday = true,
 ): string {
-  if (logsThatDay === 0) return isToday ? 'No vote yet today' : 'No vote';
-  const everyLog = identities.some(({ voters }) => voters.some(v => v.behaviorId === behaviorId && v.mode === 'log'));
-  return `${everyLog ? formatVotes(logsThatDay) : 'Voted'}${isToday ? ' today' : ''}`;
+  let everyLog = 0;
+  let any = 0;
+  for (const voter of identities.flatMap(({ voters }) => voters)) {
+    if (voter.behaviorId !== behavior.id || voter.mode === 'urge') continue;
+    const count = countVotesOnDay(getLogVotes(behavior, voter, dayCutoffHour), dateStr, dayCutoffHour);
+    any = Math.max(any, count);
+    if (voter.mode === 'log') everyLog = Math.max(everyLog, count);
+  }
+  if (any === 0) return isToday ? 'No vote yet today' : 'No vote';
+  return `${everyLog > 0 ? formatVotes(everyLog) : 'Voted'}${isToday ? ' today' : ''}`;
 }
+
+/** Whether a log could vote by a rule, had its day not voted yet. */
+export const canLogVote = (log: LogEntry, { minMinutes }: VoteRule) => canVote(log) && isLongEnough(log, minMinutes);
 
 /** Identities that a behaviour's logs vote for. Ones that only count its resisted urges are left out. */
 export function getIdentitiesOfBehavior(identities: readonly Identity[], behaviorId: string): Identity[] {

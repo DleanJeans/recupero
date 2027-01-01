@@ -9,6 +9,8 @@ export type VoteMode = 'log' | 'day' | 'urge';
 export interface IdentityVoter {
   behaviorId: string;
   mode: VoteMode;
+  /** Only logs at least this long vote, e.g. 420 for nights of 7 hours. Undefined = any length. Not used by `urge`. */
+  minMinutes?: number;
 }
 
 /** "I'm someone who …": a bar that fills with votes, one per log of the behaviours that prove it. */
