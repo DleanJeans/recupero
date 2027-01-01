@@ -44,6 +44,14 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2027-01-01',
     items: [
       {
+        text: 'The Places map should no longer look skewed until you drag the sidebar.',
+        ticket: 'REC-170',
+        screen: 'SavedPlaces',
+        web: true,
+        linkPhrase: 'Places map',
+      },
+      { text: 'Pins on the Places map now sit right on their places.', ticket: 'REC-170', web: true },
+      {
         text: 'In wide windows, tab buttons are only as wide as their words, and the Map fits them on one row.',
         ticket: 'REC-167',
         web: true,
