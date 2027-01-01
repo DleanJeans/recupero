@@ -5,8 +5,13 @@ import type { VoteProgress } from '../../utils/identity-utils';
 import { RankPill } from '../rank-pill';
 import { Text } from '../text';
 
-/** "D 12/20": an identity's rank and how far it is to the next. */
-export function IdentityRank({ level, at, of }: VoteProgress) {
+interface Props extends Pick<VoteProgress, 'level'> {
+  /** What stands beside the rank. */
+  label: string;
+}
+
+/** "D 12/20": an identity's rank and how far it is to the next, or "SS 86%" over a period. */
+export function IdentityRank({ level, label }: Props) {
   return (
     <View style={styles.row}>
       <View style={styles.pill}>
@@ -19,7 +24,7 @@ export function IdentityRank({ level, at, of }: VoteProgress) {
         style={styles.count}
         numberOfLines={1}
       >
-        {at}/{of}
+        {label}
       </Text>
     </View>
   );

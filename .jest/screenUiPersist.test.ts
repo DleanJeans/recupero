@@ -55,6 +55,7 @@ describe('saved screen tabs', () => {
       'dayScreenMetadataRange',
       'familyTreeTurned',
       'homeTab',
+      'identityPeriod',
       'identityView',
       'inventoryPlace',
       'settingsTab',

@@ -7,6 +7,9 @@
  */
 export type VoteMode = 'log' | 'day' | 'urge' | 'target';
 
+/** What the Identity screens measure: the last 7, 30 or 365 days, or everything. */
+export type IdentityPeriod = 'week' | 'month' | 'year' | 'all';
+
 export interface IdentityVoter {
   behaviorId: string;
   mode: VoteMode;

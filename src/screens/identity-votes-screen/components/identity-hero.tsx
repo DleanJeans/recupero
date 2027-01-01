@@ -7,15 +7,18 @@ import { Text } from '../../../components/text';
 import { useIdentitiesStore } from '../../../store/identities-store';
 import type { Identity } from '../../../types/identity';
 import { Colors } from '../../../utils/colors';
-import { formatTodayVotes, type IdentityStats, splitIdentityText } from '../../../utils/identity-utils';
+import type { PeriodStrength } from '../../../utils/identity-period-utils';
+import { formatTodayVotes, formatVotes, type IdentityStats, splitIdentityText } from '../../../utils/identity-utils';
 
 interface Props {
   identity: Identity;
   stats: IdentityStats;
+  /** Set to show a week, month or year in place of all time. */
+  strength: PeriodStrength | null;
 }
 
 /** The top of an identity's own screen: its icon (tap to change), sentence and bar. */
-export function IdentityHero({ identity, stats }: Props) {
+export function IdentityHero({ identity, stats, strength }: Props) {
   const updateIdentity = useIdentitiesStore(state => state.updateIdentity);
   const { prefix, rest } = splitIdentityText(identity.text);
   return (
@@ -34,14 +37,20 @@ export function IdentityHero({ identity, stats }: Props) {
         <IdentityTrack
           color={identity.color}
           stats={stats}
+          share={strength ? strength.percent / 100 : undefined}
         />
         <View style={styles.numbers}>
-          <IdentityRank {...stats} />
+          <IdentityRank
+            level={strength?.level ?? stats.level}
+            label={strength ? `${strength.percent}%` : `${stats.at}/${stats.of}`}
+          />
           <Text
             style={styles.today}
             numberOfLines={1}
           >
-            {formatTodayVotes(stats.today)}
+            {strength
+              ? `${strength.days}/${strength.of} days · ${formatVotes(strength.votes.length)}`
+              : formatTodayVotes(stats.today)}
           </Text>
         </View>
       </View>

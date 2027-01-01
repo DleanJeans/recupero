@@ -6,12 +6,14 @@ import { getVoteBar, type IdentityStats } from '../../utils/identity-utils';
 interface Props {
   color: string;
   stats: IdentityStats;
+  /** Share (0..1) of a week, month or year, filled in place of the votes' bar. */
+  share?: number;
 }
 
 /** A plain bar with today's votes as its brighter end. */
-export function IdentityTrack({ color, stats }: Props) {
+export function IdentityTrack({ color, stats, share }: Props) {
   const tones = getIdentityTrackTones(color);
-  const { fill, today } = getVoteBar(stats);
+  const { fill, today } = share === undefined ? getVoteBar(stats) : { fill: share, today: 0 };
   return (
     <View style={[styles.track, { backgroundColor: tones.empty }]}>
       <View style={[styles.fill, { width: `${fill * 100}%`, backgroundColor: tones.fill }]} />

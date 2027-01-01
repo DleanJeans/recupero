@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import type { Identity } from '../../types/identity';
 import { Colors } from '../../utils/colors';
 import { getIdentityTones } from '../../utils/identity-color-utils';
+import type { PeriodStrength } from '../../utils/identity-period-utils';
 import { formatTodayVotes, getVoteBar, type IdentityStats, splitIdentityText } from '../../utils/identity-utils';
 import { getRankAccessibilityLabel } from '../../utils/rank-utils';
 import { IconTile } from '../icon-tile';
@@ -12,22 +13,28 @@ import { IdentityRank } from './identity-rank';
 interface Props {
   identity: Pick<Identity, 'icon' | 'text' | 'color'>;
   stats: IdentityStats;
+  /** Set to show a week, month or year in place of all time. */
+  strength?: PeriodStrength | null;
   /** Left out on a preview that opens nothing. */
   onPress?: () => void;
 }
 
 /** One identity as a full-width card that is itself the bar. */
-export function IdentityCard({ identity, stats, onPress }: Props) {
+export function IdentityCard({ identity, stats, strength, onPress }: Props) {
   const { prefix, rest } = splitIdentityText(identity.text);
   const tones = getIdentityTones(identity.color);
-  const { fill, today } = getVoteBar(stats);
+  const { fill, today } = strength ? { fill: strength.percent / 100, today: 0 } : getVoteBar(stats);
+  const level = strength?.level ?? stats.level;
+  const progress = strength
+    ? `${strength.days} of ${strength.of} days with a vote`
+    : `${stats.at} of ${stats.of} votes`;
   return (
     <Pressable
       style={({ pressed }) => [styles.card, { backgroundColor: tones.empty }, pressed && styles.pressed]}
       onPress={onPress}
       disabled={!onPress}
       accessibilityRole={onPress ? 'button' : undefined}
-      accessibilityLabel={`${prefix} ${rest}. ${getRankAccessibilityLabel(stats.level)}, ${stats.at} of ${stats.of} votes`}
+      accessibilityLabel={`${prefix} ${rest}. ${getRankAccessibilityLabel(level)}, ${progress}`}
     >
       <View style={[styles.fill, { width: `${fill * 100}%`, backgroundColor: tones.fill }]} />
       <View
@@ -54,9 +61,12 @@ export function IdentityCard({ identity, stats, onPress }: Props) {
           style={styles.today}
           numberOfLines={1}
         >
-          {formatTodayVotes(stats.today)}
+          {strength ? `${strength.days}/${strength.of} days` : formatTodayVotes(stats.today)}
         </Text>
-        <IdentityRank {...stats} />
+        <IdentityRank
+          level={level}
+          label={strength ? `${strength.percent}%` : `${stats.at}/${stats.of}`}
+        />
       </View>
     </Pressable>
   );

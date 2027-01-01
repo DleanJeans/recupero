@@ -6,8 +6,10 @@ import { ScrollView, SectionList, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '../../components/button';
 import { CueScreenHeader } from '../../components/cues/cue-screen-header';
+import { IdentityPeriodControl } from '../../components/identity/identity-period-control';
 import { SafeAreaView } from '../../components/safe-area-view';
 import { Text } from '../../components/text';
+import { useIdentityStrength } from '../../hooks/use-identity-period';
 import { useVotesOf } from '../../hooks/use-identity-votes';
 import { useIsLandscape } from '../../hooks/use-wide-layout';
 import { useBehaviorStore } from '../../store/behavior-store';
@@ -39,7 +41,11 @@ export function IdentityVotesScreen() {
   const categories = useBehaviorStore(state => state.categories);
   const hidePrivate = useSettingsStore(state => state.hidePrivate);
   const dayCutoffHour = useSettingsStore(state => state.dayCutoffHour);
-  const { votes, stats } = useVotesOf(identity?.voters ?? NO_VOTERS);
+  const { votes: allVotes, stats } = useVotesOf(identity?.voters ?? NO_VOTERS);
+  const getStrength = useIdentityStrength();
+  const strength = useMemo(() => getStrength(allVotes), [getStrength, allVotes]);
+  /** The votes of the picked period: what the chips count and the list shows. */
+  const votes = strength?.votes ?? allVotes;
   const [selectedId, setSelectedId] = useState<string>();
 
   const voters = useMemo(
@@ -101,10 +107,14 @@ export function IdentityVotesScreen() {
   );
 
   const hero = identity && (
-    <IdentityHero
-      identity={identity}
-      stats={stats}
-    />
+    <>
+      <IdentityPeriodControl />
+      <IdentityHero
+        identity={identity}
+        stats={stats}
+        strength={strength}
+      />
+    </>
   );
   const list = (
     <SectionList
@@ -128,7 +138,11 @@ export function IdentityVotesScreen() {
       }
       ListEmptyComponent={
         <Text style={styles.empty}>
-          {voters.size === 0 ? 'No behaviors yet. Tap the pencil to add the ones that prove it.' : 'No votes yet.'}
+          {voters.size === 0
+            ? 'No behaviors yet. Tap the pencil to add the ones that prove it.'
+            : allVotes.length === 0
+              ? 'No votes yet.'
+              : 'No votes in this period.'}
         </Text>
       }
       renderSectionHeader={({ section }) => (

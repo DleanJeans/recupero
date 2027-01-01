@@ -3,11 +3,12 @@ import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import type { IdentityWithVotes } from '../../../hooks/use-identity-votes';
 import { useMeasuredWidth } from '../../../hooks/use-wide-layout';
 import { getTubeLayout, TUBE_GAP } from '../../../utils/identity-layout-utils';
+import type { PeriodStrength } from '../../../utils/identity-period-utils';
 import { WIDE_CONTENT_MAX } from '../../../utils/wide-layout-utils';
 import { IdentityTube } from './identity-tube';
 
 interface Props {
-  items: readonly IdentityWithVotes[];
+  items: ReadonlyArray<IdentityWithVotes & { strength: PeriodStrength | null }>;
   onOpen: (identityId: string) => void;
 }
 
@@ -22,11 +23,12 @@ export function IdentityTubes({ items, onOpen }: Props) {
       onLayout={onLayout}
     >
       {width > 0 &&
-        items.map(({ identity, stats }) => (
+        items.map(({ identity, stats, strength }) => (
           <IdentityTube
             key={identity.id}
             identity={identity}
             stats={stats}
+            strength={strength}
             width={layout.itemWidth}
             height={layout.tubeHeight}
             onPress={() => onOpen(identity.id)}

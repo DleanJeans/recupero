@@ -44,6 +44,12 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2027-01-02',
     items: [
       {
+        text: 'Identity can now show how strong you were over the last week, month or year.',
+        ticket: 'REC-179',
+        screen: 'Identity',
+        linkPhrase: 'Identity',
+      },
+      {
         text: 'Cooldown notifications only talk about rest for workouts; others say they’re off cooldown.',
         ticket: 'REC-191',
       },

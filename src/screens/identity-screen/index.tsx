@@ -9,12 +9,15 @@ import { Button } from '../../components/button';
 import { ColumnFlow } from '../../components/column-flow';
 import { CueScreenHeader } from '../../components/cues/cue-screen-header';
 import { IdentityCard } from '../../components/identity/identity-card';
+import { IdentityPeriodControl } from '../../components/identity/identity-period-control';
 import { SafeAreaView } from '../../components/safe-area-view';
 import { Text } from '../../components/text';
+import { useIdentityStrength } from '../../hooks/use-identity-period';
 import { useIdentityVotes } from '../../hooks/use-identity-votes';
 import { useScreenUiStore } from '../../store/screen-ui-store';
 import type { RootStackParamList } from '../../types/navigation';
 import { Colors } from '../../utils/colors';
+import { PERIOD_DAYS } from '../../utils/identity-period-utils';
 import { DEFAULT_IDENTITY_ICON, formatVotes } from '../../utils/identity-utils';
 import { WIDE_CONTENT_MAX } from '../../utils/wide-layout-utils';
 import { IdentityTubes } from './components/identity-tubes';
@@ -23,7 +26,10 @@ import { IdentityTubes } from './components/identity-tubes';
 export function IdentityScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const items = useIdentityVotes();
+  const all = useIdentityVotes();
+  const getStrength = useIdentityStrength();
+  const period = useScreenUiStore(state => state.identityPeriod);
+  const items = all.map(item => ({ ...item, strength: getStrength(item.votes) }));
   const view = useScreenUiStore(state => state.identityView);
   const setView = useScreenUiStore(state => state.setIdentityView);
   const today = items.reduce((sum, { stats }) => sum + stats.today, 0);
@@ -89,10 +95,13 @@ export function IdentityScreen() {
           </View>
         ) : (
           <>
+            <IdentityPeriodControl />
             <View style={styles.summary}>
-              <Text style={styles.summaryToday}>{formatVotes(today)} today</Text>
+              <Text style={styles.summaryToday}>{period === 'all' ? `${formatVotes(today)} today` : 'Strength'}</Text>
               <Text style={styles.summaryCount}>
-                {items.length} {items.length === 1 ? 'identity' : 'identities'}
+                {period === 'all'
+                  ? `${items.length} ${items.length === 1 ? 'identity' : 'identities'}`
+                  : `last ${PERIOD_DAYS[period]} days`}
               </Text>
             </View>
             {tubes ? (
@@ -102,11 +111,12 @@ export function IdentityScreen() {
               />
             ) : (
               <ColumnFlow gap={12}>
-                {items.map(({ identity, stats }) => (
+                {items.map(({ identity, stats, strength }) => (
                   <IdentityCard
                     key={identity.id}
                     identity={identity}
                     stats={stats}
+                    strength={strength}
                     onPress={() => open(identity.id)}
                   />
                 ))}
