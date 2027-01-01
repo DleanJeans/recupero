@@ -44,6 +44,10 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2027-01-01',
     items: [
       {
+        text: 'Coming back to Recupero now only downloads changes, shown by a cloud with a down arrow.',
+        ticket: 'REC-172',
+      },
+      {
         text: 'The Adenosine graph now carries on in dashes to your usual bedtime, so you see tonight’s buildup.',
         ticket: 'REC-166',
         screen: 'Adenosine',

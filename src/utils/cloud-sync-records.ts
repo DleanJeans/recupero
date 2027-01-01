@@ -520,6 +520,20 @@ export function planSync(
 }
 
 /**
+ * The same sync, for one that only receives (coming back to the app): the cloud's changes are still taken,
+ * nothing is sent, and what this device has not sent yet still counts as changed here, so the next full sync
+ * sends it. For what the cloud sent, its copy becomes the one last seen, so a pull that repeats it doesn't
+ * merge it again and undo something done here since, such as a deleted log.
+ */
+export function receiveOnly(plan: SyncPlan, cloud: SyncRecord[], lastHashes: Record<string, string>): SyncPlan {
+  const hashes = { ...lastHashes };
+  // Items that went missing here are forgotten, as in a full sync, so the next pull brings them back
+  for (const id of Object.keys(lastHashes)) if (!(id in plan.hashes)) delete hashes[id];
+  for (const r of cloud.map(withoutWholeLists).map(withoutDeviceOnly)) hashes[recordDocId(r)] = hashText(r.data);
+  return { ...plan, push: [], hashes };
+}
+
+/**
  * A store's stored text after a sync: this device's records with the changes the sync applies. Null when
  * the sync left the store as it was.
  */
