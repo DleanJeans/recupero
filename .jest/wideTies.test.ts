@@ -20,9 +20,15 @@ describe('the wide Add ties screen', () => {
 
   it('keeps Done beside Save in landscape, and in the top bar only in portrait', () => {
     const screen = readFileSync('src/components/people/add-ties-screen.tsx', 'utf8');
-    expect(screen).toContain('const doneInFooter = landscape;');
+    expect(screen).toContain('const doneInFooter = landscape || !!panel;');
     expect(screen.match(/\{footerButtons\}/g)).toHaveLength(2);
     expect(screen.match(/rightContent=\{topDone\}/g)).toHaveLength(1);
+  });
+
+  it('leaves out its own tree beside the Map, which is already there', () => {
+    const screen = readFileSync('src/components/people/add-ties-screen.tsx', 'utf8');
+    expect(screen).toContain('useSideBySide(COLUMNS_MIN_WIDTH) && !panel;');
+    expect(screen.match(/<AddTiesTree/g)).toHaveLength(1);
   });
 });
 
