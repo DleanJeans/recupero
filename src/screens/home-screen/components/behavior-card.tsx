@@ -1,15 +1,7 @@
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import React, { useCallback, useRef } from 'react';
-import {
-  type GestureResponderEvent,
-  type LayoutChangeEvent,
-  Pressable,
-  type StyleProp,
-  StyleSheet,
-  View,
-  type ViewStyle,
-} from 'react-native';
+import React, { useCallback, useRef, useState } from 'react';
+import { type GestureResponderEvent, Pressable, type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
 import { BehaviorSummary } from '../../../components/behavior-summary';
 import type { PlaceLogNoteData } from '../../../components/place-log-note';
 import { Text } from '../../../components/text';
@@ -19,15 +11,16 @@ import { useChecklistSelectionStore } from '../../../store/checklist-selection-s
 import type { BehaviorEntry } from '../../../types/behavior';
 import type { RootStackParamList } from '../../../types/navigation';
 import { isArchived } from '../../../utils/archive-utils';
+import type { Point } from '../../../utils/behavior-menu-utils';
 import { getBehaviorTypeColor } from '../../../utils/behavior-type-utils';
 import { Colors } from '../../../utils/colors';
 import { formatCompactDate } from '../../../utils/time-utils';
+import { BehaviorQuickMenu } from './behavior-quick-menu';
 import { MealBatchSummary } from './meal-batch-summary';
 import { MealPortionChips } from './meal-portion-chips';
 import { NestedMealBatches } from './nested-meal-batches';
 
 type NavProp = NativeStackNavigationProp<RootStackParamList>;
-type Mode = 'details' | 'log';
 
 interface Props {
   behavior: BehaviorEntry;
@@ -61,51 +54,25 @@ export const BehaviorCard = React.memo(function BehaviorCard({
 }: Props) {
   const navigation = useNavigation<NavProp>();
   const pressableRef = useRef<View>(null);
-  /** Window-space bounds of the Pressable, refreshed on every layout change
-   *  and at the start of every press. We can't rely on `locationX` from the
-   *  press event because it's relative to the touched child view (the XPBar
-   *  track, a bar value Text, etc.), not to the Pressable itself. */
-  const bounds = useRef<{ windowX: number; width: number } | null>(null);
-
-  const refreshBounds = useCallback(() => {
-    pressableRef.current?.measureInWindow((x, _y, width) => {
-      bounds.current = { windowX: x, width };
-    });
-  }, []);
+  /** Where the quick menu is open (window coordinates), or null while it is closed. */
+  const [menuAnchor, setMenuAnchor] = useState<Point | null>(null);
 
   const goToMode = useCallback(
-    (mode: Mode) => {
-      navigation.navigate('BehaviorLog', { behaviorId: behavior.id, initialMode: mode });
+    (initialMode: 'details' | 'log') => {
+      navigation.navigate('BehaviorLog', { behaviorId: behavior.id, initialMode });
     },
     [behavior.id, navigation],
   );
 
-  const handlePress = useCallback(
-    (e: GestureResponderEvent) => {
-      // Refresh in case the card has moved (e.g. list reordering) since the
-      // last layout. If the cached bounds are still valid, this re-runs the
-      // same measurement — cheap and avoids stale coordinates.
-      refreshBounds();
-      const cached = bounds.current;
-      if (cached && cached.width > 0) {
-        // pageX is the touch's X in window coordinates, so it can be compared
-        // directly against the Pressable's window X.
-        const isRightHalf = e.nativeEvent.pageX >= cached.windowX + cached.width / 2;
-        goToMode(isRightHalf ? 'log' : 'details');
-      } else {
-        // No measurement yet — fall back to the previous default (log).
-        goToMode('log');
-      }
-    },
-    [goToMode, refreshBounds],
-  );
-
-  const handleLayout = useCallback(
-    (_e: LayoutChangeEvent) => {
-      refreshBounds();
-    },
-    [refreshBounds],
-  );
+  const openMenu = useCallback((e: GestureResponderEvent) => {
+    const { pageX, pageY } = e.nativeEvent;
+    // A keyboard or screen reader press has no finger to open under: use the card's middle.
+    if (pageX || pageY) setMenuAnchor({ x: pageX, y: pageY });
+    else
+      pressableRef.current?.measureInWindow((x, y, width, height) => {
+        setMenuAnchor({ x: x + width / 2, y: y + height / 2 });
+      });
+  }, []);
 
   const openActionSheet = useBehaviorActionSheetStore(state => state.open);
   const unarchiveBehavior = useBehaviorStore(state => state.unarchiveBehavior);
@@ -128,7 +95,7 @@ export const BehaviorCard = React.memo(function BehaviorCard({
   const selected = selecting && selectionIndex >= 0;
 
   return (
-    <View style={[styles.card, selected && styles.selectedCard, style]}>
+    <View style={[styles.card, menuAnchor && styles.openCard, selected && styles.selectedCard, style]}>
       <View
         pointerEvents="none"
         style={[styles.accent, { backgroundColor: accentColor }]}
@@ -145,14 +112,16 @@ export const BehaviorCard = React.memo(function BehaviorCard({
         <Pressable
           ref={pressableRef}
           style={[styles.content, selecting && styles.selectingContent, archived && styles.archivedContent]}
-          onPress={selecting ? () => toggleSelection(behavior.id) : archived ? () => goToMode('details') : handlePress}
+          onPress={selecting ? () => toggleSelection(behavior.id) : archived ? () => goToMode('details') : openMenu}
           onLongPress={selecting ? () => toggleSelection(behavior.id) : handleLongPress}
-          onLayout={handleLayout}
-          onPressIn={refreshBounds}
           accessibilityRole="button"
           accessibilityLabel={behavior.name}
           accessibilityState={selecting ? { selected } : undefined}
-          accessibilityHint="Choose View details or Log behavior from accessibility actions. Long-press for more."
+          accessibilityHint={
+            archived
+              ? 'Opens its details. Long-press for more.'
+              : 'Opens a menu to log, edit or view it. Long-press for more.'
+          }
           accessibilityActions={[
             { name: 'view-details', label: 'View details' },
             { name: 'log-behavior', label: 'Log behavior' },
@@ -193,6 +162,13 @@ export const BehaviorCard = React.memo(function BehaviorCard({
           </View>
         )}
       </View>
+      {menuAnchor && (
+        <BehaviorQuickMenu
+          behavior={behavior}
+          anchor={menuAnchor}
+          onClose={() => setMenuAnchor(null)}
+        />
+      )}
     </View>
   );
 });
@@ -209,6 +185,9 @@ const styles = StyleSheet.create({
     marginBottom: 11,
     marginHorizontal: 16,
     overflow: 'hidden',
+  },
+  openCard: {
+    borderColor: Colors.cooldown.yellow,
   },
   accent: {
     position: 'absolute',

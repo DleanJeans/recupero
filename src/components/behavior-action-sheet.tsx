@@ -9,6 +9,7 @@ import { useBehaviorStore } from '../store/behavior-store';
 import { useChecklistSelectionStore } from '../store/checklist-selection-store';
 import type { RootStackParamList } from '../types/navigation';
 import { isArchived } from '../utils/archive-utils';
+import { getEditScreen } from '../utils/behavior-menu-utils';
 import { Colors } from '../utils/colors';
 import { confirmFinishBatch } from '../utils/finish-batch';
 import { AppModal } from './app-modal';
@@ -58,9 +59,7 @@ export function BehaviorActionSheet({ showSelect = false }: BehaviorActionSheetP
 
   const handleEdit = () => {
     close();
-    if (behavior.batch) navigation.navigate('MealBatchForm', { behaviorId: behavior.id });
-    else if (behavior.meal) navigation.navigate('MealForm', { behaviorId: behavior.id });
-    else navigation.navigate('BehaviorForm', { behaviorId: behavior.id });
+    navigation.navigate(getEditScreen(behavior), { behaviorId: behavior.id });
   };
 
   const handleFinishBatch = () => {
