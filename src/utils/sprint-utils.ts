@@ -15,12 +15,17 @@ function getCategory(categoryId: string | undefined, categories: readonly Catego
   return categoryId ? categories.find(category => category.id === categoryId) : undefined;
 }
 
-/** The behaviour's own switch, else its category's. */
+/** What a behaviour gets without its own switch: on, except for undesirable ones and categories that turn it off. */
+export function isTwoMinuteOnByDefault(type: BehaviorEntry['type'], category: Category | undefined): boolean {
+  return type !== 'undesirable' && category?.twoMinute !== false;
+}
+
+/** The behaviour's own switch, else the default. */
 export function isTwoMinuteOn(
-  behavior: Pick<BehaviorEntry, 'twoMinute' | 'categoryId'>,
+  behavior: Pick<BehaviorEntry, 'twoMinute' | 'categoryId' | 'type'>,
   categories: readonly Category[],
 ): boolean {
-  return behavior.twoMinute ?? getCategory(behavior.categoryId, categories)?.twoMinute != null;
+  return behavior.twoMinute ?? isTwoMinuteOnByDefault(behavior.type, getCategory(behavior.categoryId, categories));
 }
 
 /** Number fields that can hold the score. */
@@ -42,7 +47,7 @@ export function getSprintCountField(
     field => !getAmountMetadataFields(fields).includes(field) || (!amountOptedOut && field === amountField),
   );
   return (
-    options.find(field => field.key === category?.twoMinute?.countField) ??
+    options.find(field => category?.twoMinute && field.key === category.twoMinute.countField) ??
     options.find(field => /\breps?\b/i.test(`${field.label} ${field.unit ?? ''}`)) ??
     options[0]
   );

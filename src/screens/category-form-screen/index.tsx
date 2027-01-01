@@ -60,7 +60,7 @@ export function CategoryFormScreen() {
   const [metadataResetNonce, setMetadataResetNonce] = useState(0);
   const [restTimer, setRestTimer] = useState<CategoryRestTimer | undefined>(() => category?.restTimer);
   const restTimerChanged = JSON.stringify(restTimer) !== JSON.stringify(category?.restTimer);
-  const [twoMinute, setTwoMinute] = useState<CategoryTwoMinute | undefined>(() => category?.twoMinute);
+  const [twoMinute, setTwoMinute] = useState<CategoryTwoMinute | false | undefined>(() => category?.twoMinute);
   const twoMinuteChanged = JSON.stringify(twoMinute) !== JSON.stringify(category?.twoMinute);
   const [muscles, setMuscles] = useState<Muscle[] | undefined>(() => category?.muscles);
   const musclesChanged = JSON.stringify(muscles) !== JSON.stringify(category?.muscles);
@@ -121,7 +121,7 @@ export function CategoryFormScreen() {
     const beforeCount = useBehaviorStore.getState().categories.length;
     addCategory(trimmedName, trimmedEmoji, metadata);
     const newCategory = useBehaviorStore.getState().categories[beforeCount];
-    if (newCategory && (restTimer || twoMinute || muscles)) {
+    if (newCategory && (restTimer || twoMinute !== undefined || muscles)) {
       updateCategory(newCategory.id, { restTimer, twoMinute, muscles });
     }
     if (newCategory) {

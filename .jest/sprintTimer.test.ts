@@ -30,11 +30,18 @@ const behavior = (extra: Partial<BehaviorEntry> = {}): BehaviorEntry =>
   ({ id: 'push', name: 'Push-ups', categoryId: 'workout', logs: [], ...extra }) as unknown as BehaviorEntry;
 
 describe('2-minute timer switch and count field', () => {
-  it('follows the category unless the behavior says otherwise', () => {
-    expect(isTwoMinuteOn(behavior(), [category])).toBe(true);
-    expect(isTwoMinuteOn(behavior({ twoMinute: false }), [category])).toBe(false);
-    expect(isTwoMinuteOn(behavior({ twoMinute: true, categoryId: undefined }), [category])).toBe(true);
-    expect(isTwoMinuteOn(behavior(), [{ ...category, twoMinute: undefined }])).toBe(false);
+  it('is on unless the behavior or its category switches it off', () => {
+    const plain = { ...category, twoMinute: undefined };
+    expect(isTwoMinuteOn(behavior(), [plain])).toBe(true);
+    expect(isTwoMinuteOn(behavior({ categoryId: undefined }), [])).toBe(true);
+    expect(isTwoMinuteOn(behavior({ twoMinute: false }), [plain])).toBe(false);
+    expect(isTwoMinuteOn(behavior(), [{ ...category, twoMinute: false }])).toBe(false);
+    expect(isTwoMinuteOn(behavior({ twoMinute: true }), [{ ...category, twoMinute: false }])).toBe(true);
+  });
+
+  it('stays off for undesirable behaviors until switched on', () => {
+    expect(isTwoMinuteOn(behavior({ type: 'undesirable' }), [category])).toBe(false);
+    expect(isTwoMinuteOn(behavior({ type: 'undesirable', twoMinute: true }), [category])).toBe(true);
   });
 
   it('counts in the picked field, else reps, else the first number field', () => {

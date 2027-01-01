@@ -49,8 +49,8 @@ export interface Category {
   goalSkippedDates?: string[];
   /** Rest timer between sets that behaviours in this category inherit (see `BehaviorEntry.restTimer`). Undefined = off. */
   restTimer?: CategoryRestTimer;
-  /** 2-minute timer switched on for its behaviours (see `BehaviorEntry.twoMinute`). Undefined = off. */
-  twoMinute?: CategoryTwoMinute;
+  /** 2-minute timer of its behaviours (see `BehaviorEntry.twoMinute`): `false` = off, undefined = on. */
+  twoMinute?: CategoryTwoMinute | false;
   /** "Muscles worked" switched on: the muscles its behaviours train unless they pick their own (see
    *  `BehaviorEntry.muscles`). An empty list = on with no default. Undefined = off. */
   muscles?: Muscle[];
@@ -409,7 +409,8 @@ export interface BehaviorEntry {
   autoLogPlaces?: AutoLogPlaces;
   /** Rest timer after each log. Undefined = use the category's rest timer (see `BehaviorRestTimer`). */
   restTimer?: BehaviorRestTimer;
-  /** 2-minute timer: on or off for this behaviour. Undefined = follow its category's `twoMinute`. */
+  /** 2-minute timer: on or off for this behaviour. Undefined = on, unless the behaviour is undesirable or its
+   *  category turns it off. */
   twoMinute?: boolean;
   /** Muscles each log trains: own list, `false` = none, undefined = its category's `muscles`. */
   muscles?: Muscle[] | false;

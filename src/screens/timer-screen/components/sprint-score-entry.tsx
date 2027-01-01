@@ -123,7 +123,7 @@ export function SprintScoreEntry({ behavior, startTimestamp, stopTimestamp, full
           variant="ghost"
           onPress={addField}
         >
-          <Text style={styles.link}>Add a Reps field to track your score</Text>
+          <Text style={styles.link}>Add a number field to track a score</Text>
         </Button>
       )}
       <Button

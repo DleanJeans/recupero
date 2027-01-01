@@ -695,6 +695,7 @@ export function BehaviorFormScreen() {
 
       <BehaviorTwoMinuteField
         categoryId={categoryId || undefined}
+        type={type}
         value={twoMinute}
         onChange={setTwoMinute}
       />

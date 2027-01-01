@@ -121,7 +121,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
         linkPhrase: 'Social screen',
       },
       {
-        text: '2-minute timer: switch it on for a category or behavior, count down, then log your reps and beat your best.',
+        text: '2-minute timer on your behaviors: count down, log your reps and beat your best. Switch it off per behavior.',
         ticket: 'REC-180',
       },
       {

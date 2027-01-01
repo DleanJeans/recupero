@@ -299,7 +299,7 @@ interface BehaviorStore {
       emoji?: string;
       metadataFields?: MetadataField[];
       restTimer?: CategoryRestTimer | undefined;
-      twoMinute?: CategoryTwoMinute | undefined;
+      twoMinute?: CategoryTwoMinute | false | undefined;
       muscles?: Muscle[] | undefined;
     },
   ) => void;
