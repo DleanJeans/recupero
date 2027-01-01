@@ -1,6 +1,7 @@
 import {
   describeHoursPerDay,
   getChangePerUnit,
+  getDashesAlong,
   getDotsAlong,
   getGapBridges,
   movingAverageTrend,
@@ -157,5 +158,62 @@ describe('describeHoursPerDay', () => {
     expect(describeHoursPerDay(1)).toEqual({ text: '+1h/day', direction: 'up' });
     expect(describeHoursPerDay(-1.24)).toEqual({ text: '-1.2h/day', direction: 'down' });
     expect(describeHoursPerDay(-0.04)).toEqual({ text: '0h/day', direction: 'flat' });
+  });
+});
+
+describe('getDashesAlong', () => {
+  it('cuts a straight line into even dashes, the last one cut short', () => {
+    const dashes = getDashesAlong(
+      [
+        { x: 0, y: 0 },
+        { x: 13, y: 0 },
+      ],
+      6,
+      4,
+    );
+    expect(dashes.map(([a, b]) => [a.x, b.x])).toEqual([
+      [0, 6],
+      [10, 13],
+    ]);
+  });
+
+  it('keeps the rhythm around a corner', () => {
+    const dashes = getDashesAlong(
+      [
+        { x: 0, y: 0 },
+        { x: 4, y: 0 },
+        { x: 4, y: 10 },
+      ],
+      6,
+      4,
+    );
+    expect(dashes).toEqual([
+      [
+        { x: 0, y: 0 },
+        { x: 4, y: 0 },
+      ],
+      [
+        { x: 4, y: 0 },
+        { x: 4, y: 2 },
+      ],
+      [
+        { x: 4, y: 6 },
+        { x: 4, y: 10 },
+      ],
+    ]);
+  });
+
+  it('draws nothing without a line', () => {
+    expect(getDashesAlong([], 6, 4)).toEqual([]);
+    expect(
+      getDashesAlong(
+        [
+          { x: 1, y: 1 },
+          { x: 1, y: 1 },
+        ],
+        6,
+        4,
+      ),
+    ).toEqual([]);
   });
 });

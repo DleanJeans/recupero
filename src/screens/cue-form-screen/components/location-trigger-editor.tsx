@@ -45,6 +45,7 @@ export function LocationTriggerEditor({ value, onChange }: LocationTriggerEditor
           { value: 'exit', label: 'When I leave' },
         ]}
         onChange={direction => onChange({ ...value, direction })}
+        fit
       />
       {places.length >= CUE_LIST_SEARCH_MIN && (
         <CueSearchBox

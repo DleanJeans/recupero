@@ -1,7 +1,9 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import { useIsLandscape } from '../hooks/use-wide-layout';
 import { Colors } from '../utils/colors';
+import { segmentStyles } from '../utils/segment-styles';
 import { Text } from './text';
 
 interface SegmentedControlProps<T extends string | number> {
@@ -9,6 +11,8 @@ interface SegmentedControlProps<T extends string | number> {
   value: T;
   onChange: (value: T) => void;
   small?: boolean;
+  /** In landscape, only as wide as its labels instead of the whole row. For rows on a screen, not in a sheet. */
+  fit?: boolean;
 }
 
 /** A row of equal buttons where one is on, e.g. Food | Meals. */
@@ -17,15 +21,24 @@ export function SegmentedControl<T extends string | number>({
   value,
   onChange,
   small,
+  fit,
 }: SegmentedControlProps<T>) {
+  const landscape = useIsLandscape();
+  const fitted = fit && landscape;
   return (
-    <View style={styles.bar}>
+    <View style={[styles.bar, fitted && segmentStyles.fitRow]}>
       {options.map(option => {
         const on = option.id === value;
         return (
           <Pressable
             key={option.id}
-            style={[styles.item, small && styles.small, on && styles.on]}
+            style={[
+              styles.item,
+              fitted ? segmentStyles.fitItem : segmentStyles.fill,
+              small && styles.small,
+              fitted && small && segmentStyles.fitSmallItem,
+              on && styles.on,
+            ]}
             onPress={() => onChange(option.id)}
             accessibilityRole="button"
             accessibilityState={{ selected: on }}
@@ -60,7 +73,6 @@ const styles = StyleSheet.create({
     padding: 3,
   },
   item: {
-    flex: 1,
     height: 36,
     borderRadius: 9,
     flexDirection: 'row',

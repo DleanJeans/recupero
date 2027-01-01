@@ -8,6 +8,7 @@ import { Text } from '../../../components/text';
 import { Colors } from '../../../utils/colors';
 import type { GeoPoint } from '../../../utils/geofence-utils';
 import { distanceMeters } from '../../../utils/geofence-utils';
+import { redrawMap } from '../../../utils/map-redraw-utils';
 import { regionForPoints, regionForSpan } from '../../../utils/places-region-utils';
 import { circleRing } from '../../../utils/places-screen-utils';
 import type { PlacesMapCircle, PlacesMapHandle, PlacesMapProps } from '../types';
@@ -91,6 +92,7 @@ function WebPin({
 }) {
   const { element, marker } = useMarker(map, pin, 'top');
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `map` re-runs this once the marker exists
   useEffect(() => {
     // Anchored at the top edge, then lifted so the circle's centre sits on the place
     marker.current?.setOffset([0, -pin.size / 2]);
@@ -99,7 +101,8 @@ function WebPin({
     element.style.zIndex = pin.selected ? '2' : '1';
     element.style.pointerEvents = dimmed ? 'none' : 'auto';
     element.style.cursor = 'pointer';
-  }, [element, marker, pin.size, pin.selected, dimmed]);
+    // `map` too: the marker only exists once the map does
+  }, [map, element, marker, pin.size, pin.selected, dimmed]);
 
   useEffect(() => {
     const press = (event: Event) => {
@@ -150,12 +153,13 @@ export const PlacesMap = forwardRef<PlacesMapHandle, PlacesMapProps>(function Pl
   );
 
   useEffect(() => {
-    if (!container.current) return;
+    const box = container.current;
+    if (!box) return;
     maplibregl.setWorkerUrl(WORKER_URL);
     let instance: MapLibreMap;
     try {
       instance = new maplibregl.Map({
-        container: container.current,
+        container: box,
         style: STYLE_URL,
         center: [0, 20],
         zoom: 1,
@@ -172,7 +176,7 @@ export const PlacesMap = forwardRef<PlacesMapHandle, PlacesMapProps>(function Pl
     // The map's credits. On a narrow map they go on top, clear of the Add place button.
     instance.addControl(
       new maplibregl.AttributionControl({ compact: true }),
-      container.current.clientWidth < 600 ? 'top-right' : 'bottom-right',
+      box.clientWidth < 600 ? 'top-right' : 'bottom-right',
     );
 
     const emit = (isGesture: boolean) => {
@@ -236,12 +240,22 @@ export const PlacesMap = forwardRef<PlacesMapHandle, PlacesMapProps>(function Pl
     const observer = new ResizeObserver(() => {
       instance.resize();
     });
-    observer.observe(container.current);
+    observer.observe(box);
+
+    // Once when the map is up and once when it has settled, so it never waits for a sidebar drag to look right
+    let frame = 0;
+    const redraw = () => {
+      cancelAnimationFrame(frame);
+      frame = redrawMap(box, instance, requestAnimationFrame);
+    };
+    instance.once('load', redraw);
+    instance.once('idle', redraw);
     setMap(instance);
     callbacks.current.onReady();
 
     return () => {
       cancel();
+      cancelAnimationFrame(frame);
       observer.disconnect();
       instance.remove();
       setMap(null);

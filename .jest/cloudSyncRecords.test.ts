@@ -11,6 +11,7 @@ import {
   onlyDeviceOnlyChange,
   parseDocId,
   planSync,
+  receiveOnly,
   recordDocId,
   recordHash,
   type SyncRecord,
@@ -188,6 +189,68 @@ describe('planSync', () => {
     const text = stored({ behaviors: [behavior('b1'), behavior('b2')] });
     const next = applyToStore(KEY, text, [{ kind: 'item', id: `${KEY}/behaviors/b2`, data: null }]);
     expect(JSON.parse(next ?? '').state.behaviors.map((b: { id: string }) => b.id)).toEqual(['b1']);
+  });
+});
+
+describe('receiveOnly (coming back to the app, REC-172)', () => {
+  const text = (logIds: string[], ...more: string[]) =>
+    stored({
+      behaviors: [
+        behavior(
+          'b1',
+          logIds.map(id => ({ id, timestamp: 5 })),
+        ),
+        ...more.map(id => behavior(id)),
+      ],
+    });
+  const records = (logIds: string[], ...more: string[]) => localRecords({ [KEY]: text(logIds, ...more) });
+  const b1 = `${KEY}/behaviors/b1`;
+  const receive = (local: SyncRecord[], cloud: SyncRecord[], last: Record<string, string>) =>
+    receiveOnly(planSync(local, cloud, last), cloud, last);
+  const logIdsOf = (r: SyncRecord | undefined) =>
+    (JSON.parse(r?.data ?? '{}') as { logs: { id: string }[] }).logs.map(log => log.id).sort();
+
+  it('sends nothing, and the next full sync still sends what was changed or deleted here', () => {
+    const before = records(['l1'], 'b2');
+    const after = records(['l1', 'l2']);
+    const received = receive(after, [], hashesOf(before));
+    expect(received.push).toEqual([]);
+    expect(received.hashes).toEqual(hashesOf(before));
+    const next = planSync(after, [], received.hashes);
+    expect(next.push.map(r => r.id)).toEqual(expect.arrayContaining([b1, `${KEY}/behaviors/b2`]));
+    expect(next.push.find(r => r.id === `${KEY}/behaviors/b2`)?.data).toBeNull();
+  });
+
+  it("takes another device's changes, and they don't count as changes to send", () => {
+    const before = records(['l1']);
+    const cloud = records(['l1', 'phone']);
+    const received = receive(before, cloud, hashesOf(before));
+    expect(logIdsOf(received.apply.find(r => r.id === b1))).toEqual(['l1', 'phone']);
+    expect(planSync(cloud, [], received.hashes).push).toEqual([]);
+  });
+
+  it('keeps both sides when both changed, and sends the merge with the next full sync', () => {
+    const before = records(['l1']);
+    const here = records(['l1', 'web']);
+    const received = receive(here, records(['l1', 'phone']), hashesOf(before));
+    const merged = received.apply.find(r => r.id === b1);
+    expect(logIdsOf(merged)).toEqual(['l1', 'phone', 'web']);
+    const next = planSync(
+      here.map(r => (r.id === b1 && merged ? merged : r)),
+      [],
+      received.hashes,
+    );
+    expect(logIdsOf(next.push.find(r => r.id === b1))).toEqual(['l1', 'phone', 'web']);
+  });
+
+  it("doesn't bring back a log deleted after receiving, when the next pull repeats the cloud's copy", () => {
+    const before = records(['l1']);
+    const cloud = records(['l1', 'phone']);
+    const received = receive(records(['l1', 'web']), cloud, hashesOf(before));
+    // The phone's log is deleted here before anything was sent
+    const plan = planSync(records(['l1', 'web']), cloud, received.hashes);
+    expect(plan.apply).toEqual([]);
+    expect(logIdsOf(plan.push.find(r => r.id === b1))).toEqual(['l1', 'web']);
   });
 });
 

@@ -90,6 +90,7 @@ export function NeedsHistoryScreen() {
               value={range}
               options={RANGES}
               onChange={changeRange}
+              fit
             />
             <View style={styles.period}>
               <Pressable
@@ -123,6 +124,7 @@ export function NeedsHistoryScreen() {
               value={display}
               options={DISPLAYS}
               onChange={setDisplay}
+              fit
             />
           </View>
           <View style={{ gap: 12 }}>

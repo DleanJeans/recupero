@@ -54,8 +54,10 @@ import {
   onlyDeviceOnlyChange,
   planSync,
   type RemoteRecord,
+  receiveOnly,
   recordDocId,
   recordHash,
+  recordStoreKey,
   removedRecordIds,
   SYNCED_KEYS,
   type SyncRecord,
@@ -379,25 +381,44 @@ function readLocalRecords(): SyncRecord[] {
 }
 
 let running: Promise<SyncResult | null> | null = null;
-let again = false;
+/** Asked for while a sync was running: another full one, or another that only receives */
+let againFull = false;
+let againReceive = false;
 
-/** Sends this device's changes to the cloud and takes the cloud's, merging what both changed */
-export function syncNow(): Promise<SyncResult | null> {
+function runSync(receive: boolean): Promise<SyncResult | null> {
   if (running) {
-    again = true;
+    if (receive) againReceive = true;
+    else againFull = true;
     return running;
   }
   running = (async () => {
     let result: SyncResult | null = null;
+    let onlyReceive = receive;
     do {
-      again = false;
-      result = await syncOnce();
-    } while (again);
+      againFull = false;
+      againReceive = false;
+      result = await syncOnce(onlyReceive);
+      // A full sync receives too, so it covers both
+      onlyReceive = !againFull;
+    } while (againFull || againReceive);
     return result;
   })().finally(() => {
     running = null;
   });
   return running;
+}
+
+/** Sends this device's changes to the cloud and takes the cloud's, merging what both changed */
+export function syncNow(): Promise<SyncResult | null> {
+  return runSync(false);
+}
+
+/**
+ * Takes the cloud's changes and sends nothing (coming back to the app or tab). What waits here to be sent
+ * goes with the next change, or when the app goes away.
+ */
+export function receiveNow(): Promise<SyncResult | null> {
+  return runSync(true);
 }
 
 let dirty = false;
@@ -406,7 +427,7 @@ let dirty = false;
 const offlineNow = () =>
   Platform.OS === 'web' && isBrowserOffline(typeof navigator === 'undefined' ? undefined : navigator);
 
-async function syncOnce(): Promise<SyncResult | null> {
+async function syncOnce(receive: boolean): Promise<SyncResult | null> {
   const user = useCloudSyncStore.getState().user;
   if (!user) return null;
   if (offlineNow()) {
@@ -416,25 +437,42 @@ async function syncOnce(): Promise<SyncResult | null> {
   }
   useCloudSyncStore.setState({
     syncing: true,
-    pending: false,
     error: null,
     progress: { phase: 'checking', done: 0, total: 0 },
+    // A receive-only sync leaves what's waiting to be sent, and the sync that will send it, as they are
+    ...(receive ? {} : { pending: false }),
   });
   try {
-    dirty = false;
-    if (changeTimer) clearTimeout(changeTimer);
-    changeTimer = null;
+    if (!receive) {
+      dirty = false;
+      if (changeTimer) clearTimeout(changeTimer);
+      changeTimer = null;
+    }
     await loadDeleted();
     const state = await readState(user.uid);
     const pulled = await pull(user.uid, state.cursor);
-    await collectImages();
+    // Copying pictures to send is a change of its own, so a receive-only sync leaves it for a full one
+    if (!receive) await collectImages();
     // Taken with the records: a delete made while this sync runs goes with the next one
     const deleted = new Set(deletedHere);
-    const plan = planSync(readLocalRecords(), pulled.records, state.hashes, deleted);
+    const full = planSync(readLocalRecords(), pulled.records, state.hashes, deleted);
+    const plan = receive ? receiveOnly(full, pulled.records, state.hashes) : full;
+    // The stores with changes a receive-only sync didn't send, which the next full one does
+    const held = receive ? full.push.map(recordStoreKey) : [];
     if (plan.apply.length > 0) {
       await applyRecords(plan.apply);
       // Another device's logs can overlap this one's. What this changes goes up with the next sync.
-      useBehaviorStore.getState().countOverlapsOnce();
+      if (receive) {
+        // Without starting that sync now, which would upload right after coming back
+        const before = useBehaviorStore.getState().behaviors;
+        applying = true;
+        try {
+          useBehaviorStore.getState().countOverlapsOnce();
+        } finally {
+          applying = false;
+        }
+        if (useBehaviorStore.getState().behaviors !== before) held.push('recupero-behaviors');
+      } else useBehaviorStore.getState().countOverlapsOnce();
     }
     const sent = await push(user.uid, plan.push);
     const now = Date.now();
@@ -442,21 +480,34 @@ async function syncOnce(): Promise<SyncResult | null> {
     const cursor = plan.lost ? 0 : pulled.cursor;
     const next: SyncState = { uid: user.uid, cursor, hashes: plan.hashes, lastSyncAt: now };
     await AsyncStorage.setItem(SYNC_STATE_KEY, JSON.stringify(next));
-    if (deleted.size > 0) {
+    // A receive-only sync sent no delete, so they're still to be heard of
+    if (!receive && deleted.size > 0) {
       for (const id of deleted) deletedHere.delete(id);
       await saveDeleted();
     }
-    if (plan.lost) again = true;
+    if (plan.lost) {
+      if (receive) againReceive = true;
+      else againFull = true;
+    }
     const result = { received: plan.apply.length, sent };
-    useCloudSyncStore.setState({ syncing: false, progress: null, lastSyncAt: now, lastResult: result });
+    // Leaving the app sends what waits
+    if (held.length > 0) dirty = true;
+    const waiting = held.some(key => !BACKGROUND_STORES.has(key));
+    useCloudSyncStore.setState({
+      syncing: false,
+      progress: null,
+      lastSyncAt: now,
+      lastResult: result,
+      ...(waiting ? { pending: true } : {}),
+    });
     return result;
   } catch (e) {
     console.warn('Cloud sync failed', e);
     // What wasn't sent goes with the next sync
-    dirty = true;
+    if (!receive) dirty = true;
     useCloudSyncStore.setState({
       syncing: false,
-      pending: true,
+      ...(receive ? {} : { pending: true }),
       progress: null,
       error: e instanceof Error ? e.message : String(e),
     });
@@ -506,9 +557,10 @@ function listenForChanges(uid: string, since: number): void {
         return !isOwnEcho(sentHashes.get(change.doc.id), hashText(v.deleted ? null : String(v.data)));
       });
       if (!fromElsewhere || remoteTimer) return;
+      // Only receives: this fires on coming back to a tab too. A change made here has its own sync.
       remoteTimer = setTimeout(() => {
         remoteTimer = null;
-        void syncNow();
+        void receiveNow();
       }, REMOTE_CHANGE_DELAY_MS);
     },
     e => console.warn('Cloud sync: live updates stopped', e),
@@ -524,7 +576,10 @@ function stopLiveUpdates(): void {
 
 let started = false;
 
-/** Starts syncing whenever someone is signed in: on sign-in, after changes, and when the app comes back or goes away */
+/**
+ * Starts syncing whenever someone is signed in: on sign-in, after changes and when the app goes away, and
+ * takes the other devices' changes when it comes back
+ */
 export function startCloudSync(): void {
   if (started) return;
   started = true;
@@ -581,6 +636,11 @@ export function startCloudSync(): void {
     window.addEventListener('online', () => {
       const { user, lastSyncAt } = useCloudSyncStore.getState();
       if (!user || !shouldSyncOnReconnect({ dirty, lastSyncAt, now: Date.now() })) return;
+      // Nothing changed here: only take what the other devices sent meanwhile
+      if (!dirty) {
+        void receiveNow();
+        return;
+      }
       if (changeTimer) clearTimeout(changeTimer);
       changeTimer = null;
       void syncNow();
@@ -589,6 +649,11 @@ export function startCloudSync(): void {
   AppState.addEventListener('change', appState => {
     const { user, lastSyncAt } = useCloudSyncStore.getState();
     if (!user || !shouldSyncOnAppState(appState, { dirty, lastSyncAt, now: Date.now() })) return;
+    // Coming back never uploads
+    if (appState === 'active') {
+      void receiveNow();
+      return;
+    }
     if (changeTimer) clearTimeout(changeTimer);
     changeTimer = null;
     void syncNow();

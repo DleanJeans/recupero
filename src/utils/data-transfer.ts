@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
+import { Platform } from 'react-native';
 import { sendFileToDev } from '../../modules/dev-handoff';
 import { useBehaviorStore } from '../store/behavior-store';
 import { CHECKLISTS_STORAGE_KEY, useChecklistsStore } from '../store/checklists-store';
@@ -138,10 +139,15 @@ export async function exportJournal(): Promise<{ success: boolean; message: stri
   }
 }
 
+/** Text of a picked backup. On the web the picker gives a browser link, which expo-file-system can't open. */
+async function readPickedFile(fileUri: string): Promise<string> {
+  if (Platform.OS === 'web') return (await fetch(fileUri)).text();
+  return new File(fileUri).text();
+}
+
 export async function importFromFile(fileUri: string): Promise<{ success: boolean; message: string }> {
   try {
-    const file = new File(fileUri);
-    const json = await file.text();
+    const json = await readPickedFile(fileUri);
 
     const data = JSON.parse(json) as Partial<ExportData>;
 

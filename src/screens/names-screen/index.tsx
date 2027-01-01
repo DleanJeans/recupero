@@ -51,6 +51,7 @@ export function NamesScreen() {
             // Kept in the screen's params, so a reload comes back to this tab
             navigation.setParams({ kind: next });
           }}
+          fit
         />
         {rows.length > 0 ? (
           <View style={styles.card}>

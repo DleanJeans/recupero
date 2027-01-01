@@ -13,6 +13,8 @@ export type HomeTab = 'behaviors' | 'timeline';
 export type SocialTab = 'people' | 'map';
 /** Social > Map views: the family tree or the friend circle. */
 export type SocialMapMode = 'tree' | 'circle';
+/** Adenosine screen tabs, under the built-up number. */
+export type AdenosineTab = 'graph' | 'sleeps' | 'how';
 /** Cues screen tabs: the cues themselves or the reminders. */
 export type TaskTab = 'today' | 'shopping' | 'later' | 'done';
 /** Metadata tab scope: totals for the selected day, or the last 7 or 30 days against each daily goal. */
@@ -28,6 +30,9 @@ interface ScreenUiStore {
   setSocialTab: (tab: SocialTab) => void;
   socialMapMode: SocialMapMode;
   setSocialMapMode: (mode: SocialMapMode) => void;
+  /** Family tree turned 90°, to look at it with the phone held sideways. */
+  familyTreeTurned: boolean;
+  toggleFamilyTreeTurned: () => void;
   /** Inventory place filter open last. */
   inventoryPlace: string;
   setInventoryPlace: (place: string) => void;
@@ -58,6 +63,8 @@ interface ScreenUiStore {
   setPendingTaskFinish: (finish: { taskId: string; date: string } | null) => void;
   taskScreenSort: TaskSort;
   setTaskScreenSort: (sort: TaskSort) => void;
+  adenosineTab: AdenosineTab;
+  setAdenosineTab: (tab: AdenosineTab) => void;
   /** Settings tab open last. */
   settingsTab: SettingsTab;
   setSettingsTab: (tab: SettingsTab) => void;
@@ -82,6 +89,8 @@ export const useScreenUiStore = create<ScreenUiStore>()(
       setSocialTab: tab => set({ socialTab: tab }),
       socialMapMode: 'tree',
       setSocialMapMode: mode => set({ socialMapMode: mode }),
+      familyTreeTurned: false,
+      toggleFamilyTreeTurned: () => set(state => ({ familyTreeTurned: !state.familyTreeTurned })),
       inventoryPlace: '',
       setInventoryPlace: place => set({ inventoryPlace: place }),
       homeSelectedCategoryId: null,
@@ -103,6 +112,8 @@ export const useScreenUiStore = create<ScreenUiStore>()(
       setPendingTaskFinish: finish => set({ pendingTaskFinish: finish }),
       taskScreenSort: 'oldest',
       setTaskScreenSort: sort => set({ taskScreenSort: sort }),
+      adenosineTab: 'graph',
+      setAdenosineTab: tab => set({ adenosineTab: tab }),
       settingsTab: 'general',
       setSettingsTab: tab => set({ settingsTab: tab }),
       projectTimeRange: 'all',
@@ -120,16 +131,20 @@ export const useScreenUiStore = create<ScreenUiStore>()(
         homeTab,
         socialTab,
         socialMapMode,
+        familyTreeTurned,
         taskScreenTab,
         settingsTab,
+        adenosineTab,
         dayScreenMetadataRange,
         inventoryPlace,
       }) => ({
         homeTab,
         socialTab,
         socialMapMode,
+        familyTreeTurned,
         taskScreenTab,
         settingsTab,
+        adenosineTab,
         dayScreenMetadataRange,
         inventoryPlace,
       }),

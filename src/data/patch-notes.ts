@@ -44,11 +44,57 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2027-01-01',
     items: [
       {
+        text: 'A new button on the Family tree turns it 90°, so you can read it with your phone sideways.',
+        ticket: 'REC-173',
+        screen: 'Social',
+        linkPhrase: 'Family tree',
+      },
+      {
+        text: 'Coming back to Recupero now only downloads changes, shown by a cloud with a down arrow.',
+        ticket: 'REC-172',
+      },
+      {
+        text: 'The Adenosine graph now carries on in dashes to your usual bedtime, so you see tonight’s buildup.',
+        ticket: 'REC-166',
+        screen: 'Adenosine',
+        linkPhrase: 'Adenosine graph',
+      },
+      {
+        text: 'Import in Settings now loads your backup file. Before, your data stayed as it was.',
+        ticket: 'REC-155',
+        screen: 'Settings',
+        web: true,
+        linkPhrase: 'Settings',
+        params: { tab: 'app' },
+      },
+      {
+        text: 'The Places map should no longer look skewed until you drag the sidebar.',
+        ticket: 'REC-170',
+        screen: 'SavedPlaces',
+        web: true,
+        linkPhrase: 'Places map',
+      },
+      { text: 'Pins on the Places map now sit right on their places.', ticket: 'REC-170', web: true },
+      {
+        text: 'Add ties in landscape: Done is now beside Save tie at the bottom.',
+        ticket: 'REC-171',
+      },
+      {
+        text: 'In wide windows, tab buttons are only as wide as their words, and the Map fits them on one row.',
+        ticket: 'REC-167',
+        web: true,
+      },
+      {
         text: 'Social’s Map: Open profile now shows the profile on the right instead of full screen.',
         ticket: 'REC-168',
         screen: 'Social',
         web: true,
         linkPhrase: 'Map',
+      },
+      {
+        text: 'All screens and Customize are now icon buttons at the top of the sidebar.',
+        ticket: 'REC-169',
+        web: true,
       },
       { text: 'The Hide red switch on the log list is now called Hide decayed.', ticket: 'REC-30' },
       {
@@ -87,6 +133,18 @@ export const PATCH_NOTES: PatchNotesDay[] = [
         ticket: 'REC-165',
         screen: 'Adenosine',
         linkPhrase: 'Adenosine graph',
+      },
+      {
+        text: 'Adenosine now has tabs under its number: Graph with its settings, Sleeps and How it works.',
+        ticket: 'REC-166',
+        screen: 'Adenosine',
+        linkPhrase: 'Adenosine',
+      },
+      {
+        text: 'Adenosine shows tonight’s buildup at your usual bedtime, and Sync now moved to the top.',
+        ticket: 'REC-166',
+        screen: 'Adenosine',
+        linkPhrase: 'Adenosine',
       },
     ],
   },

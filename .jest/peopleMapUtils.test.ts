@@ -4,6 +4,7 @@ import {
   buildCircleLayout,
   buildTreeLayout,
   describeTieKind,
+  fitPoints,
   getMapGroups,
   getMapLines,
   getMyLink,
@@ -11,6 +12,7 @@ import {
   ME_ID,
   OTHERS_GROUP_ID,
   orientTie,
+  turnPoint,
 } from '../src/utils/people-map-utils';
 
 const METRICS = { col: 92, row: 120, name: 37, rootName: 42, barTop: 46, barBottom: 30, barStep: 14 };
@@ -280,5 +282,23 @@ describe('getMapLines', () => {
       myLink,
     });
     expect(lines).toEqual([expect.objectContaining({ key: 'l2-t2', dashed: true })]);
+  });
+});
+
+describe('turned family tree', () => {
+  it('fits a wide tree along the long side of a tall window', () => {
+    const wide = [
+      { x: 0, y: 0 },
+      { x: 600, y: 200 },
+    ];
+    const view = { width: 300, height: 700 };
+    const options = { padding: 0, minScale: 0.1, maxScale: 2 };
+    expect(turnPoint({ x: 600, y: 200 })).toEqual({ x: -200, y: 600 });
+    expect(fitPoints(wide, view, options).scale).toBe(0.5);
+    const turned = fitPoints(wide.map(turnPoint), view, options);
+    expect(turned.scale).toBeCloseTo(700 / 600);
+    // Still centred in the window
+    expect(turned.tx - 100 * turned.scale).toBeCloseTo(150);
+    expect(turned.ty + 300 * turned.scale).toBeCloseTo(350);
   });
 });

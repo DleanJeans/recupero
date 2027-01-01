@@ -681,6 +681,11 @@ export function getBrokenDashes(length: number): { at: number; size: number }[] 
   }));
 }
 
+/** Where a point lands when the map is turned 90° clockwise around its top left corner. */
+export function turnPoint({ x, y }: Point): Point {
+  return { x: -y, y: x };
+}
+
 /** Scale and shift that fit the points in a window of this size, centred. */
 export function fitPoints(
   points: Point[],

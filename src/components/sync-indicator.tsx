@@ -3,6 +3,7 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { useCloudSyncStore } from '../store/cloud-sync-store';
 import type { RootStackParamList } from '../types/navigation';
 import type { SyncIndicator as SyncIndicatorState } from '../utils/cloud-sync-status';
 import { Colors } from '../utils/colors';
@@ -20,8 +21,12 @@ interface SyncIconProps {
   size?: number;
 }
 
-/** The sync state as a small cloud: waiting (dot), syncing (spinner), synced (check, green) or failed (red) */
+/**
+ * The sync state as a small cloud: waiting (dot), syncing (spinner, with an up arrow only while something is
+ * being sent, a down arrow otherwise), synced (check, green) or failed (red)
+ */
 export function SyncIcon({ indicator, size = 17 }: SyncIconProps) {
+  const sending = useCloudSyncStore(s => s.progress?.phase === 'uploading');
   const color =
     indicator === 'synced'
       ? Colors.cooldown.green
@@ -34,7 +39,9 @@ export function SyncIcon({ indicator, size = 17 }: SyncIconProps) {
       : indicator === 'failed'
         ? 'cloud-offline-outline'
         : indicator === 'syncing'
-          ? 'cloud-upload-outline'
+          ? sending
+            ? 'cloud-upload-outline'
+            : 'cloud-download-outline'
           : 'cloud-outline';
   return (
     <View style={[styles.icon, { width: size, height: size }]}>

@@ -48,7 +48,7 @@ export interface TrendPoint {
 }
 
 /** Value of a piecewise-linear line at x (clamped to its ends; a jump at one x takes the later value). */
-function valueAt(points: readonly TrendPoint[], x: number, hint: { i: number }): number {
+export function valueAt(points: readonly TrendPoint[], x: number, hint = { i: 0 }): number {
   if (x <= points[0].x) return points[0].y;
   const last = points[points.length - 1];
   if (x >= last.x) return last.y;
@@ -175,4 +175,29 @@ export function getDotsAlong(a: PixelPoint, b: PixelPoint, step: number): PixelP
     const share = (i + 1) / (count + 1);
     return { x: a.x + (b.x - a.x) * share, y: a.y + (b.y - a.y) * share };
   });
+}
+
+/** Cuts a line into dashes `dash` pixels long, `gap` apart. They run on evenly around its corners, where a dash is
+ *  cut in two. */
+export function getDashesAlong(points: readonly PixelPoint[], dash: number, gap: number): [PixelPoint, PixelPoint][] {
+  const dashes: [PixelPoint, PixelPoint][] = [];
+  const period = dash + gap;
+  let walked = 0;
+  for (let i = 0; i + 1 < points.length; i++) {
+    const a = points[i];
+    const b = points[i + 1];
+    const length = Math.hypot(b.x - a.x, b.y - a.y);
+    if (length === 0) continue;
+    const at = (distance: number): PixelPoint => ({
+      x: a.x + ((b.x - a.x) * distance) / length,
+      y: a.y + ((b.y - a.y) * distance) / length,
+    });
+    for (let n = Math.floor(walked / period); n * period < walked + length; n++) {
+      const from = Math.max(0, n * period - walked);
+      const to = Math.min(length, n * period + dash - walked);
+      if (to > from) dashes.push([at(from), at(to)]);
+    }
+    walked += length;
+  }
+  return dashes;
 }

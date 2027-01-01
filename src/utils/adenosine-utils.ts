@@ -312,6 +312,35 @@ export function simulateAdenosine(
   };
 }
 
+/** Still up this long after the usual bedtime counts as tonight's late night, not as the next day. */
+const LATE_NIGHT_MAX_MS = 6 * MS_PER_HOUR;
+
+/** Next time the clock shows `minuteOfDay`, after `now`. */
+function getNextClockTime(minuteOfDay: number, now: number): Date {
+  const next = new Date(now);
+  next.setHours(Math.floor(minuteOfDay / 60), minuteOfDay % 60, 0, 0);
+  if (next.getTime() <= now) next.setDate(next.getDate() + 1);
+  return next;
+}
+
+/**
+ * Buildup at the usual bedtime (`bedtimeMinute` of the day) if you stay up until then. Undefined with no level now,
+ * or when bedtime has just gone by and you're still up: the number now is tonight's.
+ */
+export function getTonightBuildup(
+  state: Pick<AdenosineState, 'hours' | 'wokeAt'>,
+  bedtimeMinute: number,
+  settings: ModelSettings,
+  now: number,
+): { at: number; hours: number } | undefined {
+  if (state.hours == null || state.wokeAt == null) return undefined;
+  const bedtime = getNextClockTime(bedtimeMinute, now);
+  const at = bedtime.getTime();
+  const lastBedtime = bedtime.setDate(bedtime.getDate() - 1);
+  if (state.wokeAt < lastBedtime && now - lastBedtime < LATE_NIGHT_MAX_MS) return undefined;
+  return { at, hours: riseAwake(state.hours, (at - now) / MS_PER_HOUR, settings) };
+}
+
 /** "17.5h", "8h", "0h". */
 export function formatAdenosineHours(hours: number): string {
   const rounded = Math.round(hours * 2) / 2;

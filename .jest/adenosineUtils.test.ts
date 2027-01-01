@@ -11,6 +11,7 @@ import {
   getChartStart,
   getCurveCeiling,
   getRestedHours,
+  getTonightBuildup,
   hoursAwakeTo,
   hoursOfSleepToClear,
   riseAwake,
@@ -203,5 +204,38 @@ describe('getChartStart', () => {
   });
   it('starts at the first point when data begins later', () => {
     expect(getChartStart(100, 160)).toBe(160);
+  });
+});
+
+describe('getTonightBuildup', () => {
+  const at = (day: number, hour: number, minute = 0) => new Date(2026, 11, day, hour, minute).getTime();
+  const bedtime = 23 * 60 + 30;
+
+  it('counts on from now to the next usual bedtime', () => {
+    const tonight = getTonightBuildup({ hours: 7, wokeAt: at(10, 7) }, bedtime, settings, at(10, 14));
+    expect(tonight?.at).toBe(at(10, 23, 30));
+    expect(tonight?.hours).toBeCloseTo(16.5);
+  });
+
+  it('rises slower on the research curve', () => {
+    const line = getTonightBuildup({ hours: 14, wokeAt: at(10, 7) }, bedtime, settings, at(10, 14));
+    const bend = getTonightBuildup({ hours: 14, wokeAt: at(10, 7) }, bedtime, curve, at(10, 14));
+    expect(bend?.hours).toBeLessThan(line?.hours ?? 0);
+    expect(bend?.hours).toBeGreaterThan(14);
+  });
+
+  it('handles a bedtime after midnight', () => {
+    expect(getTonightBuildup({ hours: 7, wokeAt: at(10, 7) }, 90, settings, at(10, 14))?.at).toBe(at(11, 1, 30));
+  });
+
+  it('has nothing while you are up past bedtime, until the next day or after a sleep', () => {
+    const late = { hours: 17, wokeAt: at(10, 7) };
+    expect(getTonightBuildup(late, bedtime, settings, at(11, 1))).toBeUndefined();
+    expect(getTonightBuildup(late, bedtime, settings, at(11, 10))?.at).toBe(at(11, 23, 30));
+    expect(getTonightBuildup({ hours: 3, wokeAt: at(11, 1) }, bedtime, settings, at(11, 3))?.at).toBe(at(11, 23, 30));
+  });
+
+  it('has nothing without a level', () => {
+    expect(getTonightBuildup({}, bedtime, settings, at(10, 14))).toBeUndefined();
   });
 });
