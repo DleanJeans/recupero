@@ -73,6 +73,8 @@ describe('parseIdentityAnswer', () => {
   it('only offers wordings that read on from "I\'m someone"', () => {
     const page = ANSWER.replace('who eats well at home', 'former lifter rebuilding size');
     expect(parseIdentityAnswer(page)?.others).toEqual(['who looks after my body']);
+    const that = ANSWER.replace('who eats well at home', 'that eats well / people can count on');
+    expect(parseIdentityAnswer(that)?.others.slice(0, 2)).toEqual(['who eats well', 'who people can count on']);
     const noun = ANSWER.replace("I'm someone who cooks real food", 'Lean comeback lifter');
     expect(parseIdentityAnswer(noun)?.text).toBe('who eats well at home');
   });

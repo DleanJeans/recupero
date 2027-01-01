@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import type { Identity } from '../../types/identity';
 import { Colors } from '../../utils/colors';
 import { getIdentityTones } from '../../utils/identity-color-utils';
-import { formatTodayVotes, getVoteBar, IDENTITY_PREFIX, type IdentityStats } from '../../utils/identity-utils';
+import { formatTodayVotes, getVoteBar, type IdentityStats, splitIdentityText } from '../../utils/identity-utils';
 import { getRankAccessibilityLabel } from '../../utils/rank-utils';
 import { IconTile } from '../icon-tile';
 import { Text } from '../text';
@@ -18,6 +18,7 @@ interface Props {
 
 /** One identity as a full-width card that is itself the bar. */
 export function IdentityCard({ identity, stats, onPress }: Props) {
+  const { prefix, rest } = splitIdentityText(identity.text);
   const tones = getIdentityTones(identity.color);
   const { fill, today } = getVoteBar(stats);
   return (
@@ -26,7 +27,7 @@ export function IdentityCard({ identity, stats, onPress }: Props) {
       onPress={onPress}
       disabled={!onPress}
       accessibilityRole={onPress ? 'button' : undefined}
-      accessibilityLabel={`${IDENTITY_PREFIX} ${identity.text}. ${getRankAccessibilityLabel(stats.level)}, ${stats.at} of ${stats.of} votes`}
+      accessibilityLabel={`${prefix} ${rest}. ${getRankAccessibilityLabel(stats.level)}, ${stats.at} of ${stats.of} votes`}
     >
       <View style={[styles.fill, { width: `${fill * 100}%`, backgroundColor: tones.fill }]} />
       <View
@@ -44,8 +45,8 @@ export function IdentityCard({ identity, stats, onPress }: Props) {
           style={styles.icon}
         />
         <View style={styles.texts}>
-          <Text style={styles.prefix}>{IDENTITY_PREFIX}</Text>
-          <Text style={styles.text}>{identity.text || '…'}</Text>
+          <Text style={styles.prefix}>{prefix}</Text>
+          <Text style={styles.text}>{rest || '…'}</Text>
         </View>
       </View>
       <View style={styles.foot}>

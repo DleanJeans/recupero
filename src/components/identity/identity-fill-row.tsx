@@ -7,7 +7,7 @@ import type { Identity } from '../../types/identity';
 import { Colors } from '../../utils/colors';
 import { getIdentityTrackTones } from '../../utils/identity-color-utils';
 import { getFillFrames, IDENTITY_FILL_MS, IDENTITY_FLY_MS, type IdentityFill } from '../../utils/identity-fill-utils';
-import { getVoteBar, IDENTITY_PREFIX } from '../../utils/identity-utils';
+import { getVoteBar, splitIdentityText } from '../../utils/identity-utils';
 import { AppIcon } from '../app-icon';
 import { IconTile } from '../icon-tile';
 import { RankPill } from '../rank-pill';
@@ -96,12 +96,14 @@ export function IdentityFillRow({ identity, fill, delayMs, onRankUp }: Props) {
     return gained === 1 ? 'One more vote.' : `${gained} more votes.`;
   })();
 
+  const { prefix, rest } = splitIdentityText(identity.text);
+
   return (
     <View
       style={styles.row}
       accessible
       accessibilityLiveRegion="polite"
-      accessibilityLabel={`${lead} ${IDENTITY_PREFIX} ${identity.text}`}
+      accessibilityLabel={`${lead} ${prefix} ${rest}`}
     >
       <Animated.View
         style={{ transform: [{ scale: pop.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 1.16, 1] }) }] }}
@@ -118,13 +120,13 @@ export function IdentityFillRow({ identity, fill, delayMs, onRankUp }: Props) {
           style={styles.lead}
           numberOfLines={1}
         >
-          {lead} {IDENTITY_PREFIX}
+          {lead} {prefix}
         </Text>
         <Text
           style={styles.text}
           numberOfLines={2}
         >
-          {identity.text}
+          {rest}
         </Text>
         <View
           style={[styles.track, { backgroundColor: tones.empty }]}

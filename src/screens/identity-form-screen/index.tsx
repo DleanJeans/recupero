@@ -33,8 +33,9 @@ import {
   DEFAULT_IDENTITY_ICON,
   getDefaultVoteMode,
   IDENTITY_COLORS,
-  IDENTITY_PREFIX,
   IDENTITY_STARTERS,
+  replaceIdentityRest,
+  splitIdentityText,
 } from '../../utils/identity-utils';
 import { StackBehaviorPickerModal } from '../behavior-screen/components/stack-behavior-picker-modal';
 import { OptionPickerModal } from '../project-node-form-screen/components/option-picker-modal';
@@ -75,13 +76,16 @@ export function IdentityFormScreen() {
   const [description, setDescription] = useState('');
   const [filled, setFilled] = useState<Filled | null>(null);
   const [habits, setHabits] = useState<SuggestedHabit[]>([]);
+  const { prefix, rest } = splitIdentityText(text);
   const { stats } = useVotesOf(voters);
-  const leave = useDiscardGuard(useFormChanged([text.trim(), icon, color, voters, description.trim(), habits]));
+  const leave = useDiscardGuard(
+    useFormChanged([cleanIdentityText(text), icon, color, voters, description.trim(), habits]),
+  );
 
   const handleSave = () => {
     const sentence = cleanIdentityText(text);
     if (!sentence) {
-      Alert.alert('Finish the sentence', `${IDENTITY_PREFIX}… who takes care of my body, for example.`);
+      Alert.alert('Finish the sentence', `${prefix} takes care of my body, for example.`);
       return;
     }
     const made = habits
@@ -186,27 +190,27 @@ export function IdentityFormScreen() {
               />
             )}
             <IdentityCard
-              identity={{ text: text.trim(), icon, color }}
+              identity={{ text: cleanIdentityText(text), icon, color }}
               stats={stats}
             />
             <View style={styles.sentence}>
               <EmojiPicker
                 value={icon}
                 onChangeText={setIcon}
-                nameHint={text}
+                nameHint={rest}
                 style={styles.icon}
               />
               <View style={styles.inputColumn}>
-                <Text style={styles.prefix}>{IDENTITY_PREFIX}</Text>
+                <Text style={styles.prefix}>{prefix}</Text>
                 <TextInput
                   style={styles.input}
-                  value={text}
-                  onChangeText={setText}
-                  placeholder="who…"
+                  value={rest}
+                  onChangeText={next => setText(current => replaceIdentityRest(current, next))}
+                  placeholder="takes care of my body"
                   placeholderTextColor={Colors.text.faint}
                   maxLength={MAX_IDENTITY_TEXT}
                   autoCapitalize="none"
-                  accessibilityLabel={`${IDENTITY_PREFIX}…`}
+                  accessibilityLabel={`${prefix}…`}
                 />
               </View>
             </View>
@@ -228,19 +232,19 @@ export function IdentityFormScreen() {
                       style={[styles.starterText, saying === text && styles.starterTextOn]}
                       numberOfLines={1}
                     >
-                      {saying}
+                      {splitIdentityText(saying).rest}
                     </Text>
                   </Pressable>
                 ))}
               </View>
             )}
-            {!filled && text.trim() === '' && (
+            {!filled && rest.trim() === '' && (
               <View style={styles.starters}>
                 {IDENTITY_STARTERS.map(starter => (
                   <Pressable
                     key={starter}
                     style={({ pressed }) => [styles.starter, pressed && styles.pressed]}
-                    onPress={() => setText(`${starter} `)}
+                    onPress={() => setText(`who ${starter} `)}
                     accessibilityRole="button"
                   >
                     <Text style={styles.starterText}>{starter}…</Text>

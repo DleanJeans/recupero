@@ -21,7 +21,7 @@ import {
   isAnswerComplete,
   parseIdentityAnswer,
 } from '../../../utils/identity-answer-utils';
-import { DEFAULT_IDENTITY_ICON, IDENTITY_PREFIX } from '../../../utils/identity-utils';
+import { DEFAULT_IDENTITY_ICON, splitIdentityText } from '../../../utils/identity-utils';
 
 /** Past this the page is left for the user to copy from. It is still read meanwhile. */
 const GIVE_UP_MS = 30_000;
@@ -101,12 +101,12 @@ export function AskGoogleModal({ description, onAnswer, onPaste, onClose }: Prop
               emojiSize={25}
             />
             <View style={styles.found}>
-              <Text style={styles.prefix}>{IDENTITY_PREFIX}</Text>
+              <Text style={styles.prefix}>{splitIdentityText(ready.text).prefix}</Text>
               <Text
                 style={styles.sentence}
                 numberOfLines={2}
               >
-                {ready.text}
+                {splitIdentityText(ready.text).rest}
               </Text>
             </View>
             <Button

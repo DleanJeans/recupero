@@ -43,6 +43,12 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2027-01-01',
     items: [
+      {
+        text: 'The label on New identity now says "I\'m someone who", so you only write what comes after it.',
+        ticket: 'REC-183',
+        screen: 'IdentityForm',
+        linkPhrase: 'New identity',
+      },
       { text: 'The behaviour search dialog now has category chips to narrow the list.', ticket: 'REC-185' },
       {
         text: 'Reaching a daily target, like Protein, can vote for an identity. Add one on New identity or when editing one.',

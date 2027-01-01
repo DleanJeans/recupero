@@ -7,17 +7,32 @@ import { getLogDurationMs } from './log-utils';
 
 export const IDENTITY_COLORS = ['#4ade80', '#60a5fa', '#b388ff', '#f472b6', '#fb923c', '#fbbf24', '#2dd4bf'];
 export const DEFAULT_IDENTITY_ICON = '🧭';
-/** Every identity reads "I'm someone" + its text. */
-export const IDENTITY_PREFIX = "I'm someone";
+const IDENTITY_PREFIX = "I'm someone";
 /** Ways to start the sentence, offered while it is empty. */
-export const IDENTITY_STARTERS = ['who takes care of', 'who finishes', 'people can count on'];
+export const IDENTITY_STARTERS = ['takes care of', 'finishes', 'people can count on'];
 
-/** The text after "I'm someone", tidied: a full sentence typed in the field doesn't say "I'm someone" twice. */
+/** An identity's sentence as its label, "I'm someone who", and the words after it. Its text has the "who": one that
+ *  reads on in another way, like "whose word counts", is under "I'm someone". */
+export function splitIdentityText(text: string): { prefix: string; rest: string } {
+  const who = text.match(/^who(?:\s|$)/i);
+  if (!who && text !== '') return { prefix: IDENTITY_PREFIX, rest: text };
+  return { prefix: `${IDENTITY_PREFIX} who`, rest: text.slice(who?.[0].length ?? 0) };
+}
+
+/** The text with other words after its label, e.g. while they are typed. */
+export function replaceIdentityRest(text: string, rest: string): string {
+  if (rest === '') return '';
+  return splitIdentityText(text).prefix === IDENTITY_PREFIX ? rest : `who ${rest}`;
+}
+
+/** The text after "I'm someone", tidied: a full sentence typed in the field doesn't say "I'm someone who" twice. */
 export function cleanIdentityText(text: string): string {
   return text
     .trim()
-    .replace(/^i['’]?m someone\s*/i, '')
-    .replace(/\s+/g, ' ');
+    .replace(/^(?:who\s+)?i['’]?m someone\b\s*/i, '')
+    .replace(/\s+/g, ' ')
+    .replace(/^who (?=who(?:se|m)?\b)/i, '')
+    .replace(/^who$/i, '');
 }
 
 /** Votes it takes to get from each rank to the next: 10 from F to E, 100 from SSS to SSS+. */

@@ -50,14 +50,15 @@ const dropHighlightMarks = (page: string) =>
 function cleanSaying(raw: string): string {
   const bare = raw.replace(/[*_"“”[\]]/g, '').replace(/\s+/g, ' ');
   const text = cleanIdentityText(bare.trim().replace(/^i(?:['’]?m| am) (?:someone|somebody|a person)\s*/i, ''));
-  return text.replace(/[.,;:\s]+$/, '').slice(0, MAX_IDENTITY_TEXT);
+  const said = text.replace(/^that\b/i, 'who').replace(/^(?=(?:people|others)\b)/i, 'who ');
+  return said.replace(/[.,;:\s]+$/, '').slice(0, MAX_IDENTITY_TEXT);
 }
 
 /** The question is on the page too: its own example lines aren't an answer. */
 const isSaying = (text: string) => /\p{L}+\s+\p{L}/u.test(text) && !/words or fewer|…$|\.\.\.$|other ways/i.test(text);
 
 /** Reads on from "I'm someone". */
-const fitsPrefix = (text: string) => /^(?:who|whose|whom|that|people|others)\b/i.test(text);
+const fitsPrefix = (text: string) => /^(?:who|whose|whom)\b/i.test(text);
 
 function splitHabits(raw: string): string[] {
   return raw

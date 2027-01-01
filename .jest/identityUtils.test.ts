@@ -14,6 +14,8 @@ import {
   getVoteBar,
   getVoteProgress,
   groupVotesByDay,
+  replaceIdentityRest,
+  splitIdentityText,
 } from '../src/utils/identity-utils';
 
 const CUTOFF = 4;
@@ -126,6 +128,23 @@ describe('behavior side', () => {
   it('tidies the sentence', () => {
     expect(cleanIdentityText("  I'm someone who  finishes things ")).toBe('who finishes things');
     expect(cleanIdentityText('I’m someone who reads')).toBe('who reads');
+    expect(cleanIdentityText("who I'm someone who reads")).toBe('who reads');
+    expect(cleanIdentityText('who who reads')).toBe('who reads');
+    expect(cleanIdentityText('who whose word counts')).toBe('whose word counts');
+    expect(cleanIdentityText('who whole-heartedly cooks')).toBe('who whole-heartedly cooks');
+    expect(cleanIdentityText('who ')).toBe('');
+  });
+
+  it('shows "who" in the label, not in the words after it', () => {
+    const who = "I'm someone who";
+    expect(splitIdentityText('')).toEqual({ prefix: who, rest: '' });
+    expect(splitIdentityText('who reads ')).toEqual({ prefix: who, rest: 'reads ' });
+    expect(splitIdentityText('people can count on')).toEqual({ prefix: "I'm someone", rest: 'people can count on' });
+    expect(splitIdentityText('whose word counts').prefix).toBe("I'm someone");
+    expect(replaceIdentityRest('', 'r')).toBe('who r');
+    expect(replaceIdentityRest('who r', 're')).toBe('who re');
+    expect(replaceIdentityRest('who r', '')).toBe('');
+    expect(replaceIdentityRest('people can', 'people can count')).toBe('people can count');
   });
 });
 

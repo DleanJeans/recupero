@@ -6,7 +6,7 @@ import { Text } from '../../../components/text';
 import type { Identity } from '../../../types/identity';
 import { Colors } from '../../../utils/colors';
 import { getIdentityTones } from '../../../utils/identity-color-utils';
-import { getVoteBar, IDENTITY_PREFIX, type IdentityStats } from '../../../utils/identity-utils';
+import { getVoteBar, type IdentityStats, splitIdentityText } from '../../../utils/identity-utils';
 import { getRankAccessibilityLabel } from '../../../utils/rank-utils';
 
 /** The tube's width leaves the icon 9 from its sides, like in a round socket at the bottom. */
@@ -26,12 +26,13 @@ interface Props {
 export function IdentityTube({ identity, stats, width, height, onPress }: Props) {
   const tones = getIdentityTones(identity.color);
   const { fill, today } = getVoteBar(stats);
+  const { prefix, rest } = splitIdentityText(identity.text);
   return (
     <Pressable
       style={({ pressed }) => [styles.column, { width }, pressed && styles.pressed]}
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${IDENTITY_PREFIX} ${identity.text}. ${getRankAccessibilityLabel(stats.level)}, ${stats.at} of ${stats.of} votes, ${stats.today} today`}
+      accessibilityLabel={`${prefix} ${rest}. ${getRankAccessibilityLabel(stats.level)}, ${stats.at} of ${stats.of} votes, ${stats.today} today`}
     >
       <View style={[styles.tube, { height, backgroundColor: tones.empty }]}>
         <View style={[styles.fill, { height: `${fill * 100}%`, backgroundColor: tones.fill }]} />
@@ -60,7 +61,7 @@ export function IdentityTube({ identity, stats, width, height, onPress }: Props)
       >
         {stats.at}/{stats.of}
       </Text>
-      <Text style={styles.text}>{identity.text}</Text>
+      <Text style={styles.text}>{rest}</Text>
     </Pressable>
   );
 }

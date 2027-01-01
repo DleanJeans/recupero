@@ -7,7 +7,7 @@ import { Text } from '../../../components/text';
 import { useIdentitiesStore } from '../../../store/identities-store';
 import type { Identity } from '../../../types/identity';
 import { Colors } from '../../../utils/colors';
-import { formatTodayVotes, IDENTITY_PREFIX, type IdentityStats } from '../../../utils/identity-utils';
+import { formatTodayVotes, type IdentityStats, splitIdentityText } from '../../../utils/identity-utils';
 
 interface Props {
   identity: Identity;
@@ -17,6 +17,7 @@ interface Props {
 /** The top of an identity's own screen: its icon (tap to change), sentence and bar. */
 export function IdentityHero({ identity, stats }: Props) {
   const updateIdentity = useIdentitiesStore(state => state.updateIdentity);
+  const { prefix, rest } = splitIdentityText(identity.text);
   return (
     <View style={styles.hero}>
       <EditableIconTile
@@ -24,11 +25,11 @@ export function IdentityHero({ identity, stats }: Props) {
         size={84}
         radius={24}
         emojiSize={48}
-        nameHint={identity.text}
+        nameHint={rest}
         onChange={icon => updateIdentity(identity.id, { icon })}
       />
-      <Text style={styles.prefix}>{IDENTITY_PREFIX}</Text>
-      <Text style={styles.text}>{identity.text}</Text>
+      <Text style={styles.prefix}>{prefix}</Text>
+      <Text style={styles.text}>{rest}</Text>
       <View style={styles.bar}>
         <IdentityTrack
           color={identity.color}
