@@ -75,6 +75,8 @@ export type RootStackParamList = {
         photo?: string;
         /** Adds someone in the place of this dashed person on the family tree. */
         missingId?: string;
+        /** Opens on their Ties tab. */
+        tab?: 'ties';
       }
     | undefined;
   /** A picture shared from another app: pick whose it is. */

@@ -18,6 +18,7 @@ export function PersonScreen() {
       chatName={params?.chatName}
       photo={params?.photo}
       missingId={params?.missingId}
+      initialTab={params?.tab}
       onClose={close}
     />
   );

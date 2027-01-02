@@ -4,38 +4,18 @@ import { useMinuteTick } from '../../hooks/use-minute-tick';
 import { usePersonLabel } from '../../hooks/use-person-labels';
 import { usePeopleStore } from '../../store/people-store';
 import { Colors } from '../../utils/colors';
-import {
-  describeTieKind,
-  FEELING_COLORS,
-  FEELING_LABELS,
-  findTie,
-  getMyLink,
-  ME_ID,
-  orientTie,
-  RELATION_CHOICES,
-  RELATION_LABELS,
-} from '../../utils/people-map-utils';
+import { FEELING_COLORS, FEELING_LABELS, ME_ID, type RelationChoice } from '../../utils/people-map-utils';
 import { getSelfEmoji } from '../../utils/self-utils';
-import { getDeducedTies } from '../../utils/tie-deduction-utils';
+import { getTieRows, type TieRow } from '../../utils/tie-list-utils';
 import { AppIcon } from '../app-icon';
 import { Text } from '../text';
-
-interface Row {
-  key: string;
-  tieId?: string;
-  otherId: string;
-  kind: string;
-  feeling: number;
-  feelingBack?: number;
-  strength: number;
-  /** Worked out between two others: nothing was said about how they get along. */
-  noFeeling?: boolean;
-}
 
 interface PersonTieRowsProps {
   personId: string;
   /** Opens a tie (or a new one with `otherId`, for your line before it is set). */
-  onEdit: (tieId: string | undefined, otherId: string) => void;
+  onEdit: (tieId: string | undefined, otherId: string, suggest?: RelationChoice) => void;
+  /** The rows to show, when the list is narrowed or put in order. Left out for all of them. */
+  rows?: TieRow[];
   /** The row whose `openContent` shows under it. */
   open?: { tieId?: string; otherId: string };
   openContent?: React.ReactNode;
@@ -45,53 +25,18 @@ interface PersonTieRowsProps {
  * Everyone this person has a line to: who they are to them, how they get along and how strong it is. Then those the
  * other ties make a relative of theirs, though no tie between the two was set.
  */
-export function PersonTieRows({ personId, onEdit, open, openContent }: PersonTieRowsProps) {
+export function PersonTieRows({ personId, onEdit, open, openContent, rows: shown }: PersonTieRowsProps) {
   const ties = usePeopleStore(state => state.ties);
   const people = usePeopleStore(state => state.people);
   const myEmoji = usePeopleStore(state => getSelfEmoji(state.selfProfile[0]));
   const contacts = usePeopleStore(state => state.contacts);
   const now = useMinuteTick();
   const labelOf = usePersonLabel();
-  const rows = useMemo(() => {
-    const myStrength = (id: string) => getMyLink(id, ties, contacts, now).strength;
-    const list: Row[] = ties
-      .filter(tie => tie.aId === personId || tie.bId === personId)
-      .map(tie => {
-        const link = orientTie(tie, personId);
-        const withMe = link.toId === ME_ID || personId === ME_ID;
-        return {
-          key: tie.id,
-          tieId: tie.id,
-          otherId: link.toId,
-          kind: describeTieKind(tie, personId),
-          feeling: link.feeling,
-          feelingBack: link.feelingBack,
-          strength: withMe ? myStrength(personId === ME_ID ? link.toId : personId) : link.strength,
-        };
-      });
-    const deduced = getDeducedTies(ties).get(personId);
-    // Your line to them is there even before you set it
-    if (personId !== ME_ID && !findTie(ties, ME_ID, personId)) {
-      const relation = deduced?.get(ME_ID);
-      const kind = relation ? RELATION_LABELS[relation] : 'Not set';
-      list.unshift({ key: 'me', otherId: ME_ID, kind, feeling: 0, strength: myStrength(personId) });
-    }
-    const relatives = [...(deduced ?? [])]
-      .filter(([id]) => id !== ME_ID && people.some(person => person.id === id))
-      .sort(([, a], [, b]) => RELATION_CHOICES.indexOf(a) - RELATION_CHOICES.indexOf(b));
-    for (const [id, relation] of relatives) {
-      const mine = personId === ME_ID;
-      list.push({
-        key: `deduced:${id}`,
-        otherId: id,
-        kind: RELATION_LABELS[relation],
-        feeling: 0,
-        strength: mine ? myStrength(id) : 0,
-        noFeeling: !mine,
-      });
-    }
-    return list;
-  }, [ties, people, personId, contacts, now]);
+  const all = useMemo(
+    () => getTieRows(personId, ties, new Set(people.map(person => person.id)), contacts, now),
+    [ties, people, personId, contacts, now],
+  );
+  const rows = shown ?? all;
 
   return (
     <View style={styles.list}>
@@ -102,7 +47,7 @@ export function PersonTieRows({ personId, onEdit, open, openContent }: PersonTie
         return (
           <React.Fragment key={row.key}>
             <Pressable
-              onPress={() => onEdit(row.tieId, row.otherId)}
+              onPress={() => onEdit(row.tieId, row.otherId, row.relation === 'family' ? 'relative' : undefined)}
               style={({ pressed }) => [styles.row, pressed && styles.pressed]}
               accessibilityRole="button"
               accessibilityState={{ expanded: isOpen }}

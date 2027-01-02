@@ -44,6 +44,13 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2027-01-02',
     items: [
       {
+        text: 'Profiles have a Ties tab: your whole family, filtered by relation or by a parent’s side.',
+        ticket: 'REC-200',
+        screen: 'Person',
+        params: { personId: 'me', tab: 'ties' },
+        linkPhrase: 'Ties tab',
+      },
+      {
         text: 'The Family tree shows relatives you haven’t added as dashed circles, so a niece sits in her aunt’s branch.',
         ticket: 'REC-198',
         screen: 'Social',

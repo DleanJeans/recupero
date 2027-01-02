@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useEffect, useRef, useState } from 'react';
-import { Pressable, type TextInput as RNTextInput, StyleSheet, View } from 'react-native';
+import { Keyboard, Pressable, type TextInput as RNTextInput, StyleSheet, View } from 'react-native';
 import { KeyboardAwareScrollView, KeyboardStickyView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackButton } from '../../../components/back-button';
@@ -11,7 +11,9 @@ import { EmojiPicker, type EmojiPickerHandle } from '../../../components/emoji-p
 import { PersonJournalMentions } from '../../../components/journal/person-journal-mentions';
 import { ContactLogDialog } from '../../../components/needs/contact-log-dialog';
 import { ContactTimerBar } from '../../../components/needs/contact-timer-bar';
+import { AddTiesScreen } from '../../../components/people/add-ties-screen';
 import { HouseholdSheet } from '../../../components/people/household-sheet';
+import { PillTabs } from '../../../components/pill-tabs';
 import { SafeAreaView } from '../../../components/safe-area-view';
 import { SidebarMenuButton } from '../../../components/sidebar/sidebar-menu-button';
 import { Text, TextInput } from '../../../components/text';
@@ -62,6 +64,11 @@ import { ProfileProgress } from './profile-progress';
 import { SocialRows, type SocialRowsHandle } from './social-rows';
 
 const KINDS: ContactKind[] = ['in-person', 'call', 'message'];
+export type ProfileTab = 'profile' | 'ties';
+const TABS: { value: ProfileTab; label: string }[] = [
+  { value: 'profile', label: 'Profile' },
+  { value: 'ties', label: 'Ties' },
+];
 
 interface PersonProfileProps {
   personId?: string;
@@ -71,6 +78,8 @@ interface PersonProfileProps {
   photo?: string;
   /** A dashed person on the family tree to add someone in the place of. */
   missingId?: string;
+  /** The tab to open on, when it isn't Profile. */
+  initialTab?: ProfileTab;
   /** Beside the Map on web: a panel with its own Back, no screen header or safe area. */
   panel?: boolean;
   /** Closes the profile: Back, and after Save or Delete. */
@@ -81,7 +90,15 @@ interface PersonProfileProps {
  * Add or edit one person: contact details, matching names and a quick "we talked" log. The id "me" is you: a
  * person like the others, but without the parts about keeping in touch, and you can't be deleted.
  */
-export function PersonProfile({ personId, chatName, photo, missingId, panel, onClose }: PersonProfileProps) {
+export function PersonProfile({
+  personId,
+  chatName,
+  photo,
+  missingId,
+  initialTab,
+  panel,
+  onClose,
+}: PersonProfileProps) {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   // The screen this is on: Person itself, or Social for the panel beside the Map
   const route = useRoute();
@@ -168,6 +185,15 @@ export function PersonProfile({ personId, chatName, photo, missingId, panel, onC
     setDraft(current => ({ ...current, placeId: storedPlaceId }));
   }, [storedPlaceId]);
   const [householdOpen, setHouseholdOpen] = useState(false);
+  const [tab, setTab] = useState<ProfileTab>(initialTab ?? 'profile');
+  const [addingTies, setAddingTies] = useState(false);
+  // Your own ties show once there is someone to tie you to
+  const hasTiesTab = !!linkId && (!!contact || hasPeople);
+  const onTies = hasTiesTab && tab === 'ties';
+  const pickTab = (next: ProfileTab) => {
+    Keyboard.dismiss();
+    setTab(next);
+  };
 
   const openPlaces = (request: Omit<PlacePickRequest, 'personName' | 'token'>) => {
     usePlacePickStore.getState().ask({ ...request, me: isMe, personName: draft.name.trim(), token: route.key });
@@ -316,8 +342,24 @@ export function PersonProfile({ personId, chatName, photo, missingId, panel, onC
       edges={panel ? [] : ['top', 'left', 'right']}
     >
       {header}
+      {hasTiesTab ? (
+        <View style={column}>
+          <PillTabs
+            options={TABS}
+            value={tab}
+            onChange={value => pickTab(value as ProfileTab)}
+          />
+        </View>
+      ) : null}
+      {onTies && linkId ? (
+        <PersonTies
+          personId={linkId}
+          column={column}
+        />
+      ) : null}
+      {/* Hidden rather than closed under Ties, so what is typed there stays */}
       <KeyboardAwareScrollView
-        style={styles.flex}
+        style={[styles.flex, onTies && styles.hidden]}
         contentContainerStyle={[styles.form, column]}
         keyboardShouldPersistTaps="handled"
         // Keeps the focused field above the Save bar that rides on the keyboard
@@ -390,12 +432,6 @@ export function PersonProfile({ personId, chatName, photo, missingId, panel, onC
 
         {contact ? <PersonChatTime personId={contact.id} /> : null}
         {contact ? <PersonJournalMentions personId={contact.id} /> : null}
-        {linkId && (contact || hasPeople) ? (
-          <PersonTies
-            personId={linkId}
-            panel={panel}
-          />
-        ) : null}
         {linkId ? <PersonGroups personId={linkId} /> : null}
 
         <View style={styles.nameRow}>
@@ -492,7 +528,7 @@ export function PersonProfile({ personId, chatName, photo, missingId, panel, onC
       <KeyboardStickyView offset={{ opened: insets.bottom }}>
         <View style={[styles.footer, { paddingBottom: 12 + insets.bottom }]}>
           <View style={[styles.actions, column]}>
-            {contact ? (
+            {contact && !onTies ? (
               <Button
                 onPress={() => {
                   if (!confirmDelete) return setConfirmDelete(true);
@@ -504,15 +540,28 @@ export function PersonProfile({ personId, chatName, photo, missingId, panel, onC
                 {confirmDelete ? 'Tap again to delete' : 'Delete'}
               </Button>
             ) : null}
-            <View style={styles.flex} />
-            <Button
-              variant="primary"
-              disabled={!valid}
-              onPress={save}
-              style={styles.save}
-            >
-              Save
-            </Button>
+            {onTies && linkId ? (
+              <Button
+                variant="secondary"
+                style={styles.flex}
+                onPress={() => (panel ? useMapPanelStore.getState().openAdd(linkId) : setAddingTies(true))}
+              >
+                Add ties
+              </Button>
+            ) : (
+              <View style={styles.flex} />
+            )}
+            {/* Ties save by themselves: Save is only there for something changed on the Profile tab */}
+            {onTies && !dirty ? null : (
+              <Button
+                variant="primary"
+                disabled={!valid}
+                onPress={save}
+                style={styles.save}
+              >
+                Save
+              </Button>
+            )}
           </View>
         </View>
       </KeyboardStickyView>
@@ -539,6 +588,12 @@ export function PersonProfile({ personId, chatName, photo, missingId, panel, onC
             logContact(contact.id, pendingKind, endTs, 'manual', startTs);
             setPendingKind(undefined);
           }}
+        />
+      ) : null}
+      {addingTies && linkId ? (
+        <AddTiesScreen
+          anchorId={linkId}
+          onClose={() => setAddingTies(false)}
         />
       ) : null}
       {householdOpen && draft.placeId ? (
@@ -582,6 +637,7 @@ const styles = StyleSheet.create({
   save: { minWidth: 120 },
   form: { gap: 10, paddingHorizontal: 16, paddingTop: 4, paddingBottom: 24 },
   flex: { flex: 1 },
+  hidden: { display: 'none' },
   label: { color: Colors.text.muted, fontSize: 11, fontWeight: '700', letterSpacing: 0.4 },
   input: {
     backgroundColor: Colors.bg.input,

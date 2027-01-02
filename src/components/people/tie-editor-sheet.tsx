@@ -12,6 +12,7 @@ import {
   ME_ID,
   RELATION_CHOICES,
   RELATION_LABELS,
+  type RelationChoice,
   STRENGTH_LABELS,
   STRENGTHS,
 } from '../../utils/people-map-utils';
@@ -30,13 +31,15 @@ interface TieEditorSheetProps {
   aId?: string;
   /** ...and who it is with. */
   bId?: string;
+  /** What to pick first for a new tie, when nothing else says. */
+  suggest?: RelationChoice;
   onClose: () => void;
   /** Just the fields, to open in place under a row instead of in a sheet. */
   inline?: boolean;
 }
 
 /** Change how two people are linked, how they get along (each way, if it differs) and how strong the tie is. */
-export function TieEditorSheet({ tieId, aId, bId, onClose, inline }: TieEditorSheetProps) {
+export function TieEditorSheet({ tieId, aId, bId, suggest, onClose, inline }: TieEditorSheetProps) {
   const ties = usePeopleStore(state => state.ties);
   const people = usePeopleStore(state => state.people);
   const contacts = usePeopleStore(state => state.contacts);
@@ -54,7 +57,7 @@ export function TieEditorSheet({ tieId, aId, bId, onClose, inline }: TieEditorSh
     const form: TieForm = tie
       ? formFromTie(tie, viewer)
       : {
-          relation: getDeducedTies(ties).get(viewer)?.get(other) ?? 'friend',
+          relation: getDeducedTies(ties).get(viewer)?.get(other) ?? suggest ?? 'friend',
           feeling: 1,
           strength: 2,
           strengthByHand: false,
