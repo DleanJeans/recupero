@@ -35,7 +35,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        test: [testColdStart, testColdStartAway, testReloadAway, "testOwner", "testSocialTurned"]
+        test: [testReloadAway, testReloadAwayB, testSettingsAway, testColdStart, testOwner]
     runs-on: xcode-27
     timeout-minutes: 60
     steps:

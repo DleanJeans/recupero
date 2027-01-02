@@ -7,7 +7,7 @@ final class ReproTests: XCTestCase {
 
   override func setUp() { continueAfterFailure = true }
 
-  private func say(_ text: String) { print("REPRO \(name): \(text)") }
+  private func say(_ text: String) { print("REPRO \(Int(Date().timeIntervalSince1970) % 10000) \(name): \(text)") }
 
   /// Small pictures and the element tree go to the log, which is all that can be read back from here
   private func shot(_ label: String) {
@@ -42,7 +42,7 @@ final class ReproTests: XCTestCase {
     shot("\(label)-0-away")
     say("\(label): away report exists=\(shown) hittable=\(shown && got.isHittable), notes exist=\(note.exists)")
     tree("\(label)-away")
-    if shown { got.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap(); sleep(2) }
+    if got.exists && got.isHittable { got.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap(); sleep(2) }
   }
 
   /// Does the page scroll, and does the sidebar open?
@@ -103,6 +103,19 @@ final class ReproTests: XCTestCase {
 
   func testReloadFromSidebar() { sidebarReload(away: false) }
   func testReloadAway() { sidebarReload(away: true) }
+  func testReloadAwayB() { sidebarReload(away: true) }
+
+  /// The same without the sidebar's Modal: Settings' own button
+  func testSettingsAway() {
+    start()
+    closeAway("first")
+    let update = app.buttons["Check for update"].firstMatch
+    guard update.waitForExistence(timeout: 60) else { say("no update button"); shot("no-update"); tree("no-update"); return }
+    for _ in 0..<8 where !update.isHittable { app.swipeUp() }
+    update.tap()
+    probe("reload", away: true)
+    restart("restarted", away: true)
+  }
 
   /// The update button in Settings, with no Modal open
   func testReloadFromSettings() {
