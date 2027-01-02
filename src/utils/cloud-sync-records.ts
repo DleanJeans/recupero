@@ -108,8 +108,8 @@ export const SYNCED_KEYS = Object.keys(SYNCED_STORES);
  * one doesn't start a sync, isn't sent, and a copy another device sent before is ignored.
  */
 export const DEVICE_ONLY_FIELDS: Record<string, readonly string[]> = {
-  // Routines Timeline order (Now on top or at the bottom)
-  'recupero-settings': ['timelineNewestFirst'],
+  // Routines Timeline order (Now on top or at the bottom), and the screen this device starts on
+  'recupero-settings': ['timelineNewestFirst', 'startScreen'],
   // Whether the sidebar is slid in, and which size ☰ opens on a phone
   'recupero-sidebar': ['open', 'phoneView'],
   'recupero-guided-routines': ['lastResult'],

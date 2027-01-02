@@ -28,6 +28,7 @@ import { PatchNotesButton } from './components/patch-notes-button';
 import { PrivateBehaviorSection } from './components/private-behavior-section';
 import { ScreenSettingsLinks } from './components/screen-settings-links';
 import { SettingsTabs } from './components/settings-tabs';
+import { StartScreenPicker } from './components/start-screen-picker';
 import { TimeFormatPicker } from './components/time-format-picker';
 import { UpdatesSection } from './components/updates-section';
 import { WakeBonusSection } from './components/wake-bonus-section';
@@ -38,6 +39,7 @@ const TAB_SECTIONS: Record<SettingsTab, { left: React.ReactNode; right: React.Re
     left: (
       <>
         <CloudSyncSection />
+        <StartScreenPicker />
         <TimeFormatPicker />
         <DateFormatPicker />
         <DayCutoffPicker />
