@@ -27,10 +27,19 @@ for test in $TESTS; do
   mkdir -p "$store"
   cp "seeds/$test.json" "$store/manifest.json"
   echo "=== $test"
+  # What the app is doing every 25 s, for when it stands still
+  ( n=0; while sleep 25; do n=$((n+1)); pid="$(pgrep -x Recupero | tail -1)"; [[ -n "$pid" ]] && sample "$pid" 1 -mayDie -file "$out/$test-sample-$n.txt" >/dev/null 2>&1; done ) &
+  sampler=$!
   xcodebuild test-without-building -project Repro.xcodeproj -scheme ReproTests -destination "id=$udid" -derivedDataPath "$work/dd" \
     -only-testing:"ReproTests/ReproTests/$test" -resultBundlePath "$work/$test.xcresult" > "$out/$test.log" 2>&1 || status=1
+  kill $sampler || true
   grep -E '^(REPRO|TREE|IMG) |error:' "$out/$test.log" || tail -30 "$out/$test.log"
   xcrun simctl spawn "$udid" log show --last 6m --style compact --predicate 'process == "Recupero"' > "$out/$test-app.log" || true
   grep -iE 'attempt to|already presenting|unhandled|fatal|unbalanced|com.facebook|RNS|hang|expo' "$out/$test-app.log" | cut -c1-260 | sed 's/^/APPLOG /' | head -80 || true
+  for f in "$out/$test"-sample-[1-4].txt; do
+    [[ -f "$f" ]] || continue
+    echo "SAMPLE ===== $(basename "$f")"
+    python3 repro-sample.py "$f" | sed 's/^/SAMPLE /'
+  done
 done
 exit $status
