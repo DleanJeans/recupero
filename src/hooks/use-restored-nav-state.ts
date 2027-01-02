@@ -7,7 +7,7 @@ import { useSettingsStore } from '../store/settings-store';
 import type { RootStackParamList } from '../types/navigation';
 import { loadLastScreen, markLastScreenRestored } from '../utils/last-screen-storage';
 import { getAppLinkPath, getRestorableRoutes, type LastScreenRoute } from '../utils/last-screen-utils';
-import { getStartRoutes } from '../utils/start-screen-utils';
+import { getStartRoutes, reopensScreens } from '../utils/start-screen-utils';
 import { isRestartForUpdate } from '../utils/update-utils';
 import { loadWebNavState } from '../utils/web-nav-state-utils';
 
@@ -33,6 +33,10 @@ async function openedByLink(linking: LinkingOptions<RootStackParamList>): Promis
 /** The saved or chosen stack to open on. A restart for an update is a reload, so it returns to where it was. */
 async function loadStartingScreen(linking: LinkingOptions<RootStackParamList>): Promise<unknown> {
   if (await openedByLink(linking)) return undefined;
+  if (!reopensScreens(Platform.OS)) {
+    const start = getStartRoutes(useSettingsStore.getState().startScreen);
+    return start?.some(route => route.name === 'PatchNotes') ? undefined : start && loadLastScreen(start);
+  }
   const chosen = (await isRestartForUpdate()) ? undefined : getStartRoutes(useSettingsStore.getState().startScreen);
   return loadLastScreen(chosen);
 }

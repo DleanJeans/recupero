@@ -44,6 +44,10 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2027-01-02',
     items: [
       {
+        text: 'On iPhone, the app no longer reopens the last screen or Patch notes by itself, while a freeze is fixed.',
+        ticket: 'REC-197',
+      },
+      {
         text: 'New Parts screen: meet the parts of you one question at a time and see them on a map (IFS).',
         ticket: 'REC-196',
         screen: 'Parts',

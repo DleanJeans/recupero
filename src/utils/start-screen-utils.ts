@@ -18,3 +18,11 @@ export function getStartRoutes(startScreen: string): LastScreenRoute[] | undefin
   if (!route) return undefined;
   return route === DEFAULT_ROUTE ? [{ name: route }] : [{ name: DEFAULT_ROUTE }, { name: route }];
 }
+
+/**
+ * Whether a launch may return by itself to the screen last open, or open Patch notes after an update. Off on iPhone
+ * (REC-197): the app froze there reopening on Patch notes, and reopening it froze it again.
+ */
+export function reopensScreens(os: string): boolean {
+  return os !== 'ios';
+}
