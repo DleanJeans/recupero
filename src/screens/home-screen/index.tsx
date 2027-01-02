@@ -3,7 +3,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BehaviorActionSheet } from '../../components/behavior-action-sheet';
+import { BehaviorMenu } from '../../components/behavior-menu';
 import { FoldAway } from '../../components/fold-away';
 import { SafeAreaView } from '../../components/safe-area-view';
 import { Text } from '../../components/text';
@@ -259,7 +259,7 @@ export function HomeScreen() {
         />
       )}
 
-      <BehaviorActionSheet showSelect />
+      <BehaviorMenu showSelect />
 
       <View
         style={[styles.bottomBar, { bottom: insets.bottom }]}

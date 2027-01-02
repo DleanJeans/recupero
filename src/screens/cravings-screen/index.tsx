@@ -1,10 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { BehaviorActionSheet } from '../../components/behavior-action-sheet';
 import { BehaviorIcon } from '../../components/behavior-icon';
+import { BehaviorMenu } from '../../components/behavior-menu';
 import { CravingEditDialog } from '../../components/cravings/craving-edit-dialog';
 import { UrgeRow } from '../../components/cravings/urge-row';
 import { CueSectionLabel } from '../../components/cues/cue-section-label';
@@ -13,8 +13,8 @@ import { TabHeader } from '../../components/tab-header';
 import { Text, TextInput } from '../../components/text';
 import { wideContentStyle } from '../../components/wide-container';
 import { type CopingUrgeItem, useCopingUrges } from '../../hooks/use-coping-urges';
+import { useOpenBehaviorMenu } from '../../hooks/use-open-behavior-menu';
 import { useIsLandscape, useIsWide, useMeasuredWidth } from '../../hooks/use-wide-layout';
-import { useBehaviorActionSheetStore } from '../../store/behavior-action-sheet-store';
 import { useBehaviorStore } from '../../store/behavior-store';
 import { useCravingsStore } from '../../store/cravings-store';
 import { useSettingsStore } from '../../store/settings-store';
@@ -328,7 +328,7 @@ export function CravingsScreen() {
       edges={['top', 'left', 'right', 'bottom']}
     >
       <TabHeader title="Cravings" />
-      <BehaviorActionSheet />
+      <BehaviorMenu />
       <ScrollView
         onLayout={onLayout}
         contentContainerStyle={[styles.content, wideContentStyle(wide, undefined, landscape)]}
@@ -392,12 +392,14 @@ interface BehaviorRowProps {
 }
 
 function BehaviorRow({ behavior, detail, active = false, onPress }: BehaviorRowProps) {
-  const openActionSheet = useBehaviorActionSheetStore(state => state.open);
+  const openMenu = useOpenBehaviorMenu();
+  const rowRef = useRef<View>(null);
   return (
     <Pressable
+      ref={rowRef}
       style={({ pressed }) => [styles.row, active && styles.rowActive, pressed && styles.pressed]}
       onPress={onPress}
-      onLongPress={() => openActionSheet(behavior.id)}
+      onLongPress={e => openMenu(rowRef.current, { behaviorId: behavior.id, page: 'more', hasQuick: false }, e)}
       accessibilityRole="button"
       accessibilityLabel={`Ride out a craving for ${behavior.name}`}
     >

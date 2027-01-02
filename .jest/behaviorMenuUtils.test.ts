@@ -1,5 +1,9 @@
-import { readFileSync } from 'node:fs';
-import { getEditScreen, getQuickMenuPosition, QUICK_MENU_WIDTH } from '../src/utils/behavior-menu-utils';
+import {
+  getBehaviorMenuRows,
+  getEditScreen,
+  getQuickMenuPosition,
+  QUICK_MENU_WIDTH,
+} from '../src/utils/behavior-menu-utils';
 
 const window = { width: 412, height: 915 };
 const insets = { top: 24, bottom: 48 };
@@ -43,10 +47,48 @@ describe('behaviour card quick menu (REC-188)', () => {
     expect(getEditScreen({ meal, batch })).toBe('MealBatchForm');
   });
 
-  it('lists Log, 2-minute, Edit, then Details', () => {
-    const source = readFileSync('src/screens/home-screen/components/behavior-quick-menu.tsx', 'utf8');
-    const rows = [...source.matchAll(/icon="([a-z-]+)-outline"/g)].map(match => match[1]);
-    expect(rows).toEqual(['add-circle', 'stopwatch', 'create', 'time']);
-    expect(source).toContain("'2-minute'");
+  const plain = {
+    page: 'quick',
+    hasQuick: true,
+    twoMinute: true,
+    batch: false,
+    archived: false,
+    canSelect: true,
+    hasLogs: true,
+  } as const;
+
+  it('lists Log, 2-minute, Edit, Details, then More', () => {
+    expect(getBehaviorMenuRows(plain)).toEqual(['log', 'two-minute', 'edit', 'divider', 'details', 'more']);
+    expect(getBehaviorMenuRows({ ...plain, twoMinute: false })).not.toContain('two-minute');
+  });
+
+  it('keeps the long-press actions on the More page, with a way back', () => {
+    expect(getBehaviorMenuRows({ ...plain, page: 'more' })).toEqual([
+      'back',
+      'divider',
+      'select',
+      'archive',
+      'move-logs',
+      'divider',
+      'delete',
+    ]);
+  });
+
+  it('starts with Edit where there is no quick page', () => {
+    const more = { ...plain, page: 'more', hasQuick: false } as const;
+    expect(getBehaviorMenuRows({ ...more, batch: true, canSelect: false, hasLogs: false })).toEqual([
+      'edit',
+      'finish-batch',
+      'archive',
+      'divider',
+      'delete',
+    ]);
+    expect(getBehaviorMenuRows({ ...more, archived: true, batch: true })).toEqual([
+      'edit',
+      'unarchive',
+      'move-logs',
+      'divider',
+      'delete',
+    ]);
   });
 });

@@ -2,7 +2,7 @@ import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppModal } from '../../../components/app-modal';
-import { SheetOption } from '../../../components/behavior-action-sheet';
+import { SheetOption } from '../../../components/sheet-option';
 import { Text } from '../../../components/text';
 import type { TaskEntry, TaskList } from '../../../types/task';
 import { Colors } from '../../../utils/colors';

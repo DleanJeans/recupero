@@ -1,7 +1,7 @@
 import React from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { SheetOption } from '../../../components/behavior-action-sheet';
+import { SheetOption } from '../../../components/sheet-option';
 import { Text } from '../../../components/text';
 import { Colors } from '../../../utils/colors';
 import { OPEN_IN_MAPS_LABEL } from '../../../utils/open-in-maps';

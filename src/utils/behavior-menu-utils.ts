@@ -44,6 +44,51 @@ export function getQuickMenuPosition(
   return { left, top: onScreen(moreRoomBelow ? lowest - menuHeight : highest) };
 }
 
+export type BehaviorMenuPage = 'quick' | 'more';
+
+export type BehaviorMenuRow =
+  | 'log'
+  | 'two-minute'
+  | 'edit'
+  | 'details'
+  | 'more'
+  | 'back'
+  | 'finish-batch'
+  | 'select'
+  | 'archive'
+  | 'unarchive'
+  | 'move-logs'
+  | 'delete'
+  | 'divider';
+
+/**
+ * The rows of a behaviour's menu, top to bottom. `quick` is what a tap opens; `more` is what a long press and
+ * "More…" open. Without a quick page (archived cards, meal batch rows, Cravings) `more` starts with Edit.
+ */
+export function getBehaviorMenuRows(menu: {
+  page: BehaviorMenuPage;
+  hasQuick: boolean;
+  twoMinute: boolean;
+  batch: boolean;
+  archived: boolean;
+  canSelect: boolean;
+  hasLogs: boolean;
+}): BehaviorMenuRow[] {
+  const rows: (BehaviorMenuRow | false)[] =
+    menu.page === 'quick'
+      ? ['log', menu.twoMinute && 'two-minute', 'edit', 'divider', 'details', 'more']
+      : [
+          ...(menu.hasQuick ? (['back', 'divider'] as const) : (['edit'] as const)),
+          menu.batch && !menu.archived && 'finish-batch',
+          menu.canSelect && !menu.archived && 'select',
+          menu.archived ? 'unarchive' : 'archive',
+          menu.hasLogs && 'move-logs',
+          'divider',
+          'delete',
+        ];
+  return rows.filter((row): row is BehaviorMenuRow => row !== false);
+}
+
 /** The form a behaviour is edited on. Meals and their batches have their own. */
 export function getEditScreen(
   behavior: Pick<BehaviorEntry, 'batch' | 'meal'>,
