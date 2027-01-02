@@ -74,7 +74,9 @@ export function FitbitConnectRow({ onSyncPress }: FitbitConnectRowProps) {
         </View>
       )}
       {sleepUnset && !error ? (
-        <Text style={styles.note}>Sleep isn’t logged yet. Pick where it goes in Needs settings, under “Sleep logs to”.</Text>
+        <Text style={styles.note}>
+          Sleep isn’t logged yet. Pick where it goes in Needs settings, under “Sleep logs to”.
+        </Text>
       ) : null}
       {error ? <Text style={styles.error}>{error}</Text> : null}
     </View>
