@@ -35,7 +35,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        test: [testUnder1, testUnder2, testUnder3, testUnder4, testSocialTurned]
+        test: ["testUnansweredOld testUnansweredNew", "testUnansweredNewAsks testUnansweredOld"]
     runs-on: xcode-27
     timeout-minutes: 60
     steps:

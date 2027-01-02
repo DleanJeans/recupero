@@ -18,6 +18,18 @@ xcrun simctl boot "$udid"
 xcrun simctl bootstatus "$udid"
 cd repro
 xcodebuild build-for-testing -project Repro.xcodeproj -scheme ReproTests -destination "id=$udid" -derivedDataPath "$work/dd" > "$out/build.log" 2>&1 || { tail -40 "$out/build.log"; exit 1; }
+# The simulator's own notifications service, stopped and woken when a test asks for it
+rm -f /tmp/rec197-notifications
+( set +e +o pipefail; last=""
+  while sleep 1; do
+    want="$(cat /tmp/rec197-notifications 2>/dev/null)"
+    [[ -z "$want" || "$want" == "$last" ]] && continue
+    last="$want"
+    for pid in $(pgrep -f usernotificationsd); do
+      command="$(ps -o command= -p "$pid")"
+      case "$command" in *RuntimeRoot*|*CoreSimulator*) kill "-$want" "$pid"; echo "$(date -u +%T) $want $pid $command" >> "$out/notifications.txt";; esac
+    done
+  done ) &
 status=0
 for test in $TESTS; do
   xcrun simctl uninstall "$udid" "$id" || true
@@ -43,4 +55,5 @@ for test in $TESTS; do
     python3 repro-sample.py "$f" | sed 's/^/SAMPLE /'
   done
 done
+echo "REPRO service log:"; sed 's/^/REPRO service /' "$out/notifications.txt" || true
 exit $status

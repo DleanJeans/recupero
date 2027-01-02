@@ -227,4 +227,52 @@ final class ReproTests: XCTestCase {
   func testStartC() { startups() }
   func testStartD() { startups() }
   func testStartE() { startups() }
+
+  /// run.sh stops or wakes the simulator's notifications service when this file changes, so questions go unanswered
+  private func notifications(answer: Bool) {
+    try? (answer ? "CONT" : "STOP").write(toFile: "/tmp/rec197-notifications", atomically: true, encoding: .utf8)
+    sleep(4)
+    say("notifications answer=\(answer)")
+  }
+
+  private func look(_ label: String) {
+    sleep(25)
+    shot(label)
+    say("\(label): patch notes=\(note.exists) menu=\(app.buttons["Open the sidebar"].firstMatch.exists)")
+  }
+
+  private func pressUpdate() {
+    let update = app.buttons["Check for update"].firstMatch
+    let there = update.waitForExistence(timeout: 30)
+    say("update button=\(there)")
+    guard there else { shot("no-update-button"); return }
+    for _ in 0..<8 where !update.isHittable { app.swipeUp() }
+    update.tap()
+  }
+
+  /// The update restart and the next start while iOS leaves the question unanswered, with the old code, then the new
+  private func unanswered(_ mode: String, _ arguments: [String]) {
+    app.launchArguments = arguments
+    app.launch()
+    sleep(10)
+    shot("\(mode)-0-before")
+    notifications(answer: false)
+    pressUpdate()
+    look("\(mode)-1-after-update-restart")
+    app.terminate()
+    sleep(1)
+    app.launch()
+    look("\(mode)-2-reopened")
+    app.terminate()
+    sleep(1)
+    app.launch()
+    look("\(mode)-3-reopened-again")
+    if note.exists { probe("\(mode)-4-works") }
+    notifications(answer: true)
+    app.terminate()
+  }
+
+  func testUnansweredOld() { unanswered("old", ["-reproOld", "1"]) }
+  func testUnansweredNew() { unanswered("new", []) }
+  func testUnansweredNewAsks() { unanswered("new-asks", ["-reproAsk", "1"]) }
 }
