@@ -7,6 +7,7 @@ export const TIMER_RUNNING_MARK = '⏱';
 const SCREEN_NAMES: Record<string, string> = {
   Home: 'Routines',
   Day: 'Stats',
+  ScreenUse: 'Screen use',
   AwayReport: 'While you were away',
 };
 

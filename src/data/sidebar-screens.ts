@@ -133,6 +133,7 @@ export const SIDEBAR_SCREENS: readonly SidebarScreen[] = [
     startsHidden: true,
   },
 
+  { id: 'screen-use', label: 'Screen use', railLabel: 'Use', icon: 'stats-chart', route: 'ScreenUse', section: 'app' },
   { id: 'settings', label: 'Settings', icon: 'settings', route: 'Settings', section: 'app' },
   {
     id: 'patch-notes',

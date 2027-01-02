@@ -44,6 +44,12 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2027-01-02',
     items: [
       {
+        text: 'New Screen use screen shows which screens you have not opened from the sidebar lately.',
+        ticket: 'REC-194',
+        screen: 'ScreenUse',
+        linkPhrase: 'Screen use screen',
+      },
+      {
         text: 'The turned Family tree keeps names and faces upright, and a second tap turns it the other way.',
         ticket: 'REC-173',
         screen: 'Social',

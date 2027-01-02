@@ -108,6 +108,7 @@ export type RootStackParamList = {
   /** Tidiness by room and spot, with a floor plan. */
   Tidiness: undefined;
   Cues: undefined;
+  ScreenUse: undefined;
   Reminders: undefined;
   CueForm: { cueId?: string } | undefined;
   CueActivity: undefined;

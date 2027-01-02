@@ -23,6 +23,7 @@ import { NeedFillOverlayHost } from './src/components/need-fill-overlay-host';
 import { EffectPromptHost } from './src/components/needs/effect-prompt-host';
 import { ProjectUnlockHost } from './src/components/project-unlock-host';
 import { ReminderToastHost } from './src/components/reminder-toast-host';
+import { ScreenPreviewPill } from './src/components/screen-preview-pill';
 import { PhoneRail } from './src/components/sidebar/phone-rail';
 import { SideNav } from './src/components/sidebar/side-nav';
 import { SideNavShownContext } from './src/components/sidebar/side-nav-shown-context';
@@ -41,6 +42,7 @@ import { useAwayReportNavigation } from './src/hooks/use-away-report-navigation'
 import { useDeferredSidebarNavigation } from './src/hooks/use-deferred-sidebar-navigation';
 import { useNavLayout } from './src/hooks/use-nav-layout';
 import { useRestoredNavState } from './src/hooks/use-restored-nav-state';
+import { useScreenUseTracking } from './src/hooks/use-screen-use-tracking';
 import { useSidebarWidth } from './src/hooks/use-sidebar-width';
 import { AdenosineScreen } from './src/screens/adenosine-screen';
 import { AwayReportScreen } from './src/screens/away-report-screen';
@@ -97,6 +99,7 @@ import { ProjectTreeScreen } from './src/screens/project-tree-screen';
 import { ProjectsScreen } from './src/screens/projects-screen';
 import { RemindersScreen } from './src/screens/reminders-screen';
 import { RideItOutScreen } from './src/screens/ride-it-out-screen';
+import { ScreenUseScreen } from './src/screens/screen-use-screen';
 import { SettingsScreen } from './src/screens/settings-screen';
 import { SharedPhotoScreen } from './src/screens/shared-photo-screen';
 import { ShopScreen } from './src/screens/shop-screen';
@@ -128,7 +131,9 @@ import { useNeedsStore } from './src/store/needs-store';
 import { usePeopleStore } from './src/store/people-store';
 import { usePlaceVisitsStore } from './src/store/place-visits-store';
 import { useProjectsStore } from './src/store/projects-store';
+import { useScreenPreviewStore } from './src/store/screen-preview-store';
 import { useScreenUiStore } from './src/store/screen-ui-store';
+import { useScreenUseStore } from './src/store/screen-use-store';
 import { useSettingsStore } from './src/store/settings-store';
 import { useShopStore } from './src/store/shop-store';
 import { useSidebarStore } from './src/store/sidebar-store';
@@ -187,6 +192,7 @@ const PERSISTED_STORES = [
   useNameTrackingStore,
   useProjectsStore,
   useScreenUiStore,
+  useScreenUseStore,
   useSettingsStore,
   useShopStore,
   useSidebarStore,
@@ -220,6 +226,7 @@ const linking: LinkingOptions<RootStackParamList> = {
       MoneyLog: 'money-log',
       Cues: 'cues',
       Reminders: 'reminders',
+      ScreenUse: 'screen-use',
       CueForm: 'cues/form',
       CueActivity: 'cues/activity',
       CueLogs: 'cues/logs',
@@ -291,12 +298,17 @@ export default function App() {
     if (storesReady) startWakeIndexSync();
   }, [storesReady]);
 
+  const screenUse = useScreenUseTracking();
+  const previewShown = useScreenPreviewStore(state => state.shown);
+
   const restoredNav = useRestoredNavState(linking, storesReady);
 
   const syncActiveRoute = useCallback(() => {
     const routeName = navigationRef.getCurrentRoute()?.name;
     setActiveRouteName(routeName);
     trackScreen(routeName);
+    screenUse.routesChanged(navigationRef.getRootState()?.routes.map(route => route.name) ?? []);
+    useScreenPreviewStore.getState().settle(navigationRef.getCurrentRoute());
     void saveLastScreen(navigationRef.getRootState()?.routes);
     if (Platform.OS === 'web') saveWebNavState(navigationRef.getRootState(), linking.config);
     if (isSidebarRoute(routeName)) setLastSidebarRoute(routeName);
@@ -307,7 +319,7 @@ export default function App() {
         navigationRef.navigate('PatchNotes');
       }
     });
-  }, [completeNavigation, navigationRef]);
+  }, [completeNavigation, navigationRef, screenUse]);
 
   const timerRunning = useTimerStore(hasRunningTimer);
   useEffect(() => {
@@ -336,7 +348,11 @@ export default function App() {
         return;
       }
       const routeName = screen.route;
-      if (navigationRef.isReady() && navigationRef.getCurrentRoute()?.name === routeName) return;
+      const alreadyShown = navigationRef.isReady() && navigationRef.getCurrentRoute()?.name === routeName;
+      // Opened from the sidebar, so it counts for Screen use, and it's no longer a preview
+      useScreenPreviewStore.getState().clear();
+      screenUse.open({ screenId: screen.id, route: routeName }, alreadyShown);
+      if (alreadyShown) return;
       setActiveRouteName(routeName);
       setLastSidebarRoute(routeName);
       deferNavigation(routeName, () => {
@@ -349,7 +365,7 @@ export default function App() {
         }
       });
     },
-    [deferNavigation, navigationRef],
+    [deferNavigation, navigationRef, screenUse],
   );
 
   useAwayReportNavigation(navigationRef, activeRouteName != null);
@@ -373,7 +389,7 @@ export default function App() {
   // Customizing needs room for the names, so the icon-only rail widens for it
   const sideNavPx = editingSidebar && sideNavShown && !onPhone ? Math.max(navPx, SIDEBAR_DEFAULT_WIDTH) : navPx;
   const activeSidebarId = getActiveSidebarId(onSidebarRoute ? activeRouteName : lastSidebarRoute);
-  const floatingPillsShown = activeRouteName != null && FLOATING_PILL_ROUTES.has(activeRouteName);
+  const floatingPillsShown = !previewShown && activeRouteName != null && FLOATING_PILL_ROUTES.has(activeRouteName);
 
   return (
     <>
@@ -562,6 +578,11 @@ export default function App() {
                           component={CuesScreen}
                         />
                         <Stack.Screen
+                          name="ScreenUse"
+                          component={ScreenUseScreen}
+                          options={FADE_FROM_BOTTOM}
+                        />
+                        <Stack.Screen
                           name="Reminders"
                           component={RemindersScreen}
                         />
@@ -705,6 +726,9 @@ export default function App() {
                           component={ProjectNodeFormScreen}
                         />
                       </Stack.Navigator>
+                      {previewShown && (
+                        <ScreenPreviewPill onBack={() => navigationRef.canGoBack() && navigationRef.goBack()} />
+                      )}
                       {pendingRouteName != null && (
                         <View style={styles.screenLoading}>
                           <ActivityIndicator

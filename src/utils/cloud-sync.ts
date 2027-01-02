@@ -36,6 +36,7 @@ import { NAME_TRACKING_STORAGE_KEY, useNameTrackingStore } from '../store/name-t
 import { useNeedsStore } from '../store/needs-store';
 import { usePeopleStore } from '../store/people-store';
 import { useProjectsStore } from '../store/projects-store';
+import { SCREEN_USE_STORAGE_KEY, useScreenUseStore } from '../store/screen-use-store';
 import { useSettingsStore } from '../store/settings-store';
 import { useShopStore } from '../store/shop-store';
 import { SIDEBAR_STORAGE_KEY, useSidebarStore } from '../store/sidebar-store';
@@ -128,6 +129,7 @@ const STORES: Record<string, PersistedStore> = {
   [JOURNAL_STORAGE_KEY]: useJournalStore as unknown as PersistedStore,
   'recupero-settings': useSettingsStore,
   'recupero-adenosine': useAdenosineStore,
+  [SCREEN_USE_STORAGE_KEY]: useScreenUseStore,
   'recupero-health-bars': useHealthBarsStore,
   'recupero-checkin': useCheckInStore,
   'recupero-sunlight': useSunlightStore,

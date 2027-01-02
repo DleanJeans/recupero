@@ -86,6 +86,8 @@ export const SYNCED_STORES: Record<string, readonly string[]> = {
   'recupero-journal': ['pages'],
   'recupero-settings': [],
   'recupero-adenosine': [],
+  // Sidebar openings and time per screen, day and device
+  'recupero-screen-use': ['days'],
   // Cardio minutes go up per day, from the phone's Fitbit sync (the sign-in itself stays on the phone)
   'recupero-health-bars': ['cardioDays'],
   'recupero-checkin': [],
@@ -117,6 +119,8 @@ export const DEVICE_ONLY_FIELDS: Record<string, readonly string[]> = {
   'recupero-name-tracking': ['apps', 'ignored', 'syncedUntil'],
   // The last sleep this screen's graph played
   'recupero-adenosine': ['seenSleepEnd'],
+  // Each device writes its own records under its own id
+  'recupero-screen-use': ['deviceId'],
   // The dashboard on screen
   'recupero-dashboards': ['activeId'],
   // Only the levels sync: the XP, the dialogs waiting and the wake-up bonus key are this device's
