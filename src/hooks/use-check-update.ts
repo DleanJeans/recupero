@@ -48,7 +48,8 @@ export function useCheckUpdate() {
         window.location.reload();
         return;
       }
-      if (!isReady) {
+      // Test branch only (REC-197): no update server in the simulator, so restart straight away
+      if (!isReady && process.env.EXPO_PUBLIC_REPRO !== '1') {
         setStatus('checking');
         const result = await Updates.checkForUpdateAsync();
         if (!result.isAvailable) {

@@ -1,0 +1,59 @@
+name: REC-197 repro
+on:
+  push:
+    branches: [claude/rec-197-repro]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v5
+        with:
+          version: 10.33.2
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Export the code
+        env:
+          APP_VARIANT: free
+          EXPO_PUBLIC_REPRO: '1'
+        run: |
+          mkdir -p out
+          pnpm exec expo export:embed --platform ios --dev false --minify true --bytecode true --entry-file index.ts --bundle-output out/main.jsbundle --assets-dest out
+          ls -la out
+      - uses: actions/upload-artifact@v6
+        with:
+          name: bundle
+          path: out
+  repro:
+    needs: bundle
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-26, xcode-27]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v7
+        with:
+          name: bundle
+          path: bundle
+      # The same native app as the iPhone's, built on Dec 28
+      - uses: actions/download-artifact@v7
+        with:
+          name: recupero-ios-simulator
+          path: build
+          run-id: 52307135595
+          github-token: ${{ github.token }}
+      - run: bash repro/run.sh "$PWD/build/recupero-ios-simulator.tar.gz" "$PWD/bundle"
+      - uses: actions/upload-artifact@v6
+        if: ${{ always() }}
+        with:
+          name: repro-${{ matrix.runner }}
+          path: repro-out
