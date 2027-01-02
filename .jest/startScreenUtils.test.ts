@@ -1,11 +1,6 @@
 import { loadLastScreen } from '../src/utils/last-screen-storage';
 import { getRestorableRoutes } from '../src/utils/last-screen-utils';
-import {
-  getStartRoutes,
-  getStartScreenOptions,
-  LAST_SCREEN,
-  reopensScreens,
-} from '../src/utils/start-screen-utils';
+import { getStartRoutes, getStartScreenOptions, LAST_SCREEN, reopensScreens } from '../src/utils/start-screen-utils';
 
 const saved = new Map<string, string>();
 
