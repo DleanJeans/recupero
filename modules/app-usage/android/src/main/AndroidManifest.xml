@@ -40,6 +40,13 @@
                 android:value="A guided routine the user started, with its countdown and alarm" />
         </service>
         <activity
+            android:name="expo.modules.appusage.GuidedDimActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleInstance"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen" />
+        <activity
             android:name="expo.modules.appusage.GuidedAlarmActivity"
             android:exported="false"
             android:excludeFromRecents="true"

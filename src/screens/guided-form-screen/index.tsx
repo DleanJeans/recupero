@@ -232,11 +232,19 @@ export function GuidedFormScreen() {
                 onChange={screenOffOnly => patchWake({ screenOffOnly })}
               />
               {wake.screenOffOnly ? (
-                <SwitchRow
-                  label="Wake me 1 hour after Start, whatever happens"
-                  value={!!wake.capMinutes}
-                  onChange={on => patchWake({ capMinutes: on ? WAKE_CAP_MINUTES : undefined })}
-                />
+                <>
+                  <SwitchRow
+                    label="Wake me 1 hour after Start, whatever happens"
+                    value={!!wake.capMinutes}
+                    onChange={on => patchWake({ capMinutes: on ? WAKE_CAP_MINUTES : undefined })}
+                  />
+                  <SwitchRow
+                    label="Dim clock button on the floating timer"
+                    hint="A black screen with a faint countdown. It counts as screen off."
+                    value={wake.dimClock !== false}
+                    onChange={dimClock => patchWake({ dimClock })}
+                  />
+                </>
               ) : null}
               <SwitchRow
                 label="Pause the audio then"

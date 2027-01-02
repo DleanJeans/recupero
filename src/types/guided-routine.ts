@@ -22,6 +22,8 @@ export interface GuidedWakeStep {
   /** Ring this long after Start even if the screen never stayed off. */
   capMinutes?: number;
   pauseMedia: boolean;
+  /** Offers the dim clock on the floating timer (screen-off counts only). Missing means yes. */
+  dimClock?: boolean;
   /** Has a switch on the Start screen. */
   optional: boolean;
   /** The Start screen's switch; only read when optional. */

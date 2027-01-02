@@ -29,6 +29,8 @@ import android.os.Vibrator
 import android.telecom.TelecomManager
 import android.util.Log
 import android.view.KeyEvent
+import java.text.DateFormat
+import java.util.Date
 
 /**
  * Runs a guided routine (e.g. Quick nap) while Recupero is closed:
@@ -43,6 +45,9 @@ class GuidedRoutineService : Service() {
   private var config: GuidedConfig? = null
 
   var ringing = false
+    private set
+  /** The dim clock is up: the screen is on, but counts as off. */
+  var dimming = false
     private set
   private var player: MediaPlayer? = null
   private var wakeLock: PowerManager.WakeLock? = null
@@ -131,6 +136,7 @@ class GuidedRoutineService : Service() {
   private fun begin(json: String, next: GuidedConfig) {
     val now = System.currentTimeMillis()
     stopSound()
+    closeDim()
     overlay.removeAll()
     cancelAlarms()
     store.begin(json, now)
@@ -186,6 +192,7 @@ class GuidedRoutineService : Service() {
     cancelAlarms()
     stopSound()
     GuidedAlarmActivity.current?.finish()
+    closeDim()
     overlay.removeAll()
     handler.removeCallbacksAndMessages(null)
     (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(ALARM_NOTIFICATION_ID)
@@ -231,11 +238,26 @@ class GuidedRoutineService : Service() {
   }
 
   private fun onScreenOff() {
-    val current = config ?: return
+    if (config == null) return
     overlay.dismissCard()
     overlay.dismissNote()
     handler.removeCallbacks(tick)
-    if (ringing || store.offStartAt > 0) return
+    if (!ringing) startStretch()
+  }
+
+  private fun onScreenOn() {
+    if (config == null) return
+    handler.removeCallbacks(tick)
+    if (ringing) return
+    // The power button was used over the dim clock: this is the screen coming back
+    closeDim()
+    endStretch()
+  }
+
+  /** The screen went off, or the dim clock came up. */
+  private fun startStretch() {
+    val current = config ?: return
+    if (store.offStartAt > 0) return
     val now = System.currentTimeMillis()
     // A glance at the screen doesn't start the count again
     val glance = store.lastOffStartAt > 0 && now - store.lastOnAt < GLANCE_MS
@@ -245,10 +267,9 @@ class GuidedRoutineService : Service() {
     }
   }
 
-  private fun onScreenOn() {
+  /** The phone is being looked at again: a screen-off count starts over. */
+  private fun endStretch() {
     val current = config ?: return
-    handler.removeCallbacks(tick)
-    if (ringing) return
     val now = System.currentTimeMillis()
     val start = store.offStartAt
     if (start > 0) {
@@ -260,14 +281,59 @@ class GuidedRoutineService : Service() {
       }
       if (current.screenOffOnly && current.wakeMinutes > 0 && store.snoozeUntil == 0L) {
         cancelAlarm(REQUEST_RING)
-        updatePill()
         val target = store.targetMs
-        overlay.animateRefill(Math.max(0L, target - (now - start)), target) { pillLabel(current, it) }
-        handler.postDelayed(tick, 1500)
+        val from = Math.max(0L, target - (now - start))
+        // After the dim clock the pill only returns once the app behind it is back in front
+        handler.postDelayed({
+          updatePill()
+          overlay.animateRefill(from, target) { pillLabel(current, it) }
+          handler.postDelayed(tick, 1500)
+        }, 400)
         return
       }
     }
     handler.post(tick)
+  }
+
+  // ── Dim clock ──
+
+  private fun enterDim() {
+    if (config == null || ringing || dimming) return
+    dimming = true
+    handler.removeCallbacks(tick)
+    overlay.removeAll()
+    startStretch()
+    try {
+      startActivity(Intent(this, GuidedDimActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    } catch (error: Exception) {
+      Log.w(TAG, "Could not show the dim clock", error)
+      leaveDim()
+    }
+  }
+
+  /** Tapped, or left for another app. */
+  fun leaveDim() {
+    if (!dimming) return
+    closeDim()
+    endStretch()
+  }
+
+  private fun closeDim() {
+    dimming = false
+    GuidedDimActivity.current?.finish()
+  }
+
+  /** What the dim clock shows: the time left, or the time of day when there is no alarm. */
+  fun dimLabel(): String {
+    val current = config ?: return ""
+    val now = System.currentTimeMillis()
+    if (current.wakeMinutes <= 0) return DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(now))
+    val ms = when {
+      store.snoozeUntil > 0 -> store.snoozeUntil - now
+      store.offStartAt > 0 -> store.targetMs - (now - store.offStartAt)
+      else -> store.targetMs
+    }
+    return GuidedViews.clock(ms)
   }
 
   // ── Floating countdown ──
@@ -283,7 +349,7 @@ class GuidedRoutineService : Service() {
 
   private fun updatePill() {
     val current = config ?: return
-    if (ringing || foreground == packageName || overlay.cardFor != null) {
+    if (ringing || dimming || foreground == packageName || overlay.cardFor != null) {
       overlay.hidePill()
       return
     }
@@ -295,7 +361,8 @@ class GuidedRoutineService : Service() {
     val actions = mutableListOf<Pair<String, () -> Unit>>()
     if (current.wakeMinutes > 0) actions.add("+5 min" to { extend(5) })
     actions.add("End" to { end("ended") })
-    overlay.showPill(pillLabel(current, ms), actions)
+    val dim: Pair<String, () -> Unit>? = if (current.dim) "Dim clock" to { enterDim() } else null
+    overlay.showPill(pillLabel(current, ms), dim, actions)
   }
 
   // ── Bringing you back ──
@@ -338,7 +405,7 @@ class GuidedRoutineService : Service() {
 
   private fun checkForeground() {
     val current = config ?: return
-    if (ringing || System.currentTimeMillis() < stayUntil || !isScreenOn()) return
+    if (ringing || dimming || System.currentTimeMillis() < stayUntil || !isScreenOn()) return
     val site = guardedSite()
     val app = if (isGuardedApp(current, foreground)) foreground else null
     val target = app ?: site ?: return
@@ -488,6 +555,7 @@ class GuidedRoutineService : Service() {
     ringing = true
     stayUntil = 0L
     handler.removeCallbacks(tick)
+    closeDim()
     overlay.removeAll()
     if (current.pauseMedia) mediaKey(KeyEvent.KEYCODE_MEDIA_PAUSE)
     wakeLock = (getSystemService(Context.POWER_SERVICE) as PowerManager)

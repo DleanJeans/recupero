@@ -18,6 +18,8 @@ data class GuidedConfig(
   val screenOffOnly: Boolean,
   val capMinutes: Int,
   val pauseMedia: Boolean,
+  /** The floating timer offers a black screen with a faint countdown, which counts as screen off. */
+  val dim: Boolean,
   val guardAll: Boolean,
   /** Package name to label. */
   val guardApps: Map<String, String>,
@@ -43,6 +45,7 @@ data class GuidedConfig(
         screenOffOnly = item.optBoolean("screenOffOnly"),
         capMinutes = item.optInt("capMinutes"),
         pauseMedia = item.optBoolean("pauseMedia"),
+        dim = item.optBoolean("dim"),
         guardAll = item.optBoolean("guardAll"),
         guardApps = (0 until apps.length()).associate {
           val app = apps.getJSONObject(it)

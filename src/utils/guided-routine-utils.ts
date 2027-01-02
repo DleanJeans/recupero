@@ -105,6 +105,8 @@ export function nativeRunConfig(routine: GuidedRoutine): string {
     screenOffOnly: wake?.screenOffOnly ?? false,
     capMinutes: wake?.screenOffOnly ? (wake.capMinutes ?? 0) : 0,
     pauseMedia: wake?.pauseMedia ?? false,
+    // Kept when tonight's alarm is switched off: the dim screen then shows the time
+    dim: !!routine.wake?.screenOffOnly && routine.wake.dimClock !== false,
     guardAll: guard?.mode === 'all',
     guardApps: guard?.mode === 'list' ? guard.apps : [],
     guardSites: guard?.mode === 'list' ? guard.sites : [],

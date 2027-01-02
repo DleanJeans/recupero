@@ -56,6 +56,15 @@ describe('guided routines', () => {
     expect(routineSummary(routine)).toBe('Audible, no alarm');
   });
 
+  it("offers the dim clock unless switched off, also with tonight's alarm off", () => {
+    const dim = (wake: Partial<NonNullable<GuidedRoutine['wake']>>) =>
+      JSON.parse(nativeRunConfig(nap({ wake: { ...nap().wake!, ...wake } }))).dim;
+    expect(dim({})).toBe(true);
+    expect(dim({ optional: true, on: false })).toBe(true);
+    expect(dim({ dimClock: false })).toBe(false);
+    expect(dim({ screenOffOnly: false })).toBe(false);
+  });
+
   it('ties a routine with apps to its platform', () => {
     expect(routinePlatform(nap(), 'android')).toBe('android');
     expect(routinePlatform(nap({ platform: 'android' }), 'web')).toBe('android');

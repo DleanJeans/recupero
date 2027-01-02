@@ -105,6 +105,12 @@ export const PATCH_NOTES: PatchNotesDay[] = [
         screen: 'Guided',
         linkPhrase: 'Guided screen',
       },
+      {
+        text: 'Quick nap’s floating timer has a Dim clock: a black screen with a faint countdown. New APK.',
+        ticket: 'REC-187',
+        screen: 'Guided',
+        linkLabel: 'Guided',
+      },
     ],
   },
   {

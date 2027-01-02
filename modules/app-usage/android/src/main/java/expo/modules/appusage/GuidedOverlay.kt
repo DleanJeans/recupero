@@ -74,9 +74,9 @@ class GuidedOverlay(private val context: Context) {
 
   // ── Floating countdown ──
 
-  /** [actions] are label to click pairs, shown after a tap on the pill. */
+  /** [main] is a button always on the pill; [actions] are label to click pairs, shown after a tap on it. */
   @SuppressLint("ClickableViewAccessibility")
-  fun showPill(label: String, actions: List<Pair<String, () -> Unit>>) {
+  fun showPill(label: String, main: Pair<String, () -> Unit>?, actions: List<Pair<String, () -> Unit>>) {
     if (pill != null) {
       if (refill == null) pillText?.text = label
       return
@@ -87,6 +87,7 @@ class GuidedOverlay(private val context: Context) {
     }
     val text = GuidedViews.text(context, label, 14f, bold = true)
     root.addView(text)
+    if (main != null) GuidedViews.add(root, GuidedViews.button(context, main.first, false, main.second), 8)
     val row = LinearLayout(context).apply { visibility = View.GONE }
     for ((name, click) in actions) {
       val button = GuidedViews.button(context, name, false) {
