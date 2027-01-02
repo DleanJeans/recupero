@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import type { IdentityPeriod, IdentityView } from '../types/identity';
 import type { SettingsTab } from '../types/navigation';
+import type { PartsView } from '../types/part';
 import type { BehaviorSort, DecayOverride } from '../utils/behavior-sort-utils';
 import { getNextTurn, type MapTurn } from '../utils/people-map-utils';
 import type { SortPlaceChoice } from '../utils/place-sort-utils';
@@ -46,6 +47,9 @@ interface ScreenUiStore {
   /** The days the Identity and Votes screens measure. */
   identityPeriod: IdentityPeriod;
   setIdentityPeriod: (period: IdentityPeriod) => void;
+  /** The Parts screen shows the map or the body. */
+  partsView: PartsView;
+  setPartsView: (view: PartsView) => void;
   setInventoryPlace: (place: string) => void;
   homeSelectedCategoryId: string | null;
   /** Routines > Behaviors order and the decay used to work out XP for it. Resets on app start. */
@@ -110,6 +114,8 @@ export const useScreenUiStore = create<ScreenUiStore>()(
       setIdentityView: view => set({ identityView: view }),
       identityPeriod: 'week',
       setIdentityPeriod: identityPeriod => set({ identityPeriod }),
+      partsView: 'map',
+      setPartsView: partsView => set({ partsView }),
       homeSelectedCategoryId: null,
       homeBehaviorSort: 'recent',
       setHomeBehaviorSort: sort => set({ homeBehaviorSort: sort }),
@@ -156,6 +162,7 @@ export const useScreenUiStore = create<ScreenUiStore>()(
         inventoryPlace,
         identityView,
         identityPeriod,
+        partsView,
       }) => ({
         homeTab,
         socialTab,
@@ -168,6 +175,7 @@ export const useScreenUiStore = create<ScreenUiStore>()(
         inventoryPlace,
         identityView,
         identityPeriod,
+        partsView,
       }),
     },
   ),

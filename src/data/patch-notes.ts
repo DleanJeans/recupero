@@ -44,6 +44,12 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2027-01-02',
     items: [
       {
+        text: 'New Parts screen: meet the parts of you one question at a time and see them on a map (IFS).',
+        ticket: 'REC-196',
+        screen: 'Parts',
+        linkPhrase: 'Parts screen',
+      },
+      {
         text: 'New Screen use screen shows which screens you have not opened from the sidebar lately.',
         ticket: 'REC-194',
         screen: 'ScreenUse',

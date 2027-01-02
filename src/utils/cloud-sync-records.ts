@@ -80,6 +80,8 @@ export const SYNCED_STORES: Record<string, readonly string[]> = {
   'recupero-guided-routines': ['routines'],
   'recupero-projects': ['projects'],
   'recupero-identities': ['identities'],
+  // The Parts map, and who showed up, one record per day
+  'recupero-parts': ['parts', 'days'],
   // Behaviors lined up after a log, so one done or skipped here is gone there too
   'recupero-up-next': ['items'],
   // One record per day's page
@@ -115,6 +117,8 @@ export const DEVICE_ONLY_FIELDS: Record<string, readonly string[]> = {
   // Whether the sidebar is slid in, and which size ☰ opens on a phone
   'recupero-sidebar': ['open', 'phoneView'],
   'recupero-guided-routines': ['lastResult'],
+  // Meetings with a part that were paused here
+  'recupero-parts': ['drafts'],
   // Which apps this phone reads, and names not to log: only matched names leave the phone
   'recupero-name-tracking': ['apps', 'ignored', 'syncedUntil'],
   // The last sleep this screen's graph played

@@ -21,6 +21,7 @@ import { useMacUsage } from '../hooks/use-mac-usage';
 import { useNameTracking } from '../hooks/use-name-tracking';
 import { useNeedAppOverlayWatches } from '../hooks/use-need-app-overlay-watches';
 import { useNeedNudges } from '../hooks/use-need-nudges';
+import { usePartVisits } from '../hooks/use-part-visits';
 import { usePlaceVisits } from '../hooks/use-place-visits';
 import { useProjectUnlocks } from '../hooks/use-project-unlocks';
 import { useReminderEngine } from '../hooks/use-reminder-engine';
@@ -66,6 +67,7 @@ export function AppBackgroundHooks({ storesReady, navigationRef }: Props) {
   useChatAutoLog(phoneReady);
   useNameTracking(phoneReady);
   useCheckInNudges(storesReady, navigationRef);
+  usePartVisits(phoneReady, navigationRef);
   useCooldownAlerts(phoneReady, navigationRef);
   useTimerNotification(phoneReady, navigationRef);
   useSunlightTracking(phoneReady);

@@ -8,6 +8,9 @@ const SCREEN_NAMES: Record<string, string> = {
   Home: 'Routines',
   Day: 'Stats',
   ScreenUse: 'Screen use',
+  PartMeet: 'Meet a part',
+  PartCheckIn: 'Parts check-in',
+  PartForm: 'Edit part',
   AwayReport: 'While you were away',
 };
 

@@ -11,6 +11,7 @@ import { GUIDED_ROUTINES_STORAGE_KEY, useGuidedRoutinesStore } from '../store/gu
 import { IDENTITIES_STORAGE_KEY, useIdentitiesStore } from '../store/identities-store';
 import { INVENTORY_STORAGE_KEY, useInventoryStore } from '../store/inventory-store';
 import { journalStorage, useJournalStore } from '../store/journal-store';
+import { PARTS_STORAGE_KEY, usePartsStore } from '../store/parts-store';
 import { usePeopleStore } from '../store/people-store';
 import { PROJECTS_STORAGE_KEY, useProjectsStore } from '../store/projects-store';
 import { useSettingsStore } from '../store/settings-store';
@@ -29,6 +30,7 @@ const STORAGE_KEYS = {
   people: 'recupero-people',
   projects: PROJECTS_STORAGE_KEY,
   identities: IDENTITIES_STORAGE_KEY,
+  parts: PARTS_STORAGE_KEY,
   inventory: INVENTORY_STORAGE_KEY,
   dashboards: DASHBOARDS_STORAGE_KEY,
 } as const;
@@ -49,6 +51,7 @@ interface ExportData {
   projects?: string | null;
   /** "I'm someone who …" bars. Absent in older backups. */
   identities?: string | null;
+  parts?: string | null;
   /** Inventory items and dashboards. Absent in older backups. */
   inventory?: string | null;
   dashboards?: string | null;
@@ -97,6 +100,7 @@ async function buildBackup(): Promise<{ name: string; json: string; summary: str
     people,
     projects,
     identities,
+    parts,
     inventory,
     dashboards,
     guidedRoutines,
@@ -109,6 +113,7 @@ async function buildBackup(): Promise<{ name: string; json: string; summary: str
     AsyncStorage.getItem(STORAGE_KEYS.people),
     AsyncStorage.getItem(STORAGE_KEYS.projects),
     AsyncStorage.getItem(STORAGE_KEYS.identities),
+    AsyncStorage.getItem(STORAGE_KEYS.parts),
     AsyncStorage.getItem(STORAGE_KEYS.inventory),
     AsyncStorage.getItem(STORAGE_KEYS.dashboards),
     AsyncStorage.getItem(STORAGE_KEYS.guidedRoutines),
@@ -127,6 +132,7 @@ async function buildBackup(): Promise<{ name: string; json: string; summary: str
     people,
     projects,
     identities,
+    parts,
     inventory,
     dashboards,
     guidedRoutines,
@@ -206,6 +212,7 @@ export async function importFromFile(fileUri: string): Promise<{ success: boolea
       ...(data.people == null ? [] : [[STORAGE_KEYS.people, data.people]]),
       ...(data.projects == null ? [] : [[STORAGE_KEYS.projects, data.projects]]),
       ...(data.identities == null ? [] : [[STORAGE_KEYS.identities, data.identities]]),
+      ...(data.parts == null ? [] : [[STORAGE_KEYS.parts, data.parts]]),
       ...(data.inventory == null ? [] : [[STORAGE_KEYS.inventory, data.inventory]]),
       ...(data.dashboards == null ? [] : [[STORAGE_KEYS.dashboards, data.dashboards]]),
       ...(data.guidedRoutines == null ? [] : [[STORAGE_KEYS.guidedRoutines, data.guidedRoutines]]),
@@ -229,6 +236,7 @@ export async function importFromFile(fileUri: string): Promise<{ success: boolea
         usePeopleStore.persist.rehydrate(),
         useProjectsStore.persist.rehydrate(),
         useIdentitiesStore.persist.rehydrate(),
+        usePartsStore.persist.rehydrate(),
         useInventoryStore.persist.rehydrate(),
         useDashboardsStore.persist.rehydrate(),
         useGuidedRoutinesStore.persist.rehydrate(),
@@ -253,6 +261,7 @@ export async function importFromFile(fileUri: string): Promise<{ success: boolea
           usePeopleStore.persist.rehydrate(),
           useProjectsStore.persist.rehydrate(),
           useIdentitiesStore.persist.rehydrate(),
+          usePartsStore.persist.rehydrate(),
           useInventoryStore.persist.rehydrate(),
           useDashboardsStore.persist.rehydrate(),
           useGuidedRoutinesStore.persist.rehydrate(),

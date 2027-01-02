@@ -88,6 +88,11 @@ import { NeedScreen } from './src/screens/need-screen';
 import { NeedsHistoryScreen } from './src/screens/needs-history-screen';
 import { NeedsScreen } from './src/screens/needs-screen';
 import { NeedsSettingsScreen } from './src/screens/needs-settings-screen';
+import { PartCheckInScreen } from './src/screens/part-check-in-screen';
+import { PartFormScreen } from './src/screens/part-form-screen';
+import { PartMeetScreen } from './src/screens/part-meet-screen';
+import { PartScreen } from './src/screens/part-screen';
+import { PartsScreen } from './src/screens/parts-screen';
 import { PatchNotesScreen } from './src/screens/patch-notes-screen';
 import { PersonScreen } from './src/screens/person-screen';
 import { PlacesScreen } from './src/screens/places-screen';
@@ -128,6 +133,7 @@ import { useLevelUpStore } from './src/store/level-up-store';
 import { useMeasurementsStore } from './src/store/measurements-store';
 import { useNameTrackingStore } from './src/store/name-tracking-store';
 import { useNeedsStore } from './src/store/needs-store';
+import { usePartsStore } from './src/store/parts-store';
 import { usePeopleStore } from './src/store/people-store';
 import { usePlaceVisitsStore } from './src/store/place-visits-store';
 import { useProjectsStore } from './src/store/projects-store';
@@ -185,6 +191,7 @@ const PERSISTED_STORES = [
   useHealthBarsStore,
   useHealthStore,
   useIdentitiesStore,
+  usePartsStore,
   useInventoryStore,
   useJournalStore,
   useNeedsStore,
@@ -239,6 +246,11 @@ const linking: LinkingOptions<RootStackParamList> = {
       Identity: 'identity',
       IdentityVotes: 'identity/votes/:identityId',
       IdentityForm: 'identity/form',
+      Parts: 'parts',
+      PartCheckIn: 'parts/check-in',
+      PartMeet: 'parts/meet/:draftId',
+      PartForm: 'parts/edit/:partId',
+      Part: 'parts/:partId',
       Needs: 'needs',
       Social: 'social',
       Person: 'social/person/:personId?',
@@ -699,6 +711,27 @@ export default function App() {
                         <Stack.Screen
                           name="IdentityForm"
                           component={IdentityFormScreen}
+                        />
+                        <Stack.Screen
+                          name="Parts"
+                          component={PartsScreen}
+                          options={FADE_FROM_BOTTOM}
+                        />
+                        <Stack.Screen
+                          name="Part"
+                          component={PartScreen}
+                        />
+                        <Stack.Screen
+                          name="PartMeet"
+                          component={PartMeetScreen}
+                        />
+                        <Stack.Screen
+                          name="PartCheckIn"
+                          component={PartCheckInScreen}
+                        />
+                        <Stack.Screen
+                          name="PartForm"
+                          component={PartFormScreen}
                         />
                         <Stack.Screen
                           name="ProjectTime"

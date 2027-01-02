@@ -34,6 +34,7 @@ import { useLevelUpStore } from '../store/level-up-store';
 import { useMeasurementsStore } from '../store/measurements-store';
 import { NAME_TRACKING_STORAGE_KEY, useNameTrackingStore } from '../store/name-tracking-store';
 import { useNeedsStore } from '../store/needs-store';
+import { PARTS_STORAGE_KEY, usePartsStore } from '../store/parts-store';
 import { usePeopleStore } from '../store/people-store';
 import { useProjectsStore } from '../store/projects-store';
 import { SCREEN_USE_STORAGE_KEY, useScreenUseStore } from '../store/screen-use-store';
@@ -125,6 +126,7 @@ const STORES: Record<string, PersistedStore> = {
   'recupero-guided-routines': useGuidedRoutinesStore,
   'recupero-projects': useProjectsStore,
   [IDENTITIES_STORAGE_KEY]: useIdentitiesStore,
+  [PARTS_STORAGE_KEY]: usePartsStore,
   'recupero-up-next': useUpNextStore,
   [JOURNAL_STORAGE_KEY]: useJournalStore as unknown as PersistedStore,
   'recupero-settings': useSettingsStore,

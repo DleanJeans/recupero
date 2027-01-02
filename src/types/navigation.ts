@@ -139,6 +139,18 @@ export type RootStackParamList = {
   IdentityVotes: { identityId: string };
   /** Create (no identityId) or edit an identity. */
   IdentityForm: { identityId?: string } | undefined;
+  /**
+   * The map of the person's parts (Internal Family Systems). `partId` is open beside the map where there is room;
+   * `isNew` when it was just met.
+   */
+  Parts: { partId?: string; isNew?: boolean } | undefined;
+  /** What one part said, and when it showed up. */
+  Part: { partId: string };
+  /** The guided questions, for a meeting in the parts store. */
+  PartMeet: { draftId: string };
+  /** "Who's here right now?" */
+  PartCheckIn: undefined;
+  PartForm: { partId: string };
   /** Time per project (sub-behavior name) over every behavior that has it. */
   ProjectTime: undefined;
   /** One project's time and logs. Without a project: the time that has none. */

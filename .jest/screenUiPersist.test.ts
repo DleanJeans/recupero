@@ -58,6 +58,7 @@ describe('saved screen tabs', () => {
       'identityPeriod',
       'identityView',
       'inventoryPlace',
+      'partsView',
       'settingsTab',
       'socialMapMode',
       'socialTab',

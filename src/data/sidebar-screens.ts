@@ -114,6 +114,7 @@ export const SIDEBAR_SCREENS: readonly SidebarScreen[] = [
   { id: 'shop', label: 'Shop', icon: 'bag-handle', route: 'Shop', section: 'today', startsHidden: true },
 
   { id: 'mood', label: 'Mood', icon: 'happy', route: 'Mood', section: 'you' },
+  { id: 'parts', label: 'Parts', icon: 'people-circle', route: 'Parts', section: 'you' },
   { id: 'needs', label: 'Needs', icon: 'battery-half', route: 'Needs', section: 'you' },
   { id: 'social', label: 'Social', icon: 'people', route: 'Social', section: 'you' },
   { id: 'body', label: 'Body', icon: 'body', route: 'Measurements', section: 'you' },
