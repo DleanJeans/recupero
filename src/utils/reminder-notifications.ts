@@ -3,6 +3,7 @@ import * as Notifications from 'expo-notifications';
 import { AppState } from 'react-native';
 import type { BehaviorEntry } from '../types/behavior';
 import type { Cue, SavedPlace } from '../types/cue';
+import { whenAppReady } from './app-ready';
 import { PLACE_TASK_NOTIFICATION_KIND } from './place-task-utils';
 import { showToastForNotification } from './reminder-toast';
 import {
@@ -61,7 +62,9 @@ export function setupReminderNotifications(): Promise<void> {
   return setupPromise;
 }
 
+/** Waits for the app to show first: iOS may leave this question unanswered, and it holds up Expo's other calls. */
 export async function hasNotificationPermission(): Promise<boolean> {
+  await whenAppReady();
   const { granted } = await Notifications.getPermissionsAsync();
   return granted;
 }

@@ -74,6 +74,10 @@ export const PATCH_NOTES: PatchNotesDay[] = [
         linkPhrase: 'Social Map',
       },
       {
+        text: 'On iPhone, the app no longer stays on a black screen at start while it waits for iOS.',
+        ticket: 'REC-197',
+      },
+      {
         text: 'On iPhone, the app no longer reopens the last screen or Patch notes by itself, while a freeze is fixed.',
         ticket: 'REC-197',
       },

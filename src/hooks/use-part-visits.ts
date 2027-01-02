@@ -27,7 +27,7 @@ export function usePartVisits(ready: boolean, navigationRef: NavigationContainer
         Date.now(),
       );
       // Permission counts too: it may be given right after the first visit is planned
-      const signature = JSON.stringify([plans, await hasNotificationPermission()]);
+      const signature = JSON.stringify([plans, plans.length > 0 && (await hasNotificationPermission())]);
       if (signature === last) return;
       last = signature;
       await syncPartVisits(plans);
