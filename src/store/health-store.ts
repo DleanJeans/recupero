@@ -10,8 +10,12 @@ import { useNeedsStore } from './needs-store';
  *  Kept out of backups: the tokens are per device. */
 export interface HealthStore {
   tokens?: HealthTokens;
-  /** Behaviour that synced sleep is logged to. Undefined = sleep isn't synced. */
+  /** Behaviour that synced sleep is logged to. Undefined = none picked: a sync takes the one that has Fitbit sleep. */
   sleepBehaviorId?: string;
+  /** "Don't sync sleep" was picked on this device. */
+  sleepOff?: boolean;
+  /** Behaviour the last sync logged sleep to. Another one gets a whole week first. */
+  sleepSyncedTo?: string;
   azmDailyGoal: number;
   /** Active Zone Minutes by calendar day ("YYYY-MM-DD"). */
   azmByDay: Record<string, number>;
@@ -33,6 +37,7 @@ export interface HealthStore {
     at: number;
     azmByDay?: Record<string, number>;
     importedSleepIds?: string[];
+    sleepSyncedTo?: string;
     error?: string;
   }) => void;
   disconnect: () => void;
@@ -56,18 +61,19 @@ export const useHealthStore = create<HealthStore>()(
             }
           }
         }
-        set({ sleepBehaviorId: behaviorId });
+        set({ sleepBehaviorId: behaviorId, sleepOff: behaviorId == null });
       },
       setAzmDailyGoal: goal => set({ azmDailyGoal: Math.max(1, Math.round(goal)) }),
       markWakeFired: sleepId =>
         set(state => ({ wakeFiredSleepIds: [...state.wakeFiredSleepIds, sleepId].slice(-MAX_WAKE_SLEEP_IDS) })),
       setSyncing: syncing => set({ syncing }),
-      recordSync: ({ at, azmByDay, importedSleepIds, error }) =>
+      recordSync: ({ at, azmByDay, importedSleepIds, sleepSyncedTo, error }) =>
         set(state => ({
           lastSyncAt: error ? state.lastSyncAt : at,
           lastError: error,
           azmByDay: azmByDay ?? state.azmByDay,
           importedSleepIds: importedSleepIds ?? state.importedSleepIds,
+          sleepSyncedTo: sleepSyncedTo ?? state.sleepSyncedTo,
         })),
       disconnect: () => set({ tokens: undefined, lastSyncAt: undefined, lastError: undefined, syncing: false }),
     }),

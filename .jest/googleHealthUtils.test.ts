@@ -4,6 +4,7 @@ import {
   filterBehaviorsByName,
   GOOGLE_HEALTH_SCOPES,
   GOOGLE_SIGN_IN_SCOPES,
+  GoogleSignedOutError,
   getAzmGoalDaysThisWeek,
   getAzmRollUpBody,
   getAzmWeekTotal,
@@ -12,11 +13,14 @@ import {
   getHealthSyncStart,
   getSleepBehaviorChoices,
   getSleepFilter,
+  isSignedOutError,
+  isSleepUnset,
   MAX_IMPORTED_SLEEP_IDS,
   mergeAzmDays,
   mergeSleepIntoLogs,
   parseAzmRollupPoint,
   parseSleepDataPoint,
+  resolveSleepBehaviorId,
   stepAzmGoal,
 } from '../src/utils/google-health-utils';
 import { getRefillEvent } from '../src/utils/need-utils';
@@ -304,5 +308,49 @@ describe('GOOGLE_SIGN_IN_SCOPES', () => {
       expect.arrayContaining(['openid', 'email', 'profile', ...GOOGLE_HEALTH_SCOPES]),
     );
     expect(new Set(GOOGLE_SIGN_IN_SCOPES).size).toBe(GOOGLE_SIGN_IN_SCOPES.length);
+  });
+});
+
+describe('resolveSleepBehaviorId (REC-193)', () => {
+  const log = (timestamp: number, fitbit: boolean): LogEntry => ({
+    id: String(timestamp),
+    timestamp,
+    ...(fitbit && { sleep: { asleepMinutes: 400 } }),
+  });
+  const walk = { id: 'walk', logs: [log(99, false)] };
+  const oldSleep = { id: 'nap', logs: [log(1, true)] };
+  const sleep = { id: 'sleep', logs: [log(2, false), log(5, true)] };
+
+  it('takes the behaviour another device logs Fitbit sleep to when none is picked here', () => {
+    expect(resolveSleepBehaviorId({}, [walk, oldSleep, sleep])).toBe('sleep');
+  });
+  it('keeps the one picked here, unless it is gone', () => {
+    expect(resolveSleepBehaviorId({ sleepBehaviorId: 'walk' }, [walk, sleep])).toBe('walk');
+    expect(resolveSleepBehaviorId({ sleepBehaviorId: 'deleted' }, [walk, sleep])).toBe('sleep');
+  });
+  it('stays off when turned off, and waits while there is nothing to go by', () => {
+    expect(resolveSleepBehaviorId({ sleepOff: true }, [sleep])).toBeUndefined();
+    expect(resolveSleepBehaviorId({}, [walk])).toBeUndefined();
+  });
+  it('skips an archived behaviour', () => {
+    expect(resolveSleepBehaviorId({}, [{ ...sleep, archivedAt: 9 }, oldSleep])).toBe('nap');
+  });
+});
+
+describe('isSleepUnset', () => {
+  it('is only for a synced Fitbit with nowhere to log sleep', () => {
+    expect(isSleepUnset({ tokens: {}, lastSyncAt: 1 })).toBe(true);
+    expect(isSleepUnset({ tokens: {} })).toBe(false);
+    expect(isSleepUnset({ tokens: {}, lastSyncAt: 1, sleepOff: true })).toBe(false);
+    expect(isSleepUnset({ tokens: {}, lastSyncAt: 1, sleepBehaviorId: 'sleep' })).toBe(false);
+  });
+});
+
+describe('isSignedOutError', () => {
+  it('tells a dead sign-in from a failed request', () => {
+    expect(isSignedOutError(Object.assign(new Error('revoked'), { code: 'invalid_grant' }))).toBe(true);
+    expect(isSignedOutError(new GoogleSignedOutError('no refresh token'))).toBe(true);
+    expect(isSignedOutError(new Error('The network connection was lost.'))).toBe(false);
+    expect(isSignedOutError(Object.assign(new Error('Google is down'), { code: 'internal_failure' }))).toBe(false);
   });
 });

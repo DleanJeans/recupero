@@ -278,6 +278,58 @@ export function getSleepBehaviorChoices<T extends { id: string; name: string; ar
     });
 }
 
+/** The behaviour that already holds Fitbit sleep, from this device or another one through Cloud sync. The newest wins. */
+export function findFitbitSleepBehaviorId(
+  behaviors: { id: string; logs: LogEntry[]; archivedAt?: number }[],
+): string | undefined {
+  let found: string | undefined;
+  let newest = Number.NEGATIVE_INFINITY;
+  for (const behavior of behaviors) {
+    if (behavior.archivedAt != null) continue;
+    for (const log of behavior.logs) {
+      if (log.sleep == null || log.timestamp <= newest) continue;
+      newest = log.timestamp;
+      found = behavior.id;
+    }
+  }
+  return found;
+}
+
+/**
+ * Where synced sleep goes: the behaviour picked on this device, else the one that already holds Fitbit sleep, so a
+ * new phone needs no setup. Undefined = turned off here, or there's nothing to go by yet.
+ */
+export function resolveSleepBehaviorId(
+  picked: { sleepBehaviorId?: string; sleepOff?: boolean },
+  behaviors: { id: string; logs: LogEntry[]; archivedAt?: number }[],
+): string | undefined {
+  const { sleepBehaviorId, sleepOff } = picked;
+  if (sleepBehaviorId && behaviors.some(behavior => behavior.id === sleepBehaviorId)) return sleepBehaviorId;
+  return sleepOff ? undefined : findFitbitSleepBehaviorId(behaviors);
+}
+
+/** Connected and synced, but sleep has nowhere to go and nobody turned it off: worth saying, or it looks synced. */
+export function isSleepUnset(health: {
+  tokens?: unknown;
+  lastSyncAt?: number;
+  sleepBehaviorId?: string;
+  sleepOff?: boolean;
+}): boolean {
+  return health.tokens != null && health.lastSyncAt != null && !health.sleepBehaviorId && !health.sleepOff;
+}
+
+/** Google's answers that mean the sign-in itself no longer works. */
+const SIGNED_OUT_CODES = ['invalid_grant', 'invalid_client', 'unauthorized_client'];
+
+/** The saved sign-in can't be used any more, whatever the network does. */
+export class GoogleSignedOutError extends Error {}
+
+/** Whether renewing the sign-in failed for good. Anything else (no network, Google is down) can work the next time. */
+export function isSignedOutError(error: unknown): boolean {
+  if (error instanceof GoogleSignedOutError) return true;
+  return SIGNED_OUT_CODES.includes((error as { code?: string } | undefined)?.code ?? '');
+}
+
 /** Days in the last 7 (including today) that reached the goal. */
 export function getAzmGoalDaysThisWeek(byDay: Record<string, number>, goal: number, now: number): number {
   const today = toDateString(new Date(now));

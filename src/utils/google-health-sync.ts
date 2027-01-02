@@ -3,11 +3,18 @@ import { useBehaviorStore } from '../store/behavior-store';
 import { useCuesStore } from '../store/cues-store';
 import { useHealthBarsStore } from '../store/health-bars-store';
 import { useHealthStore } from '../store/health-store';
-import type { HealthSleep } from '../types/health';
+import type { HealthSleep, HealthTokens } from '../types/health';
 import { toDateString } from './date-utils';
 import { checkGoogleHealthIdentity, fetchAzmDays, fetchSleeps, GoogleHealthError } from './google-health-api';
 import { type GoogleSignIn, getFreshTokens, revokeGoogleHealth, signInToGoogle } from './google-health-auth';
-import { getFreshWakeSleep, getHealthSyncStart, HEALTH_AUTO_SYNC_GAP_MS, mergeAzmDays } from './google-health-utils';
+import {
+  getFreshWakeSleep,
+  getHealthSyncStart,
+  HEALTH_AUTO_SYNC_GAP_MS,
+  isSignedOutError,
+  mergeAzmDays,
+  resolveSleepBehaviorId,
+} from './google-health-utils';
 import { presentReminderNotification } from './reminder-notifications';
 import { getWakeupReminders } from './reminder-utils';
 
@@ -71,12 +78,23 @@ export async function disconnectGoogleHealth(): Promise<void> {
   if (tokens) await revokeGoogleHealth(tokens);
 }
 
-/** Pulls sleep into the chosen behaviour and daily Active Zone Minutes. Skips when synced recently unless forced. */
+/** Sleep has a behaviour to go to that no sync has filled yet: just picked, or just brought here by Cloud sync. */
+function isSleepWaiting(): boolean {
+  const health = useHealthStore.getState();
+  const target = resolveSleepBehaviorId(health, useBehaviorStore.getState().behaviors);
+  return target != null && target !== health.sleepSyncedTo;
+}
+
+/**
+ * Pulls sleep into its behaviour and daily Active Zone Minutes. Skips when synced recently, unless forced or sleep
+ * is still waiting.
+ */
 export function syncGoogleHealth(options: { force?: boolean } = {}): Promise<void> {
   if (syncInFlight) return syncInFlight;
   const { tokens, lastSyncAt } = useHealthStore.getState();
   if (!tokens) return Promise.resolve();
-  if (!options.force && lastSyncAt != null && Date.now() - lastSyncAt < HEALTH_AUTO_SYNC_GAP_MS) {
+  const recent = lastSyncAt != null && Date.now() - lastSyncAt < HEALTH_AUTO_SYNC_GAP_MS;
+  if (!options.force && recent && !isSleepWaiting()) {
     return Promise.resolve();
   }
   syncInFlight = runSync().finally(() => {
@@ -101,6 +119,16 @@ async function fireWakeupReminders(sleeps: HealthSleep[], now: number): Promise<
   }
 }
 
+/** Tries once more when the request failed: iOS drops a connection left open from before the app went away. */
+async function renewTokens(tokens: HealthTokens): Promise<HealthTokens> {
+  try {
+    return await getFreshTokens(tokens);
+  } catch (error) {
+    if (isSignedOutError(error)) throw error;
+    return getFreshTokens(tokens);
+  }
+}
+
 async function runSync(): Promise<void> {
   const health = useHealthStore.getState();
   if (!health.tokens) return;
@@ -109,10 +137,14 @@ async function runSync(): Promise<void> {
 
   let accessToken: string;
   try {
-    const tokens = await getFreshTokens(health.tokens);
+    const tokens = await renewTokens(health.tokens);
     if (tokens !== health.tokens) health.setTokens(tokens);
     accessToken = tokens.accessToken;
   } catch (error) {
+    if (!isSignedOutError(error)) {
+      health.recordSync({ at: now, error: `Couldn’t reach Google. Try Sync now again. (${describeError(error)})` });
+      return;
+    }
     // A refresh token that stopped working (revoked, or 7 days old while the Cloud app is in Testing).
     health.disconnect();
     health.recordSync({ at: now, error: `Google Health signed you out. Connect again. (${describeError(error)})` });
@@ -124,19 +156,21 @@ async function runSync(): Promise<void> {
   let importedSleepIds: string[] | undefined;
   let azmByDay: Record<string, number> | undefined;
 
-  const { sleepBehaviorId } = health;
-  const sleepBehavior = sleepBehaviorId
-    ? useBehaviorStore.getState().behaviors.find(b => b.id === sleepBehaviorId)
-    : undefined;
+  const sleepBehaviorId = resolveSleepBehaviorId(health, useBehaviorStore.getState().behaviors);
+  // Found, not picked: saved so the settings show it. Its Energy refill comes with Cloud sync, so none is added.
+  if (sleepBehaviorId && sleepBehaviorId !== health.sleepBehaviorId) useHealthStore.setState({ sleepBehaviorId });
+  const firstSleepSync = sleepBehaviorId !== health.sleepSyncedTo;
+  let sleepSyncedTo: string | undefined;
   // The phone fires wake-up reminders; the web only pulls sleep and Active Zone Minutes
   const hasWakeReminders = Platform.OS !== 'web' && getWakeupReminders(useCuesStore.getState().cues).length > 0;
-  if (sleepBehavior || hasWakeReminders) {
+  if (sleepBehaviorId || hasWakeReminders) {
     try {
-      const sleeps = await fetchSleeps(accessToken, since);
-      if (sleepBehavior) {
+      const sleeps = await fetchSleeps(accessToken, firstSleepSync ? getHealthSyncStart(undefined, now) : since);
+      if (sleepBehaviorId) {
         importedSleepIds = useBehaviorStore
           .getState()
-          .applyHealthSleeps(sleepBehavior.id, sleeps, useHealthStore.getState().importedSleepIds);
+          .applyHealthSleeps(sleepBehaviorId, sleeps, useHealthStore.getState().importedSleepIds);
+        sleepSyncedTo = sleepBehaviorId;
       }
       await fireWakeupReminders(sleeps, now);
     } catch (error) {
@@ -156,6 +190,7 @@ async function runSync(): Promise<void> {
     at: now,
     azmByDay,
     importedSleepIds,
+    sleepSyncedTo,
     error: errors.length > 0 ? errors.join('\n') : undefined,
   });
   // The web can't sign in to Google Health: its health bars read the days from here.

@@ -43,6 +43,12 @@ export const PATCH_NOTES: PatchNotesDay[] = [
   {
     date: '2027-01-02',
     items: [
+      {
+        text: 'Fitbit sleep now arrives on a new phone by itself, and a lost connection no longer disconnects Fitbit.',
+        ticket: 'REC-193',
+        screen: 'Adenosine',
+        linkPhrase: 'Fitbit sleep',
+      },
       { text: 'Tap a behavior on Routines for a menu: 2 minute, Edit, Log and Details.', ticket: 'REC-188' },
       { text: 'Routines cards have longer progress bars, with less empty space on both sides.', ticket: 'REC-192' },
       {

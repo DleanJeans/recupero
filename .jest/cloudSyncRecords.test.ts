@@ -254,6 +254,32 @@ describe('receiveOnly (coming back to the app, REC-172)', () => {
   });
 });
 
+describe('the same Fitbit sleep from two devices (REC-193)', () => {
+  const night = { timestamp: 10, endTimestamp: 90, externalId: 'sleep/1', sleep: { asleepMinutes: 1 } };
+  const fitbit = (id: string) => ({ id, ...night, source: 'google-health' });
+  const record = (logs: { id: string; timestamp: number }[]) =>
+    localRecords({ [KEY]: stored({ behaviors: [behavior('sleep', logs)] }) }).find(
+      r => r.id === `${KEY}/behaviors/sleep`,
+    ) as SyncRecord;
+  const mergedLogs = (here: { id: string; timestamp: number }[], cloud: { id: string; timestamp: number }[]) =>
+    JSON.parse(mergeRecord(record(here), record(cloud)).data ?? '{}').logs;
+
+  it("keeps one log, the cloud's", () => {
+    expect(mergedLogs([fitbit('iphone')], [fitbit('android')])).toEqual([fitbit('android')]);
+  });
+
+  it('keeps a log made by hand, with its own times', () => {
+    const byHand = { id: 'hand', ...night, timestamp: 20 };
+    expect(mergedLogs([byHand], [fitbit('android')])).toEqual([byHand]);
+    expect(mergedLogs([fitbit('iphone')], [byHand])).toEqual([byHand]);
+  });
+
+  it('keeps both halves of a log split on one device', () => {
+    const halves = [fitbit('a'), { ...fitbit('b'), timestamp: 50 }];
+    expect(mergedLogs(halves, [fitbit('a')]).map((log: { id: string }) => log.id)).toEqual(['a', 'b']);
+  });
+});
+
 describe('shouldSyncOnAppState', () => {
   const now = 1_000_000_000;
   it('sends waiting changes when the app goes away', () => {
