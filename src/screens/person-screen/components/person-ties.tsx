@@ -7,6 +7,7 @@ import { SegmentedControl } from '../../../components/segmented-control';
 import { Text } from '../../../components/text';
 import { useMinuteTick } from '../../../hooks/use-minute-tick';
 import { usePersonLabel } from '../../../hooks/use-person-labels';
+import { useIsWide } from '../../../hooks/use-wide-layout';
 import { usePeopleStore } from '../../../store/people-store';
 import { Colors } from '../../../utils/colors';
 import { ME_ID, type RelationChoice } from '../../../utils/people-map-utils';
@@ -39,6 +40,7 @@ export function PersonTies({ personId, column }: PersonTiesProps) {
   const contacts = usePeopleStore(state => state.contacts);
   const now = useMinuteTick();
   const labelOf = usePersonLabel();
+  const wide = useIsWide();
   const [pickedSide, setSide] = useState(EVERYONE);
   const [pickedChip, setChip] = useState<RelationChip['id']>('all');
   const [editing, setEditing] = useState<{ tieId?: string; bId: string; suggest?: RelationChoice } | null>(null);
@@ -86,11 +88,12 @@ export function PersonTies({ personId, column }: PersonTiesProps) {
               />
             </View>
           ) : null}
+          {/* A mouse can't drag a row sideways, so a wide window wraps the chips instead */}
           <ScrollView
-            horizontal
+            horizontal={!wide}
             showsHorizontalScrollIndicator={false}
             style={styles.chipScroll}
-            contentContainerStyle={styles.chips}
+            contentContainerStyle={[styles.chips, wide && styles.wrapped]}
           >
             {chips.map(item => (
               <TieChip
@@ -141,6 +144,7 @@ const styles = StyleSheet.create({
   sides: { paddingHorizontal: 16 },
   chipScroll: { flexGrow: 0, flexShrink: 0 },
   chips: { gap: 6, paddingHorizontal: 16 },
+  wrapped: { flexDirection: 'row', flexWrap: 'wrap' },
   list: { gap: 10, paddingHorizontal: 16, paddingBottom: 24 },
   empty: { color: Colors.text.muted, fontSize: 13, textAlign: 'center', paddingVertical: 12 },
   hint: { color: Colors.text.muted, fontSize: 13, lineHeight: 19 },
