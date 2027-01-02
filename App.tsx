@@ -8,7 +8,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import 'expo-dev-client';
 import './src/web/alert-shim';
 import './src/web/date-time-picker-shim';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
@@ -315,7 +315,26 @@ export default function App() {
 
   const restoredNav = useRestoredNavState(linking, storesReady);
 
+  // Test branch only (REC-197): says in the phone's log that the code runs, and what it waits for
+  const beat = useRef('');
+  beat.current = JSON.stringify({
+    fontsReady,
+    nav: restoredNav.ready,
+    waiting: storesReady ? [] : PERSISTED_STORES.filter(s => !s.persist.hasHydrated()).map(s => s.persist.getOptions().name),
+  });
+  useEffect(() => {
+    if (process.env.EXPO_PUBLIC_REPRO !== '1') return;
+    const say = () =>
+      console.error(`REPROJS ${beat.current} ${navigationRef.getRootState()?.routes.map(r => r.name).join('>')}`);
+    say();
+    const timer = setInterval(say, 3000);
+    return () => clearInterval(timer);
+  }, [navigationRef]);
+
   const syncActiveRoute = useCallback(() => {
+    if (process.env.EXPO_PUBLIC_REPRO === '1') {
+      console.error(`REPROJS route ${navigationRef.getRootState()?.routes.map(r => r.name).join('>')}`);
+    }
     const routeName = navigationRef.getCurrentRoute()?.name;
     setActiveRouteName(routeName);
     trackScreen(routeName);
