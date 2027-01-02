@@ -15,6 +15,7 @@ import {
   STRENGTH_LABELS,
   STRENGTHS,
 } from '../../utils/people-map-utils';
+import { getDeducedTies } from '../../utils/tie-deduction-utils';
 import { Button } from '../button';
 import { CheckboxRow } from '../checkbox-row';
 import { SheetDialog } from '../sheet-dialog';
@@ -52,7 +53,12 @@ export function TieEditorSheet({ tieId, aId, bId, onClose, inline }: TieEditorSh
     const other = tie ? (tie.aId === viewer ? tie.bId : tie.aId) : (bId ?? '');
     const form: TieForm = tie
       ? formFromTie(tie, viewer)
-      : { relation: 'friend', feeling: 1, strength: 2, strengthByHand: false };
+      : {
+          relation: getDeducedTies(ties).get(viewer)?.get(other) ?? 'friend',
+          feeling: 1,
+          strength: 2,
+          strengthByHand: false,
+        };
     return { editingId: tie?.id, fromId: viewer, otherId: other, initial: form };
   });
   const [draft, setDraft] = useState<TieForm>(initial);

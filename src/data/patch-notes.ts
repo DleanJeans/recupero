@@ -44,6 +44,12 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2027-01-02',
     items: [
       {
+        text: 'On the Social Map, ties you never set now read Cousin, Aunt/Uncle and the like when that is certain.',
+        ticket: 'REC-199',
+        screen: 'Social',
+        linkPhrase: 'Social Map',
+      },
+      {
         text: 'On iPhone, the app no longer reopens the last screen or Patch notes by itself, while a freeze is fixed.',
         ticket: 'REC-197',
       },

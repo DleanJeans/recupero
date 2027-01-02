@@ -12,8 +12,11 @@ import {
   getMyLink,
   ME_ID,
   orientTie,
+  RELATION_CHOICES,
+  RELATION_LABELS,
 } from '../../utils/people-map-utils';
 import { getSelfEmoji } from '../../utils/self-utils';
+import { getDeducedTies } from '../../utils/tie-deduction-utils';
 import { AppIcon } from '../app-icon';
 import { Text } from '../text';
 
@@ -25,6 +28,8 @@ interface Row {
   feeling: number;
   feelingBack?: number;
   strength: number;
+  /** Worked out between two others: nothing was said about how they get along. */
+  noFeeling?: boolean;
 }
 
 interface PersonTieRowsProps {
@@ -36,7 +41,10 @@ interface PersonTieRowsProps {
   openContent?: React.ReactNode;
 }
 
-/** Everyone this person has a line to: who they are to them, how they get along and how strong it is. */
+/**
+ * Everyone this person has a line to: who they are to them, how they get along and how strong it is. Then those the
+ * other ties make a relative of theirs, though no tie between the two was set.
+ */
 export function PersonTieRows({ personId, onEdit, open, openContent }: PersonTieRowsProps) {
   const ties = usePeopleStore(state => state.ties);
   const people = usePeopleStore(state => state.people);
@@ -61,12 +69,29 @@ export function PersonTieRows({ personId, onEdit, open, openContent }: PersonTie
           strength: withMe ? myStrength(personId === ME_ID ? link.toId : personId) : link.strength,
         };
       });
+    const deduced = getDeducedTies(ties).get(personId);
     // Your line to them is there even before you set it
     if (personId !== ME_ID && !findTie(ties, ME_ID, personId)) {
-      list.unshift({ key: 'me', otherId: ME_ID, kind: 'Not set', feeling: 0, strength: myStrength(personId) });
+      const relation = deduced?.get(ME_ID);
+      const kind = relation ? RELATION_LABELS[relation] : 'Not set';
+      list.unshift({ key: 'me', otherId: ME_ID, kind, feeling: 0, strength: myStrength(personId) });
+    }
+    const relatives = [...(deduced ?? [])]
+      .filter(([id]) => id !== ME_ID && people.some(person => person.id === id))
+      .sort(([, a], [, b]) => RELATION_CHOICES.indexOf(a) - RELATION_CHOICES.indexOf(b));
+    for (const [id, relation] of relatives) {
+      const mine = personId === ME_ID;
+      list.push({
+        key: `deduced:${id}`,
+        otherId: id,
+        kind: RELATION_LABELS[relation],
+        feeling: 0,
+        strength: mine ? myStrength(id) : 0,
+        noFeeling: !mine,
+      });
     }
     return list;
-  }, [ties, personId, contacts, now]);
+  }, [ties, people, personId, contacts, now]);
 
   return (
     <View style={styles.list}>
@@ -81,7 +106,9 @@ export function PersonTieRows({ personId, onEdit, open, openContent }: PersonTie
               style={({ pressed }) => [styles.row, pressed && styles.pressed]}
               accessibilityRole="button"
               accessibilityState={{ expanded: isOpen }}
-              accessibilityLabel={`${name}, ${row.kind}, ${FEELING_LABELS[row.feeling]}`}
+              accessibilityLabel={[name, row.kind, row.noFeeling ? '' : FEELING_LABELS[row.feeling]]
+                .filter(Boolean)
+                .join(', ')}
             >
               <AppIcon
                 value={row.otherId === ME_ID ? myEmoji : (other?.emoji ?? '🧑')}
@@ -101,25 +128,29 @@ export function PersonTieRows({ personId, onEdit, open, openContent }: PersonTie
               >
                 {row.kind}
               </Text>
-              <Text
-                style={styles.feeling}
-                numberOfLines={1}
-              >
-                <Text style={{ color: FEELING_COLORS[row.feeling] }}>{FEELING_LABELS[row.feeling]}</Text>
-                {row.feelingBack != null ? (
-                  <Text style={{ color: FEELING_COLORS[row.feelingBack] }}>
-                    {` / ${FEELING_LABELS[row.feelingBack]}`}
+              {row.noFeeling ? null : (
+                <>
+                  <Text
+                    style={styles.feeling}
+                    numberOfLines={1}
+                  >
+                    <Text style={{ color: FEELING_COLORS[row.feeling] }}>{FEELING_LABELS[row.feeling]}</Text>
+                    {row.feelingBack != null ? (
+                      <Text style={{ color: FEELING_COLORS[row.feelingBack] }}>
+                        {` / ${FEELING_LABELS[row.feelingBack]}`}
+                      </Text>
+                    ) : null}
                   </Text>
-                ) : null}
-              </Text>
-              <View style={styles.bars}>
-                {[1, 2, 3].map(step => (
-                  <View
-                    key={step}
-                    style={[styles.bar, step <= row.strength && styles.barOn]}
-                  />
-                ))}
-              </View>
+                  <View style={styles.bars}>
+                    {[1, 2, 3].map(step => (
+                      <View
+                        key={step}
+                        style={[styles.bar, step <= row.strength && styles.barOn]}
+                      />
+                    ))}
+                  </View>
+                </>
+              )}
             </Pressable>
             {isOpen ? openContent : null}
           </React.Fragment>

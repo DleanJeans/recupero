@@ -18,6 +18,7 @@ import {
 } from '../../../utils/add-ties-utils';
 import { Colors } from '../../../utils/colors';
 import { findTie, findTies, ME_ID, RELATION_CHOICES, RELATION_LABELS } from '../../../utils/people-map-utils';
+import { getDeducedTies } from '../../../utils/tie-deduction-utils';
 
 interface MyTieFieldProps {
   /** Left out for someone not saved yet. */
@@ -46,7 +47,13 @@ export function MyTieField({ personId, name, value, onChange }: MyTieFieldProps)
     .filter(item =>
       item.pairs(personId ?? '').some(pair => pair.aId !== pair.bId && !findTie(ties, pair.aId, pair.bId)),
     );
-  const summary = shown.map(relation => RELATION_LABELS[relation].toUpperCase()).join(', ');
+  // Not set, but the other ties say it: named in the header, and nothing is picked for you
+  const deduced = personId && value.relations == null ? getDeducedTies(ties).get(ME_ID)?.get(personId) : undefined;
+  const summary = shown.length
+    ? shown.map(relation => RELATION_LABELS[relation].toUpperCase()).join(', ')
+    : deduced
+      ? `${RELATION_LABELS[deduced].toUpperCase()} (FROM TIES)`
+      : '';
 
   return (
     <View style={styles.field}>
