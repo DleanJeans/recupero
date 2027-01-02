@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FullScreenModal } from '../../../components/full-screen-modal';
+import { SidebarIcon } from '../../../components/sidebar/sidebar-icon';
 import { Text } from '../../../components/text';
 import { getSidebarScreen } from '../../../data/sidebar-screens';
 import { useSettingsStore } from '../../../store/settings-store';
@@ -27,8 +28,8 @@ export function StartScreenPicker() {
         onPress={() => setOpen(true)}
         accessibilityRole="button"
       >
-        <Ionicons
-          name={`${selected.icon}-outline`}
+        <SidebarIcon
+          icon={selected.icon}
           size={20}
           color={Colors.text.secondary}
         />
@@ -63,8 +64,8 @@ export function StartScreenPicker() {
                   accessibilityRole="radio"
                   accessibilityState={{ checked: isSelected }}
                 >
-                  <Ionicons
-                    name={`${option.icon}-outline`}
+                  <SidebarIcon
+                    icon={option.icon}
                     size={20}
                     color={Colors.text.secondary}
                   />
