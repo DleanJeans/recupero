@@ -1,10 +1,11 @@
 import type { NavigationContainerRefWithCurrent } from '@react-navigation/native';
 import * as Notifications from 'expo-notifications';
 import { useEffect, useRef } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Settings } from 'react-native';
 import { usePartsStore } from '../store/parts-store';
 import { useSettingsStore } from '../store/settings-store';
 import type { RootStackParamList } from '../types/navigation';
+import { REPRO_OLD } from '../utils/app-ready';
 import { syncPartVisits } from '../utils/part-visit-notifications';
 import { getPartVisitPlans, getVisitedPartId } from '../utils/part-visit-utils';
 import { hasNotificationPermission } from '../utils/reminder-notifications';
@@ -27,7 +28,7 @@ export function usePartVisits(ready: boolean, navigationRef: NavigationContainer
         Date.now(),
       );
       // Permission counts too: it may be given right after the first visit is planned
-      const signature = JSON.stringify([plans, await hasNotificationPermission()]);
+      const signature = JSON.stringify([plans, (REPRO_OLD || Settings.get('reproAsk') != null || plans.length > 0) && (await hasNotificationPermission())]);
       if (signature === last) return;
       last = signature;
       await syncPartVisits(plans);

@@ -3,6 +3,7 @@ import * as Notifications from 'expo-notifications';
 import { AppState } from 'react-native';
 import type { BehaviorEntry } from '../types/behavior';
 import type { Cue, SavedPlace } from '../types/cue';
+import { REPRO_OLD, whenAppReady } from './app-ready';
 import { PLACE_TASK_NOTIFICATION_KIND } from './place-task-utils';
 import { showToastForNotification } from './reminder-toast';
 import {
@@ -20,6 +21,7 @@ const SNOOZE_ID_PREFIX = 'reminder-snooze:';
 export const REMINDER_CHANNEL_ID = 'reminders';
 const LAST_FIRED_KEY = 'recupero-reminder-last-fired';
 
+let asked = 0;
 let setupPromise: Promise<void> | null = null;
 
 /** Foreground display behaviour and the Android channel. Safe to call many times. */
@@ -61,8 +63,13 @@ export function setupReminderNotifications(): Promise<void> {
   return setupPromise;
 }
 
+/** Waits for the app to show first: iOS may leave this question unanswered, and it holds up Expo's other calls. */
 export async function hasNotificationPermission(): Promise<boolean> {
+  if (!REPRO_OLD) await whenAppReady();
+  const id = ++asked;
+  console.error(`REPROJS permission ${id} asked`);
   const { granted } = await Notifications.getPermissionsAsync();
+  console.error(`REPROJS permission ${id} answered ${granted}`);
   return granted;
 }
 

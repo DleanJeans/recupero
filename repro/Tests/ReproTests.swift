@@ -191,4 +191,40 @@ final class ReproTests: XCTestCase {
   func testUnder4() { under(["Adenosine", "NeedsHistory", "ScreenUse", "Settings", "NeedsSettings", "Person", "ChatsProjects"]) }
   func testSocialTurned() { under(["Social"], rounds: 4) }
   func testSocialCircle() { under(["Social"], rounds: 4) }
+
+  /// Old and new code by turns in the same simulator: some simulators never answer the notifications question
+  private func startups() {
+    let modes: [(String, [String])] = [
+      ("old", ["-reproOld", "1"]), ("new", []), ("old", ["-reproOld", "1"]), ("new", []), ("new-asks-later", ["-reproAsk", "1"]),
+    ]
+    for (index, mode) in modes.enumerated() {
+      app.terminate()
+      sleep(1)
+      app.launchArguments = mode.1 + ["-reproStack", "Dashboard,Settings,PatchNotes"]
+      app.launch()
+      let shown = note.waitForExistence(timeout: 40)
+      say("startup \(index + 1) \(mode.0): opened=\(shown)")
+      if mode.0 == "new-asks-later" {
+        sleep(8)
+        probe("asks-later")
+        let settings = app.buttons["Settings"].firstMatch
+        if settings.exists { settings.tap(); sleep(3) }
+        let update = app.buttons["Check for update"].firstMatch
+        say("asks-later: update button=\(update.exists)")
+        if update.exists {
+          for _ in 0..<8 where !update.isHittable { app.swipeUp() }
+          update.tap()
+          sleep(15)
+          shot("asks-later-after-update-button")
+          tree("asks-later-after-update-button")
+        }
+      } else { shot("startup-\(index + 1)-\(mode.0)") }
+    }
+  }
+
+  func testStartA() { startups() }
+  func testStartB() { startups() }
+  func testStartC() { startups() }
+  func testStartD() { startups() }
+  func testStartE() { startups() }
 }

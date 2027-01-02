@@ -1,6 +1,10 @@
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { markAppReady, REPRO_OLD } from '../utils/app-ready';
+
+/** After this long the app opens in the phone's own font: fonts that never come must not keep it shut. */
+const FONTS_TIMEOUT_MS = 10_000;
 
 SplashScreen.preventAutoHideAsync();
 
@@ -10,12 +14,19 @@ export function useAppFonts() {
     'GoogleSans-Bold': require('../../assets/fonts/GoogleSans-Bold.ttf'),
     NotoColorEmoji: require('../../assets/fonts/NotoColorEmoji.ttf'),
   });
+  const [timedOut, setTimedOut] = useState(false);
+  const ready = fontsLoaded || !!fontError || timedOut;
 
   useEffect(() => {
-    if (fontsLoaded || fontError) {
+    if (ready) {
       SplashScreen.hideAsync();
+      markAppReady();
+      return;
     }
-  }, [fontsLoaded, fontError]);
+    if (REPRO_OLD) return;
+    const timer = setTimeout(() => setTimedOut(true), FONTS_TIMEOUT_MS);
+    return () => clearTimeout(timer);
+  }, [ready]);
 
-  return fontsLoaded || !!fontError;
+  return ready;
 }
