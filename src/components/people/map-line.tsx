@@ -107,18 +107,26 @@ interface PlainSegmentProps {
   segment: Segment;
 }
 
-/** A plain grey family-tree line (always level or upright), with gaps between two who were partners. */
+/**
+ * A plain grey family-tree line (always level or upright), with gaps between two who were partners: a level line
+ * upright, an upright one when the tree is turned.
+ */
 export function PlainSegment({ segment }: PlainSegmentProps) {
   const left = Math.min(segment.x1, segment.x2);
   const top = Math.min(segment.y1, segment.y2);
   const level = Math.abs(segment.y1 - segment.y2) < 0.5;
   if (segment.broken) {
-    const width = Math.abs(segment.x2 - segment.x1);
-    return getBrokenDashes(width).map(({ at, size }) => (
+    const length = level ? Math.abs(segment.x2 - segment.x1) : Math.abs(segment.y2 - segment.y1);
+    return getBrokenDashes(length).map(({ at, size }) => (
       <View
         key={at}
         pointerEvents="none"
-        style={[styles.plain, { left: left + at, top: top - PLAIN_WIDTH / 2, width: size, height: PLAIN_WIDTH }]}
+        style={[
+          styles.plain,
+          level
+            ? { left: left + at, top: top - PLAIN_WIDTH / 2, width: size, height: PLAIN_WIDTH }
+            : { left: left - PLAIN_WIDTH / 2, top: top + at, width: PLAIN_WIDTH, height: size },
+        ]}
       />
     ));
   }

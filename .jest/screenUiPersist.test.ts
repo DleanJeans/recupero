@@ -21,7 +21,7 @@ describe('saved screen tabs', () => {
     const state = useScreenUiStore.getState();
     state.setSocialTab('map');
     state.setSocialMapMode('circle');
-    state.toggleFamilyTreeTurned();
+    state.turnFamilyTree();
     state.setSettingsTab('app');
     state.setAdenosineTab('sleeps');
     const saved = (await AsyncStorage.getItem('screen-ui')) as string;
@@ -29,7 +29,7 @@ describe('saved screen tabs', () => {
     useScreenUiStore.setState({
       socialTab: 'people',
       socialMapMode: 'tree',
-      familyTreeTurned: false,
+      familyTreeTurn: 0,
       settingsTab: 'general',
       adenosineTab: 'graph',
     });
@@ -39,7 +39,7 @@ describe('saved screen tabs', () => {
     expect(useScreenUiStore.getState()).toMatchObject({
       socialTab: 'map',
       socialMapMode: 'circle',
-      familyTreeTurned: true,
+      familyTreeTurn: 90,
       settingsTab: 'app',
       adenosineTab: 'sleeps',
     });
@@ -53,7 +53,7 @@ describe('saved screen tabs', () => {
     expect(Object.keys(state).sort()).toEqual([
       'adenosineTab',
       'dayScreenMetadataRange',
-      'familyTreeTurned',
+      'familyTreeTurn',
       'homeTab',
       'identityPeriod',
       'identityView',

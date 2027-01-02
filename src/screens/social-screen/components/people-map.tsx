@@ -8,6 +8,7 @@ import { PeopleMapCanvas } from '../../../components/people/people-map-canvas';
 import { TieEditorSheet } from '../../../components/people/tie-editor-sheet';
 import { SegmentedControl } from '../../../components/segmented-control';
 import { Text } from '../../../components/text';
+import { useMapControlsBottom } from '../../../hooks/use-map-controls-bottom';
 import { useMinuteTick } from '../../../hooks/use-minute-tick';
 import { useSideBySide } from '../../../hooks/use-side-by-side';
 import { useIsLandscape } from '../../../hooks/use-wide-layout';
@@ -29,6 +30,7 @@ import {
   type LinesFilter,
   type MapLine,
   ME_ID,
+  turnLayout,
 } from '../../../utils/people-map-utils';
 import { getSelfEmoji } from '../../../utils/self-utils';
 import { PersonProfile } from '../../person-screen/components/person-profile';
@@ -70,11 +72,13 @@ export function PeopleMap() {
   const landscape = useIsLandscape();
   const mode = useScreenUiStore(state => state.socialMapMode);
   const setMode = useScreenUiStore(state => state.setSocialMapMode);
-  const treeTurned = useScreenUiStore(state => state.familyTreeTurned);
-  const toggleTreeTurned = useScreenUiStore(state => state.toggleFamilyTreeTurned);
+  const treeTurn = useScreenUiStore(state => state.familyTreeTurn);
+  const turnTree = useScreenUiStore(state => state.turnFamilyTree);
   // Only for a tall window: a wide one already has the room
   const canTurn = mode === 'tree' && !landscape;
-  const turned = canTurn && treeTurned;
+  const turn = canTurn ? treeTurn : 0;
+  const sideways = turn !== 0;
+  const controlsBottom = useMapControlsBottom();
   const [filter, setFilter] = useState<LinesFilter>('group');
   const [focusId, setFocusId] = useState<string>();
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
@@ -88,10 +92,11 @@ export function PeopleMap() {
   const myLink = useCallback((personId: string) => getMyLink(personId, ties, contacts, now), [ties, contacts, now]);
   const myStrength = useCallback((personId: string) => myLink(personId).strength, [myLink]);
   // Apart from the circle, which is laid out again every minute as talks get older
-  const tree = useMemo(
-    () => (mode === 'tree' ? buildTreeLayout(mapGroups, ties, folded) : undefined),
-    [mode, mapGroups, ties, folded],
+  const uprightTree = useMemo(
+    () => (mode === 'tree' ? buildTreeLayout(mapGroups, ties, folded, sideways) : undefined),
+    [mode, mapGroups, ties, folded, sideways],
   );
+  const tree = useMemo(() => uprightTree && turnLayout(uprightTree, turn), [uprightTree, turn]);
   const layout = useMemo(
     () => tree ?? buildCircleLayout(mapGroups, ties, myStrength, opened),
     [tree, mapGroups, ties, myStrength, opened],
@@ -227,8 +232,8 @@ export function PeopleMap() {
           myStrength={myStrength}
           fitTo={fitTo}
           fitKey={fit.key}
-          turned={turned}
-          onToggleTurn={canTurn ? toggleTreeTurned : undefined}
+          turn={turn}
+          onTurn={canTurn ? turnTree : undefined}
           onPressPerson={openPerson}
           onPressLine={openLine}
           onPressBubble={openGroup}
@@ -237,7 +242,7 @@ export function PeopleMap() {
         />
         <View
           pointerEvents="none"
-          style={styles.legend}
+          style={[styles.legend, { bottom: controlsBottom }]}
         >
           {mode === 'tree' ? (
             <>
@@ -370,8 +375,6 @@ const styles = StyleSheet.create({
   legend: {
     position: 'absolute',
     left: 10,
-    // Above the timer pills that float at the bottom
-    bottom: 72,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,

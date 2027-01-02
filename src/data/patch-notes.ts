@@ -44,6 +44,18 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2027-01-02',
     items: [
       {
+        text: 'The turned Family tree keeps names and faces upright, and a second tap turns it the other way.',
+        ticket: 'REC-173',
+        screen: 'Social',
+        linkPhrase: 'Family tree',
+      },
+      {
+        text: 'On the Social Map, the buttons and hint now sit at the bottom.',
+        ticket: 'REC-173',
+        screen: 'Social',
+        linkPhrase: 'Social Map',
+      },
+      {
         text: 'Pick which screen Recupero opens on in Settings, or keep opening where you left off.',
         ticket: 'REC-195',
         screen: 'Settings',

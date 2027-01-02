@@ -363,6 +363,13 @@ export interface MapLayout {
 }
 
 const TREE: TreeMetrics = { col: 92, row: 120, name: 37, rootName: 42, barTop: 46, barBottom: 30, barStep: 14 };
+/**
+ * The same tree when it is turned on its side: the columns run down the screen, so they can sit closer under the
+ * upright names, and a line from one parent starts at their circle, not under a name.
+ */
+const SIDE_TREE: TreeMetrics = { ...TREE, col: 64, name: 16, rootName: 21 };
+/** Extra room on each side of another family's box once turned, so its names stay inside. */
+const BOX_NAME_ROOM = 18;
 /** Another family's small tree in the friend circle. */
 const MINI: TreeMetrics = { col: 42, row: 48, name: 16, rootName: 16, barTop: 18, barBottom: 18, barStep: 5 };
 const TREE_PAD = 70;
@@ -386,7 +393,13 @@ function placeDrawing(map: Pick<MapLayout, 'positions' | 'segments'>, drawing: F
  * The family tree: your family laid out by generation with you in it, and every other family you know as its own
  * small tree to the right. Folded people hide everyone below them.
  */
-export function buildTreeLayout(mapGroups: MapGroup[], ties: PersonTie[], folded: ReadonlySet<string>): MapLayout {
+export function buildTreeLayout(
+  mapGroups: MapGroup[],
+  ties: PersonTie[],
+  folded: ReadonlySet<string>,
+  sideways = false,
+): MapLayout {
+  const metrics = sideways ? SIDE_TREE : TREE;
   const family = getMyFamilyIds(mapGroups, ties);
   const hidden = getFolded(
     family,
@@ -394,7 +407,7 @@ export function buildTreeLayout(mapGroups: MapGroup[], ties: PersonTie[], folded
     ties,
   );
   const visible = family.filter(id => !hidden.has(id));
-  const mine = drawFamily(visible, ties, TREE, ME_ID);
+  const mine = drawFamily(visible, ties, metrics, ME_ID);
   const map = { positions: new Map<string, Point>(), segments: [] as Segment[] };
   placeDrawing(map, mine, TREE_PAD, TREE_PAD);
   const { positions, segments } = map;
@@ -407,12 +420,12 @@ export function buildTreeLayout(mapGroups: MapGroup[], ties: PersonTie[], folded
   }
   const boxes: MapBox[] = [];
   const meY = positions.get(ME_ID)?.y ?? TREE_PAD;
-  let right = TREE_PAD + mine.width + TREE.col / 2;
+  let right = TREE_PAD + mine.width + metrics.col / 2;
   for (const group of mapGroups) {
     if (!isOtherFamily(group)) continue;
     const ids = group.memberIds.filter(id => !positions.has(id));
     if (!ids.length) continue;
-    const own = drawFamily(ids, ties, TREE);
+    const own = drawFamily(ids, ties, metrics);
     // Their youngest row lines up with yours
     const y0 = Math.max(TREE_PAD, meY - own.height);
     const x0 = right + BOX_PAD + 50;
@@ -681,9 +694,44 @@ export function getBrokenDashes(length: number): { at: number; size: number }[] 
   }));
 }
 
-/** Where a point lands when the map is turned 90° clockwise around its top left corner. */
-export function turnPoint({ x, y }: Point): Point {
-  return { x: -y, y: x };
+/** A quarter turn of the family tree: 90 is clockwise (parents on the right), -90 the other way. */
+export type MapTurn = -90 | 0 | 90;
+
+/** What the turn button does next: one way, then the other way, then upright again. */
+export function getNextTurn(turn: MapTurn): MapTurn {
+  if (turn === 0) return 90;
+  return turn === 90 ? -90 : 0;
+}
+
+/**
+ * The family tree with its places and lines turned a quarter. Only where things are turns: people and names are
+ * drawn as usual, so they stay upright.
+ */
+export function turnLayout(layout: MapLayout, turn: MapTurn): MapLayout {
+  if (!turn) return layout;
+  const { width, height } = layout;
+  const at = ({ x, y }: Point): Point => (turn === 90 ? { x: height - y, y: x } : { x: y, y: width - x });
+  /** The two corners again, top left first. */
+  const span = (x1: number, y1: number, x2: number, y2: number) => {
+    const a = at({ x: x1, y: y1 });
+    const b = at({ x: x2, y: y2 });
+    return { x1: Math.min(a.x, b.x), y1: Math.min(a.y, b.y), x2: Math.max(a.x, b.x), y2: Math.max(a.y, b.y) };
+  };
+  return {
+    ...layout,
+    width: height,
+    height: width,
+    positions: new Map([...layout.positions].map(([id, point]) => [id, at(point)])),
+    segments: layout.segments.map(({ x1, y1, x2, y2, broken }) => {
+      const turned = span(x1, y1, x2, y2);
+      return broken ? { ...turned, broken } : turned;
+    }),
+    boxes: layout.boxes.map(box => {
+      const { x1, y1, x2, y2 } = span(box.x, box.y, box.x + box.width, box.y + box.height);
+      return { ...box, x: x1 - BOX_NAME_ROOM, y: y1, width: x2 - x1 + BOX_NAME_ROOM * 2, height: y2 - y1 };
+    }),
+    folds: layout.folds.map(fold => ({ ...fold, ...at(fold) })),
+  };
 }
 
 /** Zooms by `factor`, keeping the point of the window at `at` where it is. */
@@ -696,6 +744,12 @@ export function zoomAt(
   const scale = Math.min(limits.maxScale, Math.max(limits.minScale, place.scale * factor));
   const ratio = scale / place.scale;
   return { scale, tx: at.x - (at.x - place.tx) * ratio, ty: at.y - (at.y - place.ty) * ratio };
+}
+
+/** How far the map's buttons and hint sit from its bottom: at the bottom, or above the timer pills when some show. */
+export function getMapControlsBottom(pillsHeight: number): number {
+  // The pills float 8 above the bottom
+  return pillsHeight > 0 ? pillsHeight + 16 : 10;
 }
 
 /** Scale and shift that fit the points in a window of this size, centred. */

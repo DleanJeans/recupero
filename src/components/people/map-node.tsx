@@ -9,6 +9,7 @@ import { Text } from '../text';
 
 const LABEL_WIDTH = 96;
 const NODE_COLOR = '#262626';
+const FOLD_ARROWS = { down: '▾', left: '◂', right: '▸' };
 
 interface MapNodeProps {
   point: Point;
@@ -20,11 +21,13 @@ interface MapNodeProps {
   focused?: boolean;
   dim?: boolean;
   showLabel: boolean;
+  /** Covers lines that run behind the name. */
+  backed?: boolean;
   onPress: () => void;
 }
 
 /** A person on the people map: their icon in a circle, with their name under it. */
-export function MapNode({ point, name, emoji, me, deceased, focused, dim, showLabel, onPress }: MapNodeProps) {
+export function MapNode({ point, name, emoji, me, deceased, focused, dim, showLabel, backed, onPress }: MapNodeProps) {
   const radius = me ? 21 : 16;
   const icon = (
     <AppIcon
@@ -76,7 +79,12 @@ export function MapNode({ point, name, emoji, me, deceased, focused, dim, showLa
         >
           <Text
             numberOfLines={1}
-            style={[styles.label, me && styles.labelMe, name.endsWith(')') && { fontSize: getMapLabelSize(name) }]}
+            style={[
+              styles.label,
+              backed && styles.labelBacked,
+              me && styles.labelMe,
+              name.endsWith(')') && { fontSize: getMapLabelSize(name) },
+            ]}
           >
             {name}
           </Text>
@@ -108,11 +116,13 @@ export function MapBubbleView({ bubble, onPress }: MapBubbleViewProps) {
 
 interface MapFoldViewProps {
   fold: MapFold;
+  /** Which way the hidden children are. */
+  toward: 'down' | 'left' | 'right';
   onPress: () => void;
 }
 
-/** "+N ▾" under someone whose children are hidden. */
-export function MapFoldView({ fold, onPress }: MapFoldViewProps) {
+/** "+N ▾" next to someone whose children are hidden, on the side they are on. */
+export function MapFoldView({ fold, toward, onPress }: MapFoldViewProps) {
   return (
     <Pressable
       onPress={onPress}
@@ -121,7 +131,7 @@ export function MapFoldView({ fold, onPress }: MapFoldViewProps) {
       accessibilityRole="button"
       accessibilityLabel={`Show ${fold.count} more`}
     >
-      <Text style={styles.count}>{`+${fold.count} ▾`}</Text>
+      <Text style={styles.count}>{`+${fold.count} ${FOLD_ARROWS[toward]}`}</Text>
     </Pressable>
   );
 }
@@ -196,6 +206,14 @@ const styles = StyleSheet.create({
     textShadowRadius: 3,
   },
   labelMe: { color: Colors.type.neutral },
+  labelBacked: {
+    alignSelf: 'center',
+    maxWidth: LABEL_WIDTH,
+    paddingHorizontal: 3,
+    borderRadius: 4,
+    overflow: 'hidden',
+    backgroundColor: Colors.bg.primary,
+  },
   bubble: {
     position: 'absolute',
     width: 34,

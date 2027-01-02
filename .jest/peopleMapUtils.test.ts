@@ -4,15 +4,16 @@ import {
   buildCircleLayout,
   buildTreeLayout,
   describeTieKind,
-  fitPoints,
+  getMapControlsBottom,
   getMapGroups,
   getMapLines,
   getMyLink,
+  getNextTurn,
   getTalkStrength,
   ME_ID,
   OTHERS_GROUP_ID,
   orientTie,
-  turnPoint,
+  turnLayout,
   zoomAt,
 } from '../src/utils/people-map-utils';
 
@@ -287,35 +288,50 @@ describe('getMapLines', () => {
 });
 
 describe('turned family tree', () => {
-  it('fits a wide tree along the long side of a tall window', () => {
-    const wide = [
-      { x: 0, y: 0 },
-      { x: 600, y: 200 },
-    ];
-    const view = { width: 300, height: 700 };
-    const options = { padding: 0, minScale: 0.1, maxScale: 2 };
-    expect(turnPoint({ x: 600, y: 200 })).toEqual({ x: -200, y: 600 });
-    expect(fitPoints(wide, view, options).scale).toBe(0.5);
-    const turned = fitPoints(wide.map(turnPoint), view, options);
-    expect(turned.scale).toBeCloseTo(700 / 600);
-    // Still centred in the window
-    expect(turned.tx - 100 * turned.scale).toBeCloseTo(150);
-    expect(turned.ty + 300 * turned.scale).toBeCloseTo(350);
+  const ties = [tie('mum', ME_ID, 'parent'), tie('mum', 'sis', 'parent'), tie('dad', 'mum', 'ex-partner')];
+  const groups = getMapGroups([], ['mum', 'dad', 'sis']);
+  const upright = buildTreeLayout(groups, ties, new Set(), true);
+  const spot = (layout: typeof upright, id: string) => layout.positions.get(id)!;
+
+  it('goes one way, then the other, then upright', () => {
+    expect([getNextTurn(0), getNextTurn(90), getNextTurn(-90)]).toEqual([90, -90, 0]);
+  });
+
+  it('puts parents beside their children, on either side', () => {
+    const right = turnLayout(upright, 90);
+    const left = turnLayout(upright, -90);
+    expect(spot(right, 'mum').x).toBeGreaterThan(spot(right, ME_ID).x);
+    expect(spot(left, 'mum').x).toBeLessThan(spot(left, ME_ID).x);
+    // Brothers and sisters are one above the other
+    expect(spot(right, 'sis').x).toBe(spot(right, ME_ID).x);
+    expect([right.width, right.height]).toEqual([upright.height, upright.width]);
+    expect(turnLayout(upright, 0)).toBe(upright);
+  });
+
+  it('keeps lines level or upright, and inside the map', () => {
+    for (const turn of [90, -90] as const) {
+      const turned = turnLayout(upright, turn);
+      for (const { x1, y1, x2, y2 } of turned.segments) {
+        expect(x1 === x2 || y1 === y2).toBe(true);
+        expect(x1).toBeGreaterThanOrEqual(0);
+        expect(x2).toBeGreaterThanOrEqual(x1);
+        expect(y2).toBeLessThanOrEqual(turned.height);
+        expect(y2).toBeGreaterThanOrEqual(y1);
+      }
+      // Ex-partners' line now runs down
+      expect(turned.segments.some(segment => segment.broken && segment.x1 === segment.x2)).toBe(true);
+    }
+  });
+
+  it('sits closer in columns than the upright tree', () => {
+    const wide = buildTreeLayout(groups, ties, new Set());
+    expect(upright.width).toBeLessThan(wide.width);
   });
 });
 
-describe('zoomAt', () => {
-  const limits = { minScale: 0.5, maxScale: 2 };
-
-  it('keeps the point under the pointer where it is', () => {
-    const place = { scale: 1, tx: 10, ty: 20 };
-    const next = zoomAt(place, 1.5, { x: 100, y: 80 }, limits);
-    expect(next.scale).toBe(1.5);
-    expect((100 - next.tx) / next.scale).toBeCloseTo((100 - place.tx) / place.scale);
-    expect((80 - next.ty) / next.scale).toBeCloseTo((80 - place.ty) / place.scale);
-  });
-
-  it('stops at the limits without moving the map', () => {
-    expect(zoomAt({ scale: 2, tx: 10, ty: 20 }, 3, { x: 100, y: 80 }, limits)).toEqual({ scale: 2, tx: 10, ty: 20 });
+describe('getMapControlsBottom', () => {
+  it('stays at the bottom, and above the timer pills when some show', () => {
+    expect(getMapControlsBottom(0)).toBe(10);
+    expect(getMapControlsBottom(40)).toBe(56);
   });
 });

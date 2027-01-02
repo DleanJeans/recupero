@@ -1,8 +1,9 @@
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { type LayoutChangeEvent, Pressable, StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
+import { useMapControlsBottom } from '../../hooks/use-map-controls-bottom';
 import { usePersonLabel } from '../../hooks/use-person-labels';
 import { useWebZoom } from '../../hooks/use-web-zoom';
 import type { Person } from '../../types/person';
@@ -13,9 +14,9 @@ import {
   getSectorLabel,
   type MapLayout,
   type MapLine,
+  type MapTurn,
   ME_ID,
   type Point,
-  turnPoint,
   zoomAt,
 } from '../../utils/people-map-utils';
 import { Button } from '../button';
@@ -26,6 +27,12 @@ const MIN_SCALE = 0.35;
 const MAX_SCALE = 3;
 /** Names of people you rarely talk to show from this zoom up when the map is crowded. */
 const LABEL_ZOOM = 1.4;
+/** What the turn button does next, by how the tree is turned now. */
+const TURN_BUTTONS = {
+  0: { icon: 'rotate-right', label: 'Turn the tree 90°' },
+  90: { icon: 'swap-horizontal', label: 'Turn the tree the other way' },
+  '-90': { icon: 'family-tree', label: 'Turn the tree upright' },
+} as const;
 
 interface PeopleMapCanvasProps {
   mode: 'tree' | 'circle';
@@ -41,10 +48,10 @@ interface PeopleMapCanvasProps {
   /** The map fits these points whenever fitKey changes. */
   fitTo: Point[];
   fitKey: string;
-  /** The map is drawn turned 90° clockwise; the buttons stay upright. */
-  turned?: boolean;
+  /** Which way the layout given here is turned. */
+  turn?: MapTurn;
   /** Shows the turn button when set. */
-  onToggleTurn?: () => void;
+  onTurn?: () => void;
   onPressPerson: (personId: string) => void;
   onPressLine: (line: MapLine) => void;
   onPressBubble: (groupId: string) => void;
@@ -64,8 +71,8 @@ export function PeopleMapCanvas({
   myStrength,
   fitTo,
   fitKey,
-  turned = false,
-  onToggleTurn,
+  turn = 0,
+  onTurn,
   onPressPerson,
   onPressLine,
   onPressBubble,
@@ -73,6 +80,7 @@ export function PeopleMapCanvas({
   onPressBackground,
 }: PeopleMapCanvasProps) {
   const labelOf = usePersonLabel();
+  const controlsBottom = useMapControlsBottom();
   const [view, setView] = useState({ width: 0, height: 0 });
   // Zoomed in far enough to name everyone
   const [closeUp, setCloseUp] = useState(false);
@@ -100,11 +108,8 @@ export function PeopleMapCanvas({
   }, []);
 
   const fit = useCallback(
-    (points: Point[]) => {
-      const drawn = turned ? points.map(turnPoint) : points;
-      moveTo(fitPoints(drawn, view, { padding: 40, minScale: MIN_SCALE, maxScale: 1.6 }));
-    },
-    [moveTo, view, turned],
+    (points: Point[]) => moveTo(fitPoints(points, view, { padding: 40, minScale: MIN_SCALE, maxScale: 1.6 })),
+    [moveTo, view],
   );
 
   const corners: Point[] = [
@@ -114,7 +119,7 @@ export function PeopleMapCanvas({
   // Refit only when asked (fitKey), when the map is turned or when the window changes size
   useEffect(() => {
     if (view.width > 0) fit(fitTo.length ? fitTo : corners);
-  }, [fitKey, turned, view.width, view.height]);
+  }, [fitKey, turn, view.width, view.height]);
 
   const zoomBy = (factor: number, at: Point = { x: view.width / 2, y: view.height / 2 }) => {
     moveTo(zoomAt(target.current, factor, at, { minScale: MIN_SCALE, maxScale: MAX_SCALE }));
@@ -151,12 +156,7 @@ export function PeopleMapCanvas({
   const gesture = Gesture.Simultaneous(pan, pinch);
 
   const contentStyle = useAnimatedStyle(() => ({
-    transform: [
-      { translateX: tx.value },
-      { translateY: ty.value },
-      { scale: scale.value },
-      { rotate: turned ? '90deg' : '0deg' },
-    ],
+    transform: [{ translateX: tx.value }, { translateY: ty.value }, { scale: scale.value }],
   }));
 
   const onLayout = (event: LayoutChangeEvent) => {
@@ -259,6 +259,8 @@ export function PeopleMapCanvas({
                   focused={id === focusId}
                   dim={!!focusId && !nearIds.has(id)}
                   showLabel={showLabel}
+                  // Turned, the couples' lines run down through the names
+                  backed={turn !== 0}
                   onPress={() => onPressPerson(id)}
                 />
               );
@@ -274,23 +276,24 @@ export function PeopleMapCanvas({
               <MapFoldView
                 key={fold.personId}
                 fold={fold}
+                toward={turn === 0 ? 'down' : turn === 90 ? 'left' : 'right'}
                 onPress={() => onPressFold(fold.personId)}
               />
             ))}
           </Animated.View>
         </View>
       </GestureDetector>
-      <View style={styles.zoom}>
-        {onToggleTurn ? (
+      <View style={[styles.zoom, { bottom: controlsBottom }]}>
+        {onTurn ? (
           <Button
             variant="icon"
-            onPress={onToggleTurn}
+            onPress={onTurn}
             style={styles.zoomButton}
-            accessibilityLabel={turned ? 'Turn the tree upright' : 'Turn the tree 90°'}
+            accessibilityLabel={TURN_BUTTONS[turn].label}
           >
-            <Ionicons
-              name={turned ? 'phone-portrait-outline' : 'phone-landscape-outline'}
-              size={18}
+            <MaterialCommunityIcons
+              name={TURN_BUTTONS[turn].icon}
+              size={20}
               color={Colors.text.secondary}
             />
           </Button>
@@ -339,8 +342,7 @@ export function PeopleMapCanvas({
 const styles = StyleSheet.create({
   viewport: { flex: 1, overflow: 'hidden' },
   content: { position: 'absolute', left: 0, top: 0, transformOrigin: 'top left' },
-  // Above the timer pills that float at the bottom
-  zoom: { position: 'absolute', right: 10, bottom: 72, gap: 6 },
+  zoom: { position: 'absolute', right: 10, gap: 6 },
   zoomButton: {
     width: 40,
     height: 40,

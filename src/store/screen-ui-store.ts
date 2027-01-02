@@ -4,6 +4,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import type { IdentityPeriod, IdentityView } from '../types/identity';
 import type { SettingsTab } from '../types/navigation';
 import type { BehaviorSort, DecayOverride } from '../utils/behavior-sort-utils';
+import { getNextTurn, type MapTurn } from '../utils/people-map-utils';
 import type { SortPlaceChoice } from '../utils/place-sort-utils';
 import type { ProjectTimeRange } from '../utils/project-time-utils';
 
@@ -34,9 +35,9 @@ interface ScreenUiStore {
   setReachOutFilter: (filter: string | undefined) => void;
   socialMapMode: SocialMapMode;
   setSocialMapMode: (mode: SocialMapMode) => void;
-  /** Family tree turned 90°, to look at it with the phone held sideways. */
-  familyTreeTurned: boolean;
-  toggleFamilyTreeTurned: () => void;
+  /** Which way the family tree is turned, so a wide tree runs down a tall screen. */
+  familyTreeTurn: MapTurn;
+  turnFamilyTree: () => void;
   /** Inventory place filter open last. */
   inventoryPlace: string;
   /** How the Identity screen draws its bars. */
@@ -101,8 +102,8 @@ export const useScreenUiStore = create<ScreenUiStore>()(
       setReachOutFilter: reachOutFilter => set({ reachOutFilter }),
       socialMapMode: 'tree',
       setSocialMapMode: mode => set({ socialMapMode: mode }),
-      familyTreeTurned: false,
-      toggleFamilyTreeTurned: () => set(state => ({ familyTreeTurned: !state.familyTreeTurned })),
+      familyTreeTurn: 0,
+      turnFamilyTree: () => set(state => ({ familyTreeTurn: getNextTurn(state.familyTreeTurn) })),
       inventoryPlace: '',
       setInventoryPlace: place => set({ inventoryPlace: place }),
       identityView: 'tubes',
@@ -147,7 +148,7 @@ export const useScreenUiStore = create<ScreenUiStore>()(
         homeTab,
         socialTab,
         socialMapMode,
-        familyTreeTurned,
+        familyTreeTurn,
         taskScreenTab,
         settingsTab,
         adenosineTab,
@@ -159,7 +160,7 @@ export const useScreenUiStore = create<ScreenUiStore>()(
         homeTab,
         socialTab,
         socialMapMode,
-        familyTreeTurned,
+        familyTreeTurn,
         taskScreenTab,
         settingsTab,
         adenosineTab,
