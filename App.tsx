@@ -303,7 +303,9 @@ export default function App() {
     completeNavigation(routeName);
     // After a restart from an update button, show what changed.
     consumeOpenPatchNotesFlag().then(shouldOpen => {
-      if (shouldOpen && navigationRef.isReady()) navigationRef.navigate('PatchNotes');
+      if (shouldOpen && useSettingsStore.getState().openPatchNotesAfterUpdate && navigationRef.isReady()) {
+        navigationRef.navigate('PatchNotes');
+      }
     });
   }, [completeNavigation, navigationRef]);
 

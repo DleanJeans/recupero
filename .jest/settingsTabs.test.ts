@@ -19,6 +19,7 @@ const count = (source, name) => source.split(`<${name} />`).length - 1;
 
 const IN_SETTINGS = [
   'CloudSyncSection',
+  'StartScreenPicker',
   'TimeFormatPicker',
   'DayCutoffPicker',
   'PrivateBehaviorSection',

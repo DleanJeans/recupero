@@ -3,9 +3,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { Linking, Platform } from 'react-native';
 
 import { useCravingsStore } from '../store/cravings-store';
+import { useSettingsStore } from '../store/settings-store';
 import type { RootStackParamList } from '../types/navigation';
 import { loadLastScreen, markLastScreenRestored } from '../utils/last-screen-storage';
 import { getAppLinkPath, getRestorableRoutes, type LastScreenRoute } from '../utils/last-screen-utils';
+import { getStartRoutes } from '../utils/start-screen-utils';
 import { isRestartForUpdate } from '../utils/update-utils';
 import { loadWebNavState } from '../utils/web-nav-state-utils';
 
@@ -28,9 +30,16 @@ async function openedByLink(linking: LinkingOptions<RootStackParamList>): Promis
   return path != null && getStateFromPath(path, linking.config) != null;
 }
 
+/** The saved or chosen stack to open on. A restart for an update is a reload, so it returns to where it was. */
+async function loadStartingScreen(linking: LinkingOptions<RootStackParamList>): Promise<unknown> {
+  if (await openedByLink(linking)) return undefined;
+  const chosen = (await isRestartForUpdate()) ? undefined : getStartRoutes(useSettingsStore.getState().startScreen);
+  return loadLastScreen(chosen);
+}
+
 /**
- * The navigation stack to start with: the one the app was last closed or reloaded on. `ready` is false until it
- * is known, and the navigator must not mount before that.
+ * The navigation stack to start with: the chosen start-up screen, or the one the app was last closed on. A web
+ * reload keeps the screen it was on. `ready` is false until it is known, and the navigator must not mount before that.
  */
 export function useRestoredNavState(linking: LinkingOptions<RootStackParamList>, storesReady: boolean) {
   // Web: a reload rebuilds the stack from the URL alone, so this tab's saved stack comes first
@@ -42,11 +51,12 @@ export function useRestoredNavState(linking: LinkingOptions<RootStackParamList>,
   const [saved, setSaved] = useState<{ routes: unknown }>();
 
   useEffect(() => {
-    if (tabState) return;
-    openedByLink(linking)
-      .then(async linked => setSaved({ routes: linked ? undefined : await loadLastScreen() }))
+    // The start-up screen is a saved setting, so the stores have to be loaded first
+    if (tabState || !storesReady) return;
+    loadStartingScreen(linking)
+      .then(routes => setSaved({ routes }))
       .catch(() => setSaved({ routes: undefined }));
-  }, [linking, tabState]);
+  }, [linking, tabState, storesReady]);
 
   const restored = useMemo(() => {
     if (!saved || !storesReady) return undefined;

@@ -44,6 +44,20 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2027-01-02',
     items: [
       {
+        text: 'Pick which screen Recupero opens on in Settings, or keep opening where you left off.',
+        ticket: 'REC-195',
+        screen: 'Settings',
+        params: { tab: 'general' },
+        linkPhrase: 'Settings',
+      },
+      {
+        text: 'You can now stop Patch notes from opening after an update, in Settings.',
+        ticket: 'REC-195',
+        screen: 'Settings',
+        params: { tab: 'app' },
+        linkPhrase: 'Settings',
+      },
+      {
         text: 'Fitbit sleep now arrives on a new phone by itself, and a lost connection no longer disconnects Fitbit.',
         ticket: 'REC-193',
         screen: 'Adenosine',

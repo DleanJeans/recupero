@@ -15,17 +15,20 @@ export async function saveLastScreen(routes: readonly LastScreenRoute[] | undefi
   }
 }
 
-/** The saved stack, unless reopening it did not get through last time. */
-export async function loadLastScreen(): Promise<unknown> {
+/**
+ * The stack to open on: `startRoutes` when a start-up screen is chosen, else the saved one. Neither when opening it
+ * did not get through last time.
+ */
+export async function loadLastScreen(startRoutes?: LastScreenRoute[]): Promise<unknown> {
   try {
     if ((await AsyncStorage.getItem(RESTORING_KEY)) != null) {
       await AsyncStorage.multiRemove([ROUTES_KEY, RESTORING_KEY]);
       return undefined;
     }
-    const raw = await AsyncStorage.getItem(ROUTES_KEY);
-    if (!raw) return undefined;
+    const raw = startRoutes ? null : await AsyncStorage.getItem(ROUTES_KEY);
+    if (!startRoutes && !raw) return undefined;
     await AsyncStorage.setItem(RESTORING_KEY, '1');
-    return JSON.parse(raw);
+    return startRoutes ?? JSON.parse(raw as string);
   } catch {
     return undefined;
   }

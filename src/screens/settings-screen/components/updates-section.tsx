@@ -8,8 +8,10 @@ import { UpdateToggleRow } from './update-toggle-row';
 export function UpdatesSection() {
   const showPill = useSettingsStore(s => s.showUpdatePill);
   const setShowPill = useSettingsStore(s => s.setShowUpdatePill);
+  const openNotes = useSettingsStore(s => s.openPatchNotesAfterUpdate);
+  const setOpenNotes = useSettingsStore(s => s.setOpenPatchNotesAfterUpdate);
 
-  // The web build always shows its pill, so there is nothing to set there
+  // The web build always shows its pill and never opens Patch notes on reload, so there is nothing to set there
   if (Platform.OS === 'web') return null;
 
   return (
@@ -20,6 +22,12 @@ export function UpdatesSection() {
         hint="Shows a tap-to-restart pill at the bottom once an update is downloaded."
         value={showPill}
         onChange={setShowPill}
+      />
+      <UpdateToggleRow
+        label="Patch notes after an update"
+        hint="Opens Patch notes when the app restarts into a new version."
+        value={openNotes}
+        onChange={setOpenNotes}
       />
     </View>
   );

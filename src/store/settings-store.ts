@@ -8,6 +8,7 @@ import { normalizeDayCutoffHour } from '../utils/date-utils';
 import { DEFAULT_PROJECT_TIME, type ProjectTimeSettings } from '../utils/project-time-utils';
 import { DEFAULT_TOAST_POSITION, type ReminderToastPosition } from '../utils/reminder-toast-utils';
 import { DEFAULT_PLACE_DWELL_MIN, GEOFENCE_MIN_RADIUS_M } from '../utils/reminder-utils';
+import { LAST_SCREEN } from '../utils/start-screen-utils';
 
 export type TimeFormat = '12h' | '24h';
 /** How a numeric date is written and typed. 'auto' follows the device's own order. */
@@ -79,6 +80,12 @@ interface SettingsStore {
   /** Check for update only downloads; the update applies the next time the app opens instead of restarting now. */
   applyUpdatesOnNextLaunch: boolean;
   setApplyUpdatesOnNextLaunch: (v: boolean) => void;
+  /** Phone: open Patch notes after restarting into an update. */
+  openPatchNotesAfterUpdate: boolean;
+  setOpenPatchNotesAfterUpdate: (v: boolean) => void;
+  /** Screen the app opens on: a sidebar screen id, or LAST_SCREEN. This device only. */
+  startScreen: string;
+  setStartScreen: (v: string) => void;
   /** The Deadlock account every device shares. Undefined = none was ever set up. */
   deadlockAccount?: SyncedDeadlockAccount;
   setDeadlockAccount: (account: SyncedDeadlockAccount) => void;
@@ -115,6 +122,8 @@ export const useSettingsStore = create<SettingsStore>()(
       timelineNewestFirst: false,
       showUpdatePill: false,
       applyUpdatesOnNextLaunch: true,
+      openPatchNotesAfterUpdate: true,
+      startScreen: LAST_SCREEN,
       projectTime: DEFAULT_PROJECT_TIME,
       setTimeFormat: format => set({ timeFormat: format }),
       setDateFormat: format => set({ dateFormat: format }),
@@ -139,6 +148,8 @@ export const useSettingsStore = create<SettingsStore>()(
       setTimelineNewestFirst: v => set({ timelineNewestFirst: v }),
       setShowUpdatePill: v => set({ showUpdatePill: v }),
       setApplyUpdatesOnNextLaunch: v => set({ applyUpdatesOnNextLaunch: v }),
+      setOpenPatchNotesAfterUpdate: v => set({ openPatchNotesAfterUpdate: v }),
+      setStartScreen: v => set({ startScreen: v }),
       setDeadlockAccount: account => set({ deadlockAccount: account }),
       setProjectTime: patch => set(state => ({ projectTime: { ...state.projectTime, ...patch } })),
     }),
