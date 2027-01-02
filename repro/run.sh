@@ -46,10 +46,12 @@ for test in $TESTS; do
     -only-testing:"ReproTests/ReproTests/$test" -resultBundlePath "$work/$test.xcresult" > "$out/$test.log" 2>&1 || status=1
   kill $sampler || true
   grep -E '^(REPRO|TREE|IMG) |error:' "$out/$test.log" || tail -30 "$out/$test.log"
-  xcrun simctl spawn "$udid" log show --last 6m --style compact --predicate 'process == "Recupero"' > "$out/$test-app.log" || true
-  grep -E 'REPROJS' "$out/$test-app.log" | cut -c12-420 | sed 's/^/JS /' | head -150 || true
+  # Where the time went
+  grep -E '^ +t = ' "$out/$test.log" | grep -vE 'Get (all|number)|Collecting' | cut -c1-170 | sed 's/^/STEP /' | head -260 || true
+  xcrun simctl spawn "$udid" log show --last 12m --style compact --predicate 'process == "Recupero"' > "$out/$test-app.log" || true
+  grep -E 'REPROJS' "$out/$test-app.log" | cut -c12-420 | sed 's/^/JS /' | head -400 || true
   grep -iE 'attempt to|already presenting|unhandled|fatal|unbalanced|com.facebook|RNS|hang|expo' "$out/$test-app.log" | cut -c1-260 | sed 's/^/APPLOG /' | head -80 || true
-  for f in "$out/$test"-sample-[1-4].txt; do
+  for f in "$out/$test"-sample-[3-8].txt; do
     [[ -f "$f" ]] || continue
     echo "SAMPLE ===== $(basename "$f")"
     python3 repro-sample.py "$f" | sed 's/^/SAMPLE /'

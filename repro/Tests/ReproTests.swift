@@ -189,6 +189,34 @@ final class ReproTests: XCTestCase {
   func testUnder2() { under(["CueActivity", "Dashboard", "Tasks", "Journal", "Timer", "Day", "Projects", "ProjectTime", "Shop"]) }
   func testUnder3() { under(["Mood", "Parts", "Needs", "Measurements", "Health", "Sunlight", "Tidiness", "Inventory", "Fridge"]) }
   func testUnder4() { under(["Adenosine", "NeedsHistory", "ScreenUse", "Settings", "NeedsSettings", "Person", "ChatsProjects"]) }
+  /// Same start many times. When a press does nothing: is it late, or is the app stuck?
+  private func stuck(_ screen: String, rounds: Int = 10) {
+    for round in 1...rounds {
+      app.terminate()
+      app.launchArguments = ["-reproOwner", "1200", "-reproStack", "Dashboard,\(screen),PatchNotes"]
+      app.launch()
+      say("round \(round): launched")
+      if round == 1 { allowAlerts() }
+      let shown = note.waitForExistence(timeout: 25)
+      say("round \(round): shown=\(shown)")
+      let menu = app.buttons["Open the sidebar"].firstMatch
+      var opened = false
+      for press in 1...5 where !opened && menu.exists {
+        menu.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        say("round \(round): pressed \(press)")
+        opened = app.buttons["Customize"].firstMatch.waitForExistence(timeout: 6)
+        say("round \(round): press \(press) sidebar=\(opened)")
+        if !opened { shot("round-\(round)-press-\(press)") }
+      }
+      if !opened { tree("round-\(round)"); sleep(30) }
+      say("round \(round): \(opened ? "ok" : "BAD")")
+    }
+  }
+
+  func testStuckHome() { stuck("Home") }
+  func testStuckHomeB() { stuck("Home") }
+  func testStuckSocial() { stuck("Social") }
+
   func testSocialTurned() { under(["Social"], rounds: 4) }
   func testSocialCircle() { under(["Social"], rounds: 4) }
 
