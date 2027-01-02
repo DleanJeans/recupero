@@ -1,6 +1,6 @@
 import { loadLastScreen } from '../src/utils/last-screen-storage';
 import { getRestorableRoutes } from '../src/utils/last-screen-utils';
-import { getStartRoutes, getStartScreenOptions, LAST_SCREEN, reopensScreens } from '../src/utils/start-screen-utils';
+import { getStartRoutes, getStartScreenOptions, LAST_SCREEN } from '../src/utils/start-screen-utils';
 
 const saved = new Map<string, string>();
 
@@ -48,13 +48,5 @@ describe('loadLastScreen with a start screen', () => {
     await loadLastScreen(start);
     // Not marked as restored: the app crashed on it
     expect(await loadLastScreen(start)).toBeUndefined();
-  });
-});
-
-describe('reopensScreens', () => {
-  it('is off on iPhone only, while it can freeze there', () => {
-    expect(reopensScreens('ios')).toBe(false);
-    expect(reopensScreens('android')).toBe(true);
-    expect(reopensScreens('web')).toBe(true);
   });
 });

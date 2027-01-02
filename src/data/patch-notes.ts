@@ -78,7 +78,7 @@ export const PATCH_NOTES: PatchNotesDay[] = [
         ticket: 'REC-197',
       },
       {
-        text: 'On iPhone, the app no longer reopens the last screen or Patch notes by itself, while a freeze is fixed.',
+        text: 'On iPhone, the app reopens the last screen again, and Patch notes after an update.',
         ticket: 'REC-197',
       },
       {

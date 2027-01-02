@@ -3,7 +3,6 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/text';
 import { useSettingsStore } from '../../../store/settings-store';
 import { Colors } from '../../../utils/colors';
-import { reopensScreens } from '../../../utils/start-screen-utils';
 import { UpdateToggleRow } from './update-toggle-row';
 
 export function UpdatesSection() {
@@ -24,15 +23,12 @@ export function UpdatesSection() {
         value={showPill}
         onChange={setShowPill}
       />
-      {/* Patch notes never open by themselves on iPhone for now (REC-197) */}
-      {reopensScreens(Platform.OS) && (
-        <UpdateToggleRow
-          label="Patch notes after an update"
-          hint="Opens Patch notes when the app restarts into a new version."
-          value={openNotes}
-          onChange={setOpenNotes}
-        />
-      )}
+      <UpdateToggleRow
+        label="Patch notes after an update"
+        hint="Opens Patch notes when the app restarts into a new version."
+        value={openNotes}
+        onChange={setOpenNotes}
+      />
     </View>
   );
 }
