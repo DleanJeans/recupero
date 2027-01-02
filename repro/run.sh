@@ -19,7 +19,7 @@ xcrun simctl bootstatus "$udid"
 cd repro
 xcodebuild build-for-testing -project Repro.xcodeproj -scheme ReproTests -destination "id=$udid" -derivedDataPath "$work/dd" > "$out/build.log" 2>&1 || { tail -40 "$out/build.log"; exit 1; }
 status=0
-for test in testReloadFromSidebar testReloadFromSettings testColdStart; do
+for test in $TESTS; do
   xcrun simctl uninstall "$udid" "$id" || true
   xcrun simctl install "$udid" "$app"
   data="$(xcrun simctl get_app_container "$udid" "$id" data)"
@@ -29,9 +29,8 @@ for test in testReloadFromSidebar testReloadFromSettings testColdStart; do
   echo "=== $test"
   xcodebuild test-without-building -project Repro.xcodeproj -scheme ReproTests -destination "id=$udid" -derivedDataPath "$work/dd" \
     -only-testing:"ReproTests/ReproTests/$test" -resultBundlePath "$work/$test.xcresult" > "$out/$test.log" 2>&1 || status=1
-  grep -E '^REPRO|error:' "$out/$test.log" || tail -30 "$out/$test.log"
-  xcrun xcresulttool export attachments --path "$work/$test.xcresult" --output-path "$out/$test-pictures" || true
+  grep -E '^(REPRO|TREE|IMG) |error:' "$out/$test.log" || tail -30 "$out/$test.log"
   xcrun simctl spawn "$udid" log show --last 6m --style compact --predicate 'process == "Recupero"' > "$out/$test-app.log" || true
-  grep -iE 'attempt to present|already presenting|unhandled|fatal' "$out/$test-app.log" | cut -c1-240 | head -20 || true
+  grep -iE 'attempt to|already presenting|unhandled|fatal|unbalanced|com.facebook|RNS|hang|expo' "$out/$test-app.log" | cut -c1-260 | sed 's/^/APPLOG /' | head -80 || true
 done
 exit $status

@@ -1,7 +1,7 @@
 name: REC-197 repro
 on:
   push:
-    branches: [claude/rec-197-repro]
+    branches: [claude/rec-197-sim]
 permissions:
   contents: read
   actions: read
@@ -35,8 +35,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: [macos-26, xcode-27]
-    runs-on: ${{ matrix.runner }}
+        test: [testReloadFromSidebar, testReloadFromSettings, testColdStart, testReloadAway, testColdStartAway]
+    runs-on: xcode-27
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v6
@@ -51,9 +51,9 @@ jobs:
           path: build
           run-id: 52307135595
           github-token: ${{ github.token }}
-      - run: bash repro/run.sh "$PWD/build/recupero-ios-simulator.tar.gz" "$PWD/bundle"
+      - run: TESTS="${{ matrix.test }}" bash repro/run.sh "$PWD/build/recupero-ios-simulator.tar.gz" "$PWD/bundle"
       - uses: actions/upload-artifact@v6
         if: ${{ always() }}
         with:
-          name: repro-${{ matrix.runner }}
+          name: repro-${{ matrix.test }}
           path: repro-out

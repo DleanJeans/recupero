@@ -77,6 +77,11 @@ function checkSinceLastOpen() {
   const now = Date.now();
   const store = useAwayStore.getState();
   const current = readCurrent(now);
+  // Test branch only (REC-197): a report at every launch, as with real data
+  if (process.env.EXPO_PUBLIC_REPRO === '1' && store.snapshot?.wakeKey === 'repro') {
+    store.showReport({ ...buildAwayReport(store.snapshot, {}, [], now, []), needs: [{ needId: 'hunger', from: 90, to: 40, cravingLine: 50 }] });
+    return;
+  }
   if (store.snapshot && !store.open && canCompareAwaySnapshot(store.snapshot, getWakeBonusRuleKey())) {
     const report = buildAwayReport(store.snapshot, current.xp, current.needs, now, readCooled(store.snapshot.at, now));
     if (!isAwayReportEmpty(report)) store.showReport(report);
@@ -114,7 +119,7 @@ export function useAwayReport(storesReady: boolean) {
     checkSinceLastOpen();
     let previous = AppState.currentState;
     const subscription = AppState.addEventListener('change', state => {
-      if (state === 'background') useAwayStore.getState().setSnapshot(takeSnapshot(Date.now()));
+      if (state === 'background' && useAwayStore.getState().snapshot?.wakeKey !== 'repro') useAwayStore.getState().setSnapshot(takeSnapshot(Date.now()));
       else if (state === 'active' && previous === 'background') checkSinceLastOpen();
       previous = state;
     });

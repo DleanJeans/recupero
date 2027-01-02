@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 
 /// Drives the installed app from outside (REC-197). repro/run.sh seeds the app's storage and runs each test on its own.
@@ -8,11 +9,18 @@ final class ReproTests: XCTestCase {
 
   private func say(_ text: String) { print("REPRO \(name): \(text)") }
 
+  /// Small pictures and the element tree go to the log, which is all that can be read back from here
   private func shot(_ label: String) {
-    let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-    attachment.name = label
-    attachment.lifetime = .keepAlways
-    add(attachment)
+    let image = XCUIScreen.main.screenshot().image
+    let size = CGSize(width: 260, height: 260 * image.size.height / image.size.width)
+    let format = UIGraphicsImageRendererFormat()
+    format.scale = 1
+    let small = UIGraphicsImageRenderer(size: size, format: format).image { _ in image.draw(in: CGRect(origin: .zero, size: size)) }
+    print("IMG \(name)|\(label)|\(small.jpegData(compressionQuality: 0.45)!.base64EncodedString())")
+  }
+
+  private func tree(_ label: String) {
+    for line in app.debugDescription.split(separator: "\n").prefix(90) { print("TREE \(label)|\(line.prefix(170))") }
   }
 
   private func allowAlerts() {
@@ -25,23 +33,32 @@ final class ReproTests: XCTestCase {
     }
   }
 
-  private var note: XCUIElement { app.staticTexts["Sat, Jan 2, 2027"] }
+  private var note: XCUIElement { app.staticTexts["Sat, Jan 2, 2027"].firstMatch }
+
+  private func closeAway(_ label: String) {
+    let got = app.buttons["Got it"].firstMatch
+    let shown = got.waitForExistence(timeout: 60)
+    sleep(3)
+    shot("\(label)-0-away")
+    say("\(label): away report exists=\(shown) hittable=\(shown && got.isHittable), notes exist=\(note.exists)")
+    tree("\(label)-away")
+    if shown { got.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap(); sleep(2) }
+  }
 
   /// Does the page scroll, and does the sidebar open?
-  private func probe(_ label: String) {
-    let shown = note.waitForExistence(timeout: 40)
+  private func probe(_ label: String, away: Bool = false) {
+    if away { closeAway(label) }
+    let shown = note.waitForExistence(timeout: 60)
     sleep(3)
-    shot("\(label)-1-shown")
+    shot("\(label)-1")
     say("\(label): patch notes shown=\(shown)")
-    print("TREE \(label)\n" + String(app.debugDescription.prefix(5000)))
-    guard shown else { XCTFail("\(label): patch notes not shown"); return }
-    let before = note.frame.minY
+    tree(label)
+    let before = shown ? note.frame.minY : 0
     let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
     from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)))
     sleep(2)
     let after = note.exists ? note.frame.minY : -9999
-    let scrolls = abs(after - before) > 20
-    say("\(label): scrolls=\(scrolls) (\(before) -> \(after))")
+    say("\(label): scrolls=\(abs(after - before) > 20) (\(before) -> \(after))")
     shot("\(label)-2-scrolled")
     let menu = app.buttons["Open the sidebar"].firstMatch
     say("\(label): menu exists=\(menu.exists) hittable=\(menu.exists && menu.isHittable)")
@@ -52,51 +69,63 @@ final class ReproTests: XCTestCase {
       shot("\(label)-3-sidebar")
     }
     say("\(label): sidebar opens=\(opened)")
-    XCTAssertTrue(opened, "\(label): sidebar didn't open")
-    XCTAssertTrue(scrolls, "\(label): didn't scroll")
   }
 
-  private func restart(_ label: String) {
+  private func restart(_ label: String, away: Bool = false) {
     app.terminate()
     sleep(2)
     app.launch()
-    probe(label)
+    probe(label, away: away)
+  }
+
+  private func start() {
+    app.launch()
+    allowAlerts()
+    shot("start")
+    tree("start")
   }
 
   /// The update button in All screens, which is a Modal that's still open while the app restarts
-  func testReloadFromSidebar() {
-    app.launch()
-    allowAlerts()
+  private func sidebarReload(away: Bool) {
+    start()
+    if away { closeAway("first") }
     let menu = app.buttons["Open the sidebar"].firstMatch
-    XCTAssertTrue(menu.waitForExistence(timeout: 60))
+    guard menu.waitForExistence(timeout: 60) else { say("no menu"); shot("no-menu"); tree("no-menu"); return }
     menu.tap()
     let update = app.buttons["Check for updates"].firstMatch
-    XCTAssertTrue(update.waitForExistence(timeout: 10))
+    guard update.waitForExistence(timeout: 10) else { say("no update button"); shot("no-update"); tree("no-update"); return }
     shot("sidebar-before")
     update.tap()
-    probe("sidebar-reload")
-    restart("sidebar-restarted")
-    restart("sidebar-restarted-again")
+    probe("reload", away: away)
+    restart("restarted", away: away)
+    restart("restarted-again", away: away)
   }
+
+  func testReloadFromSidebar() { sidebarReload(away: false) }
+  func testReloadAway() { sidebarReload(away: true) }
 
   /// The update button in Settings, with no Modal open
   func testReloadFromSettings() {
-    app.launch()
-    allowAlerts()
+    start()
     let update = app.buttons["Check for update"].firstMatch
-    XCTAssertTrue(update.waitForExistence(timeout: 60))
+    guard update.waitForExistence(timeout: 60) else { say("no update button"); shot("no-update"); tree("no-update"); return }
     for _ in 0..<8 where !update.isHittable { app.swipeUp() }
     shot("settings-before")
     update.tap()
-    probe("settings-reload")
-    restart("settings-restarted")
+    probe("reload")
+    restart("restarted")
   }
 
   /// Opens straight on a saved stack with Patch notes on top
   func testColdStart() {
-    app.launch()
-    allowAlerts()
+    start()
     probe("cold")
     restart("cold-restarted")
+  }
+
+  func testColdStartAway() {
+    start()
+    probe("cold", away: true)
+    restart("cold-restarted", away: true)
   }
 }
