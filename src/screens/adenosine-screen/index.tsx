@@ -18,6 +18,7 @@ import { useHealthStore } from '../../store/health-store';
 import { type AdenosineTab, useScreenUiStore } from '../../store/screen-ui-store';
 import { describeAdenosineData, formatShortDate } from '../../utils/adenosine-utils';
 import { Colors } from '../../utils/colors';
+import { isSleepUnset } from '../../utils/google-health-utils';
 import { PANEL_EXTRA_ROWS } from '../../utils/need-utils';
 import { AdenosineDetails } from './components/adenosine-details';
 import { AdenosineGraph } from './components/adenosine-graph';
@@ -53,6 +54,7 @@ export function AdenosineScreen() {
   const setTab = useScreenUiStore(state => state.setAdenosineTab);
   const syncError = useHealthStore(state => state.lastError != null);
   const connected = useHealthStore(state => state.tokens != null);
+  const sleepUnset = useHealthStore(isSleepUnset);
   const graphScroll = useRef<ScrollView>(null);
   const wide = useIsWide();
   const landscape = useIsLandscape();
@@ -93,7 +95,7 @@ export function AdenosineScreen() {
       {sleeps.length > 0 && <CueSectionLabel>Sleeps</CueSectionLabel>}
       <AdenosineSleepsCard sleeps={sleeps} />
       {/* Connected and working, its Sync now is in the top bar. */}
-      {(!connected || syncError) && <FitbitConnectRow onSyncPress={onSyncPress} />}
+      {(!connected || syncError || sleepUnset) && <FitbitConnectRow onSyncPress={onSyncPress} />}
     </>
   );
 

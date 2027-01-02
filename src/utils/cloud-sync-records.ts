@@ -315,23 +315,29 @@ export function mergeValues(local: unknown, remote: unknown): unknown {
 }
 
 /**
- * One log per Deadlock match: two devices that each fetched it before syncing made their own, with their own
- * ids. The cloud's is kept, with whatever only the other one has.
+ * One log per Deadlock match or Fitbit sleep: two devices that each fetched it before syncing made their own, with
+ * their own ids. The cloud's is kept, with whatever only the other one has. A log made by hand keeps its times.
+ * Two on the same device are a log split in two, and both stay.
  */
-function oneLogPerMatch(logs: LogEntry[], cloudLogs: LogEntry[]): LogEntry[] {
+function oneLogPerImport(logs: LogEntry[], localLogs: LogEntry[], cloudLogs: LogEntry[]): LogEntry[] {
+  const localIds = new Set(localLogs.map(log => log.id));
   const cloudIds = new Set(cloudLogs.map(log => log.id));
-  const byMatch = new Map<string, number>();
+  const onSameDevice = (a: LogEntry, b: LogEntry) =>
+    (localIds.has(a.id) && localIds.has(b.id)) || (cloudIds.has(a.id) && cloudIds.has(b.id));
+  const byImport = new Map<string, number>();
   const result: LogEntry[] = [];
   for (const log of logs) {
-    const match = log.externalId?.startsWith('deadlock:') ? log.externalId : undefined;
-    const at = match ? byMatch.get(match) : undefined;
-    if (at === undefined) {
-      if (match) byMatch.set(match, result.length);
+    const imported = log.externalId;
+    const at = imported ? byImport.get(imported) : undefined;
+    if (at === undefined || onSameDevice(log, result[at])) {
+      if (imported) byImport.set(imported, result.length);
       result.push(log);
       continue;
     }
-    const [kept, other] = cloudIds.has(log.id) ? [log, result[at]] : [result[at], log];
-    result[at] = { ...(mergeValues(kept, other) as LogEntry), id: kept.id };
+    const byHand = (log.source == null) !== (result[at].source == null);
+    const keepsNew = byHand ? log.source == null : cloudIds.has(log.id);
+    const [kept, other] = keepsNew ? [log, result[at]] : [result[at], log];
+    result[at] = { ...(mergeValues(kept, other) as LogEntry), id: kept.id, source: kept.source };
   }
   return result;
 }
@@ -354,7 +360,8 @@ export function mergeRecord(local: SyncRecord, remote: SyncRecord, preferRemote 
     }
     const merged = (preferRemote ? mergeValues(theirs, mine) : mergeValues(mine, theirs)) as Record<string, unknown>;
     if (local.id.startsWith('recupero-behaviors/behaviors/') && Array.isArray(merged.logs)) {
-      merged.logs = oneLogPerMatch(merged.logs as LogEntry[], (theirs as { logs?: LogEntry[] }).logs ?? []);
+      const logsOf = (side: unknown) => (side as { logs?: LogEntry[] }).logs ?? [];
+      merged.logs = oneLogPerImport(merged.logs as LogEntry[], logsOf(mine), logsOf(theirs));
     }
     if (local.kind === 'rest') {
       // The older of the two store versions, so the app migrates the merge from it

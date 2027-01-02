@@ -4,6 +4,7 @@ import { useHealthStore } from '../../store/health-store';
 import { Colors } from '../../utils/colors';
 import { isGoogleHealthAvailable } from '../../utils/google-health-auth';
 import { connectGoogleHealth, syncGoogleHealth } from '../../utils/google-health-sync';
+import { isSleepUnset } from '../../utils/google-health-utils';
 import { formatTime } from '../../utils/time-utils';
 import { Button } from '../button';
 import { Text } from '../text';
@@ -19,6 +20,7 @@ export function FitbitConnectRow({ onSyncPress }: FitbitConnectRowProps) {
   const syncing = useHealthStore(state => state.syncing);
   const lastSyncAt = useHealthStore(state => state.lastSyncAt);
   const lastError = useHealthStore(state => state.lastError);
+  const sleepUnset = useHealthStore(isSleepUnset);
   const [connecting, setConnecting] = useState(false);
   const [connectError, setConnectError] = useState<string>();
   if (!isGoogleHealthAvailable()) return null;
@@ -71,6 +73,9 @@ export function FitbitConnectRow({ onSyncPress }: FitbitConnectRowProps) {
           </Button>
         </View>
       )}
+      {sleepUnset && !error ? (
+        <Text style={styles.note}>Sleep isn’t logged yet. Pick where it goes in Needs settings, under “Sleep logs to”.</Text>
+      ) : null}
       {error ? <Text style={styles.error}>{error}</Text> : null}
     </View>
   );
@@ -91,5 +96,6 @@ const styles = StyleSheet.create({
   },
   label: { color: Colors.text.secondary, fontSize: 14, flexShrink: 1 },
   action: { color: Colors.type.desirable, fontSize: 14, fontWeight: '600' },
+  note: { color: Colors.text.muted, fontSize: 12, lineHeight: 17, paddingHorizontal: 14, paddingBottom: 12 },
   error: { color: Colors.status.dangerLight, fontSize: 12, lineHeight: 17, paddingHorizontal: 14, paddingBottom: 12 },
 });

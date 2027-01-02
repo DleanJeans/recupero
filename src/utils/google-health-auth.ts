@@ -4,7 +4,12 @@ import { Platform } from 'react-native';
 import type { HealthTokens } from '../types/health';
 import { isFirebaseConfigured } from './firebase-config';
 import { signInToGoogleOnWeb } from './google-health-auth-web';
-import { GOOGLE_AUTH_DISCOVERY, GOOGLE_SIGN_IN_SCOPES, getGoogleRedirectScheme } from './google-health-utils';
+import {
+  GOOGLE_AUTH_DISCOVERY,
+  GOOGLE_SIGN_IN_SCOPES,
+  GoogleSignedOutError,
+  getGoogleRedirectScheme,
+} from './google-health-utils';
 
 /** Refresh this long before the access token expires so a request doesn't race the expiry. */
 const EXPIRY_MARGIN_MS = 60_000;
@@ -76,12 +81,12 @@ export async function signInToGoogle(): Promise<GoogleSignIn | undefined> {
   return { tokens: toTokens(response), idToken: response.idToken };
 }
 
-/** The saved tokens if still fresh, else refreshed ones. Throws when the refresh token no longer works. */
+/** The saved tokens if still fresh, else refreshed ones. isSignedOutError tells a dead sign-in from a failed request. */
 export async function getFreshTokens(tokens: HealthTokens): Promise<HealthTokens> {
   if (tokens.expiresAt - EXPIRY_MARGIN_MS > Date.now()) return tokens;
-  if (Platform.OS === 'web') throw new Error('The web sign-in lasts an hour. Connect Fitbit again.');
+  if (Platform.OS === 'web') throw new GoogleSignedOutError('The web sign-in lasts an hour. Connect Fitbit again.');
   const clientId = getGoogleHealthClientId();
-  if (!clientId || !tokens.refreshToken) throw new Error('Signed out of Google Health. Connect again.');
+  if (!clientId || !tokens.refreshToken) throw new GoogleSignedOutError('Signed out of Google Health. Connect again.');
   const response = await refreshAsync({ clientId, refreshToken: tokens.refreshToken }, GOOGLE_AUTH_DISCOVERY);
   return toTokens(response, tokens.refreshToken);
 }
