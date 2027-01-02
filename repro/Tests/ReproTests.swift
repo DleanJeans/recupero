@@ -128,4 +128,20 @@ final class ReproTests: XCTestCase {
     probe("cold", away: true)
     restart("cold-restarted", away: true)
   }
+
+  /// The owner's ticket links arrive this many ms after the code starts, as when the saved sign-in is restored
+  private func owner(_ delays: [Int], away: Bool) {
+    for delay in delays {
+      app.terminate()
+      sleep(1)
+      app.launchArguments = ["-reproOwner", String(delay)]
+      app.launch()
+      if delay == delays[0] { allowAlerts() }
+      probe("owner-\(delay)", away: away)
+      say("owner-\(delay): ticket links=\(app.links.matching(NSPredicate(format: "label BEGINSWITH 'REC'")).count)")
+    }
+  }
+
+  func testOwner() { owner([0, 700, 1200, 1800, 3000], away: false) }
+  func testOwnerAway() { owner([0, 700, 1200, 1800, 3000], away: true) }
 }

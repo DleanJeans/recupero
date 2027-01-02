@@ -11,6 +11,7 @@ import type {
 } from '../../../data/patch-notes';
 import { useCloudSyncStore } from '../../../store/cloud-sync-store';
 import { usePatchNotesStore } from '../../../store/patch-notes-store';
+import { useReproStore } from '../../../store/repro-store';
 import type { RootStackParamList } from '../../../types/navigation';
 import { Colors } from '../../../utils/colors';
 import {
@@ -26,7 +27,8 @@ export function PatchNotesDay({ day, newTexts }: { day: PatchNotesDayData; newTe
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const checked = usePatchNotesStore(state => state.checked);
   const toggle = usePatchNotesStore(state => state.toggle);
-  const showTickets = useCloudSyncStore(state => isPatchNotesOwner(state.user?.email));
+  const reproOwner = useReproStore(state => state.owner);
+  const showTickets = useCloudSyncStore(state => isPatchNotesOwner(state.user?.email)) || reproOwner;
 
   const open = (item: PatchNotesLinkedItem) =>
     item.screen && (navigation.navigate as (screen: string, params?: object) => void)(item.screen, item.params);
