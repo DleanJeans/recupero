@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import { Settings } from 'react-native';
 import type { LastScreenRoute } from './last-screen-utils';
 
 const ROUTES_KEY = 'recupero.last-screen';
@@ -20,6 +21,13 @@ export async function saveLastScreen(routes: readonly LastScreenRoute[] | undefi
  * did not get through last time.
  */
 export async function loadLastScreen(startRoutes?: LastScreenRoute[]): Promise<unknown> {
+  // Test branch only (REC-197): the stack to open on comes as a launch argument
+  const stack = process.env.EXPO_PUBLIC_REPRO === '1' ? Settings.get('reproStack') : undefined;
+  if (stack) {
+    return String(stack)
+      .split(',')
+      .map(name => (name === 'Settings' ? { name, params: { tab: 'app' } } : { name }));
+  }
   try {
     if ((await AsyncStorage.getItem(RESTORING_KEY)) != null) {
       await AsyncStorage.multiRemove([ROUTES_KEY, RESTORING_KEY]);

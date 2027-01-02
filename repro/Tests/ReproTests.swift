@@ -144,4 +144,38 @@ final class ReproTests: XCTestCase {
 
   func testOwner() { owner([0, 700, 1200, 1800, 3000], away: false) }
   func testOwnerAway() { owner([0, 700, 1200, 1800, 3000], away: true) }
+
+  /// Each screen in turn just under Patch notes, as in a stack that was saved there
+  private func under(_ screens: [String], rounds: Int = 1) {
+    for round in 1...rounds {
+      for screen in screens {
+        app.terminate()
+        app.launchArguments = ["-reproOwner", "1200", "-reproStack", "Dashboard,\(screen),PatchNotes"]
+        app.launch()
+        if screen == screens[0] && round == 1 { allowAlerts() }
+        let shown = note.waitForExistence(timeout: 25)
+        sleep(1)
+        let before = shown ? note.frame.minY : 0
+        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
+        from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)))
+        sleep(1)
+        let scrolls = shown && abs((note.exists ? note.frame.minY : -9999) - before) > 20
+        let menu = app.buttons["Open the sidebar"].firstMatch
+        var opened = false
+        if menu.exists {
+          menu.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+          opened = app.buttons["Customize"].firstMatch.waitForExistence(timeout: 6)
+        }
+        say("under-\(screen) round \(round): shown=\(shown) scrolls=\(scrolls) sidebar=\(opened) \(shown && scrolls && opened ? "ok" : "BAD")")
+        if !(shown && scrolls && opened) { shot("under-\(screen)"); tree("under-\(screen)") }
+      }
+    }
+  }
+
+  func testUnder1() { under(["Social", "Cues", "Reminders", "Cravings", "Home", "Identity", "Guided", "CheckIn", "SavedPlaces"]) }
+  func testUnder2() { under(["CueActivity", "Dashboard", "Tasks", "Journal", "Timer", "Day", "Projects", "ProjectTime", "Shop"]) }
+  func testUnder3() { under(["Mood", "Parts", "Needs", "Measurements", "Health", "Sunlight", "Tidiness", "Inventory", "Fridge"]) }
+  func testUnder4() { under(["Adenosine", "NeedsHistory", "ScreenUse", "Settings", "NeedsSettings", "Person", "ChatsProjects"]) }
+  func testSocialTurned() { under(["Social"], rounds: 4) }
+  func testSocialCircle() { under(["Social"], rounds: 4) }
 }

@@ -35,7 +35,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        test: [testOwner, testOwnerAway]
+        test: [testUnder1, testUnder2, testUnder3, testUnder4, "testSocialTurned testSocialCircle"]
     runs-on: xcode-27
     timeout-minutes: 60
     steps:
@@ -55,5 +55,5 @@ jobs:
       - uses: actions/upload-artifact@v6
         if: ${{ always() }}
         with:
-          name: repro-${{ matrix.test }}
+          name: repro-${{ strategy.job-index }}
           path: repro-out
