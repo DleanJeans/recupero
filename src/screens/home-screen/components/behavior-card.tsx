@@ -11,7 +11,7 @@ import { useChecklistSelectionStore } from '../../../store/checklist-selection-s
 import type { BehaviorEntry } from '../../../types/behavior';
 import type { RootStackParamList } from '../../../types/navigation';
 import { isArchived } from '../../../utils/archive-utils';
-import type { Point } from '../../../utils/behavior-menu-utils';
+import type { Rect } from '../../../utils/behavior-menu-utils';
 import { getBehaviorTypeColor } from '../../../utils/behavior-type-utils';
 import { Colors } from '../../../utils/colors';
 import { formatCompactDate } from '../../../utils/time-utils';
@@ -53,9 +53,9 @@ export const BehaviorCard = React.memo(function BehaviorCard({
   style,
 }: Props) {
   const navigation = useNavigation<NavProp>();
-  const pressableRef = useRef<View>(null);
-  /** Where the quick menu is open (window coordinates), or null while it is closed. */
-  const [menuAnchor, setMenuAnchor] = useState<Point | null>(null);
+  const cardRef = useRef<View>(null);
+  /** The card and tap the quick menu opened from (window coordinates), or null while it is closed. */
+  const [menuAnchor, setMenuAnchor] = useState<{ card: Rect; fingerX: number } | null>(null);
 
   const goToMode = useCallback(
     (initialMode: 'details' | 'log') => {
@@ -65,13 +65,12 @@ export const BehaviorCard = React.memo(function BehaviorCard({
   );
 
   const openMenu = useCallback((e: GestureResponderEvent) => {
-    const { pageX, pageY } = e.nativeEvent;
-    // A keyboard or screen reader press has no finger to open under: use the card's middle.
-    if (pageX || pageY) setMenuAnchor({ x: pageX, y: pageY });
-    else
-      pressableRef.current?.measureInWindow((x, y, width, height) => {
-        setMenuAnchor({ x: x + width / 2, y: y + height / 2 });
-      });
+    const { pageX } = e.nativeEvent;
+    // `measure`, as its page coordinates match the tap's and include the system bars
+    cardRef.current?.measure((_x, _y, width, height, x, y) => {
+      // A keyboard or screen reader press has no finger: use the card's middle.
+      setMenuAnchor({ card: { x, y, width, height }, fingerX: pageX || x + width / 2 });
+    });
   }, []);
 
   const openActionSheet = useBehaviorActionSheetStore(state => state.open);
@@ -95,7 +94,11 @@ export const BehaviorCard = React.memo(function BehaviorCard({
   const selected = selecting && selectionIndex >= 0;
 
   return (
-    <View style={[styles.card, menuAnchor && styles.openCard, selected && styles.selectedCard, style]}>
+    <View
+      ref={cardRef}
+      collapsable={false}
+      style={[styles.card, menuAnchor && styles.openCard, selected && styles.selectedCard, style]}
+    >
       <View
         pointerEvents="none"
         style={[styles.accent, { backgroundColor: accentColor }]}
@@ -110,7 +113,6 @@ export const BehaviorCard = React.memo(function BehaviorCard({
       )}
       <View style={styles.column}>
         <Pressable
-          ref={pressableRef}
           style={[styles.content, selecting && styles.selectingContent, archived && styles.archivedContent]}
           onPress={selecting ? () => toggleSelection(behavior.id) : archived ? () => goToMode('details') : openMenu}
           onLongPress={selecting ? () => toggleSelection(behavior.id) : handleLongPress}
@@ -165,7 +167,8 @@ export const BehaviorCard = React.memo(function BehaviorCard({
       {menuAnchor && (
         <BehaviorQuickMenu
           behavior={behavior}
-          anchor={menuAnchor}
+          card={menuAnchor.card}
+          fingerX={menuAnchor.fingerX}
           onClose={() => setMenuAnchor(null)}
         />
       )}

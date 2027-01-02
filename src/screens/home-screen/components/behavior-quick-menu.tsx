@@ -9,19 +9,21 @@ import { useStartTwoMinute } from '../../../hooks/use-start-two-minute';
 import { useBehaviorStore } from '../../../store/behavior-store';
 import type { BehaviorEntry } from '../../../types/behavior';
 import type { RootStackParamList } from '../../../types/navigation';
-import { getEditScreen, getQuickMenuPosition, type Point, QUICK_MENU_WIDTH } from '../../../utils/behavior-menu-utils';
+import { getEditScreen, getQuickMenuPosition, QUICK_MENU_WIDTH, type Rect } from '../../../utils/behavior-menu-utils';
 import { Colors } from '../../../utils/colors';
 import { isTwoMinuteOn } from '../../../utils/sprint-utils';
 
 interface Props {
   behavior: BehaviorEntry;
-  /** Where the card was tapped, in window coordinates. */
-  anchor: Point;
+  /** The tapped card, which the menu keeps clear of. */
+  card: Rect;
+  /** Where along the card it was tapped. */
+  fingerX: number;
   onClose: () => void;
 }
 
 /** Dropdown opened by tapping a Routines card: Log, 2-minute, Edit and Details. It floats, so no card moves. */
-export function BehaviorQuickMenu({ behavior, anchor, onClose }: Props) {
+export function BehaviorQuickMenu({ behavior, card, fingerX, onClose }: Props) {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const window = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -52,7 +54,11 @@ export function BehaviorQuickMenu({ behavior, anchor, onClose }: Props) {
         accessibilityLabel="Close menu"
       />
       <View
-        style={[styles.menu, getQuickMenuPosition(anchor, height, window, insets), height === 0 && styles.measuring]}
+        style={[
+          styles.menu,
+          getQuickMenuPosition(card, fingerX, height, window, insets),
+          height === 0 && styles.measuring,
+        ]}
         onLayout={e => setHeight(e.nativeEvent.layout.height)}
       >
         <MenuRow
