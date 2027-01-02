@@ -364,10 +364,11 @@ export interface MapLayout {
 
 const TREE: TreeMetrics = { col: 92, row: 120, name: 37, rootName: 42, barTop: 46, barBottom: 30, barStep: 14 };
 /**
- * The same tree when it is turned on its side: the columns run down the screen, so they can sit closer under the
- * upright names, and a line from one parent starts at their circle, not under a name.
+ * The same tree when it is turned on its side: the columns run down the screen, so they can sit closer (but halfway
+ * between two stays under the upper name, for the line to their children), and a line from one parent starts at
+ * their circle, not under a name.
  */
-const SIDE_TREE: TreeMetrics = { ...TREE, col: 64, name: 16, rootName: 21 };
+const SIDE_TREE: TreeMetrics = { ...TREE, col: 76, name: 16, rootName: 21 };
 /** Extra room on each side of another family's box once turned, so its names stay inside. */
 const BOX_NAME_ROOM = 18;
 /** Another family's small tree in the friend circle. */
