@@ -8,6 +8,7 @@ import { usePersonLabel } from '../../hooks/use-person-labels';
 import { useWebZoom } from '../../hooks/use-web-zoom';
 import type { Person } from '../../types/person';
 import { Colors } from '../../utils/colors';
+import { describeMissing } from '../../utils/missing-relatives';
 import {
   CIRCLE_RADII,
   fitPoints,
@@ -21,7 +22,7 @@ import {
 } from '../../utils/people-map-utils';
 import { Button } from '../button';
 import { CircleGuide, MapLineView, PlainSegment, SectorEdge } from './map-line';
-import { MapBoxView, MapBubbleView, MapFoldView, MapNode, SectorLabel } from './map-node';
+import { MapBoxView, MapBubbleView, MapFoldView, MapNode, MissingNode, SectorLabel } from './map-node';
 
 const MIN_SCALE = 0.35;
 const MAX_SCALE = 3;
@@ -53,6 +54,8 @@ interface PeopleMapCanvasProps {
   /** Shows the turn button when set. */
   onTurn?: () => void;
   onPressPerson: (personId: string) => void;
+  /** A dashed person, by the id they have in the layout. */
+  onPressMissing?: (missingId: string) => void;
   onPressLine: (line: MapLine) => void;
   onPressBubble: (groupId: string) => void;
   onPressFold: (personId: string) => void;
@@ -74,6 +77,7 @@ export function PeopleMapCanvas({
   turn = 0,
   onTurn,
   onPressPerson,
+  onPressMissing,
   onPressLine,
   onPressBubble,
   onPressFold,
@@ -164,6 +168,10 @@ export function PeopleMapCanvas({
     setView(current => (current.width === width && current.height === height ? current : { width, height }));
   };
 
+  const nameOf = (id: string) => {
+    const person = people.get(id);
+    return person && labelOf(person);
+  };
   const crowded = layout.positions.size > 30;
   const center = layout.center;
   return (
@@ -264,6 +272,18 @@ export function PeopleMapCanvas({
                   onPress={() => onPressPerson(id)}
                 />
               );
+            })}
+            {layout.missing.map(person => {
+              const point = layout.positions.get(person.id);
+              return point ? (
+                <MissingNode
+                  key={person.id}
+                  point={point}
+                  label={`Add ${describeMissing(person, nameOf)}`}
+                  dim={!!focusId}
+                  onPress={onPressMissing ? () => onPressMissing(person.id) : undefined}
+                />
+              ) : null;
             })}
             {layout.bubbles.map(bubble => (
               <MapBubbleView

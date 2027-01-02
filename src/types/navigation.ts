@@ -73,6 +73,8 @@ export type RootStackParamList = {
         chatName?: string;
         /** Picture a new person starts with. */
         photo?: string;
+        /** Adds someone in the place of this dashed person on the family tree. */
+        missingId?: string;
       }
     | undefined;
   /** A picture shared from another app: pick whose it is. */

@@ -27,6 +27,7 @@ import {
   getMapLines,
   getMyFamilyIds,
   getMyLink,
+  getPointsOf,
   type LinesFilter,
   type MapLine,
   ME_ID,
@@ -53,6 +54,8 @@ type Sheet =
   | { kind: 'person'; personId: string; tie?: OpenTie }
   // The profile beside the map, on a wide web window
   | { kind: 'profile'; personId: string }
+  // The same for someone new, in the place of a dashed person
+  | { kind: 'new'; missingId: string }
   | { kind: 'tie'; tieId?: string; aId: string; bId: string }
   | { kind: 'group' };
 
@@ -115,7 +118,7 @@ export function PeopleMap() {
   }, [lines, focusId]);
   const fitTo = useMemo(() => {
     const ids = fit.ids ?? (mode === 'tree' ? getMyFamilyIds(mapGroups, ties) : undefined);
-    return ids ? ids.map(id => layout.positions.get(id)).filter(point => point != null) : [];
+    return ids ? getPointsOf(layout, ids) : [];
   }, [fit, mode, mapGroups, ties, layout]);
 
   const changeMode = (next: MapMode) => {
@@ -130,7 +133,7 @@ export function PeopleMap() {
   const adding = useMapPanelStore(state => state.adding);
   const openAdd = useMapPanelStore(state => state.openAdd);
   const [mapPick, setMapPick] = useState<{ id: string }>();
-  const inPanel = sidePanel || sheet?.kind === 'profile';
+  const inPanel = sidePanel || sheet?.kind === 'profile' || sheet?.kind === 'new';
   useEffect(() => () => useMapPanelStore.getState().closeAdd(), []);
 
   const openPerson = (personId: string) => {
@@ -143,6 +146,19 @@ export function PeopleMap() {
     leaveProfile(() => {
       setFocusId(personId);
       setSheet({ kind: 'person', personId });
+    });
+  };
+
+  const addMissing = (missingId: string) => {
+    if (adding || (sheet?.kind === 'new' && sheet.missingId === missingId)) return;
+    if (!sidePanel) {
+      closeAll();
+      navigation.navigate('Person', { missingId });
+      return;
+    }
+    leaveProfile(() => {
+      setFocusId(undefined);
+      setSheet({ kind: 'new', missingId });
     });
   };
 
@@ -235,6 +251,7 @@ export function PeopleMap() {
           turn={turn}
           onTurn={canTurn ? turnTree : undefined}
           onPressPerson={openPerson}
+          onPressMissing={addMissing}
           onPressLine={openLine}
           onPressBubble={openGroup}
           onPressFold={toggleFold}
@@ -254,6 +271,12 @@ export function PeopleMap() {
                     <View style={styles.brokenPart} />
                   </View>
                   <Text style={styles.legendText}>Ex-partners</Text>
+                </>
+              ) : null}
+              {layout.missing.length ? (
+                <>
+                  <View style={styles.missing} />
+                  <Text style={styles.legendText}>Tap to add</Text>
                 </>
               ) : null}
             </>
@@ -324,6 +347,16 @@ export function PeopleMap() {
             />
           </View>
         ) : null}
+        {sheet?.kind === 'new' ? (
+          <View style={[styles.side, adding && styles.hidden]}>
+            <PersonProfile
+              key={sheet.missingId}
+              panel
+              missingId={sheet.missingId}
+              onClose={closeAll}
+            />
+          </View>
+        ) : null}
         {adding ? (
           // The same element beside the map and as a modal, so a resized window keeps the picked names
           <View style={inPanel ? styles.side : undefined}>
@@ -375,7 +408,10 @@ const styles = StyleSheet.create({
   legend: {
     position: 'absolute',
     left: 10,
+    // Clear of the buttons on the other side
+    maxWidth: '80%',
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: 5,
     backgroundColor: 'rgba(26,26,26,0.85)',
@@ -387,6 +423,14 @@ const styles = StyleSheet.create({
   swatch: { width: 16, height: 3, borderRadius: 2 },
   broken: { flexDirection: 'row', gap: 4 },
   brokenPart: { width: 7, height: 1.6, backgroundColor: Colors.text.muted },
+  missing: {
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: Colors.text.light,
+  },
   thin: { height: 1.5, backgroundColor: Colors.text.light },
   thick: { height: 6, backgroundColor: Colors.text.light },
   empty: { gap: 10, alignItems: 'flex-start', padding: 16 },

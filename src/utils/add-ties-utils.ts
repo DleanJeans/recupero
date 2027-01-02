@@ -1,5 +1,6 @@
 import type { TieDraft } from '../store/people-store';
 import type { PersonContact, PersonTie, TieKind } from '../types/person';
+import { getFillingTies } from './missing-relatives';
 import {
   countRecentTalks,
   findTie,
@@ -7,6 +8,7 @@ import {
   getTalkStrength,
   INVERSE_RELATIONS,
   ME_ID,
+  type MissingSpot,
   type RelationChoice,
   relationTo,
   replacesRelation,
@@ -254,6 +256,30 @@ export function planTies({ anchorId, otherIds, relation, choices, implied, ties,
     }
   }
   return { adds, updates };
+}
+
+/** The ties to save when someone is added in the place of a dashed person on the family tree. */
+export function planFilling(
+  { relatives, person }: MissingSpot,
+  personId: string,
+  ties: PersonTie[],
+  contacts: PersonContact[],
+  now: number,
+) {
+  const plans = getFillingTies(relatives, person.id, personId).map(({ parentId, childId }) =>
+    planTies({
+      anchorId: childId,
+      otherIds: [parentId],
+      relation: 'parent',
+      // Nothing was said about how these two get along, so their line starts grey
+      choices: findTie(ties, parentId, childId) ? {} : { feeling: 0 },
+      implied: [],
+      ties,
+      contacts,
+      now,
+    }),
+  );
+  return { adds: plans.flatMap(plan => plan.adds), updates: plans.flatMap(plan => plan.updates) };
 }
 
 // ── Finding people by name ──

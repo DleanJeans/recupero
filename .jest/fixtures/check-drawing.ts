@@ -18,7 +18,11 @@ export const draw = ({ ids, ties }: TestFamily): FamilyDrawing => drawFamily([ME
 const near = (a: number, b: number, by = 0.6) => Math.abs(a - b) < by;
 
 /** What a reader could get wrong about the drawing, in words. Empty when it says exactly what the ties say. */
-export function findMistakes({ ids, ties }: TestFamily, drawing: FamilyDrawing): string[] {
+export function findMistakes(
+  { ids, ties }: TestFamily,
+  drawing: FamilyDrawing,
+  nameless: ReadonlySet<string> = new Set(),
+): string[] {
   const { positions, segments } = drawing;
   const mistakes: string[] = [];
   const everyone = [ME_ID, ...ids];
@@ -44,7 +48,7 @@ export function findMistakes({ ids, ties }: TestFamily, drawing: FamilyDrawing):
     for (const s of segments) {
       if (near(s.x1, s.x2) && near(s.x1, x, 12) && s.y1 < y - 1 && s.y2 > y + 1)
         mistakes.push(`a line goes through ${id}`);
-      if (near(s.x1, s.x2) && near(s.x1, x, 12) && s.y1 < y + 34 && s.y2 > y + 20)
+      if (!nameless.has(id) && near(s.x1, s.x2) && near(s.x1, x, 12) && s.y1 < y + 34 && s.y2 > y + 20)
         mistakes.push(`a line crosses ${id}'s name`);
       if (near(s.y1, s.y2) && near(s.y1, y) && s.x1 < x - 1 && s.x2 > x + 1)
         mistakes.push(`a couple's line goes through ${id}`);

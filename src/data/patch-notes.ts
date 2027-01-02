@@ -44,6 +44,18 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2027-01-02',
     items: [
       {
+        text: 'The Family tree shows relatives you haven’t added as dashed circles, so a niece sits in her aunt’s branch.',
+        ticket: 'REC-198',
+        screen: 'Social',
+        linkPhrase: 'Family tree',
+      },
+      {
+        text: 'Tap a dashed person on the Family tree to add them, already tied to their family.',
+        ticket: 'REC-198',
+        screen: 'Social',
+        linkPhrase: 'Family tree',
+      },
+      {
         text: 'On the Social Map, ties you never set now read Cousin, Aunt/Uncle and the like when that is certain.',
         ticket: 'REC-199',
         screen: 'Social',

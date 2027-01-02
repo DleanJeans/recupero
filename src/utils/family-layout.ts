@@ -968,12 +968,17 @@ export function layoutFamily(memberIds: string[], ties: PersonTie[], rootId?: st
 /** Space left in an upright line where another family's line goes across, so the two don't look joined. */
 const CROSS_GAP = 4;
 
+/** From someone without a name under them down to the edge of their circle. */
+const NO_NAME = 16;
+
 /** Where everyone goes and the lines between them, with the first column and row at 0. */
 export function drawFamily(
   memberIds: string[],
   ties: PersonTie[],
   metrics: TreeMetrics,
   rootId?: string,
+  /** People drawn without a name: a line down starts right at their circle. */
+  nameless: ReadonlySet<string> = new Set(),
 ): FamilyDrawing {
   if (!memberIds.length) return { positions: new Map(), segments: [], width: 0, height: 0 };
   const { model, x, rowCount } = planFamily(memberIds, ties, rootId);
@@ -1029,7 +1034,8 @@ export function drawFamily(
         let start = y(parent);
         // Under the name, not through it
         if (family.source.length === 1 && parent < ids.length) {
-          start += Math.min(ids[parent] === rootId ? metrics.rootName : metrics.name, bar - start);
+          const name = ids[parent] === rootId ? metrics.rootName : metrics.name;
+          start += Math.min(nameless.has(ids[parent]) ? NO_NAME : name, bar - start);
         }
         if (right > left) {
           drop(family, px(from), start, bar);

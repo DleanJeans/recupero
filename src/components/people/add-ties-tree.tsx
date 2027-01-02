@@ -9,6 +9,7 @@ import {
   getMapLines,
   getMyFamilyIds,
   getMyLink,
+  getPointsOf,
   ME_ID,
 } from '../../utils/people-map-utils';
 import { getSelfEmoji } from '../../utils/self-utils';
@@ -55,9 +56,7 @@ export function AddTiesTree({ anchorId, onPressPerson }: AddTiesTreeProps) {
     [layout, ties, mapGroups, contacts, now],
   );
   const family = getMyFamilyIds(mapGroups, ties);
-  const fitTo = [...new Set([...family, ME_ID, anchorId])]
-    .map(id => layout.positions.get(id))
-    .filter(point => point != null);
+  const fitTo = getPointsOf(layout, [...new Set([...family, ME_ID, anchorId])]);
   return (
     <View style={styles.pane}>
       <Text style={styles.title}>YOUR TREE SO FAR</Text>

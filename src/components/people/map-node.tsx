@@ -94,6 +94,31 @@ export function MapNode({ point, name, emoji, me, deceased, focused, dim, showLa
   );
 }
 
+interface MissingNodeProps {
+  point: Point;
+  /** "Add Mia's parent" */
+  label: string;
+  dim?: boolean;
+  /** Left out where they can't be added. */
+  onPress?: () => void;
+}
+
+/** A relative nobody has added yet: an empty dashed circle that adds them when tapped. */
+export function MissingNode({ point, label, dim, onPress }: MissingNodeProps) {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={!onPress}
+      hitSlop={6}
+      style={[styles.missing, { left: point.x - 16, top: point.y - 16 }, dim && styles.missingDim]}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+    >
+      <Text style={styles.missingMark}>?</Text>
+    </Pressable>
+  );
+}
+
 interface MapBubbleViewProps {
   bubble: MapBubble;
   onPress: () => void;
@@ -196,6 +221,20 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  missing: {
+    position: 'absolute',
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: Colors.bg.primary,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: Colors.text.muted,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  missingDim: { opacity: 0.22 },
+  missingMark: { color: Colors.text.muted, fontSize: 14, fontWeight: '700' },
   labelBox: { position: 'absolute', width: LABEL_WIDTH },
   label: {
     textAlign: 'center',

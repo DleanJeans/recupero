@@ -28,10 +28,11 @@ import { type PlacePickRequest, usePlacePickStore } from '../../../store/place-p
 import { useSeenNamesStore } from '../../../store/seen-names-store';
 import type { RootStackParamList } from '../../../types/navigation';
 import type { ContactKind, Person, SocialApp } from '../../../types/person';
-import { type MyTieEdit, NO_TIE_EDIT, planMyTie } from '../../../utils/add-ties-utils';
+import { type MyTieEdit, NO_TIE_EDIT, planFilling, planMyTie } from '../../../utils/add-ties-utils';
 import { Colors } from '../../../utils/colors';
+import { describeMissing } from '../../../utils/missing-relatives';
 import { matchName } from '../../../utils/name-tracking-sync';
-import { ME_ID } from '../../../utils/people-map-utils';
+import { findMissingSpot, getMapGroups, ME_ID, type MissingSpot } from '../../../utils/people-map-utils';
 import {
   CONTACT_AMOUNTS,
   CONTACT_EMOJIS,
@@ -68,6 +69,8 @@ interface PersonProfileProps {
   chatName?: string;
   /** A shared picture to start a new person with. */
   photo?: string;
+  /** A dashed person on the family tree to add someone in the place of. */
+  missingId?: string;
   /** Beside the Map on web: a panel with its own Back, no screen header or safe area. */
   panel?: boolean;
   /** Closes the profile: Back, and after Save or Delete. */
@@ -78,7 +81,7 @@ interface PersonProfileProps {
  * Add or edit one person: contact details, matching names and a quick "we talked" log. The id "me" is you: a
  * person like the others, but without the parts about keeping in touch, and you can't be deleted.
  */
-export function PersonProfile({ personId, chatName, photo, panel, onClose }: PersonProfileProps) {
+export function PersonProfile({ personId, chatName, photo, missingId, panel, onClose }: PersonProfileProps) {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   // The screen this is on: Person itself, or Social for the panel beside the Map
   const route = useRoute();
@@ -90,6 +93,15 @@ export function PersonProfile({ personId, chatName, photo, panel, onClose }: Per
   const [opened] = useState(stored);
   const person = stored ?? opened;
   const labelOf = usePersonLabel();
+  const [newTitle] = useState(() => {
+    const { people } = usePeopleStore.getState();
+    const spot = missingId ? readMissingSpot(missingId) : undefined;
+    if (!spot) return 'Add a person';
+    return `Add ${describeMissing(spot.person, id => {
+      const child = people.find(item => item.id === id);
+      return child && labelOf(child);
+    })}`;
+  });
   // Someone you keep in touch with, as opposed to yourself or a person not saved yet
   const contact = isMe ? undefined : person;
   // Ties and groups save by themselves, so your own are there before your profile is
@@ -217,6 +229,15 @@ export function PersonProfile({ personId, chatName, photo, panel, onClose }: Per
     for (const tieId of removes) removeTie(tieId);
   };
 
+  /** Ties them to the family of the dashed person they were added for. */
+  const fillMissing = (spot: MissingSpot, id: string) => {
+    const { ties, addTie, updateTie, toggleGroupMember } = usePeopleStore.getState();
+    const { adds, updates } = planFilling(spot, id, ties, contacts, now);
+    for (const tie of adds) addTie(tie);
+    for (const change of updates) updateTie(change.id, change.draft);
+    if (spot.groupId) toggleGroupMember(spot.groupId, id);
+  };
+
   const save = () => {
     if (nudgeDays == null) return;
     const finished = {
@@ -234,8 +255,13 @@ export function PersonProfile({ personId, chatName, photo, panel, onClose }: Per
       updatePerson(person.id, finished);
       saveMyTie(person.id);
     } else {
+      // Before their own tie to you is saved, which can change who is missing
+      const spot = missingId ? readMissingSpot(missingId) : undefined;
       const id = addPerson(finished);
-      if (id) saveMyTie(id);
+      if (id) {
+        saveMyTie(id);
+        if (spot) fillMissing(spot, id);
+      }
       if (id && chatName)
         matchName({ kind: 'chat', name: chatName }, { type: 'person', personId: id }).catch(() => undefined);
     }
@@ -265,7 +291,7 @@ export function PersonProfile({ personId, chatName, photo, panel, onClose }: Per
         style={styles.title}
         numberOfLines={1}
       >
-        {isMe ? 'You' : person ? labelOf(person) : personId ? 'Person' : 'Add a person'}
+        {isMe ? 'You' : person ? labelOf(person) : personId ? 'Person' : newTitle}
       </Text>
       {panel ? null : <SidebarMenuButton spot="end" />}
     </View>
@@ -523,6 +549,18 @@ export function PersonProfile({ personId, chatName, photo, panel, onClose }: Per
         />
       ) : null}
     </SafeAreaView>
+  );
+}
+
+function readMissingSpot(missingId: string) {
+  const { groups, people, ties } = usePeopleStore.getState();
+  return findMissingSpot(
+    missingId,
+    getMapGroups(
+      groups,
+      people.map(person => person.id),
+    ),
+    ties,
   );
 }
 

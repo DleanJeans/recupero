@@ -8,6 +8,7 @@ import {
   type TreeMetrics,
   withSharedParents,
 } from './family-layout';
+import { findMissingRelatives, type MissingPerson, type MissingRelatives } from './missing-relatives';
 
 export type { Point, Segment } from './family-layout';
 
@@ -360,6 +361,8 @@ export interface MapLayout {
   bubbles: MapBubble[];
   boxes: MapBox[];
   folds: MapFold[];
+  /** Relatives the family tree needs but nobody added, drawn dashed. They have a position too. */
+  missing: MissingPerson[];
 }
 
 const TREE: TreeMetrics = { col: 92, row: 120, name: 37, rootName: 42, barTop: 46, barBottom: 30, barStep: 14 };
@@ -402,13 +405,23 @@ export function buildTreeLayout(
 ): MapLayout {
   const metrics = sideways ? SIDE_TREE : TREE;
   const family = getMyFamilyIds(mapGroups, ties);
-  const hidden = getFolded(
-    family,
-    [...folded].filter(id => family.includes(id)),
-    ties,
+  // Folding follows the lines through missing relatives too
+  const whole = findMissingRelatives(family, ties);
+  const wholeIds = [...family, ...whole.people.map(person => person.id)];
+  const wholeTies = [...ties, ...whole.ties];
+  const getHidden = (from: string[]) => getFolded(wholeIds, from, wholeTies);
+  const hidden = getHidden([...folded].filter(id => family.includes(id)));
+  const missing: MissingPerson[] = [];
+  const draw = (ids: string[], rootId?: string) => {
+    const found = findMissingRelatives(ids, ties);
+    const missingIds = found.people.map(person => person.id);
+    missing.push(...found.people);
+    return drawFamily([...ids, ...missingIds], [...ties, ...found.ties], metrics, rootId, new Set(missingIds));
+  };
+  const mine = draw(
+    family.filter(id => !hidden.has(id)),
+    ME_ID,
   );
-  const visible = family.filter(id => !hidden.has(id));
-  const mine = drawFamily(visible, ties, metrics, ME_ID);
   const map = { positions: new Map<string, Point>(), segments: [] as Segment[] };
   placeDrawing(map, mine, TREE_PAD, TREE_PAD);
   const { positions, segments } = map;
@@ -416,7 +429,8 @@ export function buildTreeLayout(
   for (const id of folded) {
     const point = positions.get(id);
     if (!point) continue;
-    const count = getFolded(family, [id], ties).size;
+    const below = getHidden([id]);
+    const count = family.filter(other => below.has(other)).length;
     if (count) folds.push({ personId: id, x: point.x, y: point.y + 62, count });
   }
   const boxes: MapBox[] = [];
@@ -426,7 +440,7 @@ export function buildTreeLayout(
     if (!isOtherFamily(group)) continue;
     const ids = group.memberIds.filter(id => !positions.has(id));
     if (!ids.length) continue;
-    const own = drawFamily(ids, ties, metrics);
+    const own = draw(ids);
     // Their youngest row lines up with yours
     const y0 = Math.max(TREE_PAD, meY - own.height);
     const x0 = right + BOX_PAD + 50;
@@ -453,7 +467,38 @@ export function buildTreeLayout(
     bubbles: [],
     boxes,
     folds,
+    missing,
   };
+}
+
+/** Where these people are on the map, with the missing relatives right above them. */
+export function getPointsOf({ positions, missing }: MapLayout, ids: string[]): Point[] {
+  const above = missing.filter(person => person.childIds.some(id => ids.includes(id))).map(person => person.id);
+  return [...ids, ...above].map(id => positions.get(id)).filter(point => point != null);
+}
+
+export interface MissingSpot {
+  person: MissingPerson;
+  relatives: MissingRelatives;
+  /** The other family whose tree they are on. Whoever takes their place joins it, or wouldn't be drawn there. */
+  groupId?: string;
+}
+
+/** A dashed person of the family tree by id. None when the ties have changed since and nobody is missing there. */
+export function findMissingSpot(missingId: string, mapGroups: MapGroup[], ties: PersonTie[]): MissingSpot | undefined {
+  const family = getMyFamilyIds(mapGroups, ties);
+  const trees: { ids: string[]; groupId?: string }[] = [
+    { ids: family },
+    ...mapGroups
+      .filter(isOtherFamily)
+      .map(group => ({ ids: group.memberIds.filter(id => !family.includes(id)), groupId: group.id })),
+  ];
+  for (const { ids, groupId } of trees) {
+    const relatives = findMissingRelatives(ids, ties);
+    const person = relatives.people.find(one => one.id === missingId);
+    if (person) return { person, relatives, groupId };
+  }
+  return undefined;
 }
 
 /**
@@ -555,6 +600,7 @@ export function buildCircleLayout(
     bubbles,
     boxes,
     folds: [],
+    missing: [],
   };
 }
 
