@@ -357,174 +357,177 @@ export function PersonProfile({
           column={column}
         />
       ) : null}
-      {/* Hidden rather than closed under Ties, so what is typed there stays */}
-      <KeyboardAwareScrollView
-        style={[styles.flex, onTies && styles.hidden]}
-        contentContainerStyle={[styles.form, column]}
-        keyboardShouldPersistTaps="handled"
-        // Keeps the focused field above the Save bar that rides on the keyboard
-        bottomOffset={FOOTER_HEIGHT + 16}
-      >
-        <ProfileProgress
-          progress={getProfileProgress(draft, place != null)}
-          onFill={fillIn}
-        />
-        {contact && (!deceased || contactTimer?.personId === contact.id) ? (
-          <>
-            <Text style={styles.label}>
-              {`LAST CONTACT · ${last == null ? 'never' : formatDaysSince(getDaysSince(last, now))}`}
-            </Text>
-            <View style={styles.kinds}>
-              {KINDS.map(kind => (
-                <View
-                  key={kind}
-                  style={styles.kindColumn}
-                >
-                  <Pressable
-                    style={({ pressed }) => [styles.kind, pressed && styles.pressed]}
-                    onPress={() => setPendingKind(kind)}
-                    accessibilityRole="button"
-                    accessibilityLabel={`${CONTACT_LABELS[kind]}, adds ${CONTACT_AMOUNTS[kind]} percent`}
+      {/* Hidden rather than closed under Ties, so what is typed there stays. The View is what hides: on web the
+          scroll view's own box kept half the screen */}
+      <View style={[styles.flex, onTies && styles.hidden]}>
+        <KeyboardAwareScrollView
+          style={styles.flex}
+          contentContainerStyle={[styles.form, column]}
+          keyboardShouldPersistTaps="handled"
+          // Keeps the focused field above the Save bar that rides on the keyboard
+          bottomOffset={FOOTER_HEIGHT + 16}
+        >
+          <ProfileProgress
+            progress={getProfileProgress(draft, place != null)}
+            onFill={fillIn}
+          />
+          {contact && (!deceased || contactTimer?.personId === contact.id) ? (
+            <>
+              <Text style={styles.label}>
+                {`LAST CONTACT · ${last == null ? 'never' : formatDaysSince(getDaysSince(last, now))}`}
+              </Text>
+              <View style={styles.kinds}>
+                {KINDS.map(kind => (
+                  <View
+                    key={kind}
+                    style={styles.kindColumn}
                   >
-                    <Text style={styles.kindEmoji}>{CONTACT_EMOJIS[kind]}</Text>
-                    <Text
-                      style={styles.kindLabel}
-                      numberOfLines={1}
-                      adjustsFontSizeToFit
-                      minimumFontScale={0.7}
-                    >
-                      {CONTACT_LABELS[kind]}
-                    </Text>
-                    <Text style={styles.kindAmount}>{`+${CONTACT_AMOUNTS[kind]}%`}</Text>
-                  </Pressable>
-                  {contactTimer == null ? (
                     <Pressable
-                      style={({ pressed }) => [styles.timerStart, pressed && styles.pressed]}
-                      onPress={() => startContactTimer(contact.id, kind)}
+                      style={({ pressed }) => [styles.kind, pressed && styles.pressed]}
+                      onPress={() => setPendingKind(kind)}
                       accessibilityRole="button"
-                      accessibilityLabel={`Start ${CONTACT_LABELS[kind]} timer`}
+                      accessibilityLabel={`${CONTACT_LABELS[kind]}, adds ${CONTACT_AMOUNTS[kind]} percent`}
                     >
-                      <Ionicons
-                        name="timer-outline"
-                        size={14}
-                        color={Colors.type.desirable}
-                      />
+                      <Text style={styles.kindEmoji}>{CONTACT_EMOJIS[kind]}</Text>
                       <Text
-                        style={styles.timerStartText}
+                        style={styles.kindLabel}
                         numberOfLines={1}
+                        adjustsFontSizeToFit
+                        minimumFontScale={0.7}
                       >
-                        Timer
+                        {CONTACT_LABELS[kind]}
                       </Text>
+                      <Text style={styles.kindAmount}>{`+${CONTACT_AMOUNTS[kind]}%`}</Text>
                     </Pressable>
-                  ) : null}
-                </View>
-              ))}
-            </View>
-            {contactTimer?.personId === contact.id ? (
-              <ContactTimerBar
-                timer={contactTimer}
-                onStop={setTimerEndTs}
-                onDiscard={clearContactTimer}
-              />
-            ) : null}
-          </>
-        ) : null}
+                    {contactTimer == null ? (
+                      <Pressable
+                        style={({ pressed }) => [styles.timerStart, pressed && styles.pressed]}
+                        onPress={() => startContactTimer(contact.id, kind)}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Start ${CONTACT_LABELS[kind]} timer`}
+                      >
+                        <Ionicons
+                          name="timer-outline"
+                          size={14}
+                          color={Colors.type.desirable}
+                        />
+                        <Text
+                          style={styles.timerStartText}
+                          numberOfLines={1}
+                        >
+                          Timer
+                        </Text>
+                      </Pressable>
+                    ) : null}
+                  </View>
+                ))}
+              </View>
+              {contactTimer?.personId === contact.id ? (
+                <ContactTimerBar
+                  timer={contactTimer}
+                  onStop={setTimerEndTs}
+                  onDiscard={clearContactTimer}
+                />
+              ) : null}
+            </>
+          ) : null}
 
-        {contact ? <PersonChatTime personId={contact.id} /> : null}
-        {contact ? <PersonJournalMentions personId={contact.id} /> : null}
-        {linkId ? <PersonGroups personId={linkId} /> : null}
+          {contact ? <PersonChatTime personId={contact.id} /> : null}
+          {contact ? <PersonJournalMentions personId={contact.id} /> : null}
+          {linkId ? <PersonGroups personId={linkId} /> : null}
 
-        <View style={styles.nameRow}>
-          <EmojiPicker
-            ref={photoPicker}
-            value={draft.emoji}
-            onChangeText={emoji => set({ emoji: emoji || '🧑' })}
-            nameHint={draft.name}
-            style={styles.emojiInput}
-            forPhoto
-          />
-          <TextInput
-            style={[styles.input, styles.nameInput]}
-            value={draft.name}
-            onChangeText={name => set({ name })}
-            placeholder={isMe ? 'Your name' : 'Name'}
-            placeholderTextColor={Colors.text.faint}
-            autoFocus={!person && !isMe}
-          />
-        </View>
-        {isMe ? null : (
-          <MyTieField
-            personId={person?.id}
-            name={draft.name.trim()}
-            value={myTie}
-            onChange={setMyTie}
-          />
-        )}
-        <SocialRows
-          ref={socialRows}
-          value={draft}
-          onChange={set}
-          personId={linkId}
-          onPickName={fillPhone}
-        />
-        <PhoneField
-          inputRef={phoneInput}
-          value={draft.phone}
-          onChange={phone => set({ phone })}
-          fromWhatsApp={filledPhone != null && filledPhone === draft.phone}
-        />
-        <DateField
-          inputRef={birthdayInput}
-          label={`BIRTHDAY${birthdayHint ? ` · ${birthdayHint}` : ''}`}
-          title="Birthday"
-          typed={birthday}
-          stored={draft.birthday}
-          start={new Date(1995, 0, 1)}
-          onChange={date => set({ birthday: date })}
-        />
-        <NationalityField
-          value={draft.nationality ?? ''}
-          onChange={nationality => set({ nationality })}
-        />
-        {isMe ? null : (
-          <DeceasedField
-            deceased={deceased}
-            deathDate={deathDate}
-            nationality={draft.nationality ?? ''}
-            typed={death}
-            problem={deathProblem}
-            onToggle={() => set({ deceased: !deceased })}
-            onChangeDate={date => set({ deathDate: date })}
-          />
-        )}
-        <LivesAtField
-          place={place}
-          address={draft.address}
-          onAdd={() => openPlaces({ mode: 'add' })}
-          onChoose={() => openPlaces({ mode: 'choose' })}
-          onSaveAddress={saveAddressAsPlace}
-          onRemoveAddress={() => set({ address: '', lat: undefined, lng: undefined })}
-          onOpen={() => openPlaces({ mode: 'view', placeId: draft.placeId })}
-          onUnlink={() => set({ placeId: '' })}
-          onHousehold={() => setHouseholdOpen(true)}
-        />
-        <PreferenceRows
-          value={draft.preferences}
-          onChange={preferences => set({ preferences })}
-        />
-        {isMe || deceased ? null : (
-          <View style={styles.nudgeRow}>
-            <Text style={styles.nudgeLabel}>Turns red after</Text>
-            <TextInput
-              style={[styles.input, styles.nudgeInput]}
-              value={nudgeText}
-              onChangeText={setNudgeText}
-              keyboardType="number-pad"
+          <View style={styles.nameRow}>
+            <EmojiPicker
+              ref={photoPicker}
+              value={draft.emoji}
+              onChangeText={emoji => set({ emoji: emoji || '🧑' })}
+              nameHint={draft.name}
+              style={styles.emojiInput}
+              forPhoto
             />
-            <Text style={styles.nudgeLabel}>days</Text>
+            <TextInput
+              style={[styles.input, styles.nameInput]}
+              value={draft.name}
+              onChangeText={name => set({ name })}
+              placeholder={isMe ? 'Your name' : 'Name'}
+              placeholderTextColor={Colors.text.faint}
+              autoFocus={!person && !isMe}
+            />
           </View>
-        )}
-      </KeyboardAwareScrollView>
+          {isMe ? null : (
+            <MyTieField
+              personId={person?.id}
+              name={draft.name.trim()}
+              value={myTie}
+              onChange={setMyTie}
+            />
+          )}
+          <SocialRows
+            ref={socialRows}
+            value={draft}
+            onChange={set}
+            personId={linkId}
+            onPickName={fillPhone}
+          />
+          <PhoneField
+            inputRef={phoneInput}
+            value={draft.phone}
+            onChange={phone => set({ phone })}
+            fromWhatsApp={filledPhone != null && filledPhone === draft.phone}
+          />
+          <DateField
+            inputRef={birthdayInput}
+            label={`BIRTHDAY${birthdayHint ? ` · ${birthdayHint}` : ''}`}
+            title="Birthday"
+            typed={birthday}
+            stored={draft.birthday}
+            start={new Date(1995, 0, 1)}
+            onChange={date => set({ birthday: date })}
+          />
+          <NationalityField
+            value={draft.nationality ?? ''}
+            onChange={nationality => set({ nationality })}
+          />
+          {isMe ? null : (
+            <DeceasedField
+              deceased={deceased}
+              deathDate={deathDate}
+              nationality={draft.nationality ?? ''}
+              typed={death}
+              problem={deathProblem}
+              onToggle={() => set({ deceased: !deceased })}
+              onChangeDate={date => set({ deathDate: date })}
+            />
+          )}
+          <LivesAtField
+            place={place}
+            address={draft.address}
+            onAdd={() => openPlaces({ mode: 'add' })}
+            onChoose={() => openPlaces({ mode: 'choose' })}
+            onSaveAddress={saveAddressAsPlace}
+            onRemoveAddress={() => set({ address: '', lat: undefined, lng: undefined })}
+            onOpen={() => openPlaces({ mode: 'view', placeId: draft.placeId })}
+            onUnlink={() => set({ placeId: '' })}
+            onHousehold={() => setHouseholdOpen(true)}
+          />
+          <PreferenceRows
+            value={draft.preferences}
+            onChange={preferences => set({ preferences })}
+          />
+          {isMe || deceased ? null : (
+            <View style={styles.nudgeRow}>
+              <Text style={styles.nudgeLabel}>Turns red after</Text>
+              <TextInput
+                style={[styles.input, styles.nudgeInput]}
+                value={nudgeText}
+                onChangeText={setNudgeText}
+                keyboardType="number-pad"
+              />
+              <Text style={styles.nudgeLabel}>days</Text>
+            </View>
+          )}
+        </KeyboardAwareScrollView>
+      </View>
       <KeyboardStickyView offset={{ opened: insets.bottom }}>
         <View style={[styles.footer, { paddingBottom: 12 + insets.bottom }]}>
           <View style={[styles.actions, column]}>
