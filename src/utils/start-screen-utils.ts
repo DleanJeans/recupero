@@ -1,4 +1,4 @@
-import { DEFAULT_ROUTE, getSidebarScreen, type SidebarScreen, SIDEBAR_SCREENS } from '../data/sidebar-screens';
+import { DEFAULT_ROUTE, getSidebarScreen, SIDEBAR_SCREENS, type SidebarScreen } from '../data/sidebar-screens';
 import type { LastScreenRoute } from './last-screen-utils';
 
 /** The start-up screen setting's default: open on the screen the app was last closed on. */
