@@ -20,7 +20,7 @@ interface Props {
   onClose: () => void;
 }
 
-/** Dropdown opened by tapping a Routines card: 2 minute, Edit, Log and Details. It floats, so no card moves. */
+/** Dropdown opened by tapping a Routines card: Log, 2-minute, Edit and Details. It floats, so no card moves. */
 export function BehaviorQuickMenu({ behavior, anchor, onClose }: Props) {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const window = useWindowDimensions();
@@ -55,10 +55,15 @@ export function BehaviorQuickMenu({ behavior, anchor, onClose }: Props) {
         style={[styles.menu, getQuickMenuPosition(anchor, height, window, insets), height === 0 && styles.measuring]}
         onLayout={e => setHeight(e.nativeEvent.layout.height)}
       >
+        <MenuRow
+          icon="add-circle-outline"
+          label="Log"
+          onPress={open('log')}
+        />
         {twoMinute && (
           <MenuRow
             icon="stopwatch-outline"
-            label={sprint.hasTimer ? 'Open timer' : '2 minute'}
+            label={sprint.hasTimer ? 'Open timer' : '2-minute'}
             onPress={run(sprint.start)}
           />
         )}
@@ -66,11 +71,6 @@ export function BehaviorQuickMenu({ behavior, anchor, onClose }: Props) {
           icon="create-outline"
           label="Edit"
           onPress={run(() => navigation.navigate(getEditScreen(behavior), { behaviorId: behavior.id }))}
-        />
-        <MenuRow
-          icon="add-circle-outline"
-          label="Log"
-          onPress={open('log')}
         />
         <View style={styles.divider} />
         <MenuRow

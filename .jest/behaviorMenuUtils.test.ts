@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { getEditScreen, getQuickMenuPosition, QUICK_MENU_WIDTH } from '../src/utils/behavior-menu-utils';
 
 const window = { width: 412, height: 915 };
@@ -24,5 +25,12 @@ describe('behaviour card quick menu (REC-188)', () => {
     expect(getEditScreen({})).toBe('BehaviorForm');
     expect(getEditScreen({ meal })).toBe('MealForm');
     expect(getEditScreen({ meal, batch })).toBe('MealBatchForm');
+  });
+
+  it('lists Log, 2-minute, Edit, then Details', () => {
+    const source = readFileSync('src/screens/home-screen/components/behavior-quick-menu.tsx', 'utf8');
+    const rows = [...source.matchAll(/icon="([a-z-]+)-outline"/g)].map(match => match[1]);
+    expect(rows).toEqual(['add-circle', 'stopwatch', 'create', 'time']);
+    expect(source).toContain("'2-minute'");
   });
 });
