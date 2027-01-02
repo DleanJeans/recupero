@@ -159,6 +159,7 @@ import { SIDEBAR_DEFAULT_WIDTH, shouldShowSideNav, sideNavWidth } from './src/ut
 import { startAnalytics } from './src/utils/posthog-client';
 import { EDGE_SWIPE_SCREEN_OPTIONS, getSlideUpScreenOptions } from './src/utils/slide-up-screen-options';
 import { routesWithTabOnTop } from './src/utils/tab-stack-utils';
+import { reopensScreens } from './src/utils/start-screen-utils';
 import { consumeOpenPatchNotesFlag } from './src/utils/update-utils';
 import { saveWebNavState } from './src/utils/web-nav-state-utils';
 import { registerOfflineCache } from './src/utils/web-offline';
@@ -327,7 +328,8 @@ export default function App() {
     completeNavigation(routeName);
     // After a restart from an update button, show what changed.
     consumeOpenPatchNotesFlag().then(shouldOpen => {
-      if (shouldOpen && useSettingsStore.getState().openPatchNotesAfterUpdate && navigationRef.isReady()) {
+      const wanted = shouldOpen && reopensScreens(Platform.OS) && useSettingsStore.getState().openPatchNotesAfterUpdate;
+      if (wanted && navigationRef.isReady()) {
         navigationRef.navigate('PatchNotes');
       }
     });
