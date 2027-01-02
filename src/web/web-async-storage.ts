@@ -3,10 +3,14 @@
 // @react-native-async-storage/async-storage here. (Same approach as Lyricsionary's web version.)
 //
 // Everything is read into memory once, so reads are instant like on the phone; writes go to IndexedDB
-// in the background, in order.
+// in the background, in order. Only one tab does either (one-tab.ts).
+
+import { claimTab, guardsTabs, TAB_ID } from './one-tab';
 
 const DB_NAME = 'recupero';
 const STORE = 'keyvalue';
+/** The key naming the tab that may write (one-tab.ts), not part of the app's data */
+const OWNER = 'recupero-tab-owner';
 
 let cache: Map<string, string> | null = null;
 let ready: Promise<Map<string, string>> | null = null;
@@ -29,7 +33,7 @@ function readAll(db: IDBDatabase): Promise<Map<string, string>> {
     request.onsuccess = () => {
       const cursor = request.result;
       if (!cursor) return resolve(map);
-      map.set(String(cursor.key), String(cursor.value));
+      if (cursor.key !== OWNER) map.set(String(cursor.key), String(cursor.value));
       cursor.continue();
     };
     request.onerror = () => reject(request.error);
@@ -45,10 +49,20 @@ function write(changes: [string, string | null][]): Promise<void> {
     await new Promise<void>((resolve, reject) => {
       const tx = db.transaction(STORE, 'readwrite');
       const store = tx.objectStore(STORE);
-      for (const [key, value] of changes) {
-        if (value === null) store.delete(key);
-        else store.put(value, key);
-      }
+      const apply = () => {
+        for (const [key, value] of changes) {
+          if (value === null) store.delete(key);
+          else store.put(value, key);
+        }
+      };
+      if (guardsTabs() && changes[0]?.[0] !== OWNER) {
+        // Checked in the same transaction: a tab that slept through another taking over saves nothing
+        const owner = store.get(OWNER);
+        owner.onsuccess = () => {
+          if (owner.result === undefined || owner.result === TAB_ID) apply();
+          else window.location.reload();
+        };
+      } else apply();
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
       tx.onabort = () => reject(tx.error);
@@ -61,8 +75,11 @@ function write(changes: [string, string | null][]): Promise<void> {
 function load(): Promise<Map<string, string>> {
   if (cache) return Promise.resolve(cache);
   ready ??= (async () => {
+    await claimTab();
     let map: Map<string, string>;
     try {
+      // Marked before reading, so nothing an older tab saves afterwards is missed
+      if (guardsTabs()) await write([[OWNER, TAB_ID]]);
       map = await readAll(await openDb());
     } catch (e) {
       console.warn('IndexedDB is not available: saved data lasts only until the page closes', e);

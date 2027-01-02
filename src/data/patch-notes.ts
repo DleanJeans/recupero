@@ -44,6 +44,11 @@ export const PATCH_NOTES: PatchNotesDay[] = [
     date: '2027-01-02',
     items: [
       {
+        text: 'Recupero now runs in one browser tab at a time, so an old tab can’t save over newer data.',
+        ticket: 'REC-159',
+        web: true,
+      },
+      {
         text: 'Profiles have a Ties tab: your whole family, filtered by relation or by a parent’s side.',
         ticket: 'REC-200',
         screen: 'Person',
